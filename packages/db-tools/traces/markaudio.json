@@ -1,0 +1,227 @@
+{
+ "source": "markaudio datasheets, recipes proposed by traces-propose.ts and checked by the quality gate.",
+ "templates": {},
+ "drivers": {
+  "chn-110": {
+   "url": "https://www.markaudio.com/wp-content/uploads/2019/12/CHN110.pdf",
+   "retrieved": "2026-12-06",
+   "dpi": 150,
+   "sensitivity_db": 88.4186,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     98,
+     235,
+     700,
+     662
+    ],
+    "x": {
+     "p1": 95,
+     "v1": 10,
+     "p2": 703,
+     "v2": 30000,
+     "log": true
+    },
+    "y": {
+     "p1": 665,
+     "v1": 0,
+     "p2": 232,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     42,
+     42,
+     255
+    ]
+   },
+   "impedance": {
+    "box": [
+     89,
+     723,
+     703,
+     1176
+    ],
+    "x": {
+     "p1": 86,
+     "v1": 10,
+     "p2": 706,
+     "v2": 30000,
+     "log": true
+    },
+    "y": {
+     "p1": 1179,
+     "v1": 0,
+     "p2": 720,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     255
+    ]
+   }
+  },
+  "chn-719": {
+   "url": "https://www.markaudio.com/wp-content/uploads/2024/10/CHN719-spec-final-24-Oct-2024.pdf",
+   "retrieved": "2026-12-06",
+   "dpi": 150,
+   "page": 2,
+   "spl": {
+    "box": [
+     160,
+     161,
+     823,
+     598
+    ],
+    "x": {
+     "p1": 157,
+     "v1": 20,
+     "p2": 826,
+     "v2": 30000,
+     "log": true
+    },
+    "y": {
+     "p1": 601,
+     "v1": 0,
+     "p2": 158,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     255
+    ]
+   },
+   "impedance": {
+    "box": [
+     174,
+     760,
+     822,
+     1132
+    ],
+    "x": {
+     "p1": 171,
+     "v1": 10,
+     "p2": 825,
+     "v2": 30000,
+     "log": true
+    },
+    "y": {
+     "p1": 1135,
+     "v1": 0,
+     "p2": 757,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     255
+    ]
+   }
+  },
+  "chn40p-mica": {
+   "url": "https://www.markaudio.com/wp-content/uploads/2025/09/CHN40P-MICA-word-FINAL-25-Jul-2024.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "page": 2,
+   "spl": {
+    "box": [
+     169,
+     181,
+     818,
+     581
+    ],
+    "x": {
+     "p1": 166,
+     "v1": 20,
+     "p2": 821,
+     "v2": 30000,
+     "log": true
+    },
+    "y": {
+     "p1": 584,
+     "v1": 0,
+     "p2": 178,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     255
+    ]
+   }
+  },
+  "ma200-m-multi": {
+   "url": "https://www.markaudio.com/wp-content/uploads/2024/12/MA200_M-Multi-Grey-6-Dec-2024-50-cm-measurement-distance.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "page": 2,
+   "spl": {
+    "box": [
+     150,
+     662,
+     785,
+     1086
+    ],
+    "x": {
+     "p1": 147,
+     "v1": 10,
+     "p2": 788,
+     "v2": 20000,
+     "log": true
+    },
+    "y": {
+     "p1": 1089,
+     "v1": 0,
+     "p2": 659,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     255
+    ]
+   }
+  },
+  "ma200-p-mica": {
+   "url": "https://www.markaudio.com/wp-content/uploads/2026/03/MA200_P-MICA-30-Mar-2026-Sample-3-data.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "page": 2,
+   "spl": {
+    "box": [
+     120,
+     119,
+     750,
+     521
+    ],
+    "x": {
+     "p1": 117,
+     "v1": 20,
+     "p2": 753,
+     "v2": 30000,
+     "log": true
+    },
+    "y": {
+     "p1": 524,
+     "v1": 0,
+     "p2": 116,
+     "v2": 100,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     255
+    ]
+   }
+  }
+ }
+}

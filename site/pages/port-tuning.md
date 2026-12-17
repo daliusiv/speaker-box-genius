@@ -1,5 +1,6 @@
 ---
 title: "My port tunes higher (or lower) than designed: why, and how to fix it"
+short_title: "Port tunes higher or lower than designed: why and the fix"
 description: Why a built ported box tunes away from its design (net volume, end corrections, port position, flares, losses), how to measure the real tuning from the impedance curve, and how to correct it.
 path: guides/port-tuning
 image: chart:port-tuning-example/impedance
@@ -21,7 +22,7 @@ You cut the port to the calculated length, measured the box's impedance, and the
 
 A port and a box form a Helmholtz resonator: the air in the port is a mass, and the air in the box is a spring. The tuning frequency Fb depends on the box's volume and on the port's **acoustic mass**, which grows with its length and shrinks with its area. Air also moves just beyond each end of the port, so the port behaves as if it were longer than it really is. That extra length is the **end correction**, and it's where many of the surprises come from.
 
-The textbook end corrections are from Beranek: **0.85 × radius** for an end set in a flat panel (flanged), and **0.61 × radius** for an end in free space (unflanged) [1]. A typical port, flush with the baffle on the outside and open in the box on the inside, gets about 1.46 × radius in total, or **0.732 × diameter**. That's the value this app, WinISD and most calculators use by default [2]. If you know your ports act differently (from your own measurements, or to match another program), change it in **Settings → Simulation → Ports → End correction K**.
+The textbook end corrections are from Beranek: **0.85 × radius** for an end set in a flat panel (flanged), and **0.61 × radius** for an end in free space (unflanged) [1]. A typical port, flush with the baffle on the outside and open in the box on the inside, gets about 1.46 × radius in total, or **0.732 × diameter**. That's the value this app, WinISD and most calculators use by default [2]. If you know your ports act differently (from your own measurements, or to match another program), change it in **System → Settings → Simulation → Ports → End correction K**.
 
 ## Why it tunes high
 
@@ -80,7 +81,7 @@ In the app, load your impedance measurement (`.zma`) with **Add a measured imped
 ## How to correct it
 
 1. **Fix the model first.** Enter the **net** volume (use the volume calculator, which subtracts the driver, port and bracing), so the simulation shows what you really built.
-2. **Then recut the port.** Type the tuning you want in **Tune to** and press **Set length** under it: the app gives the new length for the real volume.
+2. **Then recut the port.** A new volume keeps the tuning, and so does a new port size or number of ports, so the port length shown is already the one for the real box; to aim somewhere else, type the tuning in **Fb**.
 3. **If it still disagrees with your measurement**, adjust the simulated volume until its impedance dip matches the measured one. That tells you the box's **effective** volume, including stuffing and flex, and from then on the simulation will match your box.
 4. **Leave some spare.** Make the port a little long, measure, and trim it: it's easy to shorten a port and hard to lengthen one. As a rule, cutting 10 % off a port raises the tuning by a little under 5 % (the end correction doesn't change).
 

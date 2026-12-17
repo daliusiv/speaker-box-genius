@@ -330,13 +330,26 @@ function maxSplRuns(dir: string, fMax: number, run: (o: SimulationOptions) => Si
 /** Hornresp's polarity is inverted against the app's for lines with the cone facing out (not horns radiating only from the mouth). */
 export const isFlipped = (input: LineInput) => input.tap_cm === undefined && !input.frontLoaded;
 
-export function runHornresp(id: string): HornrespRun {
+/** A line or horn case's driver, line and simulation options, as the comparison runs it. */
+export function hornrespLineCase(id: string): { dir: string; driver: DriverInput; input: LineInput; base: SimulationOptions } {
   const dir = join(HORNRESP_DIR, id);
   const input = JSON.parse(readFileSync(join(dir, "input.json"), "utf8")) as LineInput;
   const driver = (existsSync(join(dir, "driver.json")) ? JSON.parse(readFileSync(join(dir, "driver.json"), "utf8")) : HORNRESP_DRIVER) as DriverInput;
   // options.json: more than one driver (Hornresp's "Nd = 2P"), or a hot voice coil.
   const extra = existsSync(join(dir, "options.json")) ? (JSON.parse(readFileSync(join(dir, "options.json"), "utf8")) as Pick<SimulationOptions, "drivers" | "wiring" | "coilTemp_C">) : {};
-  const base: SimulationOptions = { power: 2.83, convention: "volts", fMin: 10, fMax: 2000, points: 16000, air: HORNRESP_AIR, splFrom: "power", ...extra };
+  return { dir, driver, input, base: { power: 2.83, convention: "volts", fMin: 10, fMax: 2000, points: 16000, air: HORNRESP_AIR, splFrom: "power", ...extra } };
+}
+
+const runHornrespCache = new Map<string, HornrespRun>();
+/** runHornresp, run once per case in a process: the tests and the validation report share each run (read it, don't change it). */
+export function runHornresp(id: string): HornrespRun {
+  let r = runHornrespCache.get(id);
+  if (!r) runHornrespCache.set(id, (r = runHornrespUncached(id)));
+  return r;
+}
+
+function runHornrespUncached(id: string): HornrespRun {
+  const { dir, driver, input, base } = hornrespLineCase(id);
   const r = simulate(driver, input, base);
   // A fine grid, so a sharp resonance between two of our points isn't flattened by interpolation.
   const rows = readTable(join(dir, "hornresp.txt")).filter((x) => x.Freq! <= HORNRESP_F_MAX);
@@ -606,14 +619,28 @@ export interface HornrespBoxRun {
   pass: { spl?: boolean; ze: boolean; xd: boolean; cone?: boolean; vent?: boolean; coil?: boolean; gd?: boolean; ein?: boolean };
 }
 
-export function runHornrespBox(id: string): HornrespBoxRun {
-  const dir = join(HORNRESP_BOX_DIR, id);
-  const c = readBoxCase(id);
-  const tol = { ...HORNRESP_BOX_TOL, ...c.tol };
+/** A box case's driver and simulation options, as the comparison runs it. */
+export function hornrespBoxSetup(c: HornrespBoxCase): { driver: DriverInput; base: SimulationOptions } {
   const driver = { ...hornrespDriver(c.driver ?? HORNRESP_DRIVER, c.frontAir), ...(c.semi ? { semi: c.semi } : {}), ...(c.fdd ? { fdd: c.fdd } : {}) };
   const base: SimulationOptions = {
     power: 2.83, convention: "volts", fMin: 10, fMax: Math.max(1000, c.zeFMax ?? 0), points: 8000, air: HORNRESP_AIR, drivers: c.drivers, wiring: c.wiring, portModel: c.portModel, leakage: c.leakage, coneLoad: c.coneLoad, coilTemp_C: c.coilTemp_C, rg: c.rg, splFrom: c.splFrom, highPass: c.highPass, eq: c.eq, passive: c.passive, space: c.space,
   };
+  return { driver, base };
+}
+
+const runHornrespBoxCache = new Map<string, HornrespBoxRun>();
+/** runHornrespBox, run once per case in a process: the tests and the validation report share each run (read it, don't change it). */
+export function runHornrespBox(id: string): HornrespBoxRun {
+  let r = runHornrespBoxCache.get(id);
+  if (!r) runHornrespBoxCache.set(id, (r = runHornrespBoxUncached(id)));
+  return r;
+}
+
+function runHornrespBoxUncached(id: string): HornrespBoxRun {
+  const dir = join(HORNRESP_BOX_DIR, id);
+  const c = readBoxCase(id);
+  const tol = { ...HORNRESP_BOX_TOL, ...c.tol };
+  const { driver, base } = hornrespBoxSetup(c);
   const r = simulate(driver, c.input, base);
   const fTop = c.fMax ?? HORNRESP_BOX_F_MAX;
   const table = (name: string) => (existsSync(join(dir, name)) ? readTable(join(dir, name)).filter((x) => x.Freq! <= fTop) : null);

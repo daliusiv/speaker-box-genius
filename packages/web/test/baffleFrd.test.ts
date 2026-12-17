@@ -70,21 +70,32 @@ test("Export baffle only: on the file's frequencies, or the 1/48-octave grid wit
   assert.match(alone.data as string, /Baffle only/);
 });
 
+/** The driver's place on the front: way 0's (Build → Front), not the baffle's. */
+const placed = (s: AppState, x_cm: number, y_cm: number): AppState => ({ ...s, speaker: { ...s.speaker, ways: [{ ...s.speaker.ways[0]!, x_cm, y_cm }] } });
+/** A typed baffle only stays for a cabinet that isn't a box (a box's front is the baffle). */
+const SPHERE = { ...DEFAULT_STATE.volume, shape: "sphere" as const };
+
 test("the tool adds nothing to links: the baffle state round-trips unchanged", () => {
-  const s: AppState = { ...DEFAULT_STATE, baffle: { ...DEFAULT_STATE.baffle, on: true, fromBox: false } };
-  const back = decodeState(encodeState(s));
+  const s: AppState = { ...DEFAULT_STATE, volume: SPHERE, baffle: { ...DEFAULT_STATE.baffle, on: true, fromBox: false } };
+  const back = decodeState(encodeState(s))!;
   assert.deepEqual(back.baffle, s.baffle);
   assert.ok(baffleOf(back, 137));
 });
 
 test("the window's baffle: Baffle step's geometry whether or not the step is on; the sim's baffleOf only when on", () => {
-  const off: AppState = { ...DEFAULT_STATE, baffle: { ...DEFAULT_STATE.baffle, on: false, fromBox: false, width_cm: 30, height_cm: 45, x_cm: 15, y_cm: 14 } };
+  const off: AppState = placed({ ...DEFAULT_STATE, volume: SPHERE, baffle: { ...DEFAULT_STATE.baffle, on: false, fromBox: false, width_cm: 30, height_cm: 45 } }, 15, 14);
+  // A box-shaped cabinet's front is the baffle, whatever size was typed.
+  const v = { ...DEFAULT_STATE.volume, width_cm: 30, height_cm: 48 };
+  const box = baffleGeometry({ ...off, volume: v }, 137)!;
+  assert.deepEqual([box.width, box.height], [v.width_cm / 100, v.height_cm / 100]);
   const on: AppState = { ...off, baffle: { ...off.baffle, on: true } };
   assert.equal(baffleOf(off, 137), null);
   assert.deepEqual(baffleOf(on, 137), baffleGeometry(off, 137));
   assert.deepEqual(baffleGeometry(off, 137), { width: 0.3, height: 0.45, x: 0.15, y: 0.14, sd_cm2: 137, c: baffleGeometry(on, 137)!.c });
   assert.equal(driverOffBaffle(off), false);
-  assert.equal(driverOffBaffle({ ...off, baffle: { ...off.baffle, x_cm: 31 } }), true);
+  assert.equal(driverOffBaffle(placed(off, 31, 14)), true);
+  // With no place typed, the driver sits where Build puts it (centred across).
+  assert.equal(baffleGeometry({ ...off, speaker: DEFAULT_STATE.speaker }, 137)!.x, 0.15);
   assert.equal(baffleGeometry({ ...off, baffle: { ...off.baffle, width_cm: 0 } }), null);
 });
 
@@ -92,18 +103,30 @@ test("Save & Export: Driver on baffle sits in Crossover tools, picks a file, nam
   const f = EXPORT_FORMATS.find((x) => x.id === "baffle-frd")!;
   assert.equal(f.group, "crossover");
   assert.equal(GROUPS.crossover, "Crossover tools");
-  assert.deepEqual(Object.keys(GROUPS), ["project", "sim", "crossover", "dsp"]);
+  assert.deepEqual(Object.keys(GROUPS), ["project", "sim", "crossover", "dsp", "build"]);
   assert.ok(f.pick?.accept.includes(".frd"));
   assert.equal(f.action, "Choose a driver curve…");
-  const s: AppState = { ...DEFAULT_STATE, baffle: { ...DEFAULT_STATE.baffle, fromBox: false, width_cm: 30, height_cm: 45, x_cm: 15, y_cm: 14 } };
-  assert.equal(baffleLine(s), "Baffle: 30 × 45 cm, typed in Baffle step; driver 15 cm from left, 14 cm from top. You can change it in the window.");
+  const s: AppState = placed({ ...DEFAULT_STATE, volume: SPHERE, baffle: { ...DEFAULT_STATE.baffle, fromBox: false, width_cm: 30, height_cm: 45 } }, 15, 14);
+  assert.equal(baffleLine(s), "Baffle: 30 × 45 cm, typed in the window; driver 15 cm from left, 14 cm from top. You can change it in the window.");
+  assert.equal(
+    baffleLine({ ...s, volume: DEFAULT_STATE.volume }),
+    "Baffle: 40 × 50 cm, the box's front; driver 15 cm from left, 14 cm from top. The size follows Build; the place can be changed in the window.",
+  );
+  // The untouched default box, no driver placed: the cabinet Build would make for the way's box (#1189), not 40 × 50.
+  assert.match(baffleLine(DEFAULT_STATE), /^Baffle: 34\.5 × 43\.2 cm, the box's front; /);
+  assert.equal(
+    baffleLine({ ...s, volume: { ...DEFAULT_STATE.volume, width_cm: 20, height_cm: 32 } }),
+    "Baffle: 20 × 32 cm, the box's front; driver 15 cm from left, 14 cm from top. The size follows Build; the place can be changed in the window.",
+  );
   const ids = EXPORT_FORMATS.map((x) => x.group);
   assert.ok(ids.indexOf("crossover") > ids.lastIndexOf("sim") && ids.indexOf("crossover") < ids.indexOf("dsp"));
 });
 
 test("links keep the baffle size and place with the step off", () => {
-  const s: AppState = { ...DEFAULT_STATE, baffle: { on: false, fromBox: false, width_cm: 31, height_cm: 47, x_cm: 12, y_cm: 9 } };
-  assert.deepEqual(decodeState(encodeState(s)).baffle, s.baffle);
+  const s: AppState = placed({ ...DEFAULT_STATE, volume: SPHERE, baffle: { on: false, fromBox: false, width_cm: 31, height_cm: 47, x_cm: 12, y_cm: 9 } }, 12, 9);
+  const back = decodeState(encodeState(s))!;
+  assert.deepEqual(back.baffle, s.baffle);
+  assert.deepEqual([back.speaker.ways[0]!.x_cm, back.speaker.ways[0]!.y_cm], [12, 9]);
 });
 
 test("open baffles: the Driver curve entry points go when every box on is an open baffle, and stay for a mix", async () => {
@@ -132,6 +155,6 @@ test("open baffles: the Driver curve entry points go when every box on is an ope
   }
   assert.deepEqual(importUses("a.frd", false), ["overlay-response"]);
   assert.match(OB_BAFFLE_HINT, /^Open baffle: no baffle step/);
-  // Every other format is always listed.
-  for (const f of EXPORT_FORMATS) if (f.id !== "baffle-frd") assert.equal(f.shown, undefined, f.id);
+  // Every other format is listed whatever the boxes (Speaker response depends on the ways only; Build's on the build and the crossover).
+  for (const f of EXPORT_FORMATS) if (f.id !== "baffle-frd" && f.id !== "speaker-frd" && f.group !== "build") assert.equal(f.shown, undefined, f.id);
 });

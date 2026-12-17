@@ -1,6 +1,8 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { IssueLine, IssueMark, useBoxIssueId, useHasIssue } from "./Checks.tsx";
 import { Sparkle } from "./Logo.tsx";
-import { SubmitPrContext } from "./SubmitDialog.tsx";
+import { bentLegs, insideOf, type PortWall } from "./bentPort.ts";
+import { SubmitPrContext } from "./submitContext.ts";
 import {
   openBaffleFrequencies,
   openBaffleGeometry,
@@ -15,17 +17,20 @@ import {
   ventedFb,
   type AlignmentDriver,
   type Air,
+  type SlotFold,
 } from "@sbg/engine";
-import { Fixed, KitFields, Num, Select } from "./components.tsx";
+import { Choose, Fixed, Num } from "./components.tsx";
 import { ObDiagram, obDimOf, type ObDim } from "./ObDiagram.tsx";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "./iconPaths.ts";
-import { Button, Chip, RadioCards, collectHelp, Disclosure, FieldRow, HelpSheet, InlineText, Menu, MenuItemButton, MiniResponse, Section, Segmented, Stepper, type HelpEntry, type MenuItem } from "./ui/index.ts";
+import type { VentMove } from "./preview3d.ts";
+import { ActionRow, Button, CardHead, Chip, collectHelp, Disclosure, Dot, FieldRow, type HelpEntry, HelpScope, HelpSheet, Hint, useCardHelp, InlineText, Menu, type MenuItem, type MenuOption, MenuSelect, MiniResponse, Notice, NoticeFold, RadioCards, Section, Segmented, Stack, Stepper, TextButton, ValueRow, HelpText } from "./ui/index.ts";
 import { changedText, prModification, type DatabasePr } from "./driverOrigin.ts";
 import { ModifiedLine } from "./ModifiedLine.tsx";
 import { PassiveRadiatorBrowser } from "./Library.tsx";
 import { loadPrChoice, type DbIndex } from "./library.ts";
 import { PrTuning } from "./PrTuning.tsx";
+import { CardItems } from "./cardItems.ts";
 import { LineBody, type ImportedDriver } from "./LineBody.tsx";
 
 /** What the volume calculator and build sheet need from a chosen PR. */
@@ -36,8 +41,10 @@ export interface PrPhysical {
 import { KIND_COLORS, KIND_LABEL, OB_FRAME, PORT_LIMIT, portOf, portRoom_cm, type PresetPreview } from "./sim.ts";
 import { useUnits } from "./units.ts";
 import { bandpassLossesFrom, NO_LOSS, qText } from "./state.ts";
-import { alignmentHelp, flatPresetHelp, moreVentedFor, prTuning, withPreset, ventedAlignmentFor, ventedPresetPatch, type PortPicker } from "./presets.ts";
-import { SLOT_WALL_K, slotTuningRange } from "./ports.ts";
+import { alignmentHelp, flatPresetHelp, moreVentedFor, presetBoxFb, prTuning, withPreset, ventedAlignmentFor, ventedPresetPatch, type PortPicker } from "./presets.ts";
+import { chuffingFix, machText, shapeSwitchNote, SLOT_WALL_K, slotTuningRange, switchPortShape, throatSpeed } from "./ports.ts";
+import { useNotify } from "./notify.ts";
+import { burstHold, keepChamberPrsFb, keepChamberPrsOnEdit, keepPortFb, keepPortOnEdit, keepPrFb, keepPrOnEdit, keptNoteText, keptText, tuneChamberPrs, tunePort, tunePr, type KeptNote, type KeptTuning, type TuningMiss } from "./keepTuning.ts";
 import { PrFinder, type FinderContext } from "./PrFinder.tsx";
 import { StuffingFields, type StuffingFitContext } from "./StuffingFields.tsx";
 import { stuffFactor, stuffable, stuffingEffect, type StuffableKind, type Stuffing } from "./stuffing.ts";
@@ -63,6 +70,7 @@ import type {
   VentedDesign,
 } from "./state.ts";
 import { track } from "./telemetry.ts";
+import { positionChoiceOf, positionPatch, type PositionChoice } from "./ventPlace.ts";
 
 const f1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : "–");
 /** Up to one decimal, without a trailing ".0" (330, 18, 12.5). */
@@ -79,7 +87,7 @@ interface CommonProps<D extends DesignState> {
   fill: number;
   linked: boolean;
   air: Air;
-  /** Port end correction in use (Settings → Ports). */
+  /** Port end correction in use (System → Settings → Ports). */
   ec: number;
   /** Solved driver for alignment presets; null while parameters are incomplete. */
   align: AlignmentDriver | null;
@@ -94,31 +102,89 @@ interface CommonProps<D extends DesignState> {
 }
 
 const PATH_HELP =
-  "In front of the box (Settings → SPL), a port further away arrives later and adds up differently with the cone; from radiated power it's how far apart the two are, as Hornresp's Acoustic Path Length. It shows above about c / (4 × distance): 20 cm → about 430 Hz on axis, a little lower in phase and group delay.";
+  "In front of the box (System → Settings → SPL), a port further away arrives later and adds up differently with the cone; from radiated power it's how far apart the two are, as Hornresp's Acoustic Path Length. It shows above about c / (4 × distance): 20 cm → about 430 Hz on axis, a little lower in phase and group delay.";
 
-/** Where a box's port or passive radiators sit relative to the cone: next to it, on the back, or a set distance away. */
-function VentPosition(p: { at: VentedDesign["ventAt"]; distance_cm: number | undefined; what: "port" | "PRs"; backDepth_cm: number | null; onChange: (patch: Pick<VentedDesign, "ventAt" | "ventDistance_cm">) => void }) {
-  const value = p.at ?? "front";
+/** Where a box's port or passive radiators sit relative to the cone: next to it, on the back, on the sides, or a set distance away. */
+function VentPosition(p: { d: DesignState; what: "port" | "PRs"; backDepth_cm: number | null; ctx?: PortContext; onChange: (patch: Pick<VentedDesign, "vent" | "ventAt" | "ventDistance_cm">) => void; /** The fit notice under Position (the PR card puts it below PR parameters, #1345 item 50). */ moveNotice?: boolean }) {
+  const value = positionChoiceOf(p.d);
+  const distance_cm = p.d.kind === "vented" || p.d.kind === "pr" ? p.d.ventDistance_cm : undefined;
   const back = p.backDepth_cm !== null ? ` · ${Math.round(p.backDepth_cm)} cm further` : "";
+  const side = p.backDepth_cm !== null ? ` · ${Math.round(p.backDepth_cm / 2)} cm further` : "";
+  const notice = p.moveNotice !== false && <VentMoveNotice d={p.d} what={p.what} ctx={p.ctx} onChange={p.onChange} />;
+  // The box in the speaker: placed in Build (D5); here its place as text, and a typed distance as the override.
+  if (p.ctx?.placed) {
+    return (
+      <div data-help={`Where the ${p.what} sit${p.what === "port" ? "s" : ""}: this box is in the speaker, so Build places them (wall and position). Further away by… types a distance the charts use instead. ${PATH_HELP}`} data-help-title="Position">
+        <ValueRow label="Position">
+          <TextButton onClick={() => p.ctx?.openBuild?.()}>{`${p.ctx.placed} ›`}</TextButton>
+        </ValueRow>
+        <Hint align="end">Placed in Build</Hint>
+        {value === "custom" ? (
+          <>
+            <Num label="Distance" q="len" value={distance_cm ?? 0} min={0} title={`How far the ${p.what} ${p.what === "port" ? "is" : "are"} from the cone: the charts use this instead of the placement. ${PATH_HELP}`} onChange={(x) => p.onChange(positionPatch(p.d, "custom", x))} />
+            <ActionRow>
+              <Button variant="ghost" size="sm" onClick={() => p.onChange({ ventAt: undefined })}>
+                Use the placement
+              </Button>
+            </ActionRow>
+          </>
+        ) : (
+          <ActionRow>
+            <Button variant="ghost" size="sm" onClick={() => p.onChange(positionPatch(p.d, "custom", Math.max(1, Math.round(distance_cm ?? 30))))}>
+              Further away by…
+            </Button>
+          </ActionRow>
+        )}
+      </div>
+    );
+  }
   return (
-    <div data-help={`Where the ${p.what} sit${p.what === "port" ? "s" : ""} relative to the driver. ${PATH_HELP}`} data-help-title="Position">
-      <RadioCards<"front" | "back" | "custom">
-        legend="Position"
+    <>
+      <Choose<PositionChoice>
+        label="Position"
+        help={`Where the ${p.what} sit${p.what === "port" ? "s" : ""} relative to the driver. ${PATH_HELP}`}
         value={value}
         options={[
-          { value: "front", title: "Beside driver", description: "On the front baffle, next to the cone" },
-          { value: "back", title: "On the back", description: `On the rear panel${back}` },
-          { value: "custom", title: "Further away by…", description: "Your own distance from the cone" },
+          { value: "front", label: "Beside driver", description: "On the front baffle, next to the cone" },
+          { value: "back", label: "On the back", description: `On the rear panel${back}` },
+          { value: "sides", label: "Both sides", description: `Split left and right, mirrored${side}` },
+          { value: "custom", label: "Further away by…", description: "Your own distance from the cone" },
         ]}
-        onChange={(at) => p.onChange(at === "front" ? { ventAt: undefined } : at === "custom" ? { ventAt: at, ventDistance_cm: p.distance_cm ?? (p.backDepth_cm !== null ? Math.round(p.backDepth_cm) : 30) } : { ventAt: at })}
-      >
-        {value === "custom" ? (
-          <Num label="Distance" q="len" value={p.distance_cm ?? 0} min={0} title={`How far the ${p.what} ${p.what === "port" ? "is" : "are"} from the cone. ${PATH_HELP}`} onChange={(x) => p.onChange({ ventAt: "custom", ventDistance_cm: x })} />
-        ) : value === "back" && p.backDepth_cm === null ? (
-          <p className="hint">Link the volume calculator (box or wedge) to this design for its depth, or use “Further away by…”. Until then it counts as next to the driver.</p>
-        ) : undefined}
-      </RadioCards>
-    </div>
+        onChange={(at) => p.onChange(positionPatch(p.d, at, at === "custom" ? (distance_cm ?? (p.backDepth_cm !== null ? Math.round(p.backDepth_cm) : 30)) : undefined))}
+      />
+      {value === "custom" ? (
+        <Num label="Distance" q="len" value={distance_cm ?? 0} min={0} title={`How far the ${p.what} ${p.what === "port" ? "is" : "are"} from the cone. ${PATH_HELP}`} onChange={(x) => p.onChange(positionPatch(p.d, "custom", x))} />
+      ) : (value === "back" || value === "sides") && p.backDepth_cm === null ? (
+        <p className="hint">Link the volume calculator (box or wedge) to this design for its depth, or use “Further away by…”. Until then it counts as next to the driver.</p>
+      ) : undefined}
+      {notice}
+    </>
+  );
+}
+
+/** Build puts the port or PRs on another wall (they don't fit this one): say so, and offer that Position (#901). */
+function VentMoveNotice(p: { d: DesignState; what: "port" | "PRs"; ctx?: PortContext; onChange: (patch: Pick<VentedDesign, "vent" | "ventAt" | "ventDistance_cm">) => void }) {
+  const value = positionChoiceOf(p.d);
+  const { unit } = useUnits();
+  const move = value === "custom" || p.ctx?.placed ? null : (p.ctx?.ventMove ?? null);
+  if (!move) return null;
+  // The cut list only moves holes to the front, the back or both sides.
+  const moveTo: PositionChoice = move.to === "side" ? "sides" : move.to === "back" ? "back" : "front";
+  const moveTitle = moveTo === "front" ? "Beside driver" : moveTo === "back" ? "On the back" : "Both sides";
+  const size = p.ctx?.cabinet_cm?.length === 3 ? ` (${p.ctx.cabinet_cm.map((x) => (x * unit("len").k).toFixed(0)).join(" × ")} ${unit("len").unit})` : "";
+  const subject = p.what === "port" ? (move.count > 1 ? "The ports don't" : "The port doesn't") : move.count > 1 ? "The passive radiators don't" : "The passive radiator doesn't";
+  return (
+    <Notice
+      tone="info"
+      actions={
+        <Button variant="ghost" size="sm" title={`Set Position to “${moveTitle}”, so the box asks for where Build puts them. ${PATH_HELP}`} onClick={() => p.onChange(positionPatch(p.d, moveTo))}>
+          Use “{moveTitle}”
+        </Button>
+      }
+    >
+      {subject} fit {move.from} in {p.ctx?.own_cm ? "the cabinet Build would size for this box" : "this cabinet"}
+      {size}: Build puts {move.where.replace(/^on the left side$/, "it on the left side").replace(/^on the (front|back)$/, (p.what === "port" && move.count === 1 ? "it" : "them") + " on the $1")}.
+    </Notice>
   );
 }
 
@@ -127,11 +193,15 @@ const toBuilt = (acting: number, fill: number) => Math.round((acting / fill) * 1
 
 const LINKED_NOTE = "Presets change the box volume, so they're off while the volume calculator feeds this design.";
 
-/** One preset: its name, what it is, the box it gives (null: it can't be reached), and how to apply it. */
+/**
+ * One preset: its name, what it is, the box it gives (null: it can't be reached), and how to apply
+ * it. The box is worked out when it's first asked for (as the list opens): a ported preset whose
+ * port doesn't fit simulates every port it could take instead, too much for every render (#1213).
+ */
 interface PresetOption {
   name: string;
   help: string;
-  design: DesignState | null;
+  design: () => DesignState | null;
   /** Its tuning (ported and PR boxes). */
   fb?: number;
   apply: () => void;
@@ -151,6 +221,11 @@ const PRESET_LINE: Record<string, string> = {
   BB4: "Boom box: tuned to Fs; a peak before the roll-off",
   SQB3: "Super QB3: QB3 carried past B4; a peak before the roll-off",
 };
+/** A value worked out on first use and kept. */
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+}
 const lineOf = (o: PresetOption) => PRESET_LINE[o.name] ?? o.help.split(/(?<=[.:]) /)[0]!;
 
 /**
@@ -162,34 +237,45 @@ function PresetRow(props: { current?: string; options: PresetOption[]; disabled?
   const { fmt } = useUnits();
   const [previews, setPreviews] = useState<(PresetPreview | null)[]>([]);
   const known = props.options.some((o) => o.name === props.current);
-  const help = props.note ?? props.options.map((o) => `${o.name}: ${o.help}`).join(" ");
+  // One line per preset in the help sheet (T-030).
+  const help = props.note ?? props.options.map((o) => `${o.name}: ${o.help}`).join("\n");
   const off = props.disabled || props.options.length === 0;
-  const items: MenuItem[] = props.options.map((o, i) => {
-    const pv = previews[i];
-    const nums = o.design ? [fmt(builtOf(o.design), "vol"), o.fb ? `${o.fb.toFixed(1)} Hz` : "", pv?.f3 ? `F3 ${pv.f3.toFixed(0)} Hz` : ""].filter(Boolean).join(" · ") : "Can't be reached";
-    return {
-      label: o.name,
-      detail: nums,
-      description: lineOf(o),
-      checked: o.name === props.current,
-      icon: pv ? <MiniResponse freq={pv.freq} db={pv.db} color={props.color} /> : <span className="ui-mini-response" aria-hidden="true" />,
-      onSelect: o.apply,
-    };
-  });
+  const options = () =>
+    props.options.map((o, i) => {
+      const pv = previews[i];
+      const design = o.design();
+      const nums = design ? [fmt(builtOf(design), "vol"), o.fb ? `${o.fb.toFixed(1)} Hz` : "", pv?.f3 ? `F3 ${pv.f3.toFixed(0)} Hz` : ""].filter(Boolean).join(" · ") : "Can't be reached";
+      return {
+        value: o.name,
+        label: o.name,
+        detail: nums,
+        description: lineOf(o),
+        icon: pv ? <MiniResponse freq={pv.freq} db={pv.db} color={props.color} /> : <span className="ui-mini-response" aria-hidden="true" />,
+      };
+    });
   return (
     <FieldRow label="Preset" help={help}>
       {() => (
-        <Menu
+        <MenuSelect
           label="Preset"
-          field
           pinned
           align="end"
-          className="bx-preset"
-          value={known ? props.current : off && props.note ? "Off (linked)" : "Custom"}
+          value={props.current ?? ""}
+          display={known ? props.current! : off && props.note ? "Off (linked)" : "Custom"}
           disabled={off}
-          items={items}
+          helpOptions={false}
+          repick
+          options={options}
+          onChange={(name) => props.options.find((o) => o.name === name)?.apply()}
           footer="Change Vb or the port by hand and it reads Custom."
-          onOpen={() => setPreviews(props.options.map((o) => (o.design && props.preview ? props.preview(o.design) : null)))}
+          onOpen={() =>
+            setPreviews(
+              props.options.map((o) => {
+                const design = o.design();
+                return design && props.preview ? props.preview(design) : null;
+              }),
+            )
+          }
         />
       )}
     </FieldRow>
@@ -217,11 +303,16 @@ export interface DesignGlance {
  * ("Ported 2" needs no "Ported" under it), and the preset it was last sized with.
  */
 const kindLine = (d: DesignState) =>
-  [d.name.toLowerCase().startsWith(KIND_LABEL[d.kind].toLowerCase()) ? null : KIND_LABEL[d.kind], d.preset].filter(Boolean).join(" · ");
+  // A line's preset shows in its Preset field, not in the card's line (#1345 item 54).
+  [d.name.toLowerCase().startsWith(KIND_LABEL[d.kind].toLowerCase()) ? null : KIND_LABEL[d.kind], d.kind === "line" ? null : d.preset].filter(Boolean).join(" · ");
+
+/** "40 L" for "40.0 L": a folded card's summary drops a whole number's ".0". */
+const trim0 = (s: string) => s.replace(/(\d)\.0(?=\s|$)/g, "$1");
 
 /**
- * Card shell shared by all design types: fold, colour, editable name over a subtitle (the type
- * and preset, or a folded box's one-line summary), show on the charts, and a ⋯ menu.
+ * Card shell shared by all design types, on a `CardHead`: the colour dot (shows or hides it on the
+ * charts), the editable name over a subtitle (the type and preset, or a folded box's one-line
+ * summary), the box-in-the-speaker toggle, a ⋯ menu, and the fold chevron.
  */
 function DesignShell(props: {
   design: DesignState;
@@ -236,6 +327,8 @@ function DesignShell(props: {
   onDelete: () => void;
   onDimensions?: () => void;
   onUnlink?: () => void;
+  /** In a multi-way speaker: whether this is the box the way puts in the speaker, and how to pick it. */
+  speaker?: { inSpeaker: boolean; onUse: () => void };
   children: ReactNode;
 }) {
   const d = props.design;
@@ -243,32 +336,38 @@ function DesignShell(props: {
   const g = props.glance;
   const open = d.on && !props.folded;
   const card = useRef<HTMLElement>(null);
-  const [help, setHelp] = useState<HelpEntry[] | null>(null);
-  const items: MenuItem[] = [
+  // ⋯ › Help: the whole card, each fold row under its title (#1345 items 30, 35).
+  const help = useCardHelp({ root: card, title: d.name || "This box", icon: KIND_ICON[d.kind] });
+  // Items the card's body adds (Find best tuning…): before Help.
+  const own = useRef<MenuItem[]>([]);
+  const items = (): MenuItem[] => {
+    const helpItem = open ? help.item() : null;
+    return [
     { label: "Duplicate", icon: <Icon name="copy" />, onSelect: props.onDuplicate },
     ...(props.onDimensions
       ? [{ label: props.linked ? "Edit dimensions…" : d.kind === "bandpass" ? "Rear chamber from dimensions…" : "Size from dimensions…", icon: <Icon name="ruler" />, onSelect: props.onDimensions }]
       : []),
     ...(props.linked && props.onUnlink ? [{ label: "Unlink from dimensions", icon: <Icon name="unlink" />, onSelect: props.onUnlink }] : []),
-    // The card's own fields (name, preset, volume, tuning); each row explains its own with its ⓘ.
-    ...(open ? [{ label: "About these fields", icon: <Icon name="info" />, onSelect: () => setHelp(collectHelp(card.current, { skipRows: true })) }] : []),
+    ...(open ? own.current : []),
+    ...(helpItem ? [{ ...helpItem, icon: <Icon name="info" /> }] : []),
     ...(props.canDelete ? [{ kind: "separator" as const }, { label: "Delete", icon: <Icon name="trash" />, onSelect: props.onDelete }] : []),
-  ];
+    ];
+  };
   return (
     <section ref={card} className="ui-card bx-card" data-design={d.id} data-kind={d.kind} data-off={d.on ? undefined : true}>
-      <div className="bx-head">
-        <Button
-          variant="ghost"
-          icon="chevronDown"
-          className="bx-fold"
-          label={props.folded ? `Open ${d.name}` : `Fold ${d.name}`}
-          title={props.folded ? "Open this design" : "Fold to one line"}
-          aria-expanded={open}
-          disabled={!d.on}
-          onClick={() => props.onFold(!props.folded)}
-        />
-        <span className="bx-swatch" style={{ background: props.color }} aria-hidden="true" />
-        <div className="bx-name">
+      <CardHead
+        className="bx-head"
+        lead={
+          <Dot
+            color={props.color}
+            size="md"
+            on={d.on}
+            onToggle={() => props.onChange({ on: !d.on })}
+            label={`Show ${d.name} on the charts`}
+            title={d.on ? "Showing on the charts: click to hide" : "Hidden from the charts: click to show"}
+          />
+        }
+        title={
           <InlineText
             data-help-title="Design name"
             data-help="Name this design: it labels its curves on every chart. Duplicate a design to compare a variation side by side."
@@ -276,34 +375,54 @@ function DesignShell(props: {
             aria-label="Design name"
             onChange={(e) => props.onChange({ name: e.currentTarget.value })}
           />
-          {d.on && props.folded && g ? (
-            <span className="bx-sub">
-              {d.kind === "ib" && d.rear === "open" ? "Open rear" : d.kind === "ob" ? OB_FRAME[d.frame] : fmt(g.vb_l, "vol", 1)}
-              {g.fb ? ` · Fb ${g.fb.toFixed(1)} Hz` : ""}
+        }
+        sub={
+          d.on && props.folded && g ? (
+            <>
+              {trim0(d.kind === "ib" && d.rear === "open" ? "Open rear" : d.kind === "ob" ? OB_FRAME[d.frame] : fmt(g.vb_l, "vol", 1))}
+              {g.fb ? ` · Fb ${trim0(`${g.fb.toFixed(1)} Hz`)}` : ""}
               {g.f3 === null ? " · F3 –" : ` · F3 ${g.f3.toFixed(0)} Hz`}
               {" · "}
               {g.over > 0 ? <span className="bx-over">⚠ {g.over} over</span> : <span className="bx-ok">OK</span>}
-            </span>
+            </>
           ) : (
-            (kindLine(d) || !d.on) && <span className="bx-sub">{[kindLine(d), d.on ? "" : "Hidden from the charts"].filter(Boolean).join(" · ")}</span>
-          )}
-        </div>
-        <Button
-          variant="ghost"
-          icon={d.on ? "eye" : "eyeOff"}
-          className="bx-eye"
-          label={`Show ${d.name} on the charts`}
-          title={d.on ? "Showing on the charts: click to hide" : "Hidden from the charts: click to show"}
-          aria-pressed={d.on}
-          onClick={() => props.onChange({ on: !d.on })}
-        />
-        <Menu label={`More for ${d.name}`} icon="more" iconOnly align="end" items={items} />
-      </div>
-      {open && props.children}
-      <HelpSheet open={help !== null} onClose={() => setHelp(null)} title={d.name || "This box"} icon={KIND_ICON[d.kind]} entries={help ?? []} />
+            [kindLine(d), d.on ? "" : "Hidden from the charts"].filter(Boolean).join(" · ") || undefined
+          )
+        }
+        actions={
+          <>
+            {/* The box in the speaker says so in words; the others keep the icon that puts them in it. */}
+            {/* A hidden box can still be the one in the speaker (#1293 item 3): the chip says so too. */}
+            {props.speaker && props.speaker.inSpeaker && (
+              <Chip tone="accent" className="bx-speaker">
+                In the speaker
+              </Chip>
+            )}
+            {props.speaker && d.on && !props.speaker.inSpeaker && (
+              <Button
+                variant="ghost"
+                icon="toSpeaker"
+                className="bx-speaker"
+                label="Use this box in the speaker"
+                title="Use this box in the speaker"
+                onClick={props.speaker.onUse}
+              />
+            )}
+            <Menu label={`More for ${d.name}`} icon="more" iconOnly align="end" items={items} />
+          </>
+        }
+        fold={{ open, onToggle: () => props.onFold(!props.folded), label: props.folded ? `Open ${d.name}` : `Fold ${d.name}`, disabled: !d.on }}
+      />
+      <CardItems.Provider value={own}>
+        <HelpScope.Provider value>{open && props.children}</HelpScope.Provider>
+      </CardItems.Provider>
+      {help.sheet}
     </section>
   );
 }
+
+/** How many times bigger the box acts than it's built (stuffing, Qa): a typed Vb times this is the volume that tunes. */
+const actingOf = (p: { vb_l: number; built_l: number }) => (p.built_l > 0 ? p.vb_l / p.built_l : 1);
 
 function VbField(props: { vb_l: number; value: number; linked: boolean; label?: string; onChange: (v: number) => void }) {
   const label = props.label ?? "Vb";
@@ -314,42 +433,129 @@ function VbField(props: { vb_l: number; value: number; linked: boolean; label?: 
   );
 }
 
+/** What the Fb field says when a typed tuning can't be reached: a bold line, why, and the field that fixes it. */
+interface FbMiss {
+  title: string;
+  text: string;
+  fix?: string;
+}
+
 /**
- * "Tune to" in the control column like every other box, then (optionally) the mixed-PR group
- * choice, then its button (Set length / Set mass) under it, as wide as the column, and the
- * button's message, if any.
+ * The box's tuning, typed: Enter or leaving the box sets it (the port re-cut, or the PRs' added
+ * mass re-set). One that can't be reached turns the box red with why under it, and nothing changes.
  */
-function TuneRow(props: { target: number; onTarget: (v: number) => void; button: string; title: string; onApply: () => void; message?: string; after?: ReactNode }) {
+function FbField(props: {
+  label?: string;
+  fb: number;
+  help: string;
+  boxType: DesignKind;
+  /** Sets this tuning, or says why it can't. */
+  onSet: (fb: number) => FbMiss | null;
+  /** The message went away (the tuning moved, by this field or another edit). */
+  onClear?: () => void;
+  action?: ReactNode;
+}) {
+  const [miss, setMiss] = useState<FbMiss | null>(null);
+  const now = Math.round(props.fb * 10) / 10;
+  useEffect(() => {
+    setMiss(null);
+    props.onClear?.();
+  }, [now]);
   return (
     <>
-      <hr className="bx-div" />
       <Num
-        help="The tuning frequency you want. Press the button under it to size the port (or the PRs' added mass) for it."
-        label="Tune to"
+        label={props.label ?? "Fb"}
         unit="Hz"
-        value={props.target}
-        onChange={props.onTarget}
+        value={now}
+        min={1}
+        commit="done"
+        invalid={miss !== null}
+        help={props.help}
+        action={props.action}
+        onChange={(x) => {
+          const m = props.onSet(x);
+          setMiss(m);
+          if (!m) track("tuning_set", { via: "field", box_type: props.boxType });
+        }}
       />
-      {props.after}
-      <div className="ui-field">
-        <span className="ui-field-label" aria-hidden="true" />
-        <Button variant="secondary" className="bx-row-btn" onClick={props.onApply} title={props.title}>
-          {props.button}
-        </Button>
-      </div>
-      {props.message && <p className="warn">{props.message}</p>}
+      {miss && (
+        <Notice
+          tone="warn"
+          actions={
+            miss.fix && (
+              <Button variant="ghost" size="sm" onClick={(e) => focusFieldAfter(e.currentTarget, miss.fix!)}>
+                Change {miss.fix} →
+              </Button>
+            )
+          }
+        >
+          <b>{miss.title}</b> {miss.text}
+        </Notice>
+      )}
     </>
   );
+}
+
+/** Opens the section holding the field with this label (in `from`'s own section, else the first after it in its card) and puts the cursor in it. */
+function focusFieldAfter(from: HTMLElement, label: string) {
+  const card = from.closest(".ui-card");
+  if (!card) return;
+  const find = (root: Element) => [...root.querySelectorAll(".ui-field-label")].filter((x) => x.textContent === label);
+  // A bandpass chamber's own port (same section) first, then the first one after the Fb field.
+  const section = from.closest(".ui-section-body");
+  const labels = find(card);
+  const after = (section && find(section).at(-1)) || labels.find((x) => from.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) || labels[0];
+  const input = after?.parentElement?.querySelector("input");
+  if (!input) return;
+  for (let d = input.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+  input.scrollIntoView({ block: "center", behavior: "smooth" });
+  input.focus({ preventScroll: true });
+  input.select();
+}
+
+const FB_HELP_PORT =
+  "The box's tuning. Type one and the port length is cut for it. A new Vb keeps the tuning (the port is re-cut); changing the port's size, length or count moves it.";
+const FB_HELP_PR =
+  "The box's tuning. Type one and the PRs' added mass is set for it. A new Vb keeps the tuning (the mass is re-set); changing the PRs or their mass moves it.";
+
+/** Why a port can't reach a typed tuning, in the Fb field's words. */
+function portMissText(v: PortFields, x: number, miss: TuningMiss, fb: number, fmt: ReturnType<typeof useUnits>["fmt"]): FbMiss {
+  const slot = v.shape === "slot";
+  const many = v.count > 1;
+  // "30 × 6 cm slot", "7.5 cm round": one unit, no trailing ".0".
+  const len = (x: number) => fmt(x, "len").replace(/\.0(?=\s|$)/, "");
+  const size = slot ? `${len(v.slotWidth_cm).replace(/\s+\S+$/, "")} × ${len(v.slotHeight_cm)} slot` : `${len(v.diameter_cm)} round`;
+  const what = many ? `the ports (${v.count} × ${size}${slot ? "s" : ""})` : `the port (${slot ? "a " : ""}${size})`;
+  const max = miss.why === "too-short" ? miss.max : fb;
+  const shortest = miss.why === "too-short" ? fmt(miss.minLength_cm, "len") : "";
+  return {
+    title: `The port${many ? "s" : ""} can't reach ${x} Hz.`,
+    text: `Even at ${many ? "their" : "its"} shortest (${shortest}), ${what} tune${many ? "" : "s"} the box to ${f1(max)} Hz at most. Make the ${slot ? "slot" : "port"}${many ? "s" : ""} smaller, or type a lower tuning. Fb stays ${f1(fb)} Hz.`,
+    fix: slot ? "Width" : "Port Ø",
+  };
+}
+
+/** Why PRs can't reach a typed tuning, in the Fb field's words. `group`: the mixed-PR group the mass goes on. */
+function prMissText(x: number, miss: TuningMiss, fb: number, group: number | null): FbMiss {
+  const on = group !== null ? ` on group ${group + 1}` : "";
+  const text =
+    miss.why === "no-mass"
+      ? `With no added mass${on} they tune the box to ${f1(miss.max)} Hz at most. Use lighter or stiffer PRs, fewer of them, or a smaller box, or type a lower tuning.`
+      : group !== null
+        ? `Past a point, more mass on group ${group + 1} only stops those PRs moving and the other groups set the tuning. Add mass to another group, use fewer PRs, or a bigger box.`
+        : "No added mass brings these PRs down that far. Use fewer PRs or a bigger box, or type a higher tuning.";
+  return { title: `The PRs can't reach ${x} Hz.`, text: `${text} Fb stays ${f1(fb)} Hz.` };
 }
 
 /** Mixed PRs: which group Set mass puts the added mass on (the others keep theirs). */
 function MassGroupSelect(props: { count: number; value: number; onChange: (i: number) => void }) {
   return (
-    <Select<number>
+    <Choose<number>
       label="Add mass to"
       help="With several kinds of PR, Set mass changes the added mass on this group only; the other groups keep theirs."
+      helpOptions={false}
       value={props.value}
-      options={Array.from({ length: props.count }, (_, i) => ({ value: i, text: `Group ${i + 1}` }))}
+      options={Array.from({ length: props.count }, (_, i) => ({ value: i, label: `Group ${i + 1}` }))}
       onChange={props.onChange}
     />
   );
@@ -383,11 +589,11 @@ function SealedBody(p: CommonProps<DesignState & { kind: "sealed" }>) {
         note={p.linked ? LINKED_NOTE : undefined}
         color={p.color}
         preview={p.preview}
-        options={usable ? [0.5, 0.577, 0.707].map((q) => ({ name: `Qtc ${q}`, help: QTC_TITLES[q]!, design: make(q), apply: () => apply(q) })) : []}
+        options={usable ? [0.5, 0.577, 0.707].map((q) => ({ name: `Qtc ${q}`, help: QTC_TITLES[q]!, design: once(() => make(q)), apply: () => apply(q) })) : []}
       />
       <VbField vb_l={p.built_l} value={p.design.vb_l} linked={p.linked} onChange={(vb_l) => p.onChange({ ...p.design, vb_l, preset: undefined })} />
       <SealedReadouts align={p.align} drivers={p.drivers} vb_l={p.vb_l} glance={p.glance} />
-      {msg && <p className="warn">{msg}</p>}
+      {msg && <Notice tone="warn">{msg}</Notice>}
     </div>
   );
 }
@@ -416,7 +622,8 @@ function SealedReadouts(p: { align: AlignmentDriver | null; drivers: number; vb_
       />
       <Fixed
         label="Qtc"
-        value={qts !== null && rise !== null ? `${qtc.toFixed(2)} (Qts ${qts.toFixed(2)}${rise > 0 ? `, +${rise} %` : ""})` : qtc.toFixed(2)}
+        value={qtc.toFixed(2)}
+        note={qts !== null && rise !== null ? `(Qts ${qts.toFixed(2)}${rise > 0 ? `, +${rise} %` : ""})` : undefined}
         help="The box's total Q, as the charts have it (with the amplifier's source resistance and the box losses). A smaller box raises it above the driver's Qts; 0.5–0.71 is the usual range."
       />
       {ratio !== null && (
@@ -426,7 +633,7 @@ function SealedReadouts(p: { align: AlignmentDriver | null; drivers: number; vb_
           help={`The box's volume over the drivers' Vas${p.drivers > 1 ? ` (${p.drivers} drivers: ${f1(vas!)} L)` : ""}. Qtc rises above Qts by √(1 + Vas ÷ Vb): 4 × Vas → +12 %, 10 × → +5 %, 25 × → +2 %.`}
         />
       )}
-      {ratio !== null && ratio >= 10 && <p className="hint">At {ratio.toFixed(0)} × Vas the box barely springs the cone: it acts as an infinite baffle (Fc ≈ Fs, Qtc ≈ Qts). The box leak (Settings → Simulation → Box → Leak Ql) counts as a gap into the room: for an attic-sized space behind the driver, clear it.</p>}
+      {ratio !== null && ratio >= 10 && <p className="hint">At {ratio.toFixed(0)} × Vas the box barely springs the cone: it acts as an infinite baffle (Fc ≈ Fs, Qtc ≈ Qts). The box leak (System → Settings → Simulation → Box → Leak Ql) counts as a gap into the room: for an attic-sized space behind the driver, clear it.</p>}
     </>
   );
 }
@@ -447,9 +654,11 @@ function IbReadouts(p: { fc: number; qtc: number; qts: number | null; fs: number
             : `The driver's Fs${p.fs ? ` (${f1(p.fs)} Hz)` : ""} raised a little by the rear space's air spring.`
         }
       />
+      {/* An open rear has no air spring: the driver's own Qts, alone (T-048). */}
       <Fixed
-        label="Qtc"
-        value={p.qts !== null && rise !== null ? `${p.qtc.toFixed(2)} (Qts ${p.qts.toFixed(2)}${rise > 0 ? `, +${rise} %` : ""})` : p.qtc.toFixed(2)}
+        label={p.rear === "open" && p.qts !== null ? "Qts" : "Qtc"}
+        value={(p.rear === "open" && p.qts !== null ? p.qts : p.qtc).toFixed(2)}
+        note={p.rear !== "open" && p.qts !== null && rise !== null ? `(Qts ${p.qts.toFixed(2)}${rise > 0 ? `, +${rise} %` : ""})` : undefined}
         help="The total Q as the charts have it (with the amplifier's source resistance). With an open rear it is the driver's own Qts; a closed space raises it a little. Under about 0.5 the bass rolls off early: EQ (a low shelf or Linkwitz Transform) brings it back."
       />
       {ratio !== null && (
@@ -459,7 +668,7 @@ function IbReadouts(p: { fc: number; qtc: number; qts: number | null; fs: number
           help={`The rear space over the drivers' Vas${p.drivers > 1 ? ` (${p.drivers} drivers: ${f1(p.vas!)} L)` : ""}. From about 10 × it barely springs the cone (Qtc within 5 % of Qts).`}
         />
       )}
-      <p className="hint">Keep the rear space sealed off from the room you listen in: sound coming back through doors or vents cancels the bass.</p>
+      <HelpText text="Keep the rear space sealed off from the room you listen in: sound coming back through doors or vents cancels the bass." />
     </>
   );
 }
@@ -468,18 +677,18 @@ function IbReadouts(p: { fc: number; qtc: number; qts: number | null; fs: number
 function IbBody(p: CommonProps<IbDesign>) {
   return (
     <div className="bx-body">
-      <RadioCards<IbDesign["rear"]>
-        legend="Rear space"
+      <Choose<IbDesign["rear"]>
+        label="Rear space"
         value={p.design.rear}
         options={[
-          { value: "open", title: "Open", description: "Attic, garage or outdoors: too big to spring the cone (a true infinite baffle)", aside: <Chip>Default</Chip> },
-          { value: "space", title: "Closed space", description: "A room, cupboard or car boot behind the baffle: springs the cone like a very big sealed box" },
+          { value: "open", label: "Open", description: "Attic, garage or outdoors: too big to spring the cone (a true infinite baffle)", tag: "Default" },
+          { value: "space", label: "Closed space", description: "A room, cupboard or car boot behind the baffle: springs the cone like a very big sealed box" },
         ]}
         onChange={(rear) => p.onChange({ ...p.design, rear })}
       />
       {p.design.rear === "space" && (
         <Num
-          help="Air volume of the space behind the baffle (a room: length × width × height). Its leak (Settings → Simulation → Box → Leak Ql) goes out of that space, never into the room you listen in."
+          help="Air volume of the space behind the baffle (a room: length × width × height). Its leak (System → Settings → Simulation → Box → Leak Ql) goes out of that space, never into the room you listen in."
           label="Volume"
           q="vol"
           value={p.design.vb_l}
@@ -521,13 +730,13 @@ function ObBody(p: CommonProps<ObDesign> & { sd_cm2?: number | null; onDipoleEq?
   const pending = framed && !fr && obFits(d);
   return (
     <div className="bx-body" onFocusCapture={(e) => setFocus(obDimOf(e))} onBlurCapture={() => setFocus(null)}>
-      <RadioCards<ObDesign["frame"]>
-        legend="Frame"
+      <Choose<ObDesign["frame"]>
+        label="Frame"
         value={d.frame}
         options={[
-          { value: "flat", title: "Flat board", description: "A plain board with the driver's back open to the room", aside: <Chip>usual</Chip> },
-          { value: "h", title: "H-frame", description: "The board mid-way in a frame open front and back: more bass, with a duct resonance to keep above the crossover" },
-          { value: "u", title: "U-frame", description: "The board at the front, the frame open at the back: the most bass for its depth" },
+          { value: "flat", label: "Flat board", description: "A plain board with the driver's back open to the room", tag: "usual" },
+          { value: "h", label: "H-frame", description: "The board mid-way in a frame open front and back: more bass, with a duct resonance to keep above the crossover" },
+          { value: "u", label: "U-frame", description: "The board at the front, the frame open at the back: the most bass for its depth" },
         ]}
         onChange={(frame) => set({ frame })}
       />
@@ -536,7 +745,7 @@ function ObBody(p: CommonProps<ObDesign> & { sd_cm2?: number | null; onDipoleEq?
       <Num help="Outside height of the board (or frame)." label="Height" q="len" value={d.h_cm} onChange={(h_cm) => set({ h_cm, y_cm: Math.min(d.y_cm, h_cm * 0.99) })} />
       <Num help="Driver centre from the board's left edge. Off-centre spreads the paths round the edges and smooths the response." label="From left" q="len" value={d.x_cm} onChange={(x_cm) => set({ x_cm })} />
       <Num help="Driver centre from the board's bottom edge. About a third of the way up is a common choice." label="From bottom" q="len" value={d.y_cm} onChange={(y_cm) => set({ y_cm })} />
-      <Num help="Board thickness; a frame's walls are taken as the same. A thicker board sends the rear wave further round its edges: a little more bass and a slightly lower dipole peak (18 mm on a 45 cm board: about 0.8 dB in the bass, the peak about 8 % lower than a thin one)." label="Thickness" q="len" value={d.t_cm} onChange={(t_cm) => set({ t_cm })} />
+      <Num help="Board thickness; a frame's walls are taken as the same. A thicker board sends the rear wave further round its edges: a little more bass and a slightly lower dipole peak (18 mm on a 45 cm board: about 0.8 dB in the bass, the peak about 8 % lower than a thin one)." label="Thickness" q="mm" value={d.t_cm * 10} onChange={(mm) => set({ t_cm: mm / 10 })} />
       {framed && (
         <Num
           help={d.frame === "h" ? "Front edge to back edge of the frame, board included; the board sits half-way." : "Front edge (the board) to the open back of the frame."}
@@ -558,16 +767,19 @@ function ObBody(p: CommonProps<ObDesign> & { sd_cm2?: number | null; onDipoleEq?
       ) : (
         <p className="hint">These sizes don't make a board the driver fits on: check the width, height, driver position and depth.</p>
       )}
-      <p className="hint">
-        Below the dipole peak the bass falls 6 dB/octave on top of the driver's own roll-off: boost it back with EQ and watch cone excursion. Cross the woofer over below about half the peak{framed ? " and the quarter-wave" : ""}.
-      </p>
+      <HelpText text={`Below the dipole peak the bass falls 6 dB/octave on top of the driver's own roll-off: boost it back with EQ and watch cone excursion. Cross the woofer over below about half the peak${framed ? " and the quarter-wave" : ""}.`} />
       {fr && p.onDipoleEq && (
-        <div className="sg-actions">
-          <Button variant="ghost" title="Add a 6 dB/oct low shelf and a cut at the dipole peak for this design, fitted to its limits (Signal → EQ)" onClick={p.onDipoleEq}>
-            <Sparkle />
-            Dipole EQ
-          </Button>
-        </div>
+        <Notice
+          actions={
+            <Button size="sm" title="Add a 6 dB/oct low shelf and a cut at the dipole peak for this design, fitted to its limits (System → Input → EQ)" onClick={p.onDipoleEq}>
+              Add dipole EQ
+            </Button>
+          }
+        >
+          <b>Dipole EQ</b>
+          <br />
+          Below the dipole peak ({fr.fPeak.toFixed(0)} Hz) the bass falls 6 dB/octave on top of the driver&apos;s own roll-off. The dipole EQ boosts it back: a 6 dB/oct low shelf and a cut at the peak, fitted to this design&apos;s limits, added to System → Input → EQ. Watch cone excursion.
+        </Notice>
       )}
     </div>
   );
@@ -582,6 +794,9 @@ const QTC_TITLES: Record<number, string> = {
 /** Only replace a default name, so the user's own names survive presets. */
 
 interface PortContext {
+  /** The box in the speaker, built in a Box cabinet (#1065, D5): where Build cuts its port or PRs ("Back · 57 cm farther"), and how to get there. */
+  placed?: string | null;
+  openBuild?: () => void;
   /** The chuffing line (displayed convention) and whether speeds are shown as RMS. */
   portLimit?: number;
   rms?: boolean;
@@ -595,66 +810,155 @@ interface PortContext {
   boxMode_hz?: number | null;
   /** Where portVelocity was taken: the throat, or the mouths of a port flared at both ends. */
   portVelocityAt?: "throat" | "ends";
+  /** The slot folded along the cabinet's walls (Build's cut list), when the cabinet is known and it folds. */
+  fold?: SlotFold | null;
+  /**
+   * Set for a box that's only compared: the room and the fold are in the cabinet Build would size
+   * for it, were it the box in the speaker (its outside W, H, D in cm; empty for another shape).
+   */
+  own_cm?: number[] | null;
+  /** Where Build puts the port or PRs when they don't fit the wall Position asks for (#901), and that cabinet's outside W, H, D (cm). */
+  ventMove?: VentMove | null;
+  cabinet_cm?: number[] | null;
   /** Port compression at this drive (when switched on in Settings). */
   portCompression?: { db: number; f: number } | null;
   /** Drive level, for wording. */
   drive?: string;
+  /** What the port (its air and its walls) takes inside the cabinet (L), when the cabinet is known. */
+  portTakes_l?: number | null;
+  /** The cabinet's inside (cm) when known, for a bent port's legs (#1113); and the port's wall. */
+  inside_cm?: { w: number; h: number; d: number } | null;
+  portWall?: PortWall;
+  bentStart_cm?: { width?: number; height?: number };
 }
 
 /** Warnings and suggestions about the port itself: does it fit, will it chuff, where does it resonate. */
+
 function PortChecks(props: {
-  v: PortFields & { flare_cm?: number };
+  v: PortFields & { flare_cm?: number; bend?: 1 };
   vb_l: number;
   air: Air;
   ec: number;
-  ctx: Pick<PortContext, "portVelocity" | "internalMax_cm" | "boxMode_hz" | "portVelocityAt" | "portCompression" | "drive" | "portLimit">;
+  ctx: Pick<PortContext, "portVelocity" | "internalMax_cm" | "boxMode_hz" | "portVelocityAt" | "portCompression" | "drive" | "portLimit" | "fold" | "own_cm" | "rms" | "portTakes_l" | "inside_cm" | "portWall" | "bentStart_cm">;
+  /** The highest tuning this port reaches, while the Fb field shows a typed tuning above it. */
+  reach?: number | null;
+  /** The box's "Port air too fast" issue: while Checks has it, its marker stands for the chuffing chip (#1345 items 32, 36). */
+  portIssue?: string;
 }) {
   const { v, vb_l, air, ec, ctx } = props;
-  const { fmt } = useUnits();
+  const inChecks = useHasIssue(props.portIssue ?? "");
+  const boxIssueOf = useBoxIssueId();
+  // "Port too long to fit" in Checks: its marker by Length stands for the note (#1345 item 50).
+  const fitInChecks = useHasIssue("id" in v && typeof v.id === "string" ? boxIssueOf("port_fit", v.id) : "");
+  const { fmt, unit } = useUnits();
+  // A compared box: its own cabinet's outside size, for the wording ("62 × 73 × 62 cm").
+  const own = ctx.own_cm ?? null;
+  const ownSize = own && own.length === 3 ? ` (${own.map((x) => (x * unit("len").k).toFixed(0)).join(" × ")} ${unit("len").unit})` : "";
   const port = portOf(v);
   const leff = portEffectiveLength(port, ec); // m
   const pipe = air.c / (2 * leff);
   // WinISD's "1st port resonance" uses the physical length (no end corrections), so it reads higher.
   const pipeWinisd = air.c / (2 * (v.length_cm / 100));
   const notes: CheckNote[] = [];
+  const boxIssue = useBoxIssueId();
   const sizeField = v.shape === "round" ? "Port Ø" : "Width";
+
+  // A typed Fb this port can't reach: the limit sits under the size that sets it.
+  if (props.reach != null && props.reach > 0) {
+    notes.push({
+      warn: true,
+      chip: `Highest tuning ${f1(props.reach)} Hz`,
+      text: `Even at its shortest this ${v.shape === "slot" ? "slot" : "port"} tunes the box to ${f1(props.reach)} Hz at most. A smaller ${v.shape === "slot" ? "slot" : "port"} (less area) tunes higher; its air moves faster.`,
+      fix: sizeField,
+    });
+  }
 
   // Will it fit? Keep at least one port diameter (or slot height) clear of the opposite wall.
   const clearance = v.shape === "round" ? v.diameter_cm : v.slotHeight_cm;
   const cube = Math.cbrt(vb_l * 1000);
   const room = portRoom_cm(vb_l, clearance, ctx.internalMax_cm);
-  if (v.length_cm > room) {
+  // A round port bent once (#1113): its legs in this cabinet (or a cube of this volume), null when it doesn't fit even so.
+  const bent = v.shape === "round" && v.bend === 1 ? bentLegs(ctx.inside_cm ?? insideOf(null, vb_l), ctx.portWall ?? "front", v.diameter_cm, v.length_cm, ctx.bentStart_cm) : null;
+  if (v.length_cm > room && ctx.fold) {
+    const how = ctx.fold.kind === "U" ? "as a U" : "as an L";
+    notes.push({
+      warn: false,
+      chip: own ? `Folds ${how} in its own cabinet` : `Folds ${how} in this cabinet`,
+      text: own
+        ? `This slot is ${fmt(v.length_cm, "len")} long, longer than its own cabinet${ownSize} is deep, so Build folds it once this is the box in the speaker. ${ctx.fold.text} ` +
+          "The tuning stays as shown; a slot along walls usually tunes a little low (see its tuning range)."
+        : `This slot is ${fmt(v.length_cm, "len")} long, longer than the cabinet is deep, so Build folds it. ${ctx.fold.text} ` +
+          "Build has the side view and the cut list. The tuning stays as shown; a slot along walls usually tunes a little low (see its tuning range).",
+    });
+  } else if (v.length_cm > room && bent) {
+    // Bent once (#1113): the legs Build works out, instead of "too long".
+    const k = unit("len").k;
+    const along = { depth: "the depth", width: "the width", height: "the height" };
+    notes.push({
+      warn: false,
+      chip: `Legs ${(bent.leg1_cm * k).toFixed(1)} + ${(bent.leg2_cm * k).toFixed(1)} ${unit("len").unit}, 1 elbow`,
+      text:
+        `Bent once: ${fmt(bent.leg1_cm, "len")} from its wall along ${along[bent.along1]} to the elbow's centre, then ${fmt(bent.leg2_cm, "len")} along ${along[bent.along2]}. ` +
+        "The tuning is the centre line's, the same as a straight port of this length (the bend isn't modelled). Build draws the legs and lists them in the cut list.",
+    });
+  } else if (v.length_cm > room) {
     notes.push({
       warn: true,
       chip: "Port too long to fit",
+      issue: "id" in v && typeof v.id === "string" ? boxIssue("port_fit", v.id) : undefined,
       text:
-        `The port is ${fmt(v.length_cm, "len")} long, but ${ctx.internalMax_cm ? "this box" : "a cube-shaped box of this volume"} ` +
-        `only has room for about ${fmt(Math.max(0, room), "len")} in a straight line. Use a bent (L-shaped) port or a slot along a wall, or make the box bigger. A smaller port area would also tune shorter, but its air moves faster.`,
+        `The ${v.shape === "slot" ? "slot" : "port"} is ${fmt(v.length_cm, "len")} long, but ` +
+        (ctx.internalMax_cm && own
+          ? `its own cabinet${ownSize}, the one Build sizes for this box, leaves room for about ${fmt(Math.max(0, room), "len")} in a straight line. `
+          : ctx.internalMax_cm
+          ? `this cabinet's longest inside line leaves room for about ${fmt(Math.max(0, room), "len")}. `
+          : `a cube-shaped box of this volume only has room for about ${fmt(Math.max(0, room), "len")} in a straight line (this box isn't the one in the speaker, so its cabinet isn't known). `) +
+        (v.shape === "slot" ? "Fold the slot along two walls (an L or U), or make the box bigger." : "Use a bent (L-shaped) port or a slot along a wall, or make the box bigger.") +
+        " A smaller port area would also tune shorter, but its air moves faster.",
+      fix: "Length",
+    });
+  }
+
+  // A big port is a real part of the cabinet: say what it takes, and that Vb is the air around it (#912).
+  const takes = ctx.portTakes_l ?? 0;
+  if (takes >= 0.05 * vb_l && takes >= 1) {
+    notes.push({
+      warn: false,
+      chip: `Takes ${fmt(takes, "vol")} of the cabinet`,
+      text:
+        `The ${v.shape === "slot" ? "slot" : "port"} (its air and its walls) takes ${fmt(takes, "vol")} inside ${own ? `its own cabinet${ownSize}` : "the cabinet"}. ` +
+        `Vb (${fmt(vb_l, "vol")}) is the air around it, the volume the box is simulated with, so the cabinet is that much bigger inside. Build's Inside parts counts it.`,
       fix: "Length",
     });
   }
 
   // Chuffing: air speed scales with 1/area, so suggest the area that brings it under the line.
   const limit = ctx.portLimit ?? PORT_LIMIT;
-  if (ctx.portVelocity !== null && ctx.portVelocity > limit) {
-    const k = ctx.portVelocity / limit;
-    const fbNow = ventedFb(vb_l, port, v.count, ec, air);
-    const bigger: typeof port =
-      v.shape === "round"
-        ? { ...port, shape: "round", diameter_cm: v.diameter_cm * Math.sqrt(k) }
-        : { ...port, shape: "slot", width_cm: v.slotWidth_cm * k, height_cm: v.slotHeight_cm };
-    const newLen = portLengthForFb(vb_l, { ...bigger, length_cm: 0 }, fbNow, v.count, ec, air);
-    const size = v.shape === "round" ? `${fmt(v.diameter_cm * Math.sqrt(k), "len")} diameter` : `${fmt(v.slotWidth_cm * k, "len")} wide`;
-    const ports = Math.ceil(v.count * k);
+  if (ctx.portVelocity !== null && ctx.portVelocity > limit && !inChecks) {
     const ends = ctx.portVelocityAt === "ends";
+    // Mach, as subwoofer builders quote port speed (the flared port's is on its throat chip below).
+    const mach = machText(ctx.portVelocity, air.c, ctx.rms);
+    const machLine = ` That is ${mach}: the speed of sound here is ${air.c.toFixed(0)} m/s, and the ${limit} m/s line is ${machText(limit, air.c, ctx.rms)}.`;
     notes.push({
       warn: true,
-      chip: `Chuffing: ${ctx.portVelocity.toFixed(1)} m/s`,
+      chip: `Chuffing${ends ? " at the flares" : ""}: ${ctx.portVelocity.toFixed(1)} m/s${ends ? "" : ` · ${mach}`}`,
       text: ends
-        ? `Air speed at the flared ends reaches ${ctx.portVelocity.toFixed(1)} m/s. A bigger port, more ports or a larger flare radius brings it down (the flares set the noise, not the narrow middle).`
-        : `Port air speed reaches ${ctx.portVelocity.toFixed(1)} m/s. To stay under ${limit} m/s at this power: about ${size} ` +
-          `(length ≈ ${fmt(newLen, "len")} for the same tuning)${ports > v.count ? `, or ${ports} ports of the current size` : ""}` +
-          (v.shape === "round" && !(v.flare_cm! > 0) ? `. Flared ends also help a lot: try a flare radius of about ${fmt(v.diameter_cm / 4, "len")}.` : "."),
+        ? `Air speed at the flared ends reaches ${ctx.portVelocity.toFixed(1)} m/s (${mach}). ${chuffingFix(v, vb_l, ctx.portVelocity, limit, ec, air, (x) => fmt(x, "len"), true)}`
+        : `Port air speed reaches ${ctx.portVelocity.toFixed(1)} m/s.${machLine} ${chuffingFix(v, vb_l, ctx.portVelocity, limit, ec, air, (x) => fmt(x, "len"))}`,
+      fix: sizeField,
+    });
+  }
+
+  // A port flared at both ends is judged at its wide mouths; its narrow throat runs faster.
+  // WinISD shows the throat speed, so give both (information, under the port's size).
+  if (ctx.portVelocityAt === "ends" && ctx.portVelocity !== null && v.shape === "round" && (v.flare_cm ?? 0) > 0) {
+    const throat = throatSpeed(ctx.portVelocity, v.diameter_cm, v.flare_cm!);
+    notes.push({
+      warn: false,
+      chip: `Throat ${throat.toFixed(1)} m/s (${machText(throat, air.c, ctx.rms)}) · flares ${ctx.portVelocity.toFixed(1)} m/s`,
+      text:
+        `With both ends flared, the air speed that sets the noise is taken at the wide mouths (${ctx.portVelocity.toFixed(1)} m/s here, ${machText(ctx.portVelocity, air.c, ctx.rms)}), as the chuffing check and Peak port do. ` +
+        `In the narrow middle of the port the air moves faster: ${throat.toFixed(1)} m/s, ${machText(throat, air.c, ctx.rms)} (the speed of sound here is ${air.c.toFixed(0)} m/s). WinISD and most calculators show that throat speed, so compare it with theirs.`,
       fix: sizeField,
     });
   }
@@ -685,7 +989,7 @@ function PortChecks(props: {
         `and no simulator (this one, WinISD or Hornresp) can work out how much. Builders typically report a few hertz. At this length expect roughly ` +
         `${range.low.toFixed(1)}–${range.high.toFixed(1)} Hz rather than ${range.fb.toFixed(1)} Hz. Build it at ${fmt(v.length_cm, "len")}, measure the impedance, ` +
         `and if the dip is low, shorten the slot a little at a time towards about ${fmt(range.trim_cm, "len")} (its length for ${range.fb.toFixed(1)} Hz with an end correction of ${SLOT_WALL_K.mid}). ` +
-        `A slot that stands clear of the walls tunes as calculated. If you've measured your own slots, enter their end correction in Settings → Ports.`,
+        `A slot that stands clear of the walls tunes as calculated. If you've measured your own slots, enter their end correction in System → Settings → Ports.`,
     });
   }
 
@@ -705,11 +1009,13 @@ function PortChecks(props: {
       (coincide
         ? ` The box's own lowest standing wave${known ? "" : ` (for a cube ${fmt(cube, "len")} inside)`} is at about ${boxMode.toFixed(0)} Hz, close to it: the box will drive the port hard there. Damping on the walls (and keeping the port's inner end away from the box's middle) helps, or change the port length a little.`
         : ` The box's own lowest standing wave is about ${boxMode.toFixed(0)} Hz${known ? "" : " (for a cube)"}.`) +
-      " Settings → Ports → \u201cPipe\u201d draws the port's resonances on the SPL chart (the box's standing waves aren't simulated).",
+      " System → Settings → Ports → \u201cPipe\u201d draws the port's resonances on the SPL chart (the box's standing waves aren't simulated).",
     fix: pipe < 300 || coincide ? "Length" : undefined,
   });
 
-  return <CheckChips notes={notes} />;
+  // One stack at the bottom of the fold; a note that Checks lists keeps only its marker by the field (#1345 item 50).
+  const shown = notes.filter((n) => !(n.issue && fitInChecks));
+  return shown.length ? <PortNotes notes={shown} /> : null;
 }
 
 /** A check on a design: a chip, its explanation, and the field that fixes it (by its label). */
@@ -718,6 +1024,8 @@ interface CheckNote {
   chip: string;
   text: string;
   fix?: string;
+  /** The Checks issue it is: while Checks lists it, its marker by the field stands for the note. */
+  issue?: string;
 }
 
 /**
@@ -730,7 +1038,9 @@ function focusField(from: HTMLElement, label: string) {
     for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
       // Kit rows (label | box) and the older label-above fields.
       const labels = [...sib.querySelectorAll(".ui-field-label, label > span:first-child")].filter((x) => x.textContent === label);
-      const input = labels.at(-1)?.parentElement?.querySelector("input");
+      const last = labels.at(-1);
+      // A row with a marker wraps its label: the field is the row (.ui-field), else the label's parent.
+      const input = (last?.closest(".ui-field") ?? last?.parentElement)?.querySelector("input");
       if (input) {
         input.scrollIntoView({ block: "center", behavior: "smooth" });
         input.focus({ preventScroll: true });
@@ -746,51 +1056,79 @@ function focusField(from: HTMLElement, label: string) {
  * Checks as one-line chips (amber = a problem, plain = information); tapping a chip
  * opens its explanation and advice underneath, with a button to the field that fixes it.
  */
-function CheckChips({ notes }: { notes: CheckNote[] }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const shown = notes.find((n) => n.chip === open);
+/** A box's port notes: one full-width notice each (warn for a problem), opening to its explanation and the field that changes it. */
+function PortNotes({ notes }: { notes: CheckNote[] }) {
   return (
-    <div className="checks">
-      <div className="check-chips">
-        {notes.map((n) => (
-          <Chip key={n.chip} tone={n.warn ? "warn" : "neutral"} pressed={open === n.chip} onClick={() => setOpen(open === n.chip ? null : n.chip)}>
-            {n.warn && <span aria-hidden="true">⚠ </span>}
-            {n.chip}
-          </Chip>
-        ))}
-      </div>
-      {shown && (
-        <div className={shown.warn ? "warn check-detail" : "hint check-detail"}>
-          <p>{shown.text}</p>
-          {shown.fix && (
-            <Button variant="ghost" size="sm" className="check-fix" onClick={(e) => focusField(e.currentTarget.closest(".checks") as HTMLElement, shown.fix!)}>
-              Change {shown.fix} →
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
+    <Stack gap="2" className="port-notes">
+      {notes.map((n) => (
+        <NoticeFold
+          key={n.chip}
+          tone={n.warn ? "warn" : "info"}
+          more={<p>{n.text}</p>}
+          actions={
+            n.fix && (
+              <Button variant="ghost" size="sm" onClick={(e) => focusField(e.currentTarget, n.fix!)}>
+                Change {n.fix} →
+              </Button>
+            )
+          }
+        >
+          {n.chip}
+        </NoticeFold>
+      ))}
+    </Stack>
   );
 }
 
 function VentedBody(p: CommonProps<VentedDesign> & { portCtx: PortContext; pickPort?: PortPicker }) {
   const v = p.design;
+  const boxIssue = useBoxIssueId();
+  // "Port air too fast" in Checks: its marker before the Port row (#1345 item 32).
+  const portOver = useHasIssue(boxIssue("port", v.id));
   const [msg, setMsg] = useState("");
-  const [tuneMsg, setTuneMsg] = useState("");
   const { fmt } = useUnits();
-  const set = (patch: Partial<VentedDesign>) => p.onChange({ ...v, ...patch });
+  // The highest tuning this port reaches, while a typed Fb above it is showing (the chip under its size).
+  const [reach, setReach] = useState<number | null>(null);
+  // What the last Vb edit did to the port (shown under Fb until the next edit). View state only.
+  const [kept, setKept] = useState<KeptNote | null>(null);
+  const hold = useState(() => burstHold())[0];
+  const change = (patch: Partial<VentedDesign>) => {
+    setKept(null);
+    p.onChange({ ...v, ...patch });
+  };
+  const set = (patch: Partial<VentedDesign>) => {
+    hold.clear();
+    change(patch);
+  };
   /** A hand edit to the box or port: it no longer is the preset it was sized with. */
   const edit = (patch: Partial<VentedDesign>) => set({ ...patch, preset: undefined });
   const fb = ventedFb(p.vb_l, portOf(v), v.count, p.ec, p.air);
+  // The tuning from before a burst of port-size keystrokes (typing "15" passes 1).
+  const sizeHold = useState(() => burstHold())[0];
+  /** A port edit: a new size, flare or count re-cuts the length to keep Fb (Length itself sets it). */
+  const editPort = (patch: Partial<VentedDesign>) => {
+    const r = keepPortOnEdit(v, patch, p.vb_l, p.ec, p.air, sizeHold.take(fb, v.length_cm));
+    if (!r.kept) sizeHold.clear();
+    hold.clear();
+    change({ ...r.patch, preset: undefined });
+    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: r.patch });
+  };
+  /** A new Vb keeps the tuning: the port is re-cut for it (WinISD's way). */
+  const onVb = (vb_l: number) => {
+    const r = keepPortFb(v, p.vb_l, vb_l * actingOf(p), p.ec, p.air, hold.take(fb, v.length_cm));
+    change({ vb_l, ...(r?.patch ?? {}), preset: undefined });
+    setKept({ text: keptText(r, (x) => fmt(x, "len")), applied: { vb_l, ...(r?.patch ?? {}) } });
+  };
 
-  const tune = () => {
-    const len = portLengthForFb(p.vb_l, portOf(v, 0), v.targetFb, v.count, p.ec, p.air);
-    if (!(len > 0)) {
-      setTuneMsg(`Even a zero-length port tunes below ${v.targetFb} Hz with this port area. Use a bigger port (or more ports), or a lower tuning.`);
-      return;
+  /** A typed tuning: the port length cut for it, or why it can't be. */
+  const setFb = (x: number): FbMiss | null => {
+    const r = tunePort(v, p.vb_l, x, p.ec, p.air);
+    if ("patch" in r) {
+      edit(r.patch);
+      return null;
     }
-    setTuneMsg("");
-    edit({ length_cm: Math.round(len * 10) / 10 });
+    if (r.miss.why === "too-short") setReach(r.miss.max);
+    return portMissText(v, x, r.miss, fb, fmt);
   };
 
   /**
@@ -806,8 +1144,21 @@ function VentedBody(p: CommonProps<VentedDesign> & { portCtx: PortContext; pickP
   };
   /** The box a preset gives (for the picker's curve), or null when it can't be built. */
   const ventedOption = (a: { name: string; vb_l: number; fb: number }, help: string): PresetOption => {
-    const out = presetOut(a);
-    return { name: a.name, help, fb: a.fb, design: out.patch ? { ...v, ...out.patch } : null, apply: () => applyAlignment(a) };
+    const design = once(() => {
+      const out = presetOut(a);
+      return out.patch ? { ...v, ...out.patch } : null;
+    });
+    return {
+      name: a.name,
+      help,
+      // The tuning the box gets (T-033), worked out with the box when the list opens (#1213).
+      get fb() {
+        const d = design();
+        return d ? presetBoxFb(d, p.fill, p.air, p.ec) : a.fb;
+      },
+      design,
+      apply: () => applyAlignment(a),
+    };
   };
   const flat = p.align && ventedAlignmentFor(p.align, p.drivers);
   const presets: PresetOption[] =
@@ -832,22 +1183,31 @@ function VentedBody(p: CommonProps<VentedDesign> & { portCtx: PortContext; pickP
           preview={p.preview}
           options={presets}
         />
-        <VbField vb_l={p.built_l} value={v.vb_l} linked={p.linked} onChange={(vb_l) => edit({ vb_l })} />
-        <Fixed label="Fb" unit="Hz" value={f1(fb)} title="Box tuning frequency" />
-        {msg && <p className="warn">{msg}</p>}
+        <VbField vb_l={p.built_l} value={v.vb_l} linked={p.linked} onChange={onVb} />
+        <FbField fb={fb} help={FB_HELP_PORT} boxType="vented" onSet={setFb} onClear={() => setReach(null)} />
+        {keptNoteText(kept, v) && <p className="hint">{keptNoteText(kept, v)}</p>}
+        {msg && <Notice tone="warn">{msg}</Notice>}
       </div>
-      <Section icon="port" title="Port" value={portText(v, fmt)}>
+      <Section icon="port" title="Port" value={portText(v, fmt)} markBefore={portOver ? <IssueMark id={boxIssue("port", v.id)} /> : undefined}>
         <PortRows
           port={v}
           what="port"
           lengthHelp={endNote}
-          onChange={(patch) => edit(patch)}
+          onChange={editPort}
+          bend={{
+            value: v.bend ?? 0,
+            onChange: (b) => {
+              if (b === 1) track("build_option", { option: "port_bend" });
+              set({ bend: b === 1 ? 1 : undefined });
+            },
+          }}
+          tuning={{ vb_l: p.vb_l, ec: p.ec, air: p.air }}
           shapeHelp="Round tube, or a slot (rectangular, often along a wall). Slots are easy to build and less prone to chuffing at the same area."
+          lengthMark={<IssueMark id={boxIssue("port_fit", v.id)} />}
         />
-        <VentPosition at={v.ventAt} distance_cm={v.ventDistance_cm} what="port" backDepth_cm={p.backDepth_cm} onChange={set} />
-        <TuneRow target={v.targetFb} onTarget={(x) => set({ targetFb: x })} button="Set length" title="Set the port length for this tuning" onApply={tune} message={tuneMsg} />
-        {v.shape === "round" && v.flare_cm > 0 && v.length_cm < 2 * v.flare_cm && <p className="warn">The port is shorter than its two flares: lengthen it or use a smaller radius.</p>}
-        <PortChecks v={v} vb_l={p.vb_l} air={p.air} ec={p.ec} ctx={p.portCtx} />
+        <VentPosition d={v} what="port" backDepth_cm={p.backDepth_cm} ctx={p.portCtx} onChange={set} />
+        <IssueLine id={boxIssue("port_flare", v.id)} />
+        <PortChecks v={v} vb_l={p.vb_l} air={p.air} ec={p.ec} ctx={p.portCtx} reach={reach} portIssue={boxIssue("port", v.id)} />
       </Section>
     </>
   );
@@ -860,9 +1220,25 @@ function portText(v: PortFields & { flare_cm?: number }, fmt: ReturnType<typeof 
 }
 
 /** A port's shape, size, flare, length and count, as kit rows. */
-function PortRows(props: { port: PortFields & { flare_cm?: number }; what: string; shapeHelp: string; lengthHelp?: string; onChange: (patch: Partial<PortFields & { flare_cm: number }>) => void }) {
+function PortRows(props: {
+  port: PortFields & { flare_cm?: number };
+  what: string;
+  shapeHelp: string;
+  lengthHelp?: string;
+  onChange: (patch: Partial<PortFields & { flare_cm: number }>) => void;
+  /** A Checks marker before Length: the port is too long to fit (#1345 item 50). */
+  lengthMark?: ReactNode;
+  /** The box the port tunes: a change of shape then keeps the area and the tuning. */
+  tuning?: { vb_l: number; ec: number; air: Air };
+  /** A box's round port may be bent once (#1113): Straight / One elbow. */
+  bend?: { value: 0 | 1; onChange: (bend: 0 | 1) => void };
+  /** A Checks marker before the size row (Port Ø or Width): the port's air is too fast. */
+  sizeMark?: ReactNode;
+}) {
   const v = props.port;
   const set = props.onChange;
+  const t = props.tuning;
+  const notify = useNotify();
   return (
     <>
       <div className="ui-field" data-help={props.shapeHelp} data-help-title="Shape">
@@ -874,12 +1250,17 @@ function PortRows(props: { port: PortFields & { flare_cm?: number }; what: strin
             { value: "round", label: "Round" },
             { value: "slot", label: "Slot" },
           ]}
-          onChange={(shape) => set({ shape })}
+          onChange={(shape) => {
+            // A flared port turned into a slot reads faster for the same area: say why (#912).
+            const note = shapeSwitchNote(v, shape);
+            set(t ? switchPortShape(v, shape, t.vb_l, t.ec, t.air) : { shape });
+            if (note) notify(note);
+          }}
         />
       </div>
       {v.shape === "round" ? (
         <>
-          <Num help="Inside diameter of the port tube. Bigger means lower air speed (less chuffing) but a longer port for the same tuning." label="Port Ø" q="len" value={v.diameter_cm} onChange={(x) => set({ diameter_cm: x })} />
+          <Num help="Inside diameter of the port tube. Bigger means lower air speed (less chuffing) but a longer port for the same tuning." label="Port Ø" q="len" value={v.diameter_cm} mark={props.sizeMark} onChange={(x) => set({ diameter_cm: x })} />
           <Num
             label="Flare r"
             q="len"
@@ -891,11 +1272,23 @@ function PortRows(props: { port: PortFields & { flare_cm?: number }; what: strin
         </>
       ) : (
         <>
-          <Num help="Inside width of the slot port." label="Width" q="len" value={v.slotWidth_cm} onChange={(x) => set({ slotWidth_cm: x })} />
+          <Num help="Inside width of the slot port." label="Width" q="len" value={v.slotWidth_cm} mark={props.sizeMark} onChange={(x) => set({ slotWidth_cm: x })} />
           <Num help="Inside height of the slot port (the gap)." label="Height" q="len" value={v.slotHeight_cm} onChange={(x) => set({ slotHeight_cm: x })} />
         </>
       )}
-      <Num help={`Physical length of the ${props.what}. Longer tunes lower. ${props.lengthHelp ?? ""}`.trim()} label="Length" q="len" value={v.length_cm} min={0} onChange={(x) => set({ length_cm: x })} />
+      <Num help={`Physical length of the ${props.what}. Longer tunes lower. ${props.lengthHelp ?? ""}`.trim()} label="Length" q="len" value={v.length_cm} min={0} mark={props.lengthMark} onChange={(x) => set({ length_cm: x })} />
+      {props.bend && v.shape === "round" && (
+        <Choose<"0" | "1">
+          label="Bend"
+          help="A round port too long for the box can turn once: two straight tubes and a 90° elbow. The length that tunes is the centre line, so the tuning doesn't change. Build works out the two legs."
+          value={props.bend.value === 1 ? "1" : "0"}
+          options={[
+            { value: "0", label: "Straight" },
+            { value: "1", label: "One elbow", description: "Two straight tubes and a 90° elbow" },
+          ]}
+          onChange={(x) => props.bend!.onChange(x === "1" ? 1 : 0)}
+        />
+      )}
       <div className="ui-field" data-help="Number of identical ports. Two ports have twice the area: half the air speed, but each needs to be longer for the same tuning." data-help-title="Ports">
         <span className="ui-field-label">Ports</span>
         <Stepper label="Ports" value={v.count} min={1} max={16} onChange={(count) => set({ count })} />
@@ -908,6 +1301,7 @@ function PortRows(props: { port: PortFields & { flare_cm?: number }; what: strin
 
 function PrBody(
   p: CommonProps<PrDesign> & {
+    portCtx?: PortContext;
     db: DbIndex | null;
     onPrPhysical: (x: PrPhysical) => void;
     finder: FinderContext;
@@ -915,36 +1309,54 @@ function PrBody(
   },
 ) {
   const pr = p.design;
+  const notify = useNotify();
   const [msg, setMsg] = useState("");
-  const [tuneMsg, setTuneMsg] = useState("");
   const submitPr = useContext(SubmitPrContext);
-  const set = (patch: Partial<PrDesign>) => p.onChange({ ...pr, ...patch });
+  const { fmt } = useUnits();
+  // What the last Vb edit did to the added mass (shown under Fb until the next edit). View state only.
+  const [kept, setKept] = useState<KeptNote | null>(null);
+  const hold = useState(() => burstHold())[0];
+  const change = (patch: Partial<PrDesign>) => {
+    setKept(null);
+    p.onChange({ ...pr, ...patch });
+  };
+  const set = (patch: Partial<PrDesign>) => {
+    hold.clear();
+    change(patch);
+  };
   /** A hand edit to the box or its PRs: it no longer is the preset it was sized with. */
   const edit = (patch: Partial<PrDesign>) => set({ ...patch, preset: undefined });
-  const setGroup = (i: number, patch: Partial<PrGroupState>) => edit({ extra: pr.extra.map((g, k) => (k === i ? { ...g, ...patch } : g)) });
   const t = prTuning(pr, p.vb_l, p.air);
   const groupCount = 1 + pr.extra.length;
   // Which group "Set mass" puts the added mass on (mixed PRs): 0 = group 1. Not saved.
   const [massGroupRaw, setMassGroup] = useState(0);
   const massGroup = Math.min(massGroupRaw, groupCount - 1);
+  /** A PR edit: a new model or count re-sets the added mass (on the Add mass to group) to keep Fb. */
+  const editPr = (patch: Partial<PrDesign>) => {
+    const r = keepPrOnEdit(pr, patch, p.vb_l, p.air, massGroup);
+    hold.clear();
+    change({ ...r.patch, preset: undefined });
+    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: r.patch });
+  };
+  const setGroup = (i: number, patch: Partial<PrGroupState>) => editPr({ extra: pr.extra.map((g, k) => (k === i ? { ...g, ...patch } : g)) });
+  /** A new Vb keeps the tuning: the added mass (on the group Set mass uses) is re-set for it. */
+  const onVb = (vb_l: number) => {
+    const from = massGroup === 0 ? pr.addedMass_g : pr.extra[massGroup - 1]!.addedMass_g;
+    const r = keepPrFb(pr, p.vb_l, vb_l * actingOf(p), p.air, massGroup, hold.take(t.fb, from));
+    change({ vb_l, ...(r?.patch ?? {}), preset: undefined });
+    setKept({ text: keptText(r, (x) => fmt(x, "len")), applied: { vb_l, ...(r?.patch ?? {}) } });
+  };
   const unreachable = (target: number, group = 0) =>
     `Added mass on group ${group + 1} can't bring the tuning down to ${target} Hz: past a point those PRs just stop moving and the other groups set the tuning. Add mass to another group, use fewer of them, or a bigger box.`;
 
-  const tune = () => {
-    const add = t.massFor(pr.targetFb, p.vb_l, massGroup);
-    if (add === Infinity) return setTuneMsg(unreachable(pr.targetFb, massGroup));
-    if (add < 0) {
-      setTuneMsg(
-        t.mixed
-          ? `With no added mass on group ${massGroup + 1} these PRs already tune to ${f1(t.bare(p.vb_l, massGroup))} Hz, below ${pr.targetFb} Hz. Put the mass on another group, use a lighter or stiffer PR, fewer PRs, or a smaller box.`
-          : `With no added mass these PRs already tune to ${f1(t.bare())} Hz, below ${pr.targetFb} Hz. Use a lighter or stiffer PR, fewer PRs, or a smaller box.`,
-      );
-      return;
+  /** A typed tuning: the added mass (on the group Add mass to picks) set for it, or why it can't be. */
+  const setFb = (x: number): FbMiss | null => {
+    const r = tunePr(pr, p.vb_l, x, p.air, massGroup);
+    if ("patch" in r) {
+      edit(r.patch);
+      return null;
     }
-    setTuneMsg("");
-    const mass = Math.round(add);
-    if (massGroup === 0) edit({ addedMass_g: mass });
-    else setGroup(massGroup - 1, { addedMass_g: mass });
+    return prMissText(x, r.miss, t.fb, t.mixed ? massGroup : null);
   };
 
   /** A vented alignment's box and tuning, reached with added mass on these PRs. */
@@ -962,8 +1374,21 @@ function PrBody(
     set(out);
   };
   const prOption = (a: { name: string; vb_l: number; fb: number }, help: string): PresetOption => {
-    const out = prPreset(a);
-    return { name: a.name, help, fb: a.fb, design: typeof out === "string" ? null : { ...pr, ...out }, apply: () => applyPrAlignment(a) };
+    const design = once(() => {
+      const out = prPreset(a);
+      return typeof out === "string" ? null : { ...pr, ...out };
+    });
+    return {
+      name: a.name,
+      help,
+      // The tuning the box gets (T-033), worked out with the box when the list opens (#1213).
+      get fb() {
+        const d = design();
+        return d ? presetBoxFb(d, p.fill, p.air, p.ec) : a.fb;
+      },
+      design,
+      apply: () => applyPrAlignment(a),
+    };
   };
   const flat = p.align && ventedAlignmentFor(p.align, p.drivers);
   const presets: PresetOption[] =
@@ -994,22 +1419,21 @@ function PrBody(
           preview={p.preview}
           options={presets}
         />
-        <VbField vb_l={p.built_l} value={pr.vb_l} linked={p.linked} onChange={(vb_l) => edit({ vb_l })} />
-        <Fixed
+        <VbField vb_l={p.built_l} value={pr.vb_l} linked={p.linked} onChange={onVb} />
+        <FbField
           label={t.mixed ? "Fb ≈" : "Fb"}
-          unit="Hz"
-          value={f1(t.fb)}
-          title={
-            t.mixed
-              ? "Approximate tuning of all the PRs together. With different PRs the response has more than one resonance; this sits between them. The charts show the real behaviour."
-              : "Box tuning frequency with the added mass"
-          }
-          action={<PrTuning compact ctx={p.finder} design={pr} vb_l={p.vb_l} linked={p.linked} onApply={(patch, summary) => p.onFound(patch, summary)} />}
+          fb={t.fb}
+          boxType="pr"
+          help={t.mixed ? `${FB_HELP_PR} With different PRs the response has more than one resonance; this sits between them, and the charts show the real behaviour.` : FB_HELP_PR}
+          onSet={setFb}
         />
-        {msg && <p className="warn">{msg}</p>}
+        <PrTuning inMenu ctx={p.finder} design={pr} vb_l={p.vb_l} linked={p.linked} onApply={(patch, summary) => p.onFound(patch, summary)} />
+        {t.mixed && <MassGroupSelect count={groupCount} value={massGroup} onChange={setMassGroup} />}
+        {keptNoteText(kept, pr) && <p className="hint">{keptNoteText(kept, pr)}</p>}
+        {msg && <Notice tone="warn">{msg}</Notice>}
       </div>
       <Section icon="radiator" title={t.mixed ? "Passive radiators" : "Passive radiator"} value={prSectionValue(pr)}>
-        {t.mixed && <VentPosition at={pr.ventAt} distance_cm={pr.ventDistance_cm} what="PRs" backDepth_cm={p.backDepth_cm} onChange={set} />}
+        {t.mixed && <VentPosition d={pr} what="PRs" backDepth_cm={p.backDepth_cm} ctx={p.portCtx} onChange={set} moveNotice={false} />}
         <PrGroupFields
           title={t.mixed ? "Group 1" : undefined}
           group={pr}
@@ -1019,18 +1443,18 @@ function PrBody(
           massHelp="Mass glued onto each PR cone (grams, per passive radiator). More mass tunes the box lower."
           noParams={!t.mixed}
           paramsFooter={t.mixed ? submit : undefined}
-          finder={<PrFinder compact ctx={p.finder} design={pr} vb_l={p.vb_l} linked={p.linked} db={p.db} onUse={(patch, summary, physical) => p.onFound(patch, summary, physical)} />}
-          afterMass={t.mixed ? undefined : <VentPosition at={pr.ventAt} distance_cm={pr.ventDistance_cm} what="PRs" backDepth_cm={p.backDepth_cm} onChange={set} />}
+          finder={<PrFinder compact ctx={p.finder} design={pr} vb_l={p.vb_l} fb={t.fb} linked={p.linked} db={p.db} onUse={(patch, summary, physical) => p.onFound(patch, summary, physical)} />}
+          afterMass={t.mixed ? undefined : <VentPosition d={pr} what="PRs" backDepth_cm={p.backDepth_cm} ctx={p.portCtx} onChange={set} moveNotice={false} />}
           onPick={(id) =>
             loadPrChoice(id).then(
               ({ name, params, displacement_l, cutout_mm }) => {
-                edit({ prName: name, prId: id, params });
+                editPr({ prName: name, prId: id, params });
                 p.onPrPhysical({ displacement_l, cutout_mm });
               },
-              () => alert("Couldn't load that passive radiator."),
+              () => notify("Couldn't load that passive radiator."),
             )
           }
-          onChange={(patch) => edit(patch)}
+          onChange={editPr}
         />
         {!t.mixed && <PrModifiedNote group={pr} onReset={(patch) => edit(patch)} />}
         {pr.extra.map((g, i) => (
@@ -1044,17 +1468,9 @@ function PrBody(
             onRemove={() => edit({ extra: pr.extra.filter((_, k) => k !== i) })}
           />
         ))}
-        <TuneRow
-          target={pr.targetFb}
-          onTarget={(x) => set({ targetFb: x })}
-          button="Set mass"
-          title={t.mixed ? `Set the added mass on group ${massGroup + 1}'s PRs for this tuning; the other groups stay as they are` : "Set the PRs' added mass for this tuning"}
-          onApply={tune}
-          message={tuneMsg}
-          after={t.mixed ? <MassGroupSelect count={groupCount} value={massGroup} onChange={(i) => (setMassGroup(i), setTuneMsg(""))} /> : undefined}
-        />
         {!t.mixed && <PrParams params={pr.params} air={p.air} footer={submit} onChange={(patch) => edit({ params: { ...pr.params, ...patch } })} />}
         {t.mixed && <p className="hint">Each group gets its own excursion curve and Xmax line. Fb ≈ is all the groups together.</p>}
+        <VentMoveNotice d={pr} what="PRs" ctx={p.portCtx} onChange={set} />
         <Button variant="secondary" icon="plus" className="bx-add-pr" title="Put a second kind of passive radiator in the same box (or the same PR with a different added mass)" onClick={addGroup}>
           Add a different PR
         </Button>
@@ -1134,6 +1550,7 @@ function PrGroupFields(props: {
   air: Air;
 }) {
   const g = props.group;
+  const notify = useNotify();
   const body = (
     <>
       <div className="bx-picker">
@@ -1148,7 +1565,7 @@ function PrGroupFields(props: {
               ((id: string) =>
                 loadPrChoice(id).then(
                   ({ name, params }) => props.onChange({ prName: name, prId: id, params }),
-                  () => alert("Couldn't load that passive radiator."),
+                  () => notify("Couldn't load that passive radiator."),
                 ))
             )(id);
           }}
@@ -1202,31 +1619,31 @@ function ChamberPrs(props: {
   groups: PrGroupState[];
   vb_l: number;
   air: Air;
-  target: number;
   db: DbIndex | null;
-  onTarget: (fb: number) => void;
   onChange: (groups: PrGroupState[]) => void;
 }) {
-  const [msg, setMsg] = useState("");
   const gs = props.groups;
   const engine = gs.map((g) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g }));
   const mixed = gs.length > 1;
   const fb = mixed ? prGroupsFb(props.vb_l, engine, props.air) : prFb(props.vb_l, gs[0]!.params, gs[0]!.count, gs[0]!.addedMass_g, props.air);
-  const setGroup = (i: number, patch: Partial<PrGroupState>) => props.onChange(gs.map((g, k) => (k === i ? { ...g, ...patch } : g)));
   const [massGroupRaw, setMassGroup] = useState(0);
   const massGroup = Math.min(massGroupRaw, gs.length - 1);
-  const tune = () => {
-    const add = mixed
-      ? prGroupsAddedMassForFb(props.vb_l, engine, props.target, massGroup, props.air)
-      : prAddedMassForFb(props.vb_l, gs[0]!.params, props.target, gs[0]!.count, props.air);
-    if (add === Infinity) {
-      return setMsg(
-        `Added mass on group ${massGroup + 1} can't bring this chamber down to ${props.target} Hz: past a point those PRs stop moving and the other groups set the tuning.`,
-      );
+  const { fmt } = useUnits();
+  const [kept, setKept] = useState<KeptNote | null>(null);
+  /** A group edit: a new PR model or count re-sets the added mass (on the Add mass to group) to keep the tuning. */
+  const setGroup = (i: number, patch: Partial<PrGroupState>) => {
+    const r = keepChamberPrsOnEdit(gs, gs.map((g, k) => (k === i ? { ...g, ...patch } : g)), props.vb_l, props.air, massGroup);
+    props.onChange(r.groups);
+    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: { groups: r.groups } });
+  };
+  /** A typed tuning: the chosen group's added mass set for it, or why it can't be. */
+  const setFb = (x: number): FbMiss | null => {
+    const r = tuneChamberPrs(gs, props.vb_l, x, props.air, massGroup);
+    if ("groups" in r) {
+      props.onChange(r.groups);
+      return null;
     }
-    if (add < 0) return setMsg(`With no added mass ${mixed ? `on group ${massGroup + 1} ` : ""}these PRs already tune this chamber below ${props.target} Hz. Use a lighter or stiffer PR, fewer PRs, or a smaller chamber.`);
-    setMsg("");
-    setGroup(massGroup, { addedMass_g: Math.round(add) });
+    return prMissText(x, r.miss, fb, mixed ? massGroup : null);
   };
   return (
     <>
@@ -1241,21 +1658,15 @@ function ChamberPrs(props: {
           onRemove={mixed ? () => props.onChange(gs.filter((_, k) => k !== i)) : undefined}
         />
       ))}
-      <Fixed
+      <FbField
         label={mixed ? "Fb ≈" : "Fb"}
-        unit="Hz"
-        value={f1(fb)}
-        title={mixed ? "Approximate tuning of all this chamber's PRs together; the charts show the real behaviour." : "Tuning of this chamber's PRs"}
+        fb={fb}
+        boxType="bandpass"
+        help={mixed ? `${FB_HELP_PR} Approximate tuning of all this chamber's PRs together; the charts show the real behaviour.` : FB_HELP_PR}
+        onSet={setFb}
       />
-      <TuneRow
-        target={props.target}
-        onTarget={props.onTarget}
-        button="Set mass"
-        title={mixed ? `Set the added mass on group ${massGroup + 1}'s PRs for this tuning` : "Set the PRs' added mass for this tuning"}
-        onApply={tune}
-        message={msg}
-        after={mixed ? <MassGroupSelect count={gs.length} value={massGroup} onChange={(i) => (setMassGroup(i), setMsg(""))} /> : undefined}
-      />
+      {mixed && <MassGroupSelect count={gs.length} value={massGroup} onChange={setMassGroup} />}
+      {keptNoteText(kept, { groups: gs }) && <p className="hint">{keptNoteText(kept, { groups: gs })}</p>}
       <Button variant="secondary" icon="plus" className="bx-add-pr" onClick={() => props.onChange([...gs, { ...gs[gs.length - 1]!, count: 1, params: { ...gs[gs.length - 1]!.params } }])}>
         Add a different PR
       </Button>
@@ -1294,38 +1705,51 @@ function PortEditor(props: {
   air: Air;
   ec: number;
   onChange: (p: PortFields) => void;
+  /** The port's notes (PortChecks): one stack below Fb (#1345 item 50). */
+  checks?: ReactNode;
+  sizeMark?: ReactNode;
 }) {
   const v = props.port;
-  const [msg, setMsg] = useState("");
   const set = (patch: Partial<PortFields>) => props.onChange({ ...v, ...patch });
   const fb = ventedFb(props.vb_l, portOf(v), v.count, props.ec, props.air);
-  const tune = () => {
-    const len = portLengthForFb(props.vb_l, portOf(v, 0), v.targetFb, v.count, props.ec, props.air);
-    if (!(len > 0)) {
-      setMsg(`Even a zero-length port tunes below ${v.targetFb} Hz with this port area. Use a bigger port (or more ports), or a lower tuning.`);
-      return;
+  const { fmt } = useUnits();
+  const [kept, setKept] = useState<KeptNote | null>(null);
+  const sizeHold = useState(() => burstHold())[0];
+  /** A port edit: a new size, flare or count re-cuts the length to keep this chamber's tuning. */
+  const editPort = (patch: Partial<PortFields>) => {
+    const r = keepPortOnEdit(v, patch, props.vb_l, props.ec, props.air, sizeHold.take(fb, v.length_cm));
+    if (!r.kept) sizeHold.clear();
+    set(r.patch);
+    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: r.patch });
+  };
+  /** A typed tuning: the port length cut for it, or why it can't be. */
+  const setFb = (x: number): FbMiss | null => {
+    const r = tunePort(v, props.vb_l, x, props.ec, props.air);
+    if ("patch" in r) {
+      set(r.patch);
+      return null;
     }
-    setMsg("");
-    set({ length_cm: Math.round(len * 10) / 10 });
+    return portMissText(v, x, r.miss, fb, fmt);
   };
   return (
     <>
-      <PortRows port={v} what="chamber's port" shapeHelp="Round tube, or a slot (rectangular, often along a wall)." onChange={set} />
-      <Fixed label="Fb" unit="Hz" value={f1(fb)} title="Tuning of this chamber with its port" />
-      <TuneRow target={v.targetFb} onTarget={(x) => set({ targetFb: x })} button="Set length" title="Set the port length for this tuning" onApply={tune} message={msg} />
+      <PortRows port={v} what="chamber's port" shapeHelp="Round tube, or a slot (rectangular, often along a wall)." onChange={editPort} sizeMark={props.sizeMark} tuning={{ vb_l: props.vb_l, ec: props.ec, air: props.air }} />
+      <FbField fb={fb} boxType="bandpass" help={`${FB_HELP_PORT} This chamber's tuning.`} onSet={setFb} />
+      {keptNoteText(kept, v) && <p className="hint">{keptNoteText(kept, v)}</p>}
+      {props.checks}
     </>
   );
 }
 
-const BP_ORDERS: { value: BandpassOrder; text: string }[] = [
-  { value: "4", text: "4th order" },
-  { value: "6p", text: "6th parallel" },
-  { value: "6s", text: "6th series" },
+const BP_ORDERS: MenuOption<BandpassOrder>[] = [
+  { value: "4", label: "4th order", description: "A closed rear chamber, the front open to the outside" },
+  { value: "6p", label: "6th parallel", description: "Both chambers open to the outside" },
+  { value: "6s", label: "6th series", description: "The rear chamber opens into the front, which opens to the outside" },
 ];
 
-const OPENINGS: { value: ChamberOpening; text: string }[] = [
-  { value: "port", text: "Port" },
-  { value: "pr", text: "Passive radiators" },
+const OPENINGS: MenuOption<ChamberOpening>[] = [
+  { value: "port", label: "Port" },
+  { value: "pr", label: "Passive radiators", short: "PRs" },
 ];
 
 /**
@@ -1355,12 +1779,13 @@ function BandpassLossesEditor(p: {
   return (
     <>
       <div className="fields">
-        <Select<"shared" | "own"> help="Use the box losses from Settings for both chambers, or set leakage, absorption and port loss per chamber (like WinISD)."
+        <Choose<"shared" | "own"> help="Use the box losses from Settings for both chambers, or set leakage, absorption and port loss per chamber (like WinISD)."
+          helpOptions={false}
           label="Losses"
           value={l ? "own" : "shared"}
           options={[
-            { value: "shared", text: `Same as Settings (Ql ${qText(p.shared.ql)}, Qa ${qText(p.shared.qa)}, Qp ${qText(p.shared.qp)})` },
-            { value: "own", text: "Per chamber" },
+            { value: "shared", label: "Same as Settings", short: "Settings", description: `The box losses from Settings for both chambers: Ql ${qText(p.shared.ql)}, Qa ${qText(p.shared.qa)}, Qp ${qText(p.shared.qp)}` },
+            { value: "own", label: "Per chamber", short: "Chambers", description: "Leakage, absorption and port loss per chamber (like WinISD)" },
           ]}
           onChange={(v) => p.onChange(v === "own" ? bandpassLossesFrom(p.shared) : null)}
         />
@@ -1391,7 +1816,43 @@ function BandpassLossesEditor(p: {
 function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; db: DbIndex | null; losses: ChamberLosses; onSize?: () => void }) {
   const b = p.design;
   const { fmt } = useUnits();
-  const set = (patch: Partial<BandpassDesign>) => p.onChange({ ...b, ...patch });
+  // "Port air too fast" (Checks): its marker before the size of the chamber port that is over (#1345 item 36).
+  const portIssue = useBoxIssueId()("port", b.id);
+  const portInChecks = useHasIssue(portIssue);
+  const over = (vp: number | null | undefined) => portInChecks && vp != null && vp > (p.portCtx.portLimit ?? PORT_LIMIT);
+  // What the last chamber-volume edit did to that chamber's port or PRs. View state only.
+  const [kept, setKept] = useState<KeptNote | null>(null);
+  const holds = useState(() => ({ front: burstHold(), rear: burstHold() }))[0];
+  const change = (patch: Partial<BandpassDesign>) => {
+    setKept(null);
+    p.onChange({ ...b, ...patch });
+    return patch;
+  };
+  const set = (patch: Partial<BandpassDesign>) => {
+    holds.front.clear();
+    holds.rear.clear();
+    change(patch);
+  };
+  /** A chamber's new volume keeps its tuning: its port re-cut, or its first PR group's mass re-set. */
+  const keepChamber = (side: "front" | "rear", opening: ChamberOpening, port: PortFields, prs: PrGroupState[], from: number, to: number) => {
+    if (opening === "port") return keepPortFb(port, from, to, p.ec, p.air, holds[side].take(ventedFb(from, portOf(port), port.count, p.ec, p.air), port.length_cm));
+    const g0 = prs[0];
+    if (!g0) return null;
+    const engine = prs.map((g) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g }));
+    const fbNow = prs.length > 1 ? prGroupsFb(from, engine, p.air) : prFb(from, g0.params, g0.count, g0.addedMass_g, p.air);
+    return keepChamberPrsFb(prs, from, to, p.air, holds[side].take(fbNow, g0.addedMass_g)) as KeptTuning<unknown> | null;
+  };
+  const onFrontVb = (frontVb_l: number) => {
+    const r = keepChamber("front", b.frontOpening, b.front, b.frontPrs, b.frontVb_l, frontVb_l);
+    const applied = change({ frontVb_l, ...(r?.kept ? (b.frontOpening === "port" ? { front: { ...b.front, ...(r.patch as Partial<PortFields>) } } : { frontPrs: (r.patch as { groups: PrGroupState[] }).groups }) : {}) });
+    setKept({ text: keptText(r, (x) => fmt(x, "len")).replace(/^(?=.)/, "Front chamber: "), applied });
+  };
+  const onRearVb = (vb_l: number) => {
+    if (b.order === "4") return set({ vb_l });
+    const r = keepChamber("rear", b.rearOpening, b.rear, b.rearPrs, p.vb_l, vb_l * actingOf(p));
+    const applied = change({ vb_l, ...(r?.kept ? (b.rearOpening === "port" ? { rear: { ...b.rear, ...(r.patch as Partial<PortFields>) } } : { rearPrs: (r.patch as { groups: PrGroupState[] }).groups }) : {}) });
+    setKept({ text: keptText(r, (x) => fmt(x, "len")).replace(/^(?=.)/, "Rear chamber: "), applied });
+  };
   const rearOpen = b.order !== "4";
   const into = b.order === "6s" ? "into the front chamber" : "to the outside";
   const opening = (o: ChamberOpening, port: PortFields, prs: PrGroupState[]) =>
@@ -1402,10 +1863,11 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
   return (
     <>
       <div className="bx-body">
-        <Select help={typeHelp} label="Type" value={b.order} options={BP_ORDERS} onChange={(order) => set({ order })} />
-        <Num help="Air volume of the front chamber (the one the cone fires into)." label="Front Vb" q="vol" value={b.frontVb_l} onChange={(frontVb_l) => set({ frontVb_l })} />
-        <VbField label="Rear Vb" vb_l={p.built_l} value={b.vb_l} linked={p.linked} onChange={(vb_l) => set({ vb_l })} />
-        {p.onSize && b.order !== "6s" && (
+        <Choose help={typeHelp} helpOptions={false} label="Type" value={b.order} options={BP_ORDERS} onChange={(order) => set({ order })} />
+        <Num help="Air volume of the front chamber (the one the cone fires into). A new volume keeps the chamber's tuning: its port is re-cut (or its PRs' mass re-set)." label="Front Vb" q="vol" value={b.frontVb_l} onChange={onFrontVb} />
+        <VbField label="Rear Vb" vb_l={p.built_l} value={b.vb_l} linked={p.linked} onChange={onRearVb} />
+        {keptNoteText(kept, b) && <p className="hint">{keptNoteText(kept, b)}</p>}
+        {p.onSize && (
           <div className="bx-actions">
             <Button
               variant="ghost"
@@ -1424,16 +1886,17 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
         )}
       </div>
       <Section icon="port" title="Front chamber" value={opening(b.frontOpening, b.front, b.frontPrs)}>
-        <Select help="How this chamber opens to the outside: through a port, or through passive radiators." label="Opening" value={b.frontOpening} options={OPENINGS} onChange={(frontOpening) => set({ frontOpening })} />
+        <Choose help="How this chamber opens to the outside: through a port, or through passive radiators." helpOptions={false} label="Opening" value={b.frontOpening} options={OPENINGS} onChange={(frontOpening) => set({ frontOpening })} />
         {b.frontOpening === "port" ? (
           <>
-            <PortEditor port={b.front} vb_l={b.frontVb_l} air={p.air} ec={p.ec} onChange={(front) => set({ front })} />
-            <PortChecks
-              v={b.front}
+            <PortEditor
+              port={b.front}
               vb_l={b.frontVb_l}
               air={p.air}
               ec={p.ec}
-              ctx={{ portVelocity: p.portCtx.portVelocity, internalMax_cm: null, portLimit: p.portCtx.portLimit, portVelocityAt: p.portCtx.portVelocityAt }}
+              onChange={(front) => set({ front })}
+              sizeMark={over(p.portCtx.portVelocity) ? <IssueMark id={portIssue} /> : undefined}
+              checks={<PortChecks v={b.front} vb_l={b.frontVb_l} air={p.air} ec={p.ec} portIssue={portIssue} ctx={{ portVelocity: p.portCtx.portVelocity, internalMax_cm: null, portLimit: p.portCtx.portLimit, portVelocityAt: p.portCtx.portVelocityAt }} />}
             />
           </>
         ) : (
@@ -1441,16 +1904,14 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
             groups={b.frontPrs}
             vb_l={b.frontVb_l}
             air={p.air}
-            target={b.front.targetFb}
             db={p.db}
-            onTarget={(targetFb) => set({ front: { ...b.front, targetFb } })}
             onChange={(frontPrs) => set({ frontPrs })}
           />
         )}
       </Section>
       {rearOpen && (
         <Section icon="port" title="Rear chamber" value={opening(b.rearOpening, b.rear, b.rearPrs)}>
-          <Select help={`How this chamber opens ${into}: through a port, or through passive radiators.`} label="Opening" value={b.rearOpening} options={OPENINGS} onChange={(rearOpening) => set({ rearOpening })} />
+          <Choose help={`How this chamber opens ${into}: through a port, or through passive radiators.`} helpOptions={false} label="Opening" value={b.rearOpening} options={OPENINGS} onChange={(rearOpening) => set({ rearOpening })} />
           {b.order === "6p" && (
             <Num
               label="Apart"
@@ -1463,13 +1924,14 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
           )}
           {b.rearOpening === "port" ? (
             <>
-              <PortEditor port={b.rear} vb_l={p.vb_l} air={p.air} ec={p.ec} onChange={(rear) => set({ rear })} />
-              <PortChecks
-                v={b.rear}
+              <PortEditor
+                port={b.rear}
                 vb_l={p.vb_l}
                 air={p.air}
                 ec={p.ec}
-                ctx={{ portVelocity: p.portCtx.rearPortVelocity, internalMax_cm: p.portCtx.internalMax_cm, boxMode_hz: p.portCtx.boxMode_hz, portLimit: p.portCtx.portLimit }}
+                onChange={(rear) => set({ rear })}
+                sizeMark={over(p.portCtx.rearPortVelocity) ? <IssueMark id={portIssue} /> : undefined}
+                checks={<PortChecks v={b.rear} vb_l={p.vb_l} air={p.air} ec={p.ec} portIssue={portIssue} ctx={{ portVelocity: p.portCtx.rearPortVelocity, internalMax_cm: p.portCtx.internalMax_cm, boxMode_hz: p.portCtx.boxMode_hz, portLimit: p.portCtx.portLimit }} />}
               />
             </>
           ) : (
@@ -1477,9 +1939,7 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
               groups={b.rearPrs}
               vb_l={p.vb_l}
               air={p.air}
-              target={b.rear.targetFb}
               db={p.db}
-              onTarget={(targetFb) => set({ rear: { ...b.rear, targetFb } })}
               onChange={(rearPrs) => set({ rearPrs })}
             />
           )}
@@ -1509,6 +1969,8 @@ const stuffingText = (st: Stuffing | undefined) =>
         : `${st.gain_pct >= 0 ? "+" : ""}${short(st.gain_pct)} % · Qa ${short(st.qa)}`;
 
 export function DesignCard(props: {
+  /** In a multi-way speaker: the box this way puts in the speaker (shown on the card's header). */
+  speaker?: { inSpeaker: boolean; onUse: () => void };
   design: DesignState;
   color: string;
   /** The volume it acts as (with stuffing) and the net volume as built. */
@@ -1518,7 +1980,7 @@ export function DesignCard(props: {
   canDelete: boolean;
   db: DbIndex | null;
   air: Air;
-  /** Port end correction in use (Settings → Ports). */
+  /** Port end correction in use (System → Settings → Ports). */
   ec: number;
   align: AlignmentDriver | null;
   drivers: number;
@@ -1592,8 +2054,9 @@ export function DesignCard(props: {
       onDelete={props.onDelete}
       onDimensions={d.kind !== "line" && d.kind !== "ib" && d.kind !== "ob" ? props.onDimensions : undefined}
       onUnlink={props.onUnlink}
+      speaker={props.speaker}
     >
-      <KitFields>
+      <>
         {d.kind === "sealed" && <SealedBody {...common} design={d} onChange={props.onChange} />}
         {d.kind === "ib" && <IbBody {...common} design={d} onChange={props.onChange} />}
         {d.kind === "ob" && <ObBody {...common} design={d} onChange={props.onChange} sd_cm2={props.finder.driver?.sd_cm2} onDipoleEq={props.onDipoleEq} />}
@@ -1602,28 +2065,27 @@ export function DesignCard(props: {
           <BandpassBody {...common} design={d} onChange={props.onChange} portCtx={props.portCtx} db={props.db} losses={props.losses} onSize={props.onSizeBandpass} />
         )}
         {d.kind === "line" && (
-          <div className="bx-body">
-            <LineBody
-              design={d}
-              onChange={props.onChange}
-              driver={props.finder.driver}
-              sim={props.finder.sim}
-              align={props.align}
-              drivers={props.drivers}
-              fb={props.lineFb ?? null}
-              exitVelocity={props.portCtx.portVelocity}
-              portLimit={props.portCtx.portLimit ?? PORT_LIMIT}
-              rms={props.portCtx.rms ?? false}
-              compression={props.portCtx.portCompression ?? null}
-              driverDisp_l={props.driverDisp_l ?? 0}
-              wall_mm={props.wall_mm ?? 18}
-              onImportDriver={props.onImportDriver}
-            />
-          </div>
+          <LineBody
+            design={d}
+            onChange={props.onChange}
+            driver={props.finder.driver}
+            sim={props.finder.sim}
+            align={props.align}
+            drivers={props.drivers}
+            fb={props.lineFb ?? null}
+            exitVelocity={props.portCtx.portVelocity}
+            portLimit={props.portCtx.portLimit ?? PORT_LIMIT}
+            rms={props.portCtx.rms ?? false}
+            compression={props.portCtx.portCompression ?? null}
+            driverDisp_l={props.driverDisp_l ?? 0}
+            wall_mm={props.wall_mm ?? 18}
+            onImportDriver={props.onImportDriver}
+          />
         )}
         {d.kind === "pr" && (
           <PrBody
             {...common}
+            portCtx={props.portCtx}
             design={d}
             onChange={props.onChange}
             db={props.db}
@@ -1641,7 +2103,7 @@ export function DesignCard(props: {
           </Section>
         )}
         {stuffable(d.kind) && <LeakageSection design={d} settingsQl={props.losses.ql} onChange={props.onChange} />}
-      </KitFields>
+      </>
     </DesignShell>
   );
 }
@@ -1710,88 +2172,34 @@ const ADD_KINDS: { kind: DesignKind; what: string }[] = [
  * Choosing one adds it (the caller scrolls to it) and closes the menu.
  */
 export function AddBoxMenu(props: { designs: DesignState[]; max: number; onAdd: (k: DesignKind) => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
   const full = props.designs.length >= props.max;
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | TouchEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    };
-    addEventListener("mousedown", close);
-    addEventListener("touchstart", close);
-    addEventListener("keydown", onKey);
-    // Focus the first choice, so the keyboard can pick one straight away.
-    ref.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
-    return () => {
-      removeEventListener("mousedown", close);
-      removeEventListener("touchstart", close);
-      removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-  // Desktop: the side panel is a scroll box that clipped the menu (all boxes folded left too little
-  // room under the button). Pin the menu to the window under the button, as tall as fits.
-  const [place, setPlace] = useState<CSSProperties | undefined>();
-  useLayoutEffect(() => {
-    if (!open || !matchMedia("(min-width: 861px)").matches) {
-      setPlace(undefined);
-      return;
-    }
-    const fit = () => {
-      const b = ref.current?.querySelector("button")?.getBoundingClientRect();
-      if (!b) return;
-      const top = b.bottom + 6;
-      setPlace({ position: "fixed", left: b.left, top, maxHeight: Math.max(160, innerHeight - top - 12), overflowY: "auto" });
-    };
-    fit();
-    addEventListener("scroll", fit, true);
-    addEventListener("resize", fit);
-    return () => {
-      removeEventListener("scroll", fit, true);
-      removeEventListener("resize", fit);
-    };
-  }, [open]);
   // The colour the next box of each kind gets (the same rule as the charts: the kind's next shade).
   const nextColor = (k: DesignKind) => {
     const shades = KIND_COLORS[k];
     return shades[props.designs.filter((d) => d.kind === k).length % shades.length]!;
   };
   return (
-    <div className="ui-menu bx-add" data-align="start" ref={ref}>
-      <Button
-        icon="plus"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Add a box"
-        disabled={full}
-        title={full ? `Up to ${props.max} designs: delete one to add another` : "Add a box"}
-        onClick={() => setOpen(!open)}
-      >
-        Box
-      </Button>
-      {open && (
-        <div className="ui-menu-list" role="menu" aria-label="Box type" style={place}>
-          {ADD_KINDS.map(({ kind, what }) => (
-            <MenuItemButton
-              key={kind}
-              title={what}
-              style={{ "--bx-color": nextColor(kind) } as CSSProperties}
-              onClick={() => {
-                setOpen(false);
-                props.onAdd(kind);
-              }}
-            >
-              <Icon name={KIND_ICON[kind]} />
-              {KIND_LABEL[kind]}
-            </MenuItemButton>
-          ))}
-        </div>
-      )}
-    </div>
+    <Menu
+      className="bx-add"
+      label="Box"
+      ariaLabel="Add a box"
+      listLabel="Box type"
+      icon="plus"
+      caret={false}
+      disabled={full}
+      title={full ? `Up to ${props.max} designs: delete one to add another` : "Add a box"}
+      // The side panel is a scroll box that would clip the list: pinned to the window under the button (from 768 px), as wide as its items.
+      pinned="content"
+      items={ADD_KINDS.map(({ kind, what }) => ({
+        label: KIND_LABEL[kind],
+        title: what,
+        icon: (
+          <span className="bx-add-icon" style={{ "--bx-color": nextColor(kind) } as CSSProperties}>
+            <Icon name={KIND_ICON[kind]} />
+          </span>
+        ),
+        onSelect: () => props.onAdd(kind),
+      }))}
+    />
   );
 }

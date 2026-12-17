@@ -8,72 +8,31 @@
 
 .dv-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: 0 var(--space-4);
 }
 
-.dv-body + .dv-body,
+/* Rows touch across bodies, as on the Boxes cards; under the T/S well the body keeps its gap. */
+.dv-body + .dv-body {
+  padding-top: 0;
+}
+
 .dv-ts + .dv-body {
   padding-top: var(--space-2);
 }
 
 /* Room under the last row before the sections' dividers. */
 .dv-body:has(+ .ui-section) {
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--space-3);
 }
 
-/* The picker: model bold · brand, Ω and size muted · chevron, the full width. */
+/* The picker: model bold · brand, Ω and size muted · chevron, the full width; one row tall. */
 .dv-body .picker {
   min-width: 0;
   margin: 0;
+  padding-block: calc((var(--size-row) - var(--size-control)) / 2);
   font-size: var(--text-md);
-}
-
-/* "Find similar drivers": a ghost button under the picker, left-aligned. */
-.dv-similar {
-  justify-self: start;
-}
-
-button.browse.chosen.rich {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-width: 0;
-  min-height: var(--size-control);
-  padding: 0 var(--space-3);
-  border-color: var(--input-border);
-  border-radius: var(--radius-md);
-  background: var(--well);
-}
-
-button.browse.chosen.rich .chosen-model {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--fg);
-  font-size: var(--text-md);
-  font-weight: var(--weight-bold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-button.browse.chosen.rich .chosen-meta {
-  flex: 0 10 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  font-variant-numeric: var(--font-numeric);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-button.browse.chosen.rich .caret {
-  display: inline-flex;
-  margin-left: auto;
-  color: var(--muted);
 }
 
 /* T/S: an inset well under the picker (wide screens) or the sheet (phones). */
@@ -201,108 +160,17 @@ button.browse.chosen.rich .caret {
   gap: var(--space-2);
 }
 
-.ts-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  height: var(--size-control);
-  padding: 0 var(--space-2) 0 var(--space-3);
-  border: var(--border-hairline) solid var(--input-border);
-  border-radius: var(--radius-sm);
-  background: var(--well);
-  cursor: text;
+/* One unit column in every cell (empty or "N·s/m"), so the values line up (#1345 item 19). */
+.ts-grid .ui-compact-unit,
+.ts-grid .ui-compact .ui-compact-clear {
+  width: calc(var(--space-8) + var(--space-2));
+  min-width: calc(var(--space-8) + var(--space-2));
+  text-align: left;
 }
 
-.ts-cell.typed {
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-.ts-cell.calculated {
-  border-style: dashed;
-  background: transparent;
-}
-
-.ts-cell:focus-within {
-  border-color: var(--accent);
-}
-
-.ts-cell.conflict,
-.ts-cell.bad {
-  border-color: var(--warn);
-}
-
-.ts-cell-label {
-  flex: none;
-  min-width: var(--space-8);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.ts-cell input {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  background: transparent;
-  box-shadow: none;
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--text-field);
-  font-variant-numeric: var(--font-numeric);
-  text-align: right;
-}
-
-.ts-cell.typed input {
-  font-weight: var(--weight-semibold);
-}
-
-.ts-cell input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-
-.ts-cell-unit {
-  flex: none;
-  min-width: var(--space-8);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-/* The clear × shows while the value is being edited, in place of the unit. */
-.ts-cell button.clear {
-  display: none;
-  flex: none;
-  min-width: var(--space-8);
-  min-height: var(--space-8);
-  padding: 0;
-}
-
-.ts-cell:focus-within button.clear {
-  display: block;
-}
-
-.ts-cell:has(button.clear):focus-within .ts-cell-unit {
-  display: none;
-}
-
-.ts-editor .ts-hint {
-  margin: var(--space-2) 0 0;
-}
-
-.ts-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-sm);
+/* Same gap above a notice as above a group title, so it doesn't touch the last row of fields. */
+.ts-editor > .ui-notice {
+  margin-top: var(--space-3);
 }
 
 .dv-note {
@@ -311,36 +179,6 @@ button.browse.chosen.rich .caret {
 
 .dv-compare .picker {
   margin: var(--space-2) 0;
-}
-
-/* The empty picker (Compare): the same box as the chosen one, the prompt left and muted. */
-.dv-card button.browse:not(.chosen) {
-  justify-content: flex-start;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--size-control);
-  padding: 0 var(--space-3);
-  border-color: var(--input-border);
-  border-radius: var(--radius-md);
-  background: var(--well);
-  color: var(--muted);
-  font-size: var(--text-md);
-  font-weight: var(--weight-regular);
-}
-
-.dv-card button.browse:not(.chosen)::before {
-  margin: 0;
-}
-
-/* Both pickers take taps across --size-tap, like the kit's buttons. */
-.dv-card button.browse {
-  position: relative;
-}
-
-.dv-card button.browse::after {
-  content: "";
-  position: absolute;
-  inset: min(0px, calc((100% - var(--size-tap)) / 2));
 }
 
 .dv-compare-actions {
@@ -353,7 +191,7 @@ button.browse.chosen.rich .caret {
    control column under the fields (DriverCard, Designs). */
 .modified-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--size-col-control);
+  grid-template-columns: minmax(0, 1fr) var(--size-col-field);
   align-items: center;
   column-gap: var(--space-3);
   min-height: var(--size-row);
@@ -411,6 +249,22 @@ button.browse.chosen.rich .caret {
 
 .import-report-note {
   grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Paste from a datasheet (T/S editor): the text, its two buttons, any message. */
+.paste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* Published values that differ a little (inside its Disclosure). */
+.datasheet-note {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
   color: var(--muted);
   font-size: var(--text-sm);
 }

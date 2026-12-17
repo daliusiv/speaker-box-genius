@@ -514,7 +514,16 @@ export interface CheckResult extends Check {
   limitOk: boolean;
 }
 
-export function runCase(k: WinIsdCase): { project: WinIsdProject; setup: Setup; results: CheckResult[] } {
+type CaseRun = { project: WinIsdProject; setup: Setup; results: CheckResult[] };
+const runCaseCache = new Map<WinIsdCase, CaseRun>();
+/** runCase, run once per case in a process: the tests and the validation report share each run (read it, don't change it). */
+export function runCase(k: WinIsdCase): CaseRun {
+  let r = runCaseCache.get(k);
+  if (!r) runCaseCache.set(k, (r = runCaseUncached(k)));
+  return r;
+}
+
+function runCaseUncached(k: WinIsdCase): CaseRun {
   const project = loadProject(k.fixture);
   const setup = k.setup(project);
   const results = k.checks.map((c) => {

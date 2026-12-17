@@ -15,7 +15,14 @@ export interface Rect {
  * back; on the front for a front horn). Shared by the on-screen drawing, the build
  * sheet and the forum image.
  */
-export function foldShapes(f: Fold, wall_mm: number): Rect[] {
+/** The driver's size for the drawing (#839): frame, flange and mounting depth (mm), from driverShape. */
+export interface FoldDriver {
+  frame: number;
+  flange: number;
+  depth: number;
+}
+
+export function foldShapes(f: Fold, wall_mm: number, drv?: FoldDriver): Rect[] {
   const { outside, inside, runs, gaps } = f;
   const t = wall_mm;
   const h = f.horn;
@@ -44,8 +51,9 @@ export function foldShapes(f: Fold, wall_mm: number): Rect[] {
     out.push({ x: t, y: t, w: inner, h: h.rear, kind: "chamber" });
     const mb = t + h.rear;
     out.push({ x: t, y: mb, w: inner, h: t, kind: "divider" });
-    const cw = Math.min(h.cutout > 0 ? h.cutout : inner * 0.6, inner);
-    out.push({ x: outside.depth / 2 - cw / 2, y: mb - 15, w: cw, h: t + 30, kind: "driver" });
+    const cw = Math.min(drv ? drv.frame : h.cutout > 0 ? h.cutout : inner * 0.6, inner);
+    // With the driver's size: its frame on the board, its motor up into the rear chamber.
+    out.push(drv ? { x: outside.depth / 2 - cw / 2, y: mb - drv.depth, w: cw, h: drv.depth + t, kind: "driver" } : { x: outside.depth / 2 - cw / 2, y: mb - 15, w: cw, h: t + 30, kind: "driver" });
     const tb = mb + t + h.throat;
     out.push({ x: t, y: tb, w: Math.max(0, inner - h.slot), h: t, kind: "divider" });
     const my = f.mouth.at === "top" ? y0 : outside.height - t - last.depth;
@@ -55,9 +63,11 @@ export function foldShapes(f: Fold, wall_mm: number): Rect[] {
   if (f.driverOnDivider) {
     const i = f.driverOnDivider.index;
     const dx = t + runs.slice(0, i + 1).reduce((a, r) => a + r.depth, 0) + i * wall_mm;
-    out.push({ x: dx - 20, y: f.driverOnDivider.fromTop - 60, w: wall_mm + 40, h: 120, kind: "driver" });
+    // Its body in the run in front of the divider, its frame on the divider.
+    out.push(drv ? { x: dx - drv.depth, y: f.driverOnDivider.fromTop - drv.frame / 2, w: drv.depth + wall_mm, h: drv.frame, kind: "driver" } : { x: dx - 20, y: f.driverOnDivider.fromTop - 60, w: wall_mm + 40, h: 120, kind: "driver" });
   } else if (f.driverFromTop !== null) {
-    out.push({ x: -20, y: f.driverFromTop - 60, w: 40, h: 120, kind: "driver" });
+    // On the front: the frame outside it, the body reaching back into the first run.
+    out.push(drv ? { x: -drv.flange, y: f.driverFromTop - drv.frame / 2, w: drv.flange + drv.depth, h: drv.frame, kind: "driver" } : { x: -20, y: f.driverFromTop - 60, w: 40, h: 120, kind: "driver" });
   }
   const my = f.mouth.at === "top" ? t : outside.height - t - last.depth;
   out.push({ x: outside.depth - t - 5, y: my, w: t + 25, h: last.depth, kind: "mouth" });

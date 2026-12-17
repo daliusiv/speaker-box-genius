@@ -1,0 +1,54 @@
+/* Graphite theme: text and surface rules for legacy screen parts. Each rule leaves with its screen's migration to src/ui/. */
+
+/* ---- App title, summary table ---- */
+.top h1,
+.summary tbody th,
+.summary .summary-f3 {
+  color: var(--head);
+}
+
+.top h1,
+.summary .summary-f3 {
+  font-weight: var(--weight-semibold);
+}
+
+.summary thead th {
+  color: var(--label);
+}
+
+.summary .ui-text-button[data-tone] {
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.summary .ui-text-button.below-link {
+  font-weight: var(--weight-medium);
+}
+
+/* ---- Chart cards ---- */
+.chart .ui-card-head {
+  border-bottom-color: var(--divider);
+  background: var(--card);
+}
+
+.chart .ui-button[data-variant="secondary"]:not(.ui-menu-field):not(:disabled),
+.chart .ui-button[data-variant="secondary"]:not(.ui-menu-field):not(:disabled):hover {
+  border-color: var(--control-border);
+  background: transparent;
+  color: var(--label);
+  font-weight: var(--weight-regular);
+}
+
+/* ---- Way tabs ---- */
+.speaker-bar .way-tab .way-text b {
+  color: var(--fg);
+  font-weight: var(--weight-medium);
+}
+
+.speaker-bar .way-tab.on .way-text b {
+  color: var(--head);
+  font-weight: var(--weight-semibold);
+}
+
+.speaker-bar .way-tab.on .way-text small {
+  color: var(--label);
+}

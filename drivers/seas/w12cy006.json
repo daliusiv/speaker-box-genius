@@ -18,17 +18,29 @@
     "pe_w": 90,
     "mms_g": 6.9
   },
+  "physical": {
+    "vc_mm": 26,
+    "weight_kg": 1.3,
+    "frame_od_mm": 120.4,
+    "bolt_circle_mm": 110.8,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 5,
+    "flange_mm": 5,
+    "depth_mm": 58.5,
+    "magnet_od_mm": 90,
+    "cutout_mm": 95.8
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.seas.no/index.php?option=com_content&view=article&id=592:e0091-08-w12cy006&catid=49:excel-woofers&Itemid=246",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-04",
       "note": "SEAS product page (E0091-08). SEAS datasheet values, used with SEAS' permission (9 Nov 2026) under CC BY-NC-SA 4.0, credited to SEAS."
     },
     {
       "kind": "datasheet",
       "url": "https://www.seas.no/images/E0091-08_W12CY006_datasheet.pdf",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-04",
       "note": "SEAS datasheet (PDF)."
     }
   ],

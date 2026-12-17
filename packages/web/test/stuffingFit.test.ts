@@ -1,21 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { simulate } from "@sbg/engine";
 import { DEFAULT_STATE, type AppState, type DesignState } from "../src/state.ts";
-import { driverInputOf, enclosureOf, simOptionsOf, solveDriver } from "../src/sim.ts";
+import { solveDriver } from "../src/sim.ts";
 import { FIT_TOLERANCE, fitStuffing, type StuffingFit } from "../src/stuffingFit.ts";
 import type { StuffableKind } from "../src/stuffing.ts";
-
-/** A "measurement": the app's own impedance for the box acting `gain` % bigger with Qa `qa`, with some ripple. */
-function sweep(s: AppState, d: DesignState, gain: number, qa: number, ripple = 0, vasScale = 1) {
-  const drv = driverInputOf(s, solveDriver(s));
-  const r = simulate(
-    { ...drv, vas_l: drv.vas_l * vasScale },
-    enclosureOf(d, d.vb_l * (1 + gain / 100), { ...s.settings.losses, qa }),
-    { ...simOptionsOf(s), fMin: 5, fMax: 2000, points: 400, highPass: null },
-  );
-  return { f: [...r.freq], v: [...r.impedanceOhm].map((z, i) => z * (1 + ripple * Math.sin(i * 1.7))) };
-}
+import { sweep } from "./helpers/sweep.ts";
 
 for (const kind of ["sealed", "vented", "pr"] as const) {
   test(`fit recovers the stuffing of a ${kind} box from its impedance`, () => {

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { roomGainDb, type RoomGain, type RoomGainCurve } from "@sbg/engine";
 import { readRoomCurve } from "./roomCurve.ts";
-import { Fixed, Num, Select } from "./components.tsx";
-import { Button, Chip, FileButton, RadioCards, Section, helpEntries } from "./ui/index.ts";
+import { Choose, Fixed, Num } from "./components.tsx";
+import { Button, FileButton, Section, helpEntries } from "./ui/index.ts";
 import { ROOM_PRESETS, type AppState, type RoomCurve } from "./state.ts";
 
 /** What each field of this row does: the fields' help and the row's ⓘ sheet (fields that only show after a choice too). */
@@ -40,14 +40,14 @@ export function RoomGainSection(props: { value: Room; room: RoomGain | RoomGainC
         : `${g.mode === "car" ? "Car cabin" : "Room"}${props.room && "f0" in props.room ? ` · from ${props.room.f0.toFixed(0)} Hz` : ""}`;
   return (
     <Section help={helpEntries(HELP)} icon="room" title="Room / cabin gain" value={value}>
-      <RadioCards<Room["mode"]>
-        legend="Space"
+      <Choose<Room["mode"]>
+        label="Space"
         value={g.mode}
         options={[
-          { value: "off", title: "Off (free space)", description: "No room: the response as in an anechoic half space, like WinISD", aside: <Chip>Default</Chip> },
-          { value: "car", title: "Car cabin", description: "A small sealed space: strong lift below its first mode" },
-          { value: "room", title: "Room", description: "A living room: gentler lift, starting lower" },
-          { value: "curve", title: "Your own curve", description: "Load a measured or published gain curve (.txt / .frd)" },
+          { value: "off", label: "Off (free space)", short: "Off", description: "No room: the response as in an anechoic half space, like WinISD", tag: "Default" },
+          { value: "car", label: "Car cabin", description: "A small sealed space: strong lift below its first mode" },
+          { value: "room", label: "Room", description: "A living room: gentler lift, starting lower" },
+          { value: "curve", label: "Your own curve", description: "Load a measured or published gain curve (.txt / .frd)" },
         ]}
         onChange={(mode) => set(mode === "off" || mode === "curve" ? { mode } : { mode, ...ROOM_PRESETS[mode] })}
       />
@@ -79,13 +79,14 @@ export function RoomGainSection(props: { value: Room; room: RoomGain | RoomGainC
         <>
           <Num help={HELP["Longest inside"]} label="Longest inside" q="len" value={g.length_cm} min={1} onChange={(length_cm) => set({ length_cm })} />
           <Fixed label="Lift starts" unit="Hz" value={props.room && "f0" in props.room ? props.room.f0.toFixed(0) : "–"} title="Transition frequency, c / (2 × longest dimension): the lift is about 3 dB here and grows below it" />
-          <Select<"12" | "6">
+          <Choose<"12" | "6">
             help={HELP["Slope"]}
+            helpOptions={false}
             label="Slope"
             value={String(g.slope) as "12" | "6"}
             options={[
-              { value: "12", text: "12 dB/oct" },
-              { value: "6", text: "6 dB/oct" },
+              { value: "12", label: "12 dB/oct", description: "A sealed space like a car" },
+              { value: "6", label: "6 dB/oct", description: "A leaky room with open doors" },
             ]}
             onChange={(x) => set({ slope: x === "6" ? 6 : 12 })}
           />

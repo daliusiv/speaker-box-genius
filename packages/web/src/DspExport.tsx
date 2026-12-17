@@ -1,19 +1,22 @@
 import { useState } from "react";
-import { Select } from "./components.tsx";
-import { Button, Card } from "./ui/index.ts";
+import { Choose } from "./components.tsx";
+import { Button, Card, Section } from "./ui/index.ts";
 import { DSP_FORMATS, DSP_RATES, dspFileFor, dspFiltersFor, type DspFormat } from "./dspExport.ts";
 import type { AppState } from "./state.ts";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-/** Download the high-pass and EQ as biquads for a DSP or PC equaliser. */
-export function DspExportPanel(props: { state: AppState; notify: (msg: string) => void }) {
+/**
+ * Download the high-pass and EQ as biquads for a DSP or PC equaliser. `designId`: System's Input
+ * card (the box in the speaker's filters, no picker), drawn as a section of that card.
+ */
+export function DspExportPanel(props: { state: AppState; notify: (msg: string) => void; designId?: string; section?: boolean }) {
   const { state } = props;
   const [format, setFormat] = useState<DspFormat>("apo");
   const [fs, setFs] = useState(48000);
   const designs = state.designs.filter((d) => d.on);
   const [pick, setPick] = useState("");
-  const designId = designs.some((d) => d.id === pick) ? pick : (designs[0]?.id ?? "");
+  const designId = props.designId ?? (designs.some((d) => d.id === pick) ? pick : (designs[0]?.id ?? ""));
   const { hp, eq } = dspFiltersFor(state, designId);
   if (designs.length === 0) return null;
 
@@ -29,22 +32,23 @@ export function DspExportPanel(props: { state: AppState; notify: (msg: string) =
     props.notify(`Saved ${out.name}.`);
   };
 
-  return (
-    <Card title="Export to DSP" flush>
-      <div className="sg-body">
-        {designs.length > 1 && (
-          <Select<string> help="EQ can be aimed at one design, so the filters are exported per design."
+  const body = (
+      <>
+        {props.designId === undefined && designs.length > 1 && (
+          <Choose<string> help="EQ can be aimed at one design, so the filters are exported per design."
+            helpOptions={false}
             label="Design"
             value={designId}
-            options={designs.map((d) => ({ value: d.id, text: d.name }))}
+            options={designs.map((d) => ({ value: d.id, label: d.name }))}
             onChange={setPick}
           />
         )}
-        <Select<DspFormat> help={DSP_FORMATS.find((f) => f.value === format)!.help} label="Format" value={format} options={DSP_FORMATS} onChange={setFormat} />
-        <Select<number> help="The coefficients only fit the sample rate they were made for: use your DSP's."
+        <Choose<DspFormat> help={DSP_FORMATS.find((f) => f.value === format)!.help} helpOptions={false} label="Format" value={format} options={DSP_FORMATS.map((f) => ({ value: f.value, label: f.text, short: f.short, description: f.line }))} onChange={setFormat} />
+        <Choose<number> help="The coefficients only fit the sample rate they were made for: use your DSP's."
+          helpOptions={false}
           label="Sample rate"
           value={fs}
-          options={DSP_RATES.map((r) => ({ value: r, text: `${r / 1000} kHz` }))}
+          options={DSP_RATES.map((r) => ({ value: r, label: `${r / 1000} kHz` }))}
           onChange={setFs}
         />
       <p className="hint">
@@ -53,11 +57,21 @@ export function DspExportPanel(props: { state: AppState; notify: (msg: string) =
           : "Turn on the high-pass or add EQ above to export it."}
       </p>
       <div className="sg-actions">
-        <Button variant="primary" icon="download" disabled={!hp && eq.length === 0} onClick={download}>
+        <Button variant={props.section ? "secondary" : "primary"} icon="download" disabled={!hp && eq.length === 0} onClick={download}>
           Download
         </Button>
       </div>
-      </div>
+      </>
+  );
+  if (props.section)
+    return (
+      <Section icon="download" title="DSP export" value={hp || eq.length > 0 ? DSP_FORMATS.find((f) => f.value === format)!.text : "Nothing to export"}>
+        {body}
+      </Section>
+    );
+  return (
+    <Card title="Export to DSP" flush>
+      <div className="sg-body">{body}</div>
     </Card>
   );
 }

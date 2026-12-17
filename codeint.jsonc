@@ -1,0 +1,70 @@
+{
+  // codeint (https://github.com/avidianity/codeint) measures structural decay: complexity,
+  // duplication, import cycles, orphan files. CI runs `codeint diff` on every pull request and
+  // fails only on a new import cycle; every other Metric is reported in the job summary.
+  // `pnpm codeint` measures the working tree (the baseline in .codeint/ hides today's Findings).
+  "$schema": "https://raw.githubusercontent.com/avidianity/codeint/v0.9.0/schema/codeint.schema.json",
+  "source_sets": {
+    "production": [],
+    "test": ["packages/web/walkthroughs/**"],
+    "generated": [],
+    "vendored": []
+  },
+  "budgets": {
+    "production": {},
+    "test": {},
+    "generated": {},
+    "vendored": {}
+  },
+  // Report-only for everything but import cycles (left at its default: any new cycle fails).
+  "regression_limits": {
+    "erosion": { "ratio_rise": 1, "new_findings": "never" },
+    "cognitive_complexity": { "ratio_rise": 1, "new_findings": "never" },
+    "duplication": { "ratio_rise": 1, "new_findings": "never" },
+    "verbosity": { "ratio_rise": 1, "new_findings": "never" },
+    "orphan_files": { "ratio_rise": 1, "new_findings": "never" },
+    "hazards": { "ratio_rise": 1, "new_findings": "never" }
+  },
+  // Entry points codeint can't find on its own: scripts started from package.json scripts and
+  // workflows (node --experimental-strip-types …), Web Workers (new Worker(new URL(…))), the
+  // calculator page scripts and SSR charts the site build loads, the UI catalogue and the
+  // service worker.
+  "entry_points": [
+    "packages/db-tools/src/*.ts",
+    "packages/engine/validation/*.ts",
+    "packages/engine/validation/spice/cases.ts",
+    "packages/engine/validation/spice/fixtures.ts",
+    "packages/mcp/src/main.ts",
+    "packages/mcp/src/cli.ts",
+    "packages/web/public/sw.js",
+    "packages/web/src/*Worker.ts",
+    "packages/web/src/calculators/*.ts",
+    "packages/web/src/ssr/*.tsx",
+    "packages/web/src/ui/catalog/main.tsx",
+    "packages/web/scripts/*.ts",
+    "scripts/*.ts",
+    "site/*.ts"
+  ],
+  // Run as CLIs (pnpm exec stylelint, pnpm exec mcpb), or data files found by path (tesseract language data), never imported.
+  "dependencies": {
+    "ignore": ["stylelint", "stylelint-declaration-strict-value", "@anthropic-ai/mcpb", "@tesseract.js-data/eng"]
+  },
+  "languages": [
+    {
+      "plugin": "typescript-javascript",
+      "include": [".github", "docs", "packages", "scripts", "site"],
+      "exclude": []
+    },
+    {
+      "plugin": "python",
+      "include": ["packages"],
+      "exclude": []
+    },
+    {
+      "plugin": "shell",
+      "include": [".github", "scripts"],
+      "exclude": []
+    }
+  ],
+  "coverage_reports": []
+}

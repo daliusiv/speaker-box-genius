@@ -4,6 +4,48 @@
  * Variants are data attributes: [data-variant], [data-size], [data-tone].
  */
 
+/* ---- Text rendering: Inter's l with a tail and I with serifs (Ql, Il and 1 can't be confused);
+   optical sizes open up small text; light-on-dark stays crisp on macOS. ---- */
+:root {
+  font-feature-settings: "cv05", "cv08";
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---- Scrollbars (#1367): the app's colours, one thin width everywhere a bar shows ----
+   Thumb --scroll-thumb (3:1 on cards and the canvas), lighter --muted while hovered or dragged, on a
+   clear track. Chrome, Edge and Safari draw them from the ::-webkit-scrollbar rules (the only way to
+   colour a hovered thumb); Firefox, which has no such rules, gets the standard properties. Bars hidden
+   on purpose (scrollbar-width: none, display: none) stay hidden. Bars the system lays over the content
+   (phones, macOS) stay the system's: scrollbars.ts marks the page only where a bar takes room. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--scroll-thumb) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+:where(html[data-classic-scrollbars], html[data-classic-scrollbars] *)::-webkit-scrollbar {
+  width: var(--space-2);
+  height: var(--space-2);
+}
+
+:where(html[data-classic-scrollbars], html[data-classic-scrollbars] *)::-webkit-scrollbar-track,
+:where(html[data-classic-scrollbars], html[data-classic-scrollbars] *)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:where(html[data-classic-scrollbars], html[data-classic-scrollbars] *)::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--scroll-thumb);
+}
+
+:where(html[data-classic-scrollbars], html[data-classic-scrollbars] *)::-webkit-scrollbar-thumb:hover,
+:where(html[data-classic-scrollbars], html[data-classic-scrollbars] *)::-webkit-scrollbar-thumb:active {
+  background: var(--muted);
+}
+
 /* ---- Button ---- */
 .ui-button {
   display: inline-flex;
@@ -12,13 +54,13 @@
   gap: var(--space-2);
   min-height: var(--size-control);
   padding: 0 var(--space-4);
-  border: var(--border-hairline) solid var(--input-border);
+  border: var(--border-hairline) solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--card);
+  background: var(--raised);
   color: var(--fg);
   font: inherit;
   font-size: var(--text-control);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: var(--leading-tight);
   cursor: pointer;
   transition: background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
@@ -29,13 +71,14 @@
 }
 
 .ui-button:hover {
-  border-color: var(--faint);
+  border-color: var(--control-border-hover);
+  background: var(--control-hover);
 }
 
 .ui-button[data-variant="primary"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: var(--primary-border);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .ui-button[data-variant="ghost"] {
@@ -54,11 +97,13 @@
 
 .ui-button[data-variant="danger"] {
   border-color: var(--over);
+  background: var(--card);
   color: var(--over);
 }
 
 .ui-button[data-size="sm"] {
-  min-height: var(--space-8);
+  /* 32 px on touch (44 px to tap), the control height with a mouse. */
+  min-height: min(var(--space-8), var(--size-control));
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }
@@ -73,7 +118,7 @@
 }
 
 .ui-button:disabled {
-  border-color: var(--border);
+  border-color: transparent;
   background: transparent;
   color: var(--faint);
   cursor: not-allowed;
@@ -97,7 +142,8 @@
 .ui-button,
 .ui-segmented button,
 .ui-stepper button,
-button.ui-chip {
+button.ui-chip,
+.ui-text-button {
   position: relative;
 }
 
@@ -105,7 +151,8 @@ button.ui-chip {
 .ui-button::after,
 .ui-segmented button::after,
 .ui-stepper button::after,
-button.ui-chip::after {
+button.ui-chip::after,
+.ui-text-button::after {
   content: "";
   position: absolute;
   inset: min(0px, calc((100% - var(--size-tap)) / 2));
@@ -130,6 +177,10 @@ button.ui-chip::after {
   .ui-inline-text {
     min-height: var(--size-control);
   }
+}
+
+.ui-inline-text:not(:focus) {
+  text-overflow: ellipsis;
 }
 
 .ui-inline-text:focus {
@@ -197,21 +248,34 @@ button.ui-chip::after {
 /* ---- Field row: label | control, one right edge ---- */
 .ui-field {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--size-col-control);
+  grid-template-columns: minmax(0, 1fr) var(--size-col-field);
   align-items: center;
   column-gap: var(--space-3);
   min-height: var(--size-row);
 }
 
 .ui-field[data-wide] {
-  grid-template-columns: minmax(0, 1fr) minmax(var(--size-col-control), auto);
+  grid-template-columns: minmax(0, 1fr) minmax(var(--size-col-field), auto);
 }
 
 .ui-field-label {
-  /* Not the legacy `label` grid in styles.css. */
+  /* Not the legacy `label` grid in styles.css. Quieter than the value beside it, which leads. */
   display: block;
-  color: var(--fg);
+  color: var(--label);
   font-size: var(--text-md);
+}
+
+@media (pointer: fine) {
+  .ui-field-label {
+    font-size: var(--text-sm);
+  }
+}
+
+/* A label with a Checks marker before it (FieldRow mark): the marker, then the label. */
+.ui-field-label-marked {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
 }
 
 /* A label with an icon before its text (a part's schematic symbol). */
@@ -237,7 +301,7 @@ button.ui-chip::after {
 }
 
 .ui-field-ctl > .ui-number {
-  flex: 0 1 var(--size-col-control);
+  flex: 0 1 var(--size-col-field);
   min-width: 0;
 }
 
@@ -245,9 +309,21 @@ button.ui-chip::after {
   flex: none;
 }
 
+/* A field with a slider before its box: the slider takes the room the label leaves; a vertical
+   swipe that starts on it still scrolls the page. */
+.ui-field[data-lead] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.ui-field-ctl > .ui-slider {
+  flex: 1 1 auto;
+  touch-action: pan-y;
+}
+
 .ui-field-hint {
   grid-column: 1 / -1;
-  margin: 0 0 var(--space-2);
+  /* A gap above too: right under a boxed control the hint read as part of it (4 Dec). */
+  margin: var(--space-1) 0 var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -262,8 +338,15 @@ button.ui-chip::after {
   background: var(--well);
 }
 
+.ui-number:hover,
+.ui-text:hover,
+.ui-stepper:hover {
+  border-color: var(--input-border-hover);
+}
+
 .ui-number:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 var(--border-hairline) var(--accent);
 }
 
 .ui-number input {
@@ -276,7 +359,7 @@ button.ui-chip::after {
   padding: 0 var(--space-3);
   border: 0;
   background: transparent;
-  color: var(--fg);
+  color: var(--head);
   font: inherit;
   font-size: var(--text-field);
   font-variant-numeric: var(--font-numeric);
@@ -288,6 +371,37 @@ button.ui-chip::after {
   padding-right: var(--space-3);
   color: var(--muted);
   font-size: var(--text-xs);
+}
+
+/* A unit that switches (NumberBox unitAction): the unit, dotted, as wide a target as the box is tall. */
+.ui-number-unit-button {
+  position: relative;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+}
+
+.ui-number-unit-button:hover {
+  color: var(--fg);
+}
+
+.ui-number-unit-button:focus-visible {
+  outline: var(--border-accent) solid var(--accent);
+  outline-offset: calc(-1 * var(--border-accent));
+}
+
+/* On touch the tap area reaches --size-tap, past the box's own height. */
+.ui-number-unit-button::after {
+  position: absolute;
+  inset: calc((100% - var(--size-tap)) / 2) 0;
+  content: "";
 }
 
 .ui-number[data-state="typed"] {
@@ -324,6 +438,7 @@ button.ui-chip::after {
 
 .ui-text:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 var(--border-hairline) var(--accent);
 }
 
 .ui-text > .icon-svg {
@@ -348,33 +463,39 @@ button.ui-chip::after {
   outline: none;
 }
 
+.ui-textarea {
+  height: auto;
+}
+
+.ui-textarea textarea {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-field);
+  outline: none;
+  resize: vertical;
+}
+
+.ui-textarea[data-code] textarea {
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+}
+
+button.ui-chip:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .ui-text > .icon-svg + input {
   padding-left: var(--space-2);
 }
 
 .ui-text input::-webkit-search-cancel-button {
   cursor: pointer;
-}
-
-/* ---- Select ---- */
-.ui-select {
-  width: 100%;
-  /* The box is the tap area; transparent top and bottom borders shrink what shows to
-     --size-control, and the visible edge is an inset shadow. */
-  height: var(--size-tap);
-  padding: 0 var(--space-3);
-  border: 0 solid transparent;
-  border-block-width: calc((var(--size-tap) - var(--size-control)) / 2);
-  border-radius: var(--radius-sm);
-  background: var(--well) padding-box;
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--input-border);
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--text-field);
-}
-
-.ui-select:focus-visible {
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--accent);
 }
 
 /* ---- Segmented: two to four choices side by side ---- */
@@ -397,7 +518,7 @@ button.ui-chip::after {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--muted);
+  color: var(--label);
   font: inherit;
   font-size: var(--text-control);
   font-weight: var(--weight-medium);
@@ -405,17 +526,78 @@ button.ui-chip::after {
   cursor: pointer;
 }
 
-.ui-segmented button[aria-checked="true"] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
+.ui-segmented button[aria-checked="true"],
+.ui-segmented button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--tint-fg);
+  font-weight: var(--weight-medium);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--tint-edge);
 }
 
-/* Touch screens: each choice at least 40 px tall, the group as tall as a field. */
+.ui-segmented button:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+/* `pill`: a chart header's one-of choice, joined chips with a hairline between them. Not clipped,
+   so each choice's tap area still reaches 44 px on touch. */
+.ui-segmented[data-variant="pill"] {
+  display: inline-flex;
+  gap: 0;
+  height: var(--space-6);
+  padding: 0;
+  border-color: var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--well);
+}
+
+.ui-segmented[data-variant="pill"] button {
+  padding: 0 var(--space-3);
+  border-radius: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.ui-segmented[data-variant="pill"] button + button {
+  border-left: var(--border-hairline) solid var(--control-border);
+}
+
+.ui-segmented[data-variant="pill"] button:first-child {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.ui-segmented[data-variant="pill"] button:last-child {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+.ui-segmented[data-variant="pill"] button[aria-checked="true"],
+.ui-segmented[data-variant="pill"] button[aria-pressed="true"] {
+  font-weight: var(--weight-medium);
+}
+
 @media (pointer: coarse) {
-  .ui-segmented {
-    height: var(--size-tap);
-    padding: var(--border-hairline);
+  .ui-segmented[data-variant="pill"] {
+    height: var(--size-control);
+    padding: 0;
+  }
+}
+
+/* ToggleGroup: the pill's look for several on/offs. Under 360 px the choices tighten; under 340 px
+   a group that still doesn't fit scrolls within itself instead of pushing the page wider. */
+@media (max-width: 359px) {
+  .ui-toggle-group[data-variant="pill"] button {
+    padding: 0 var(--space-2);
+  }
+}
+
+@media (max-width: 339px) {
+  .ui-toggle-group[data-variant="pill"] {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .ui-toggle-group[data-variant="pill"] button {
+    flex: none;
   }
 }
 
@@ -456,10 +638,12 @@ button.ui-chip::after {
   display: grid;
   grid-template-columns: var(--size-icon) minmax(0, 1fr);
   align-items: start;
-  column-gap: var(--space-3);
+  gap: 0 var(--space-3);
   min-height: var(--size-row);
   padding: var(--space-2);
   border-radius: var(--radius-md);
+  /* Not the legacy `label` rule in styles.css (its gap and 0.9rem text). */
+  font-size: var(--text-md);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -631,6 +815,11 @@ button.ui-chip::after {
   background: var(--well);
 }
 
+.ui-stepper:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 var(--border-hairline) var(--accent);
+}
+
 .ui-stepper button {
   display: inline-grid;
   place-items: center;
@@ -641,12 +830,6 @@ button.ui-chip::after {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-}
-
-@media (pointer: coarse) {
-  .ui-stepper {
-    height: var(--size-tap);
-  }
 }
 
 .ui-stepper button:hover {
@@ -667,7 +850,7 @@ button.ui-chip::after {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--fg);
+  color: var(--head);
   font: inherit;
   font-size: var(--text-field);
   font-variant-numeric: var(--font-numeric);
@@ -688,6 +871,8 @@ button.ui-chip::after {
   column-gap: var(--space-3);
   min-height: var(--size-row);
   padding: 0 var(--space-4);
+  /* A tone of their own, shared with the open body, sets the folding rows apart from the fields above. */
+  background: var(--well-half);
   color: var(--muted);
   list-style: none;
   cursor: pointer;
@@ -699,6 +884,7 @@ button.ui-chip::after {
 
 .ui-section-title {
   color: var(--fg);
+  font-size: var(--text-md);
   font-weight: var(--weight-medium);
 }
 
@@ -718,6 +904,10 @@ button.ui-chip::after {
 
 .ui-section[open] > summary {
   color: var(--fg);
+}
+
+.ui-section[open] > summary .ui-section-title {
+  color: var(--head);
 }
 
 .ui-section[open] > summary::before {
@@ -750,15 +940,145 @@ button.ui-chip::after {
   right: calc(var(--space-4) + var(--size-icon) + var(--space-1));
 }
 
+/* A Checks marker before a row's title (Section markBefore). */
+.ui-section-title-marked {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-section-mark-before {
+  /* Side by side when a row has more than one (a line's fold problems). */
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-section-lead {
+  display: inline-grid;
+  place-items: center;
+}
+
+/* A Checks marker on a closed row: just left of the chevron, the value moved over for it. */
+.ui-section > summary > .ui-section-mark {
+  position: absolute;
+  z-index: var(--z-raised);
+  top: calc((var(--size-row) - var(--size-icon)) / 2);
+  right: calc(var(--space-4) + var(--size-icon) + var(--space-2));
+  display: inline-grid;
+  height: var(--size-icon);
+  align-items: center;
+}
+
+.ui-section[data-marked] > summary .ui-section-value {
+  padding-right: var(--space-6);
+}
+
+.ui-section[open] > summary > .ui-section-mark {
+  display: none;
+}
+
 .ui-section-body {
   padding: var(--space-1) var(--space-4) var(--space-3);
   border-top: var(--border-hairline) solid var(--divider);
+  background: var(--well-half);
+}
+
+/* The last fold row of a card follows the card's rounded corners. */
+.ui-card .ui-section:not([open]):not(:has(~ .ui-section)) > summary,
+.ui-card .ui-section[open]:not(:has(~ .ui-section)) > .ui-section-body {
+  border-radius: 0 0 calc(var(--radius-lg) - var(--border-hairline)) calc(var(--radius-lg) - var(--border-hairline));
+}
+
+/* A dropdown of choices (MenuSelect): its wrapper only carries the help, the field lays out as a Menu. */
+.ui-menu-select {
+  display: contents;
 }
 
 /* ---- Menu ---- */
 .ui-menu {
   position: relative;
   display: inline-block;
+}
+
+/* `fill`: the trigger as wide as its container; the label takes the rest and is cut, the caret at the right. */
+.ui-menu[data-fill] {
+  display: block;
+  min-width: 0;
+}
+
+.ui-menu[data-fill] > .ui-button {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+/* `bar`: a trigger in a bar at the window's foot: the lead over the label, the list above it. */
+.ui-menu[data-bar] {
+  display: flex;
+  min-width: 0;
+}
+
+.ui-menu[data-bar] > .ui-button {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: auto;
+  min-height: var(--size-row);
+  padding: var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: normal;
+}
+
+.ui-menu[data-bar] > .ui-button[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+/* 22 px for every lead (an icon, or a 24 px badge the screen scales), so each view gives the same bar height. */
+.ui-menu-bar-lead {
+  display: inline-grid;
+  place-items: center;
+  height: calc(var(--space-6) - var(--space-1) / 2);
+}
+
+.ui-menu[data-bar] .ui-menu-bar-lead svg {
+  width: calc(var(--space-6) - var(--space-1) / 2);
+  height: calc(var(--space-6) - var(--space-1) / 2);
+}
+
+.ui-menu[data-bar] .ui-menu-bar-text svg {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.ui-menu-bar-text {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) / 2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ui-menu[data-bar] .ui-menu-label {
+  flex: 0 1 auto;
+}
+
+.ui-menu[data-bar] .ui-menu-list {
+  top: auto;
+  bottom: calc(100% + var(--space-4));
+}
+
+.ui-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ui-menu-list {
@@ -770,9 +1090,22 @@ button.ui-chip::after {
   flex-direction: column;
   min-width: calc(var(--size-col-control) * 2);
   padding: var(--space-1);
-  border: var(--border-hairline) solid var(--border);
+  border: var(--border-hairline) solid var(--menu-border);
   border-radius: var(--radius-lg);
-  background: var(--card);
+  background: var(--raised);
+  /* An open list floats over the page: a step lighter than the cards, with a drop shadow. */
+  box-shadow: 0 12px 32px -4px var(--shadow), 0 2px 6px var(--shadow);
+}
+
+/* The app's sticky side panel is its own layer: while a menu or popover in it is open, lift it
+   over the charts beside it, or their labels draw on top of the list. */
+.panel:has(.ui-menu-list, .ui-popover-panel) {
+  z-index: var(--z-menu);
+}
+
+/* A list given a max height (pinned, or short of room) scrolls; its items keep their height. */
+.ui-menu-list > * {
+  flex-shrink: 0;
 }
 
 .ui-menu[data-align="end"] .ui-menu-list {
@@ -784,12 +1117,12 @@ button.ui-chip::after {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--size-control);
+  min-height: var(--size-row);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--fg);
+  color: var(--menu-fg);
   font: inherit;
   font-size: var(--text-md);
   text-align: left;
@@ -797,26 +1130,30 @@ button.ui-chip::after {
   cursor: pointer;
 }
 
+.ui-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .ui-menu-item:hover,
 .ui-menu-item:focus-visible {
-  background: var(--accent-soft);
+  background: var(--menu-hover);
   outline: none;
 }
 
 .ui-menu-sep {
   margin: var(--space-1) 0;
   border: 0;
-  border-top: var(--border-hairline) solid var(--divider);
+  /* An open menu is on --raised, where --divider can't be seen (#993): its edge colour. */
+  border-top: var(--border-hairline) solid var(--raised-border);
 }
 
 /* A group's heading in a longer menu (Menu item kind "heading"). */
 .ui-menu-head {
   padding: var(--space-2) var(--space-3) var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-xs);
+  color: var(--menu-head);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .ui-menu-item[data-tone="danger"] {
@@ -824,7 +1161,8 @@ button.ui-chip::after {
 }
 
 /* A menu of choices with a line each (a preset, a type): wider, items in a grid. */
-.ui-menu-list:has(.ui-menu-item-rich) {
+.ui-menu-list:has(.ui-menu-item-rich),
+.ui-menu-list:has(> .ui-menu-search) {
   width: min(calc(var(--size-col-control) * 2.5), calc(100vw - var(--space-8)));
 }
 
@@ -843,7 +1181,7 @@ button.ui-chip::after {
 }
 
 .ui-menu-item-rich[aria-checked="true"] {
-  background: var(--accent-soft);
+  background: var(--menu-hover);
 }
 
 .ui-menu-item-text {
@@ -858,24 +1196,30 @@ button.ui-chip::after {
   align-items: baseline;
   column-gap: var(--space-2);
   font-weight: var(--weight-semibold);
+  color: var(--menu-fg);
 }
 
 .ui-menu-item-detail {
-  color: var(--muted);
+  color: var(--menu-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
 }
 
 .ui-menu-item-desc {
-  color: var(--muted);
+  color: var(--menu-muted);
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
 }
 
+/* A choice with no line of its own, in a list where others have one. */
+.ui-menu-item-desc:empty {
+  display: none;
+}
+
 .ui-menu-item-check {
   display: flex;
-  color: var(--accent);
+  color: var(--menu-check);
 }
 
 .ui-menu-foot {
@@ -915,14 +1259,154 @@ button.ui-chip::after {
 /* A menu trigger that looks like a field (a select): the well, the input edge, a chevron. */
 .ui-button.ui-menu-field {
   justify-content: space-between;
-  width: var(--size-col-control);
-  padding: 0 var(--space-2) 0 var(--space-3);
-  border-color: transparent;
+  /* The text room a native select of this width had: no name that fitted one is cut here. */
+  gap: var(--space-1);
+  width: var(--size-col-field);
+  padding: 0 calc(var(--space-2) - var(--border-hairline)) 0 calc(var(--space-3) - var(--border-hairline));
+  /* A real border, not an inset shadow inside a transparent one: the box then lines up
+     with the number fields (same outer edge, same --size-control height). */
+  border-color: var(--input-border);
   border-radius: var(--radius-sm);
   background: var(--well);
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--input-border);
   font-size: var(--text-field);
   font-weight: var(--weight-regular);
+}
+
+/* A button that looks like a field and opens a picker (FieldButton): full width of its row. */
+.ui-button.ui-field-button {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  /* A real border, not an inset shadow inside a transparent one: the box then lines up
+     with the number fields (same outer edge, same --size-control height). */
+  border-color: var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+  text-align: left;
+}
+
+.ui-button.ui-menu-field:not(:disabled):hover,
+.ui-button.ui-field-button:not(:disabled):hover {
+  border-color: var(--input-border-hover);
+}
+
+/* A button in a field's place (a field's slot, a list field in a card, a menu in an open fold row) looks like a field. */
+.ui-field .ui-button:not([data-variant="ghost"]):not(:disabled),
+.ui-card-body .ui-menu-select .ui-button:not(:disabled),
+.ui-section-body .ui-menu > .ui-button:not([data-variant="ghost"]):not(:disabled) {
+  border-color: var(--input-border);
+  background: var(--well);
+  font-weight: var(--weight-regular);
+}
+
+.ui-field .ui-button:not([data-variant="ghost"]):not(:disabled):hover,
+.ui-card-body .ui-menu-select .ui-button:not(:disabled):hover,
+.ui-section-body .ui-menu > .ui-button:not([data-variant="ghost"]):not(:disabled):hover {
+  border-color: var(--input-border-hover);
+  background: var(--well);
+}
+
+/* FieldButton `select`: the pick-one field's type (MenuSelect's box), the chevron at the end. */
+.ui-button.ui-field-button[data-select] {
+  justify-content: space-between;
+  font-size: var(--text-field);
+  font-weight: var(--weight-regular);
+}
+
+.ui-field-button > .icon-svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.ui-field-button > .icon-svg:last-child {
+  margin-left: auto;
+}
+
+.ui-field-button-value,
+.ui-field-button-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-field-button-value {
+  flex: 0 1 auto;
+}
+
+.ui-field-button-detail {
+  flex: 0 10 auto;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: var(--font-numeric);
+}
+
+/* FieldButton busy: a ring that turns (transform only, so it keeps turning while the page works). */
+.ui-field-button-busy {
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  margin-left: auto;
+  box-sizing: border-box;
+  border: var(--border-accent) solid var(--input-border);
+  border-top-color: var(--accent);
+  border-radius: var(--radius-pill);
+  animation: ui-busy-turn 0.8s linear infinite;
+}
+
+@keyframes ui-busy-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-field-button-busy {
+    animation-duration: 2.4s;
+  }
+}
+
+.ui-field-button-count {
+  flex: none;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+/* A chart header's picker (Menu header, and the Program picker): a single pill in the segmented
+   pill's look, the caret saying it opens a menu. */
+.ui-button.ui-menu-header {
+  gap: var(--space-1);
+  min-height: 0;
+  height: var(--space-6);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-color: var(--control-border);
+  border-radius: var(--radius-pill);
+  color: var(--label);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .ui-button.ui-menu-header {
+    height: var(--size-control);
+  }
+}
+
+.ui-menu-header-caret {
+  display: inline-flex;
+  color: var(--muted);
 }
 
 .ui-menu-field .icon-svg {
@@ -933,6 +1417,81 @@ button.ui-chip::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A long list's search field (Menu `search`, MenuSelect above ten choices): it stays at the top while the list scrolls. */
+.ui-menu-list > .ui-menu-search {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  margin: 0 0 var(--space-1);
+  box-shadow: 0 calc(-1 * var(--space-1)) 0 var(--space-1) var(--raised);
+}
+
+.ui-menu-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+/* ---- MenuSelect on a phone: its choices in a small window in the middle of the screen ---- */
+.ui-select-window {
+  width: min(calc(var(--size-col-control) * 2.5), calc(100vw - var(--space-8)));
+  max-width: none;
+  max-height: calc(100dvh - var(--space-12) * 4);
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--menu-border);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  box-shadow: 0 12px 32px -4px var(--shadow), 0 2px 6px var(--shadow);
+  color: var(--fg);
+}
+
+.ui-select-window[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* With a search the window keeps its height, so it doesn't jump as the list shortens while typing. */
+.ui-select-window:has(> .ui-menu-search) {
+  height: calc(100dvh - var(--space-12) * 4);
+}
+
+.ui-select-window::backdrop {
+  background: var(--well);
+  opacity: 0.7;
+}
+
+.ui-select-window > .ui-sheet-head {
+  flex: none;
+  border-bottom-color: var(--raised-border);
+}
+
+.ui-select-window > .ui-menu-search {
+  flex: none;
+  margin: var(--space-2) var(--space-2) var(--space-1);
+}
+
+.ui-select-window-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ui-select-window-list > * {
+  flex-shrink: 0;
+}
+
+/* A dropdown's foot line in the phone window: under the choices, outside the scrolling list (its border, colour and size from .ui-menu-foot). */
+.ui-select-window > .ui-menu-foot {
+  flex: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
 }
 
 /* ---- Sheet: full screen on phones, a dialog on wider screens ---- */
@@ -950,6 +1509,15 @@ button.ui-chip::after {
 .ui-sheet[open] {
   display: flex;
   flex-direction: column;
+}
+
+/* Sheet.tsx measures the centred box and moves it by its sub-pixel remainder (no transform:
+   menus inside a sheet are position: fixed). Phones' full-screen and bottom sheets don't need it. */
+@media (min-width: 768px) {
+  .ui-sheet {
+    inset-block: var(--snap-y, 0px) calc(-1 * var(--snap-y, 0px));
+    inset-inline: var(--snap-x, 0px) calc(-1 * var(--snap-x, 0px));
+  }
 }
 
 .ui-sheet::backdrop {
@@ -983,6 +1551,28 @@ button.ui-chip::after {
   overscroll-behavior: contain;
 }
 
+/* ---- ScrollFade: a window's content fades at the bottom while there is more below ---- */
+.ui-scroll-fade {
+  position: absolute;
+  top: calc(var(--fade-y, 0px) - var(--space-12));
+  left: var(--fade-x, 0);
+  width: var(--fade-w, 0);
+  height: var(--space-12);
+  margin: 0;
+  background-image: linear-gradient(to bottom, transparent, var(--scroll-fade, var(--card)));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+.ui-scroll-fade[data-more] {
+  opacity: 1;
+}
+
+.ui-select-window > .ui-scroll-fade {
+  --scroll-fade: var(--raised);
+}
+
 /* ---- Help sheet: one row's (or card's) fields and what they do ---- */
 .ui-help-list {
   display: grid;
@@ -998,9 +1588,24 @@ button.ui-chip::after {
 
 .ui-help-list dd {
   margin: var(--space-1) 0 0;
+  /* A help text in lines (a row of presets): one line each. */
+  white-space: pre-line;
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: var(--leading-base);
+}
+
+/* A card's help in groups (HelpSheet groups): each fold row's title over its fields, one list. */
+.ui-help-grouped > dl {
+  display: contents;
+}
+
+.ui-help-grouped > .ui-help-group {
+  margin: var(--space-4) 0 var(--space-1);
+}
+
+.ui-help-grouped > .ui-help-group:first-child {
+  margin-top: 0;
 }
 
 .ui-help-empty {
@@ -1054,6 +1659,10 @@ button.ui-chip::after {
     border-radius: 0;
   }
 
+  .ui-sheet-foot {
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  }
+
   /* Bottom sheet: as tall as its content, the page (a chart) stays in view above it. */
   .ui-sheet[data-bottom] {
     inset: auto 0 0;
@@ -1084,9 +1693,11 @@ button.ui-chip::after {
   width: calc(var(--size-col-control) * 2.5);
   max-width: calc(100vw - var(--space-8));
   padding: var(--space-4);
-  border: var(--border-hairline) solid var(--border);
+  border: var(--border-hairline) solid var(--raised-border);
   border-radius: var(--radius-lg);
+  /* Card-coloured (its fields' edges need 3:1), lifted off the page by the edge and shadow. */
   background: var(--card);
+  box-shadow: 0 12px 32px -4px var(--shadow), 0 2px 6px var(--shadow);
   color: var(--fg);
   text-align: left;
 }
@@ -1117,6 +1728,20 @@ button.ui-chip::after {
   line-height: var(--leading-base);
 }
 
+.ui-tooltip[data-align="start"] .ui-tooltip-pop {
+  right: auto;
+  left: 0;
+}
+
+/* A longer note: paragraphs a small gap apart. */
+.ui-tooltip-pop > p {
+  margin: 0;
+}
+
+.ui-tooltip-pop > p + p {
+  margin-top: var(--space-2);
+}
+
 /* ---- Chip ---- */
 .ui-chip {
   display: inline-flex;
@@ -1124,10 +1749,10 @@ button.ui-chip::after {
   gap: var(--space-1);
   min-height: var(--space-6);
   padding: 0 var(--space-3);
-  border: var(--border-hairline) solid var(--border);
+  border: var(--border-hairline) solid var(--control-border);
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--muted);
+  color: var(--label);
   font: inherit;
   font-size: var(--text-xs);
 }
@@ -1137,10 +1762,25 @@ button.ui-chip {
   cursor: pointer;
 }
 
+/* With a mouse a toggle chip is as tall as a plain one; touch keeps 32 px to see, 44 px to tap. */
+@media (pointer: fine) {
+  button.ui-chip {
+    min-height: var(--space-6);
+  }
+
+  /* `round`: a 24 px circle (System's M / S). */
+  .ui-chip[data-round] {
+    justify-content: center;
+    width: var(--space-6);
+    padding: 0;
+  }
+}
+
 .ui-chip[aria-pressed="true"],
 .ui-chip[data-tone="accent"] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--tint-edge);
+  background: var(--tint);
+  color: var(--tint-fg);
 }
 
 .ui-chip[data-tone="warn"] {
@@ -1155,30 +1795,145 @@ button.ui-chip {
 
 /* ---- Card ---- */
 .ui-card {
-  border: var(--border-hairline) solid var(--border);
+  border: var(--border-hairline) solid var(--divider);
   border-radius: var(--radius-lg);
   background: var(--card);
 }
 
+/*
+ * Card head (CardHead.tsx): a band a step above the Section rows, with their padding and columns, so a
+ * lead dot or icon sits in the section icons' column and a fold chevron in their chevrons' column.
+ */
 .ui-card-head {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: var(--size-row);
-  padding: 0 var(--space-2) 0 var(--space-4);
+  /* A control's height plus these, plus the hairline, is one row (35 / 44 px). */
+  padding: calc((var(--size-row) - var(--size-control)) / 2) var(--space-4) calc((var(--size-row) - var(--size-control)) / 2 - var(--border-hairline));
+  border-bottom: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--card-head);
+}
+
+/*
+ * A head inside a padded card that isn't a kit Card (the charts' figure): it reaches the card's
+ * edges. The card says its padding in --bleed-y / --bleed-x when it isn't space-3 space-4.
+ */
+.ui-card-head[data-bleed] {
+  margin: calc(-1 * var(--bleed-y, var(--space-3))) calc(-1 * var(--bleed-x, var(--space-4))) var(--space-2);
+}
+
+/* Folded: the band is the whole card. */
+.ui-card-head[data-folded] {
+  border-bottom: 0;
+  border-radius: var(--radius-lg);
+}
+
+/* The first section under a head needs no second divider. */
+.ui-card-head + .ui-section {
+  border-top: 0;
+}
+
+/* The lead and the chevron get the icon column; their 32 px buttons overhang it evenly. */
+.ui-card-head-lead {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: var(--size-icon);
+}
+
+.ui-card-head-lead > .ui-button {
+  flex: none;
+}
+
+/* On touch the dot's 44 px tap box overhangs the head's padding instead of making the head taller. */
+.ui-card-head-lead > .ui-dot-toggle {
+  margin-block: calc((var(--size-control) - var(--size-tap)) / 2);
+}
+
+.ui-card-head-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-card-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The last action button's own padding stands in for the gap before the chevron. */
+.ui-card-head-actions + .ui-card-fold {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.ui-card-fold svg {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.ui-card-fold [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Open is the chevron's turn, not a pressed state. */
+.ui-card-fold .ui-button[aria-expanded="true"]:not(:hover) {
+  background: transparent;
+}
+
+/* A head toggle that is on (the box in the speaker): the accent on its soft well. */
+.ui-card-head-actions .ui-button[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.ui-card-fold .ui-button:disabled {
+  border-color: transparent;
+  background: transparent;
 }
 
 .ui-card-title {
-  margin: 0 auto 0 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
+  overflow: hidden;
+  margin: 0;
+  color: var(--head);
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* A head whose dot is off (hidden from the charts) mutes its title. */
+.ui-card-head:has(> .ui-card-head-lead > .ui-dot-toggle[data-off]) .ui-card-head-text > :first-child {
+  color: var(--muted);
+}
+
+.ui-card-sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-numeric);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * One gap under every card head: the body starts space-2 below the band's divider, whatever
+ * comes first (a body, a screen's own block, a lead line), and ends space-2 above the card's
+ * edge (top = bottom). A Section right under the head needs none: its row is a band too.
+ */
 .ui-card-body {
-  padding: 0 var(--space-4) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+}
+
+.ui-card > .ui-card-head + :not(.ui-section, .ui-card-body) {
+  padding-top: var(--space-2);
+}
+
+/* Room under a card's top block before its first fold. */
+.ui-card-body > :not(.ui-section) + .ui-section {
+  margin-top: var(--space-3);
 }
 
 /* ---- Notice ---- */
@@ -1195,7 +1950,8 @@ button.ui-chip {
 }
 
 .ui-notice[data-tone="info"] {
-  border-color: var(--accent);
+  border-color: var(--tint-edge);
+  background: var(--info-fill);
 }
 
 .ui-notice[data-tone="warn"] {
@@ -1208,6 +1964,55 @@ button.ui-chip {
 
 .ui-notice-icon {
   color: var(--muted);
+}
+
+/* NoticeFold: the line is a button the width of the notice, the chevron on its right; open, the explanation follows. */
+.ui-notice-fold-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-notice-fold-head > .icon-svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.ui-notice-fold[data-open] .ui-notice-fold-head > .icon-svg {
+  transform: rotate(180deg);
+}
+
+.ui-notice-fold-more {
+  grid-column: 2;
+  margin-top: var(--space-2);
+  color: var(--muted);
+}
+
+/* A notice's buttons: one row under the text, aligned with it (Notice `actions`). */
+.ui-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Small buttons take taps across 44 px: wrapped rows keep 12 px apart so the tap areas don't overlap. */
+@media (pointer: coarse) {
+  .ui-notice-actions {
+    row-gap: var(--space-3);
+  }
 }
 
 .ui-notice[data-tone="warn"] .ui-notice-icon {
@@ -1230,6 +2035,693 @@ button.ui-chip {
   color: var(--over);
 }
 
+/* An aside after the value: quieter, so the number leads. */
+.ui-readout-note {
+  color: var(--muted);
+  font-weight: var(--weight-regular);
+}
+
+/* ---- Compact field: a cell in a grid of values (CompactField.tsx, the T/S editor) ---- */
+.ui-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: var(--size-control);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: var(--border-hairline) solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  cursor: text;
+}
+
+.ui-compact[data-state="typed"] {
+  box-shadow: inset var(--border-accent) 0 0 var(--accent);
+}
+
+.ui-compact[data-state="calculated"] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ui-compact:focus-within {
+  border-color: var(--accent);
+}
+
+.ui-compact[data-problem] {
+  border-color: var(--warn);
+}
+
+.ui-compact-label {
+  flex: none;
+  min-width: var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.ui-compact input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-field);
+  font-variant-numeric: var(--font-numeric);
+  text-align: right;
+}
+
+.ui-compact[data-state="typed"] input {
+  font-weight: var(--weight-semibold);
+}
+
+.ui-compact input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.ui-compact-unit {
+  flex: none;
+  min-width: var(--space-8);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* The clear × shows while the value is being edited, in place of the unit. */
+.ui-compact .ui-compact-clear {
+  display: none;
+  flex: none;
+  min-width: var(--space-8);
+  min-height: min(var(--space-8), var(--size-control));
+  padding: 0;
+}
+
+.ui-compact:focus-within .ui-compact-clear {
+  display: block;
+}
+
+.ui-compact:has(.ui-compact-clear):focus-within .ui-compact-unit {
+  display: none;
+}
+
+/* ---- Layout parts (Layout.tsx): spacing and alignment live here, not in screen CSS ---- */
+.ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ui-stack[data-gap="1"] {
+  gap: var(--space-1);
+}
+
+.ui-stack[data-gap="2"] {
+  gap: var(--space-2);
+}
+
+.ui-stack[data-gap="4"] {
+  gap: var(--space-4);
+}
+
+.ui-stack[data-gap="6"] {
+  gap: var(--space-6);
+}
+
+.ui-stack[data-gap="8"] {
+  gap: var(--space-8);
+}
+
+.ui-stack[data-gap="section"] {
+  gap: var(--space-section);
+}
+
+/* A Stack owns the gaps: its children bring no outer margins. */
+.ui-stack > * {
+  margin-block: 0;
+}
+
+/* A window opened from inside a Stack keeps the margins that centre it (phones' bottom sheets keep theirs as they are). */
+@media (min-width: 768px) {
+  .ui-stack > .ui-sheet {
+    margin-block: auto;
+  }
+}
+
+.ui-action-row,
+.ui-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-action-row[data-align="end"] {
+  justify-content: flex-end;
+}
+
+.ui-action-row[data-align="between"] {
+  justify-content: space-between;
+}
+
+.ui-link-row {
+  gap: var(--space-1) var(--space-4);
+}
+
+/* Ghost buttons in a link row or a value act as links: no side padding, so their text lines up
+   with the column's left edge (link row) or the control column's right edge (value row). */
+.ui-link-row > .ui-button[data-variant="ghost"]:not([data-icon-only]),
+.ui-value-row-value > .ui-button[data-variant="ghost"]:not([data-icon-only]) {
+  padding-inline: 0;
+}
+
+.ui-chip-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-chip-group-label {
+  color: var(--fg);
+  font-size: var(--text-md);
+}
+
+.ui-chip-group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  /* Rows 12 px apart: a chip's 44 px tap area must not reach into the next row's chips. */
+  gap: var(--space-3) var(--space-2);
+}
+
+.ui-subheading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.ui-subheading-row > .ui-subheading {
+  margin: 0;
+}
+
+.ui-subheading-row[data-divider] {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--divider);
+}
+
+.ui-subheading {
+  margin: var(--space-2) 0 0;
+  /* Not the legacy uppercase h3 in styles.css. */
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.ui-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-base);
+}
+
+.ui-hint[data-align="end"] {
+  text-align: end;
+}
+
+.ui-hint[data-size="xs"] {
+  font-size: var(--text-xs);
+}
+
+/* ---- Brand and link groups (LinkGroup.tsx): a site footer's mark and name, and its link columns ---- */
+.ui-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+/* The mark at icon width, its own height (the app icon's 240 × 344). */
+.ui-brand > svg {
+  flex: none;
+  width: var(--size-icon);
+  height: auto;
+  aspect-ratio: 240 / 344;
+}
+
+.ui-link-group-title {
+  margin: 0 0 var(--space-2);
+  color: var(--fg);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ui-link-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Links spaced for fingers (a tap-tall row); plain until hovered. A TextButton is drawn the same. */
+.ui-link-group a,
+.ui-link-group .ui-text-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-tap);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+}
+
+.ui-link-group a:hover,
+.ui-link-group .ui-text-button:hover {
+  color: var(--accent);
+}
+
+/* A long value (a sentence) wraps beside its label instead of running over it: the label takes at
+   most half the row, the value the rest. */
+.ui-value-row[data-wide] {
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+}
+
+.ui-value-row-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--fg);
+  font-size: var(--text-md);
+  text-align: right;
+}
+
+.ui-value-row[data-tone="over"] .ui-value-row-value {
+  color: var(--over);
+}
+
+.ui-value-row[data-tone="warn"] .ui-value-row-value {
+  color: var(--warn);
+}
+
+.ui-list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  min-height: var(--size-row);
+}
+
+.ui-list-row-lead {
+  display: inline-flex;
+  grid-column: 1;
+  color: var(--muted);
+}
+
+.ui-list-row-text {
+  display: grid;
+  grid-column: 2;
+  min-width: 0;
+}
+
+.ui-list-row-title {
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-list-row[aria-current="true"] .ui-list-row-title {
+  font-weight: var(--weight-semibold);
+}
+
+.ui-list-row-sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-list-row-trailing {
+  display: inline-flex;
+  grid-column: 3;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* ---- Tile: a big choice or way in (Tile.tsx) ---- */
+.ui-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-col-control) * 1.5), 1fr));
+  gap: var(--space-2);
+}
+
+.ui-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ui-tile:hover {
+  border-color: var(--accent);
+}
+
+.ui-tile[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ui-tile[data-quiet] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.ui-tile-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent);
+}
+
+.ui-tile-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-tile-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.ui-tile-desc {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- Choice rail: a long grouped single choice (ChoiceRail.tsx) ---- */
+.ui-rail {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.ui-rail-group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-rail-head {
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.ui-rail-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ui-rail-item:hover {
+  background: var(--hover);
+}
+
+.ui-rail-item .icon-svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.ui-rail-item[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ui-rail-item[aria-checked="true"] .icon-svg {
+  color: var(--accent);
+}
+
+.ui-rail-name {
+  white-space: nowrap;
+}
+
+.ui-rail-detail {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+/* Phones: one row of pills that scrolls sideways, no group headings. */
+@media (max-width: 640px) {
+  .ui-rail {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ui-rail-group {
+    display: contents;
+  }
+
+  .ui-rail-head,
+  .ui-rail-detail {
+    display: none;
+  }
+
+  .ui-rail-item {
+    flex: none;
+    min-height: var(--size-tap);
+    border-color: var(--border);
+    border-radius: var(--radius-pill);
+  }
+}
+
+/* ---- Slider (Slider.tsx): a drawn track, filled up to the thumb (--fill, set by Slider.tsx; Firefox fills it itself) ---- */
+.ui-slider {
+  min-width: 0;
+  height: var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+}
+
+.ui-slider::-webkit-slider-runnable-track {
+  height: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  background-image: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%));
+  box-shadow: 0 0 0 var(--border-hairline) color-mix(in srgb, var(--input-border) 45%, transparent);
+}
+
+.ui-slider::-webkit-slider-thumb {
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-top: calc((var(--space-1) * 1.5 - var(--space-4)) / 2);
+  border: var(--border-accent) solid var(--accent);
+  border-radius: 50%;
+  background: var(--fg);
+  appearance: none;
+}
+
+.ui-slider::-moz-range-track {
+  height: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  background: var(--track);
+}
+
+.ui-slider::-moz-range-progress {
+  height: calc(var(--space-1) * 1.5);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.ui-slider::-moz-range-thumb {
+  width: calc(var(--space-4) - 2 * var(--border-accent));
+  height: calc(var(--space-4) - 2 * var(--border-accent));
+  border: var(--border-accent) solid var(--accent);
+  border-radius: 50%;
+  background: var(--fg);
+}
+
+.ui-slider:focus-visible {
+  outline: none;
+}
+
+.ui-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+}
+
+.ui-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+}
+
+.ui-field > .ui-slider {
+  width: 100%;
+}
+
+/* Touch: the track takes taps across --size-tap (the thumb is drawn the same). */
+@media (pointer: coarse) {
+  .ui-slider {
+    min-height: var(--size-tap);
+  }
+}
+
+/* ---- Dot (Issue.tsx): a design's colour, as on the charts ---- */
+.ui-dot {
+  display: inline-block;
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--c);
+}
+
+.ui-dot[data-hollow] {
+  border: calc(var(--border-hairline) * 2) solid var(--c);
+  background: transparent;
+}
+
+.ui-dot[data-size="md"] {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+/* A dot that shows or hides its design on the charts: off, it dims to a third. */
+.ui-dot-toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-dot-toggle .ui-dot {
+  transition:
+    opacity var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+
+.ui-dot-toggle:hover .ui-dot {
+  box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--c) 35%, transparent);
+}
+
+.ui-dot-toggle:focus-visible {
+  outline: var(--border-accent) solid var(--accent);
+  outline-offset: calc(-1 * var(--border-accent));
+}
+
+.ui-dot-toggle[data-off] .ui-dot {
+  opacity: 0.3;
+}
+
+/* ---- Text button (TextButton.tsx): an action in a sentence or a table cell, drawn as a link ---- */
+.ui-text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  cursor: pointer;
+}
+
+.ui-text-button[data-tone="over"],
+.ui-text-button[data-tone="warn"],
+.ui-text-button[data-tone="inherit"] {
+  text-decoration-style: dotted;
+}
+
+.ui-text-button[data-tone="over"] {
+  color: var(--over);
+}
+
+.ui-text-button[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.ui-text-button[data-tone="inherit"] {
+  color: inherit;
+  font-weight: inherit;
+}
+
+/* ---- Fold row (FoldRow.tsx): a whole-width row that folds what's under it ---- */
+.ui-fold-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-fold-row-chevron {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--muted);
+}
+
 /* ---- Numbers: tabular figures for every acoustic value, typed or read ----
    Last in the file: a `font: inherit` earlier would otherwise reset it. */
 input[inputmode="decimal"],
@@ -1240,4 +2732,457 @@ th.num,
 .tnum,
 [data-numeric] {
   font-variant-numeric: var(--font-numeric);
+}
+
+/* ---- Split: two columns once the part is wide enough (its own width, a container query) ---- */
+/* The widths are tokens.json `container` (@container can't read var()); test/ui-kit.test.ts keeps them equal. */
+.ui-split {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.ui-split-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-split-main,
+.ui-split-side {
+  min-width: 0;
+}
+
+@container (min-width: 760px) {
+  .ui-split[data-kind="even"] > .ui-split-grid {
+    grid-template-columns: var(--split-cols, repeat(2, minmax(0, 1fr)));
+    align-items: start;
+  }
+}
+
+@container (min-width: 1100px) {
+  .ui-split[data-kind="aside"] > .ui-split-grid {
+    grid-template-columns: minmax(0, 1fr) var(--size-split-aside);
+    gap: var(--space-6);
+    align-items: start;
+  }
+}
+
+/* ---- Inline fields: field rows on one row; ordinary rows below the container width ---- */
+.ui-inline-fields-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.ui-inline-fields {
+  display: grid;
+}
+
+.ui-inline-sep {
+  display: none;
+}
+
+@container (min-width: 360px) {
+  .ui-inline-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .ui-inline-fields > .ui-field {
+    grid-template-columns: auto var(--size-col-inline);
+    column-gap: var(--space-2);
+    min-height: var(--size-control);
+  }
+
+  /* A menu (a preset) keeps its own width. */
+  .ui-inline-fields > .ui-field:has(> .ui-menu, > .ui-menu-select) {
+    grid-template-columns: auto auto;
+  }
+
+  .ui-inline-fields > .ui-field .ui-field-label {
+    color: var(--muted);
+  }
+
+  .ui-inline-fields > .ui-field > .ui-field-hint {
+    display: none;
+  }
+
+  .ui-inline-sep {
+    display: inline;
+    color: var(--muted);
+  }
+}
+
+/* ---- Tones on a ghost icon button and on a bare icon (a limit in a table cell) ---- */
+.ui-button[data-tone="over"],
+.ui-button[data-tone="over"]:hover,
+.icon-svg[data-tone="over"] {
+  color: var(--over);
+}
+
+.ui-button[data-tone="warn"],
+.ui-button[data-tone="warn"]:hover,
+.icon-svg[data-tone="warn"] {
+  color: var(--warn);
+}
+
+.icon-svg[data-tone="muted"] {
+  color: var(--muted);
+}
+
+/* ---- Sheet: wide (the driver database's width) and a line under the title ---- */
+@media (min-width: 768px) {
+  .ui-sheet[data-size="wide"] {
+    width: min(calc(var(--space-12) * 20), calc(100vw - var(--space-8)));
+  }
+}
+
+.ui-sheet-titles {
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+
+.ui-sheet-sub {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-base);
+}
+
+/* ---- Subheading row: a text button beside the title never shrinks (the title wraps) ---- */
+.ui-subheading-row > .ui-button {
+  flex: none;
+}
+
+/* Inside a Stack the Stack's gap is the space above the hairline (the layout check wants the gap alone). */
+.ui-subheading-row[data-divider][data-tight] {
+  margin-top: 0;
+}
+
+/* ---- Frame: a notice's box without its icon or tint, around a result ---- */
+.ui-frame {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* The title sits at the frame's padding. */
+.ui-frame > .ui-stack > .ui-subheading-row:first-child,
+.ui-frame > .ui-stack > .ui-subheading:first-child {
+  margin-top: 0;
+}
+
+/* ---- OkMark: all good ---- */
+.ui-ok {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--ok-solid);
+  vertical-align: middle;
+}
+
+.ui-ok > .icon-svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.ui-ok[data-solid] {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--ok-solid);
+  color: var(--on-accent);
+}
+
+.ui-ok[data-solid] > .icon-svg {
+  width: calc(var(--space-3) - var(--border-hairline));
+  height: calc(var(--space-3) - var(--border-hairline));
+  stroke-width: 3.5;
+}
+
+/* ---- Qty: a number and its unit ---- */
+.ui-qty {
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(var(--space-1) - var(--border-hairline));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ui-qty-value {
+  color: var(--fg);
+}
+
+.ui-qty[data-tone="accent"] .ui-qty-value {
+  color: var(--accent);
+}
+
+.ui-qty[data-strong] .ui-qty-value {
+  font-weight: var(--weight-semibold);
+}
+
+.ui-qty-unit {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* ---- IconCount: "3" and a box ---- */
+.ui-icon-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-icon-count > .icon-svg {
+  color: var(--muted);
+}
+
+/* ---- Stats: labelled values, 3 across on a well ---- */
+.ui-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+}
+
+.ui-stats > div {
+  min-width: 0;
+}
+
+.ui-stats dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ui-stats dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A long value (a unit with a note, two tunings) wraps inside its column. */
+.ui-stats .ui-qty {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+/* ---- StatBoxes: values in boxes side by side ---- */
+.ui-statboxes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.ui-statboxes > div {
+  min-width: 0;
+  padding: var(--space-1);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ui-statboxes dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ui-statboxes dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Meter: a small bar under a value ---- */
+.ui-meter {
+  display: block;
+  width: var(--space-12);
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+.ui-meter > span {
+  display: block;
+  width: calc(var(--v) * 100%);
+  /* Never under 4 % of the track. */
+  min-width: calc(var(--space-12) * 0.04);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}
+
+/* ---- RowCard: one result as a card ---- */
+.ui-rowcard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.ui-rowcard-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-rowcard-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-rowcard-name {
+  font-weight: var(--weight-medium);
+}
+
+.ui-rowcard-action {
+  flex: none;
+}
+
+/* ---- Table: column titles over a line, right-aligned numbers, the first column a name ---- */
+table.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-table thead th {
+  height: calc(var(--space-6) + var(--space-1));
+  padding: 0 0 0 var(--space-2);
+  border-bottom: var(--border-hairline) solid var(--divider);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  text-align: end;
+  vertical-align: middle;
+}
+
+.ui-table tbody tr {
+  height: var(--space-8);
+  border-bottom: var(--border-hairline) solid var(--divider);
+}
+
+.ui-table tbody td {
+  padding: 0 0 0 var(--space-2);
+  font-size: var(--text-md);
+  text-align: end;
+  vertical-align: middle;
+}
+
+.ui-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: start;
+}
+
+/* The name column; a row-wide cell (a row's details) stays in regular weight. */
+.ui-table tbody td:first-child:not([colspan]) {
+  font-weight: var(--weight-medium);
+}
+
+.ui-table tbody tr[data-dim] {
+  height: calc(var(--space-6) + var(--space-1));
+  opacity: 0.6;
+}
+
+.ui-table tbody tr[data-open] {
+  border-bottom: 0;
+}
+
+/* An icon-only ghost button at a row's end keeps its tap area but sets its icon on the column's edge, in line with plain marks above and below (inside the button, so nothing sticks out of the table). */
+.ui-table td:last-child > .ui-button[data-variant="ghost"][data-size="sm"][data-icon-only] {
+  justify-content: flex-end;
+  border-inline-end-width: 0;
+}
+
+/* A column as narrow as its content (a button at the row's end). */
+.ui-table [data-fit] {
+  width: 0;
+  white-space: nowrap;
+}
+
+/* `data-head="caps"`: taller, uppercase column titles. */
+.ui-table[data-head="caps"] thead th {
+  height: var(--size-control);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* A column title with an icon. */
+.ui-th {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* `data-density="tight"`: the desktop results table: 13 px, 24 px rows, no row lines, titles over a hairline. */
+table.ui-table[data-density="tight"] {
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+
+.ui-table[data-density="tight"] thead th {
+  height: auto;
+  padding: 0 0 var(--space-2) var(--space-6);
+}
+
+.ui-table[data-density="tight"] tbody tr {
+  height: auto;
+  border-bottom: 0;
+}
+
+.ui-table[data-density="tight"] tbody :is(th, td) {
+  padding: var(--space-1) 0 var(--space-1) var(--space-6);
+  font-size: var(--text-sm);
+  text-align: end;
+}
+
+.ui-table[data-density="tight"] :is(thead, tbody) :is(th, td):first-child {
+  padding-right: var(--space-2);
+  padding-left: 0;
+  text-align: start;
+}
+
+.ui-table[data-density="tight"] tbody tr:first-child > * {
+  padding-top: var(--space-2);
+}
+
+.ui-table[data-density="tight"] tbody th {
+  font-weight: var(--weight-semibold);
+}
+
+.ui-table[data-density="tight"] :is(a, .ui-text-button) {
+  font-size: var(--text-sm);
+}
+
+/* A value over its meter, inside a cell. */
+.ui-table-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+/* SrOnly: text for screen readers only, drawn nowhere. */
+.ui-sr-only {
+  position: absolute;
+  width: var(--border-hairline);
+  height: var(--border-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

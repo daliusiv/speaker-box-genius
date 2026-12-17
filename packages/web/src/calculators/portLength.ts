@@ -12,6 +12,7 @@ import { portSpeedFor } from "../ports.ts";
 import { portCalc, type PortCalcInput, type PortCalcResult, type PortEnds } from "./portMath.ts";
 import { $, applyValues, esc, pageQuery, val, wireCopyLink } from "./common.ts";
 import { wireCombos } from "./combo.ts";
+import { dropdowns } from "./calcSelect.ts";
 import type { QuerySpec } from "./query.ts";
 
 const L_PER_FT3 = 28.3168;
@@ -203,7 +204,7 @@ async function update() {
   speed.innerHTML = speedHtml(i, r);
   open.hidden = false;
   const s = stateFor(i, r);
-  open.href = `/#${await encodeStateShort(s)}`;
+  open.href = `/app/#${await encodeStateShort(s)}`;
   query.save({ d: driver?.id ?? "" });
 }
 
@@ -276,6 +277,7 @@ export async function start() {
   }
   applyValues(PORT_QUERY, fields);
   if (p !== undefined) applyValues(PORT_QUERY, { p });
+  dropdowns(form);
   form.addEventListener("input", (e) => {
     const t = e.target as HTMLElement;
     if (t.id === "pc-driver") return;

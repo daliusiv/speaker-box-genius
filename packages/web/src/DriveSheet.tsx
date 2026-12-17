@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Sheet } from "./Sheet.tsx";
+import { Button, Chip, ChipGroup, Hint, Segmented, Sheet, Stack, TextField } from "./ui/index.ts";
+import "./drive-sheet.css";
 import { DRIVE_LIMITS, parseDrive, roundDrive, type Drive } from "./driveInput.ts";
 
 /**
@@ -17,6 +18,10 @@ export function DriveSheet(props: {
   onUnit: (to: Drive) => void;
   onValue: (drive: Drive, v: number) => void;
   onQuick: (watts: number) => void;
+  /** The W / V tooltip's numbers ("250 W = 39.4 V into 6.2 Ω …"), shown under the value. */
+  math?: string;
+  /** System: its charts at your drive or at 2.83 V (#791); 2.83 V doesn't change the drive. */
+  reference?: { on: boolean; onChange: (on: boolean) => void; driveText: string };
 }) {
   const value = props.drive === "volts" ? props.volts : props.power;
   const unit = props.drive === "volts" ? "V" : "W";
@@ -24,8 +29,9 @@ export function DriveSheet(props: {
   // A new unit (or a quick choice) shows its value in the field.
   useEffect(() => setText(String(value)), [value, props.drive, props.open]);
   const typed = parseDrive(text);
+  const refOn = props.reference?.on ?? false;
   const apply = () => {
-    if (typed !== null) props.onValue(props.drive, roundDrive(props.drive, typed));
+    if (!refOn && typed !== null) props.onValue(props.drive, roundDrive(props.drive, typed));
     props.onClose();
   };
   const { min, max } = DRIVE_LIMITS[props.drive];
@@ -33,74 +39,95 @@ export function DriveSheet(props: {
     <Sheet
       open={props.open}
       onClose={props.onClose}
-      title={props.drive === "volts" ? "Voltage" : "Power"}
+      title={refOn ? "Charts at 2.83 V" : props.drive === "volts" ? "Voltage" : "Power"}
       className="drive-sheet"
+      bottom
       footer={
-        <div className="drive-sheet-actions">
-          <button type="button" className="secondary" onClick={props.onClose}>
-            Cancel
-          </button>
-          <button type="button" onClick={apply} disabled={typed === null}>
+        <>
+          <Button onClick={props.onClose}>Cancel</Button>
+          <Button variant="primary" onClick={apply} disabled={!refOn && typed === null}>
             Done
-          </button>
-        </div>
+          </Button>
+        </>
       }
     >
-      <form
-        className="drive-sheet-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          apply();
-        }}
-      >
-        <label className="drive-sheet-value">
-          <span className="sr-only">Drive ({unit})</span>
-          <input
-            inputMode="decimal"
-            enterKeyHint="done"
-            autoFocus
-            value={text}
-            aria-describedby="drive-sheet-range"
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => setText(e.currentTarget.value)}
+      <Stack gap="4">
+        {props.reference && (
+          <Segmented
+            label="Charts at"
+            value={refOn ? "ref" : "drive"}
+            options={[
+              { value: "drive", label: "Your drive" },
+              { value: "ref", label: "2.83 V" },
+            ]}
+            onChange={(v) => props.reference!.onChange(v === "ref")}
           />
-          <span aria-hidden="true">{unit}</span>
-        </label>
-        <div className="unit-switch" role="group" aria-label="Drive by">
-          <button type="button" aria-pressed={props.drive === "watts"} onClick={() => props.onUnit("watts")}>
-            Watts
-          </button>
-          <button type="button" aria-pressed={props.drive === "volts"} onClick={() => props.onUnit("volts")}>
-            Volts
-          </button>
-        </div>
-      </form>
-      <p id="drive-sheet-range" className="hint">
-        {props.drive === "volts"
-          ? `${min}–${max} V, a fixed voltage like the 2.83 V datasheets quote.`
-          : `${min}–${max} W, turned into volts with Re (V = √(P·Re)), like WinISD.`}
-      </p>
-      <div className="drive-sheet-quick" role="group" aria-label="Quick drive">
-        <button type="button" className="chip" aria-pressed={props.drive === "watts" && props.power === 1} onClick={() => {
-            props.onQuick(1);
-            props.onClose();
-          }}>
-          1 W
-        </button>
-        {props.rated > 0 && (
-          <button
-            type="button"
-            className="chip"
-            aria-pressed={props.drive === "watts" && props.power === props.rated}
-            onClick={() => {
-              props.onQuick(props.rated);
-              props.onClose();
-            }}
-          >
-            Rated {props.rated} W
-          </button>
         )}
-      </div>
+        {refOn ? (
+          <Hint>
+            System&apos;s charts at 2.83 V, the level datasheets, XSim and VituixCAD use. Xmax warnings use your drive: {props.reference!.driveText}.
+          </Hint>
+        ) : (
+          <>
+            <Stack gap="2">
+              <form
+                className="drive-sheet-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  apply();
+                }}
+              >
+                <TextField
+                  aria-label={`Drive (${unit})`}
+                  inputMode="decimal"
+                  enterKeyHint="done"
+                  autoFocus
+                  value={text}
+                  aria-describedby="drive-sheet-range"
+                  onFocus={(e) => e.currentTarget.select()}
+                  onChange={(e) => setText(e.currentTarget.value)}
+                />
+                <span className="drive-sheet-unit" aria-hidden="true">
+                  {unit}
+                </span>
+                <Segmented
+                  label="Drive by"
+                  value={props.drive}
+                  options={[
+                    { value: "watts", label: "Watts" },
+                    { value: "volts", label: "Volts" },
+                  ]}
+                  onChange={props.onUnit}
+                />
+              </form>
+              <Hint id="drive-sheet-range">
+                {props.drive === "volts" ? `${min}–${max} V, a fixed voltage like the 2.83 V datasheets quote.` : `${min}–${max} W.`}{" "}
+                {props.math ?? (props.drive === "volts" ? "" : "Turned into volts with Re (V = √(P·Re)), like WinISD.")}
+              </Hint>
+            </Stack>
+            <ChipGroup label="Set the drive to">
+              <Chip
+                onClick={() => {
+                  props.onQuick(1);
+                  props.onClose();
+                }}
+              >
+                1 W
+              </Chip>
+              {props.rated > 0 && (
+                <Chip
+                  onClick={() => {
+                    props.onQuick(props.rated);
+                    props.onClose();
+                  }}
+                >
+                  Rated {props.rated} W
+                </Chip>
+              )}
+            </ChipGroup>
+          </>
+        )}
+      </Stack>
     </Sheet>
   );
 }

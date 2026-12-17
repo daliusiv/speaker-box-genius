@@ -139,7 +139,7 @@ async function update() {
   out.innerHTML = lead + resultHtml(s, r, chip, input.id());
   open.hidden = false;
   const full: AppState = { ...s, designs: [r.design], settings: { ...s.settings, units: imperial() ? "imperial" : "metric" } };
-  open.href = `/#${await encodeStateShort(full)}`;
+  open.href = `/app/#${await encodeStateShort(full)}`;
   if (chart) drawResponse(chart, full, [r.run]);
   query.save({ d: input.id() }, input.id() ? HAND_KEYS : []);
 }

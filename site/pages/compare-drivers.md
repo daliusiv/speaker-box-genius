@@ -31,7 +31,7 @@ The **Dayton Audio RSS265HF-4** and **RSS265HO-4** [1][2] look like twins: same 
 
 ## What each one wants
 
-Before comparing them in the same box, it's worth seeing the boxes each one asks for. **Boxes → Size all** gives a sealed box for Qtc 0.707 and a flat ported alignment (QB3, the box WinISD's wizard gives):
+Before comparing them in the same box, it's worth seeing the boxes each one asks for. **Boxes → Size all → Balanced** gives a sealed box for Qtc 0.707 and a flat ported alignment (QB3, the box WinISD's wizard gives):
 
 ![Each driver in the boxes the app sizes for it, at 350 W. The HF wants a sealed box of {{num:compare-own-hf/1/vb}} L (F3 {{num:compare-own-hf/1/f3}} Hz) or a ported box of {{num:compare-own-hf/2/vb}} L at {{num:compare-own-hf/2/fb}} Hz (F3 {{num:compare-own-hf/2/f3}} Hz); the HO wants a sealed box of {{num:compare-own-ho/1/vb}} L (F3 {{num:compare-own-ho/1/f3}} Hz) or a ported box of {{num:compare-own-ho/2/vb}} L at {{num:compare-own-ho/2/fb}} Hz (F3 {{num:compare-own-ho/2/f3}} Hz).](chart:compare-own-hf/spl|compare-own-ho/spl "RSS265HF-4|RSS265HO-4")
 
@@ -91,7 +91,7 @@ The **Max SPL** chart lets each driver go to its own limit, its own 600 or 350 W
 | 40 Hz | {{num:compare-example/1/max@40}} dB ({{num:compare-example/1/limit@40}}) | {{num:compare-example/3/max@40}} dB ({{num:compare-example/3/limit@40}}) | {{num:compare-example/2/max@40}} dB ({{num:compare-example/2/limit@40}}) | {{num:compare-example/4/max@40}} dB ({{num:compare-example/4/limit@40}}) |
 | Amplifier volts needed at 30 Hz | {{num:compare-example/1/volts@30}} V | {{num:compare-example/3/volts@30}} V | {{num:compare-example/2/volts@30}} V | **{{num:compare-example/4/volts@30}} V** |
 
-In the 30 L sealed box the two have **the same ceiling** within 0.2 dB, because it's set by cone area × Xmax, which they share. The HO just needs more voltage to get there: {{num:compare-example/3/volts@30}} V at 30 Hz against {{num:compare-example/1/volts@30}} V. In the ported box the HO's extra rating does buy something: 2.5–3.0 dB more at 25–30 Hz. To get it you need an amplifier that delivers **45 V**, about 600 W into these coils. A 350 W amp won't do it.
+In the 30 L sealed box the two have **the same ceiling** within 0.2 dB, because it's set by cone area × Xmax, which they share. The HO just needs more voltage to get there: {{num:compare-example/3/volts@30}} V at 30 Hz against {{num:compare-example/1/volts@30}} V. In the ported box the HO's extra rating does buy something: 2–3 dB more at 25–30 Hz. To get it you need an amplifier that delivers **45 V**, about 600 W into these coils. A 350 W amp won't do it.
 
 ![Amplifier voltage needed for maximum SPL: the HF tops out at 35 V (its 350 W rating), the HO at {{num:compare-example/4/volts@30}} V (600 W); in the ported box the HO needs 45 V around 28 Hz.](chart:compare-example/maxvolts)
 

@@ -126,7 +126,7 @@ Every trick moves you along the law; none breaks it:
 2. **Compare with another driver**, and both appear in every box on the same charts. The example links put the B&C as the main driver (solid lines) and the Dayton as the comparison (dashed).
 3. **Presets** size each box for the driver: QB3, SC4 and others for ported, Qtc 0.707 for sealed.
 4. **1 W in W mode**, with the response chart switched from **Relative** to **dB SPL**, shows efficiency, as here (**Relative** lines each driver up on its own passband, which hides the same-box result); the **Max SPL** chart shows loudness at the power you set, and what stops it (cone travel, port speed, power rating, amplifier).
-5. **EQ** (the **Signal** tab) lets you flatten a PA driver, or extend a home one, and see what it costs on the Max SPL chart. It applies to every box and to the comparison driver too, so try it with one driver at a time.
+5. **EQ** (in **System**) lets you flatten a PA driver, or extend a home one, and see what it costs on the Max SPL chart. It applies to every box and to the comparison driver too, so try it with one driver at a time.
 
 ## The forum claims, checked
 

@@ -10,6 +10,7 @@
 import { useEffect, useReducer, useRef } from "react";
 import { runDesigns, solveDriver, type Design } from "./sim.ts";
 import { compareView, type AppState } from "./state.ts";
+import { WorkerRunner, type RunnerWorker } from "./workerRunner.ts";
 
 type SolveResult = ReturnType<typeof solveDriver>;
 
@@ -17,11 +18,7 @@ export type DesignsRequest = { id: number; s: AppState; solved: SolveResult };
 export type DesignsReply = { id: number; designs: Design[] } | { id: number; error: string };
 
 /** The part of a worker the runner uses (a fake one in tests). */
-export interface WorkerLike {
-  postMessage(m: DesignsRequest): void;
-  onmessage: ((e: { data: DesignsReply }) => void) | null;
-  terminate(): void;
-}
+export type WorkerLike = RunnerWorker<DesignsRequest, DesignsReply>;
 
 /** Which boxes the run will draw: when this changes the run goes on the page, not to the worker. */
 export function designsShape(s: AppState, solved: SolveResult): string {
@@ -30,67 +27,14 @@ export function designsShape(s: AppState, solved: SolveResult): string {
 }
 
 /** One request at a time: a newer one makes any reply to the older one be ignored. */
-export class DesignsRunner {
-  private worker: WorkerLike | null = null;
-  private failed = false;
-  private seq = 0;
-  private handlers: { ok: (d: Design[]) => void; fail: () => void } | null = null;
-  private readonly make: () => WorkerLike | null;
-
+export class DesignsRunner extends WorkerRunner<DesignsRequest, "designs", Design[]> {
   constructor(make: () => WorkerLike | null) {
-    this.make = make;
-  }
-
-  /** Whether runs can go to a worker: makes it on first ask; false once it couldn't be made or took a state it couldn't clone. */
-  ready(): boolean {
-    if (this.failed) return false;
-    if (this.worker) return true;
-    try {
-      this.worker = this.make();
-    } catch {
-      this.worker = null;
-    }
-    if (!this.worker) {
-      this.failed = true;
-      return false;
-    }
-    this.worker.onmessage = (e) => {
-      const m = e.data;
-      if (m.id !== this.seq || !this.handlers) return;
-      const h = this.handlers;
-      this.handlers = null;
-      if ("designs" in m) h.ok(m.designs);
-      else h.fail();
-    };
-    return true;
+    super(make, "designs");
   }
 
   /** Sends the run to the worker; false when it can't go (run it here instead). */
   request(s: AppState, solved: SolveResult, ok: (d: Design[]) => void, fail: () => void): boolean {
-    if (!this.ready()) return false;
-    const id = ++this.seq;
-    try {
-      this.worker!.postMessage({ id, s, solved });
-    } catch {
-      // Something in the state a worker can't take (structuredClone): run here from now on.
-      this.failed = true;
-      this.handlers = null;
-      return false;
-    }
-    this.handlers = { ok, fail };
-    return true;
-  }
-
-  /** Drops the request in flight (its reply is ignored). */
-  cancel(): void {
-    this.seq++;
-    this.handlers = null;
-  }
-
-  dispose(): void {
-    this.cancel();
-    this.worker?.terminate();
-    this.worker = null;
+    return this.send({ s, solved }, ok, fail);
   }
 }
 

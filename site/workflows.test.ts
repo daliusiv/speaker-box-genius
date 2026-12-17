@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REPO_ROOT } from "../packages/db-tools/src/load.ts";
 
@@ -11,7 +13,7 @@ import { REPO_ROOT } from "../packages/db-tools/src/load.ts";
  */
 function buildSteps(file: string): string {
   const s = readFileSync(join(REPO_ROOT, ".github", "workflows", file), "utf8");
-  const start = s.indexOf("      - uses: actions/checkout@v4");
+  const start = s.indexOf("      - uses: actions/checkout@");
   const endMark = "        run: pnpm build:site\n";
   const end = s.indexOf(endMark);
   assert.ok(start > 0 && end > start, `${file}: build steps found`);
@@ -20,6 +22,30 @@ function buildSteps(file: string): string {
 
 test("preview.yml builds the site with the same steps as deploy-pages.yml", () => {
   assert.equal(buildSteps("preview.yml"), buildSteps("deploy-pages.yml"));
+});
+
+test("third-party actions are pinned to a full commit SHA with its version in a comment", () => {
+  const dir = join(REPO_ROOT, ".github", "workflows");
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
+  assert.ok(files.length > 10, "workflows found");
+  let thirdParty = 0;
+  for (const file of files) {
+    for (const [i, line] of readFileSync(join(dir, file), "utf8").split("\n").entries()) {
+      const m = line.match(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/);
+      if (!m) continue;
+      const [, ref, rest] = m as unknown as [string, string, string];
+      const where = `${file}:${i + 1} ${ref}`;
+      // GitHub's own actions stay on major tags; local actions have no ref.
+      if (ref.startsWith("actions/") || ref.startsWith("./")) {
+        if (ref.startsWith("actions/")) assert.match(ref, /@v\d+$/, `${where}: actions/* on a major tag`);
+        continue;
+      }
+      thirdParty++;
+      assert.match(ref, /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/, `${where}: pin to a 40-character commit SHA`);
+      assert.match(rest, /^\s+# v\d+\.\d+\.\d+\s*$/, `${where}: version in a comment (# vX.Y.Z)`);
+    }
+  }
+  assert.ok(thirdParty > 0, "third-party actions found");
 });
 
 test("each deploy workflow runs in one repo only", () => {
@@ -38,6 +64,59 @@ test("the preview Worker serves the built site", () => {
   const preview = readFileSync(join(REPO_ROOT, ".github", "workflows", "preview.yml"), "utf8");
   assert.equal(preview.split('--config .github/cloudflare/wrangler.jsonc --name "$WORKER"').length - 1, 2, "deploy and versions upload use the config and the repo variable");
   assert.doesNotMatch(preview, /daliusiv|speaker-box-genius-dev/, "no account or Worker names in the workflow");
+});
+
+test("the preview's build job holds no secrets and its upload job runs none of the repo's code (#1219)", () => {
+  const preview = readFileSync(join(REPO_ROOT, ".github", "workflows", "preview.yml"), "utf8");
+  const at = preview.indexOf("\n  upload:\n");
+  assert.ok(at > 0, "an upload job of its own");
+  const build = preview.slice(0, at), upload = preview.slice(at);
+  assert.doesNotMatch(build, /secrets\./, "no secret in the build job");
+  assert.match(upload, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(upload, /needs: build/);
+  assert.doesNotMatch(upload, /pnpm|node --|RUNNER_TOOL_CACHE/, "the upload job installs and runs nothing of the repo's");
+  assert.match(upload, /runs-on: ubuntu-latest/, "the token stays off the shared self-hosted disks");
+  // On a pull request the preview's own install keeps to a store of its own (ci.yml's and ui-visual.yml's still share the runner's).
+  assert.match(build, /pull_request" \]; then\n\s+echo "npm_config_store_dir=\$RUNNER_TEMP\/pnpm-store"/);
+});
+
+/** The shell script of a named step (`run: |`), without its indent. */
+function scriptOf(file: string, step: string): string {
+  const s = readFileSync(join(REPO_ROOT, ".github", "workflows", file), "utf8");
+  const at = s.indexOf(`      - name: ${step}\n`);
+  assert.ok(at > 0, `${file}: step "${step}"`);
+  const body = s.slice(s.indexOf("        run: |\n", at) + "        run: |\n".length).split("\n");
+  const end = body.findIndex((l) => l !== "" && !l.startsWith("          "));
+  return body.slice(0, end < 0 ? undefined : end).map((l) => l.slice(10)).join("\n");
+}
+
+test("a failed preview upload fails its job (#1219)", () => {
+  const run = scriptOf("preview.yml", "Upload to Cloudflare");
+  assert.ok(run.includes("| tee"), "the output is kept for the links");
+  assert.ok(run.indexOf("set -o pipefail") >= 0 && run.indexOf("set -o pipefail") < run.indexOf("npx"), "pipefail before the upload");
+});
+
+test("the preview's upload job unpacks files and folders only, no links (#1219)", () => {
+  const run = scriptOf("preview.yml", "Unpack the built site");
+  const dir = mkdtempSync(join(tmpdir(), "sbg-unpack-"));
+  try {
+    const unpack = (link: "none" | "symlink") => {
+      const src = join(dir, `src-${link}`), work = join(dir, `work-${link}`), temp = join(dir, `temp-${link}`);
+      for (const d of [join(src, "dist", "app"), join(work, "packages", "web"), temp]) mkdirSync(d, { recursive: true });
+      writeFileSync(join(src, "dist", "app", "index.html"), "ok");
+      if (link === "symlink") symlinkSync("/etc/hostname", join(src, "dist", "host.txt"));
+      assert.equal(spawnSync("tar", ["-czf", join(temp, "site.tgz"), "-C", src, "dist"]).status, 0, "packed");
+      const r = spawnSync("bash", ["-e", "-c", run], { cwd: work, env: { ...process.env, RUNNER_TEMP: temp }, encoding: "utf8" });
+      return { status: r.status, out: r.stdout, page: existsSync(join(work, "packages", "web", "dist", "app", "index.html")) };
+    };
+    assert.deepEqual(unpack("none"), { status: 0, out: "", page: true });
+    const bad = unpack("symlink");
+    assert.equal(bad.status, 1);
+    assert.match(bad.out, /::error::The built site holds 1 links/);
+    assert.equal(bad.page, false, "nothing unpacked");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the public sync runs only in the private repo and names no repos or accounts", () => {
@@ -65,6 +144,17 @@ test("the submit Worker deploys from the private repo only and keeps names and s
   assert.match(cfg, /"period": (10|60)/, "the rate limit binding only takes 10 or 60 s");
 });
 
+test("the submit Worker is uploaded from a GitHub-hosted machine, after its tests (#1219)", () => {
+  const wf = readFileSync(join(REPO_ROOT, ".github", "workflows", "submit-worker.yml"), "utf8");
+  const at = wf.indexOf("\n  deploy:\n");
+  assert.ok(at > 0, "a deploy job of its own");
+  const tests = wf.slice(0, at), deploy = wf.slice(at);
+  assert.doesNotMatch(tests, /secrets\./, "no secret in the test job");
+  assert.match(deploy, /needs: test\n\s+runs-on: ubuntu-latest/, "the token stays off the shared self-hosted disks");
+  assert.match(deploy, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.doesNotMatch(deploy, /pnpm|node --|RUNNER_TOOL_CACHE/, "the deploy job installs and runs nothing of the repo's");
+});
+
 test("data-only changes from public merge themselves; anything else waits for a person", () => {
   const wf = readFileSync(join(REPO_ROOT, ".github", "workflows", "merge-public-data.yml"), "utf8");
   assert.ok(wf.includes("github.event.repository.private == true"), "dev repo only");
@@ -88,6 +178,13 @@ test("the Search Console report runs in the private repo only, read-only, with t
   assert.ok(script.includes("auth/webmasters.readonly"), "read-only scope");
 });
 
+test("the app matrix nightly and the datasheet curves run in the private repo only", () => {
+  for (const file of ["app-matrix-nightly.yml", "datasheet-curves.yml"]) {
+    const wf = readFileSync(join(REPO_ROOT, ".github", "workflows", file), "utf8");
+    assert.match(wf, /^jobs:\n  \w+:\n(    #.*\n)*    if: \$\{\{ github\.event\.repository\.private == true \}\}\n/m, `${file}: dev repo only`);
+  }
+});
+
 test("uptime alerts run in the private repo only and pass the payload through env, never inline", () => {
   const wf = readFileSync(join(REPO_ROOT, ".github", "workflows", "uptime.yml"), "utf8");
   assert.ok(wf.includes("if: ${{ github.event.repository.private == true }}"), "dev repo only");
@@ -96,4 +193,48 @@ test("uptime alerts run in the private repo only and pass the payload through en
   const run = wf.slice(wf.indexOf("        run: |"));
   assert.doesNotMatch(run, /\$\{\{/, "no ${{ }} inside the script (payload is untrusted)");
   assert.doesNotMatch(wf, /daliusiv|speaker-box-genius-dev|workers\.dev/);
+});
+
+/**
+ * Security: values a pull request or issue author controls (branch name, titles, bodies) must reach
+ * a `run:` script through `env:`, never pasted into it with `${{ }}`, where a crafted branch name
+ * would run as a command. And installs follow the lockfile, so a PR can't pull in other packages.
+ */
+test("workflows never paste PR-controlled values into scripts, and installs are frozen", () => {
+  const dir = join(REPO_ROOT, ".github", "workflows");
+  const UNTRUSTED = /\$\{\{\s*github\.(head_ref|event\.(pull_request|issue|comment|review|head_commit|commits|workflow_run)\.[\w.]*(title|body|ref|label|name|message|login|branch|full_name))/;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".yml"))) {
+    const lines = readFileSync(join(dir, file), "utf8").split("\n");
+    let runIndent = -1;
+    lines.forEach((line, i) => {
+      const indent = line.search(/\S/);
+      if (runIndent >= 0 && line.trim() !== "" && indent <= runIndent) runIndent = -1;
+      const run = /^(\s*)(- )?run: ?(.*)$/.exec(line);
+      if (run) {
+        if (UNTRUSTED.test(run[3]!)) assert.fail(`${file}:${i + 1}: PR-controlled value in a run script`);
+        if (run[3] === "|" || run[3] === ">") runIndent = run[1]!.length + (run[2] ? 2 : 0);
+        return;
+      }
+      if (runIndent >= 0 && UNTRUSTED.test(line)) assert.fail(`${file}:${i + 1}: PR-controlled value in a run script`);
+      assert.ok(!/pnpm install[^\n]*--no-frozen-lockfile/.test(line), `${file}:${i + 1}: install must follow the lockfile`);
+    });
+  }
+});
+
+/** #1394: CI posts `pnpm proof`'s table on bug-fix PRs, after `check`, and never fails CI with it. */
+test("ci.yml: the proof job runs after check on [bug] / [build] / [follow-up] PRs and never fails CI (#1394)", () => {
+  const ci = readFileSync(join(REPO_ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  // From `proof:` to the next job key (or top-level key), not to the end of the file (#1558 nit 2).
+  const rest = ci.slice(ci.indexOf("\n  proof:\n") + 1);
+  const next = rest.slice(1).search(/\n(?:  )?[\w-]+:/);
+  const job = next < 0 ? rest : rest.slice(0, next + 1);
+  assert.ok(job.length > 20, "proof job found");
+  assert.match(job, /\n    needs: check\n/);
+  for (const t of ["[bug]", "[build]", "[follow-up]"]) assert.ok(job.includes(`startsWith(github.event.pull_request.title, '${t}')`), t);
+  assert.match(job, /github\.event\.repository\.private/, "dev repo only");
+  assert.match(job, /!contains\(github\.event\.pull_request\.labels\.\*\.name, 'wip'\)/, "not while wip");
+  assert.match(job, /continue-on-error: true/);
+  assert.match(job, /pnpm --silent proof --base HEAD\^1 --head HEAD/);
+  assert.match(job, /<!-- pnpm-proof -->/, "one comment, found again by its marker");
+  assert.match(job, /pull-requests: write/);
 });

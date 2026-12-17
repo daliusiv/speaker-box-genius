@@ -91,6 +91,16 @@ export function parsePage(html: string, url: string, from?: string): SheetRow | 
   const cutout = mount.match(/Baffle Cutout Diameter\s*(?:\(Front Mount\)\s*)?([\d.]+)\s*mm(?:,?\s*front mount)?/i);
   const front = /front mount/i.test(cutout?.[0] ?? "") || /\(Front Mount\)/i.test(cutout?.[0] ?? "");
   const depth = mount.match(/Depth\s*(?:\(below front flange\)\s*([\d.]+)\s*mm|([\d.]+)\s*mm\s*below front flange)/i);
+  const rear = mount.match(/Baffle Cutout Diameter\s*(?:\(Rear Mount\)\s*)?([\d.]+)\s*mm(?:,?\s*rear mount)?/gi)?.find((m) => /rear mount/i.test(m))?.match(/([\d.]+)\s*mm/)?.[1];
+  // "Depth 121mm total depth": from the front-most point; "Depth 111.5mm below front flange" is the mounting depth.
+  const total = mount.match(/Depth\s*(?:\(total\)\s*([\d.]+)\s*mm|([\d.]+)\s*mm\s*total depth)/i);
+  const bolts = mount.match(/Number and Size of Bolts\s*(\d+)\s*M\d/i)?.[1];
+  const circle = mount.match(/Bolt Circle Diameter\s*([\d.]+)\s*mm/i)?.[1];
+  const outer = mount.match(/Overall Diameter\s*([\d.]+)\s*mm/i)?.[1];
+  const weight = mount.match(/Weight\s*([\d.]+)\s*kg/i)?.[1];
+  const vc = firstNumber(specValue(spec, /Voice Coil Diameter/));
+  // The last item of the list: the text after it is the next heading ("B2500.1 (10″) Mounting Information").
+  const chassis = specValue(spec, /Chassis/)?.split(model)[0]?.trim();
   return {
     model,
     url,
@@ -112,6 +122,14 @@ export function parsePage(html: string, url: string, from?: string): SheetRow | 
     pe_w: firstNumber(specValue(spec, /Power (Capacity|Rating)/)?.replace(/(\d) (\d)/g, "$1$2")), // "1 50" on the B220.2 page
     ...(cutout && front ? { cutout_mm: Number(cutout[1]) } : {}),
     ...(depth ? { depth_mm: Number(depth[1] ?? depth[2]) } : {}),
+    ...(rear ? { cutout_rear_mm: Number(rear) } : {}),
+    ...(total ? { depth_overall_mm: Number(total[1] ?? total[2]) } : {}),
+    ...(outer ? { frame_od_mm: Number(outer) } : {}),
+    ...(circle ? { bolt_circle_mm: Number(circle) } : {}),
+    ...(bolts ? { bolt_holes: Number(bolts) } : {}),
+    ...(weight ? { weight_kg: Number(weight) } : {}),
+    ...(vc !== undefined ? { vc_mm: vc } : {}),
+    ...(chassis ? { frame_material: chassis } : {}),
     displacement_l: firstNumber(specValue(spec, /Volume Displace/)),
   };
 }

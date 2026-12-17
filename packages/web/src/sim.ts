@@ -12,8 +12,10 @@ import {
   type Air,
   type Baffle,
   netVolume,
+  type VolumeInput,
   roomGainDb,
   simulate,
+  FLARED_THROAT,
   transitionFrequency,
   bankResistance,
   voltsPerRootWatt,
@@ -34,10 +36,21 @@ import {
   type WedgeDims,
   type WedgeField,
   type WedgeSolve,
+  ladderTwoPort,
+  foldDisplacement,
 } from "@sbg/engine";
+import { isCovered, spaceVolume } from "./sections.ts";
+import { prTotal, shapeOf, volumeInputOf } from "./volumeInput.ts";
+export { prTotal, shapeOf, volumeInputOf };
 import type { AppState, DesignKind, DesignState, LineDesign, PortFields, PrDesign, PrGroupState, Settings } from "./state.ts";
-import { compareView } from "./state.ts";
+import { compareView, DEFAULT_STATE, MAX_SIZE_CM } from "./state.ts";
+import { chamberDeductions } from "./chamber.ts";
+import { slotFoldOf } from "./slotFold.ts";
+export { slotFoldOf };
+import { allWays, boxVolumeOf, canonical, passiveOfNetwork, speakerDesign } from "./speaker.ts";
+import { frontMinimum, placements } from "./placement.ts";
 import { crestOf } from "./programSignal.ts";
+import { cutWallOf } from "./ventCut.ts";
 import { qaGain, stuffFactor, stuffable, stuffingEffect } from "./stuffing.ts";
 
 export { KIND_COLORS } from "./palette.ts";
@@ -48,8 +61,8 @@ export const KIND_LABEL = { sealed: "Sealed", vented: "Ported", pr: "Passive rad
 /** An open baffle's frame, as the folded card and the summary table name it. */
 export const OB_FRAME = { flat: "Flat board", h: "H-frame", u: "U-frame" } as const;
 
-/** Line style of the comparison driver's curves. */
-export const COMPARE_DASH = "7 4";
+export { COMPARE_DASH } from "./palette.ts";
+import { COMPARE_DASH } from "./palette.ts";
 
 /** A short name for the comparison driver in labels ("RSS315HF-4" from "Dayton Audio RSS315HF-4"). */
 export const compareShort = (name: string, brand: string) => {
@@ -92,45 +105,11 @@ export interface Design {
    * gain keeps it from falling 3 dB in range.
    */
   f3Room?: number | null;
-  /** Settings → Voice coil → Heated by the drive: where this design's coil settled (the result is at that temperature). */
+  /** System → Settings → Voice coil → Heated by the drive: where this design's coil settled (the result is at that temperature). */
   coil?: HeatedCoil;
   result: SimulationResult;
 }
 
-export function shapeOf(v: AppState["volume"]): Shape {
-  switch (v.shape) {
-    case "box":
-      return { kind: "box", width_cm: v.width_cm, height_cm: v.height_cm, depth_cm: v.depth_cm };
-    case "cylinder":
-      return {
-        kind: "cylinder",
-        diameter_cm: v.diameter_cm,
-        length_cm: v.height_cm,
-        ...(typeof v.capWall_mm === "number" && Number.isFinite(v.capWall_mm) && v.capWall_mm >= 0 ? { capWall_mm: v.capWall_mm } : {}),
-      };
-    case "sphere":
-      return { kind: "sphere", diameter_cm: v.diameter_cm };
-    case "wedge":
-      return {
-        kind: "wedge",
-        width_cm: v.width_cm,
-        height_cm: v.height_cm,
-        topDepth_cm: v.topDepth_cm,
-        bottomDepth_cm: v.depth_cm,
-        ...(v.slopeWall_mm !== null && v.slopeWall_mm > 0 ? { slopeWall_mm: v.slopeWall_mm } : {}),
-        ...(v.lip_cm > 0 ? { lip_cm: v.lip_cm } : {}),
-      };
-    case "frustum":
-      return {
-        kind: "frustum",
-        bottomWidth_cm: v.width_cm,
-        bottomDepth_cm: v.depth_cm,
-        topWidth_cm: v.topWidth_cm,
-        topDepth_cm: v.topDepth_cm,
-        height_cm: v.height_cm,
-      };
-  }
-}
 
 export function portOf(v: Omit<PortFields, "count" | "targetFb"> & { flare_cm?: number }, length_cm = v.length_cm): PortInput {
   return v.shape === "slot"
@@ -140,51 +119,110 @@ export function portOf(v: Omit<PortFields, "count" | "targetFb"> & { flare_cm?: 
 
 /** Net volume of the calculator's box, with deductions for the design it feeds (if any). */
 export function volumeFor(s: AppState, d: DesignState | undefined): VolumeResult {
-  const v = s.volume;
+  // One cabinet for every way: the way's own space in it (sections.ts).
+  const own = spaceVolume(s, d);
+  if (own) return own;
   return netVolume({
-    shape: shapeOf(v),
-    wall_mm: v.wall_mm,
-    drivers: { count: s.drivers * (s.isobaric ? 2 : 1), displacement_l: v.driverDisp_l },
-    passiveRadiators:
-      d?.kind === "pr"
-        ? { count: prTotal(d), displacement_l: v.prDisp_l }
-        : d?.kind === "bandpass" && d.order !== "4" && d.rearOpening === "pr"
-          ? { count: d.rearPrs.reduce((n, g) => n + g.count, 0), displacement_l: v.prDisp_l }
-          : undefined,
-    ports:
-      d?.kind === "bandpass" && d.order !== "4" && d.rearOpening === "port"
-        ? {
-            count: d.rear.count,
-            length_cm: d.rear.length_cm,
-            wall_mm: v.portWall_mm,
-            innerDiameter_cm: d.rear.diameter_cm,
-            slot: d.rear.shape === "slot" ? { width_cm: d.rear.slotWidth_cm, height_cm: d.rear.slotHeight_cm } : undefined,
-          }
-        : d?.kind === "vented"
-        ? {
-            count: d.count,
-            length_cm: d.length_cm,
-            wall_mm: v.portWall_mm,
-            innerDiameter_cm: d.diameter_cm,
-            slot: d.shape === "slot" ? { width_cm: d.slotWidth_cm, height_cm: d.slotHeight_cm } : undefined,
-          }
-        : undefined,
-    bracing_pct: v.bracing_pct,
-    other_l: v.other_l,
+    ...volumeInputOf(s, d),
+    // One cabinet: chambers for other ways built inside this box.
+    chambers: chamberDeductions(s),
   });
 }
 
+
 export const linkedDesign = (s: AppState) => s.designs.find((d) => d.id === s.volume.link);
+
+/**
+ * The project as Build will build it: one way whose box in the speaker isn't linked to the cabinet
+ * yet (Build links and sizes it when opened, #772) is taken in the cabinet Build would size for
+ * it, not in the calculator's unlinked default box. Else `s` itself. So a project just opened
+ * from the Design assistant has no cut-list rows about a box nobody sized (#1106), and System's
+ * baffle step, diffraction and directivity are worked out on the cabinet Build makes (#1189).
+ */
+export function asBuilt(s: AppState): AppState {
+  const c = canonical(s);
+  if ((c.speaker?.ways.length ?? 0) > 1) return s;
+  const d = speakerDesign(c, c.speaker?.ways[0]?.inSpeaker);
+  if (!d || d.kind === "line" || d.kind === "ib" || d.kind === "ob" || d.kind === "bandpass" || s.volume.link === d.id) return s;
+  return { ...s, volume: linkVolume(s, d.id) };
+}
+
+/**
+ * The calculator's box as a new project has it: nobody has sized it or placed a driver on its
+ * front. A typed size is kept as typed, and so is the default with a driver placed on it (a
+ * v1.4.0 link with Baffle step on opens with v1.4.0's curves).
+ */
+const untouchedBox = (s: AppState) => {
+  const v = s.volume;
+  const d = DEFAULT_STATE.volume;
+  if (!(v.link === "none" && v.shape === "box" && d.shape === "box" && v.width_cm === d.width_cm && v.height_cm === d.height_cm && v.depth_cm === d.depth_cm)) return false;
+  return (s.speaker?.ways ?? []).every((w) => w.x_cm == null && w.y_cm == null);
+};
+
+/**
+ * The cabinet the baffle step, diffraction and directivity are worked out on: the speaker's own,
+ * or, for one way whose box is still the untouched default (not linked, not sized, no driver placed), the
+ * one Build would make for its box (asBuilt), so the charts don't move when Build is first opened
+ * (#1189). Only the cabinet's size: the way's box is simulated at its own Vb as before.
+ */
+export const systemCabinet = (s: AppState): AppState["volume"] => (untouchedBox(s) ? asBuilt(s).volume : s.volume);
+
+/**
+ * Link the volume calculator to a design (or unlink it with "none"). Linking first sizes the
+ * box for the design's own volume (same proportions), so the design's Vb and tuning don't jump
+ * to whatever size the calculator held before.
+ */
+export function linkVolume(s: AppState, id: string): AppState["volume"] {
+  const d = s.designs.find((x) => x.id === id);
+  if (!d || id === "none") return { ...s.volume, link: "none" };
+  if (s.volume.link === id) return s.volume;
+  const dims = dimensionsFor(s, d, d.vb_l, "keep");
+  return { ...(dims ?? s.volume), link: id };
+}
+
+/**
+ * A speaker of two or more ways with its cabinet built for the woofer's box in the speaker (#772,
+ * #1049): linked to that box (sized for it first, so its volume stays) whenever it isn't. Run on
+ * every change and on load, so System's baffle, diffraction and levels always use the cabinet Build
+ * will make; opening Build changes nothing. One way is left alone (Build links it when opened). A line, an infinite baffle or an open baffle builds its own cabinet.
+ * Returns `s` itself when nothing changes.
+ */
+export function linkCabinet(s: AppState): AppState {
+  const c = canonical(s);
+  // One way keeps its own flow (decisions: its box volume follows the cabinet, so Build links it when opened).
+  if ((c.speaker?.ways.length ?? 0) < 2) return s;
+  const d = speakerDesign(c, c.speaker?.ways[0]?.inSpeaker);
+  if (!d || d.kind === "line" || d.kind === "ib" || d.kind === "ob" || c.volume.link === d.id) return s;
+  // One cabinet for every way: the solver sizes it (sections.ts fitCabinet); the link only says which box it is.
+  if (isCovered(c)) return { ...s, volume: { ...s.volume, link: d.id } };
+  const volume = linkVolume(c, d.id);
+  return volume === c.volume ? s : { ...s, volume };
+}
+
+/**
+ * The Vb a line shows (#1286 item 10, T-045): its air less the drivers, as its card's Volume and
+ * every other box's Vb do (the line itself is simulated from its geometry). Other designs: `built`.
+ */
+export function shownVbOf(s: AppState, d: DesignState, built = builtVbOf(s, d)): number {
+  if (d.kind !== "line") return built;
+  return Math.max(0, built - s.volume.driverDisp_l * s.drivers * (s.isobaric ? 2 : 1));
+}
 
 /** A design's net volume as built: the calculator's result if it is linked, else its own field. */
 export function builtVbOf(s: AppState, d: DesignState): number {
   if (d.kind === "line") return lineVolume(d);
-  return s.volume.link === d.id ? volumeFor(s, d).net_l : d.vb_l;
+  // One cabinet for every way: each way is simulated in its box's Vb; Build sizes its space for it (Checks says where it can't).
+  if (s.speaker && s.speaker.ways.length > 1 && "vb_l" in d && isCovered(s)) return d.vb_l;
+  // A cabinet whose deductions use up all its air: simulate the least box there is, not 0 or less (Checks says why).
+  return s.volume.link === d.id ? Math.max(MIN_BUILT_VB_L, volumeFor(s, d).net_l) : d.vb_l;
 }
+
+/** The least net volume a box is simulated with when the cabinet leaves it none (litres). */
+export const MIN_BUILT_VB_L = 0.01;
 
 /**
  * How many times bigger a design's box acts than it is built: its stuffing's gain, or (no
- * stuffing, Settings → "Qa makes the box bigger") the gain of Settings' Qa, VituixCAD's way.
+ * stuffing, System → Settings → "Qa makes the box bigger") the gain of Settings' Qa, VituixCAD's way.
  * Stuffing wins: its gain is the same physics, so it never counts twice.
  */
 export function actingFactor(s: AppState, d: DesignState): number {
@@ -201,8 +239,25 @@ export function vbOf(s: AppState, d: DesignState): number {
 }
 
 /** What enclosureOf needs from Settings: Qa's volume gain on bandpass chambers, and the port-length vent delay. */
+/**
+ * Where Build cuts a box's port or PRs gives its distance from the cone (#1065): ventPlace.ts
+ * registers that here when it loads (it needs the cut list and the cabinet plan, which import this
+ * module, so it can't be imported from here). Every entry that simulates (the app, its workers,
+ * headless) imports ventPlace.ts; without it a box counts its wall alone.
+ */
+let ventDistancesOf: ((s: AppState, d: DesignState, mode?: "on-axis" | "power") => number[] | null) | null = null;
+let ventSpacingsOf: ((s: AppState, d: DesignState) => number[][] | null) | null = null;
+export function useVentPlacement(fn: typeof ventDistancesOf, spacings?: typeof ventSpacingsOf): void {
+  ventDistancesOf = fn;
+  ventSpacingsOf = spacings ?? null;
+}
+
 export function enclosureOptsOf(s: AppState): EnclosureOpts {
+  const place = ventDistancesOf;
+  const apart = ventSpacingsOf;
   return {
+    ...(place ? { ventDistances: (d: DesignState) => place(s, d) } : {}),
+    ...(apart && s.settings.lineSpl === "power" ? { ventSpacings: (d: DesignState) => apart(s, d) } : {}),
     qaVolume: s.settings.qaVolume,
     portLength: s.settings.ventPlacement === "portLength" ? { endCorrection: endCorrectionOf(s), driverSd_cm2: s.ts.sd_cm2 } : undefined,
   };
@@ -230,15 +285,22 @@ export const airOf = (s: AppState): Air =>
 
 /** Chuffing guideline, in whichever convention (peak or RMS) the user chose to display: the default of the setting. */
 export const PORT_LIMIT = 17;
-/** The chuffing line in use (Settings → Ports), in the displayed convention. */
+/** The chuffing line in use (System → Settings → Ports), in the displayed convention. */
 export const portLimitOf = (s: Pick<AppState, "settings">): number => (s.settings.portLimit_ms > 0 ? s.settings.portLimit_ms : PORT_LIMIT);
 
 /** Air distortion limit (HD2, %): the default of the setting. */
 export const AIR_LIMIT = 10;
-/** The air distortion limit in use (Settings → Limits), % HD2. */
+/** The air distortion limit in use (System → Settings → Limits), % HD2. */
 export const airLimitOf = (s: Pick<AppState, "settings">): number => (s.settings.airLimit_pct > 0 ? s.settings.airLimit_pct : AIR_LIMIT);
 /** Polytropic exponent of the box air for each fill (1.4 adiabatic, empty; heavy fill tends towards 1.0, isothermal). */
 export const AIR_FILL_N: Record<AppState["settings"]["airFill"], number> = { empty: 1.4, lined: 1.3, filled: 1.2, packed: 1.1 };
+/** Whether a design encloses air behind the cone: No box (open rear) and open baffle don't. */
+export const hasBoxAir = (d: Pick<Design, "design">): boolean => !(d.design.kind === "ib" && d.design.rear === "open") && d.design.kind !== "ob";
+/**
+ * Whether a design has air the Air distortion chart can show: a box's air spring or a line's path.
+ * No box (open rear) and open baffle have none; the engine gives them all zeros.
+ */
+export const hasAirDistortion = (d: Pick<Design, "design" | "result">): boolean => !!d.result.airHd2 && hasBoxAir(d);
 /** Above this compression (ΔV/Vb) the air distortion estimate loosens; above twice it, it's outside the model. */
 export const AIR_COMPRESSION_CAUTION = 0.1;
 
@@ -273,13 +335,19 @@ export function alignmentDriver(solved: SolveResult, s: AppState) {
   // An isobaric pair has the same Fs and Qs with half the Vas.
   // No Ql: the textbook presets are the lossless alignments. The WinISD-style ones (the default)
   // come from WinISD's own curves, which need Re (as wired) for its 0.1 Ω amplifier resistance.
+  // The amplifier's Rg in series with each driver's coil (#1580), so a preset's Qtc is the one the
+  // summary shows for one driver at any Rg. Per driver as WinISD's wizard takes it: with several
+  // drivers the simulation shares Rg between them (N·Rg each in parallel), the presets don't, so
+  // the default (0.1 Ω) sizes every count's boxes as WinISD does.
   const dvc = dvcFactors(s);
+  const rg = s.settings.rg > 0 ? s.settings.rg : 0;
   return {
     fs: v.fs!,
     qms: v.qms!,
     qes: v.qes! * dvc.qes,
     vas_l: v.vas_l! / (s.isobaric ? 2 : 1),
     ...(v.re && v.re > 0 ? { re: v.re * dvc.re } : {}),
+    rg,
     style: s.settings.alignments,
   };
 }
@@ -323,11 +391,15 @@ export function lineInputOf(d: LineDesign, wall_mm = 18): LineInput {
       mouthDistance = 0;
     }
   }
+  // A tapped horn's driver leaves room for its front tap before the mouth, and the tap is held
+  // between the two: a tap typed past the mouth (or before the driver) would throw in the engine
+  // and the box would vanish from the charts without a word (#1229).
+  const driverAt = d.end === "horn" ? 0 : Math.min(Math.max(0, d.driverAt_cm), L - (d.end === "tapped" ? 0.3 : 0.1));
   return {
     kind: "line",
     segments: lineSegmentsOf(d),
-    driverAt_cm: d.end === "horn" ? 0 : Math.min(Math.max(0, d.driverAt_cm), L - 0.1),
-    ...(d.end === "tapped" ? { tap_cm: d.tapAt_cm } : {}),
+    driverAt_cm: driverAt,
+    ...(d.end === "tapped" ? { tap_cm: Math.min(Math.max(d.tapAt_cm, driverAt + 0.1), L - 0.1) } : {}),
     ...(d.end === "horn" ? { frontLoaded: { rear_l: Math.max(0.01, d.rearChamber_l), throat_l: Math.max(0, d.throatChamber_l) } } : {}),
     ...(d.end === "port"
       ? { port: { shape: "round" as const, diameter_cm: d.portDiameter_cm, length_cm: d.portLength_cm, ...(d.portFlare_cm > 0 ? { flare_cm: d.portFlare_cm } : {}) } }
@@ -347,17 +419,23 @@ export function lineVolume(d: LineDesign): number {
 }
 
 /**
- * How far a box's port or PRs (a 6th-order parallel box: its rear opening from the front one) is
- * from the cone, cm; 0 = side by side. "On the back" takes the volume calculator's outside depth
- * when the calculator is linked to this box (box or wedge shape).
+ * How far a box's port or (first group of) PRs (a 6th-order parallel box: its rear opening from
+ * the front one) is from the cone, cm; 0 = side by side. With the project: where Build cuts it, in
+ * the SPL mode's sense (ventPlace.ts, #1065); with the volume alone: the asked wall's estimate.
  */
-export function ventDistanceOf(d: DesignState, volume?: AppState["volume"]): number {
+export function ventDistanceOf(d: DesignState, volume?: AppState["volume"], s?: AppState): number {
   if (d.kind === "bandpass") return d.order === "6p" ? (d.ventDistance_cm ?? 0) : 0;
   if (d.kind !== "vented" && d.kind !== "pr") return 0;
+  if (s && ventDistancesOf) return ventDistancesOf(s, d)?.[0] ?? 0;
   if (d.ventAt === "custom") return d.ventDistance_cm ?? 0;
-  if (d.ventAt === "back") return backDepthOf(d, volume) ?? 0;
-  return 0;
+  const wall = d.vent?.wall ?? "front";
+  if (wall === "front") return 0;
+  const depth = backDepthOf(d, volume) ?? 0;
+  return wall === "back" ? depth : depth / 2;
 }
+
+/** The wall the cut list is asked to put a box's port row (or first PR group) on (undefined: beside the driver). */
+export const askedWallOf = (d: DesignState | null | undefined) => cutWallOf(d, 0);
 
 /** The outside depth a port on the back panel sits from the cone, when the calculator is linked to this box. */
 export function backDepthOf(d: DesignState, volume?: AppState["volume"]): number | null {
@@ -367,16 +445,28 @@ export function backDepthOf(d: DesignState, volume?: AppState["volume"]): number
   return null;
 }
 
-export type EnclosureOpts = { qaVolume?: boolean; portLength?: { endCorrection: number; driverSd_cm2?: number } };
+export type EnclosureOpts = {
+  /** Each PR group's (a port row: one) distance from the cone, cm (ventPlace.ts); absent: the asked wall's estimate. */
+  ventDistances?: (d: DesignState) => number[] | null;
+  /** A PR box's groups' spacing in pairs, cm (ventPlace.ts; radiated-power SPL only). */
+  ventSpacings?: (d: DesignState) => number[][] | null;
+  qaVolume?: boolean;
+  portLength?: { endCorrection: number; driverSd_cm2?: number };
+};
 
 export function enclosureOf(d: DesignState, vb: number, losses: Settings["losses"], wall_mm = 18, volume?: AppState["volume"], opts?: EnclosureOpts): EnclosureInput {
   const { ql, qa, qp } = losses;
-  let dv = ventDistanceOf(d, volume);
-  // "Port length" placement (VituixCAD). Vented: a side-by-side port is heard later by its physical
+  const placed = opts?.ventDistances?.(d) ?? null;
+  let dv = placed ? (placed[0] ?? 0) : ventDistanceOf(d, volume);
+  // PR groups at their own distances (#994): sent only when they differ from group 1's.
+  const groupDist = placed && placed.length > 1 && placed.some((x) => x !== placed[0]) ? placed : null;
+  // Radiated power: the groups' real spacing in pairs (#1076).
+  const spacing = d.kind === "pr" && d.extra.length && placed ? (opts?.ventSpacings?.(d) ?? null) : null;
+  // "Port length" placement (VituixCAD, D16): only for a port or PRs on the front with no typed distance. Vented: a side-by-side port is heard later by its physical
   // length (no end correction: that fits VituixCAD's group delay for four port lengths within 0.07 ms).
   // Passive radiator: VituixCAD (measured) delays it by the centre spacing of driver and PR side by
   // side, (Dd + Dpr) / 2 with D = 2 sqrt(Sd / pi), whatever the PR count. With mixed PR groups the largest Sd is used.
-  if (opts?.portLength && dv === 0 && (d.kind === "vented" || d.kind === "pr") && !d.ventAt) {
+  if (opts?.portLength && dv === 0 && !groupDist && (d.kind === "vented" || d.kind === "pr") && !d.ventAt && (d.vent?.wall ?? "front") === "front") {
     if (d.kind === "vented") dv = portOf(d).length_cm;
     else {
       const sdd = opts.portLength.driverSd_cm2;
@@ -406,7 +496,8 @@ export function enclosureOf(d: DesignState, vb: number, losses: Settings["losses
         pr: d.params,
         prCount: d.count,
         addedMass_g: d.addedMass_g,
-        extraPrs: d.extra.map((g) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g })),
+        extraPrs: d.extra.map((g, k) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g, ...(groupDist ? { ventDistance_cm: groupDist[k + 1] ?? dv } : {}) })),
+        ...(spacing ? { groupSpacing_cm: spacing } : {}),
         ql,
         qa,
         ...at,
@@ -473,7 +564,7 @@ export function driverInputOf(s: AppState, solved: SolveResult): DriverInput {
   };
 }
 
-/** The port end correction in use (Settings → Ports): K × the equivalent diameter. */
+/** The port end correction in use (System → Settings → Ports): K × the equivalent diameter. */
 export const endCorrectionOf = (s: Pick<AppState, "settings">): number => s.settings.endCorrection ?? DEFAULT_END_CORRECTION;
 
 /** Whether any design that's on is an open baffle. */
@@ -490,22 +581,70 @@ export const OB_BAFFLE_HINT = "Open baffle: no baffle step; the dipole model cov
  * `search`: for runs over many boxes (assistant, presets, fits), where the box air's distortion
  * is worked out only if it counts in Max SPL.
  */
+/** The frequency range of a multi-way speaker's way's own charts (null: a 1-way project's bass range). */
+function rangeOfWay(s: AppState): { fMin: number; fMax: number; points: number } | null {
+  const role = s.speaker.ways[s.speaker.viewWay ?? 0]?.role;
+  // A subwoofer plays only the bass, in any number of ways: it keeps a 1-way project's bass range.
+  if (role === "subwoofer") return null;
+  if (role === "tweeter" || role === "supertweeter") return { fMin: 100, fMax: 20000, points: 400 };
+  if (role === "mid") return { fMin: 20, fMax: 20000, points: 500 };
+  if (role === "midbass") return { fMin: 10, fMax: 5000, points: 450 };
+  // A full-range driver plays (nearly) everything, alone or not.
+  if (role === "fullrange") return { fMin: 10, fMax: 20000, points: 500 };
+  // The woofer of a 2-way or more: up through its crossover too (above its splice the chart marks the box model as approximate).
+  if (role && (s.speaker.ways.length ?? 0) > 1) return { fMin: 10, fMax: 20000, points: 500 };
+  return null;
+}
+
+type Network = NonNullable<SimulationOptions["network"]>;
+const networks = new Map<string, Network>();
+/**
+ * The shown way's network as Hornresp's and the SPICE netlist's four passive branches, for their
+ * exports; null with no parts or when it doesn't fit them (passiveOfNetwork).
+ */
+export function passiveForExport(s: AppState) {
+  return passiveOfNetwork(s.speaker.ways[s.speaker.viewWay ?? 0]?.network ?? []);
+}
+
+/**
+ * The shown way's crossover network as a two-port (its parts, switched-off ones left out), or null
+ * with none: a way's own charts are its driver through its crossover, at any number of ways.
+ * Cached by the parts, so dragging a box's volume doesn't rebuild it.
+ */
+export function wayNetworkOf(s: AppState): Network | null {
+  const parts = s.speaker.ways[s.speaker.viewWay ?? 0]?.network.filter((p) => !p.off) ?? [];
+  if (!parts.length) return null;
+  const key = JSON.stringify(parts);
+  let n = networks.get(key);
+  if (!n) {
+    n = ladderTwoPort(parts);
+    if (networks.size >= 32) networks.delete(networks.keys().next().value!);
+    networks.set(key, n);
+  }
+  return n;
+}
+
 export function simOptionsOf(s: AppState, search = false) {
+  // One amplifier, one voltage (#791): an upper way's watts are the lowest way's voltage.
+  const shared = s.speaker?.viewWay ? speakerVoltsOf(s) : null;
   return {
     rg: s.settings.rg,
     endCorrection: endCorrectionOf(s),
-    power: s.drive === "volts" ? s.volts : s.power,
-    convention: s.drive === "volts" ? ("volts" as const) : undefined,
+    power: shared ?? (s.drive === "volts" ? s.volts : s.power),
+    convention: shared !== null || s.drive === "volts" ? ("volts" as const) : undefined,
     drivers: s.drivers,
     wiring: s.wiring,
     isobaric: s.isobaric ? { coils: s.isoCoils } : null,
-    fMin: 10,
-    // The baffle step and its ripple, or port pipe resonances, sit higher up than the bass: show up to 1 kHz then.
-    // So do an open baffle's dipole peak and first null.
-    fMax: s.baffle.on || s.settings.portModel === "pipe" || hasOpenBaffle(s) ? 1000 : 500,
-    points: s.baffle.on || s.settings.portModel === "pipe" || hasOpenBaffle(s) ? 400 : 300,
+    // A multi-way speaker's upper ways play far above the bass: their charts span their own range.
+    ...(rangeOfWay(s) ?? {
+      fMin: 10,
+      // The baffle step and its ripple, or port pipe resonances, sit higher up than the bass: show up to 1 kHz then.
+      // So do an open baffle's dipole peak and first null.
+      fMax: s.baffle.on || s.settings.portModel === "pipe" || hasOpenBaffle(s) ? 1000 : 500,
+      points: s.baffle.on || s.settings.portModel === "pipe" || hasOpenBaffle(s) ? 400 : 300,
+    }),
     highPass: s.highPass.on ? { type: s.highPass.type, order: s.highPass.order, freq: s.highPass.freq } : null,
-    passive: s.passive.on ? { branches: s.passive.branches } : null,
+    lowPass: lowPassOf(s),
     air: airOf(s),
     // The limit is in the displayed convention; the engine works in peak.
     portVelocityLimit: s.settings.velocity === "rms" ? portLimitOf(s) * Math.SQRT2 : portLimitOf(s),
@@ -548,7 +687,7 @@ export function thermalOf(s: AppState): { rth?: number; tmax_C: number; ambient_
   return { ...(s.rth_k_w > 0 ? { rth: s.rth_k_w } : {}), tmax_C: s.tmax_C, ambient_C: s.settings.ambient_C };
 }
 
-/** A design's heated coil (Settings → Voice coil → Heated by the drive): where it settles on the drive's pink noise. */
+/** A design's heated coil (System → Settings → Voice coil → Heated by the drive): where it settles on the drive's pink noise. */
 export interface HeatedCoil {
   tempC: number;
   /** The coil couldn't settle (capped at 400 °C). */
@@ -605,7 +744,7 @@ export function presetPreview(s: AppState, solved: SolveResult, d: DesignState):
   const vb = builtVbOf(s, d) * actingFactor(s, d);
   if (!(vb > 0) && d.kind !== "ob") return null; // an open baffle has no box
   try {
-    const r = simulate(driverInputOf(s, solved), enclosureOf(d, vb, lossesFor(s, d), s.volume.wall_mm, s.volume, enclosureOptsOf(s)), { ...simOptionsOf(s), eq: [], highPass: null, passive: null });
+    const r = simulate(driverInputOf(s, solved), enclosureOf(d, vb, lossesFor(s, d), s.volume.wall_mm, s.volume, enclosureOptsOf(s)), { ...simOptionsOf(s), eq: [], highPass: null, lowPass: null, passive: null });
     const freq: number[] = [];
     const db: number[] = [];
     r.freq.forEach((f, i) => {
@@ -637,7 +776,7 @@ export interface Transient {
 export function transientsOf(s: AppState, solved: SolveResult, designs: Design[]): Transient[] {
   if (solved.missing.length > 0) return [];
   const driver = driverInputOf(s, solved);
-  const opts = simOptionsOf(s);
+  const opts = { ...simOptionsOf(s), network: wayNetworkOf(s) };
   const out: Transient[] = [];
   for (const x of designs) {
     if (x.compare) continue;
@@ -659,7 +798,9 @@ export function transientsOf(s: AppState, solved: SolveResult, designs: Design[]
 function runFor(s: AppState, solved: SolveResult, isCompare: boolean): Design[] {
   if (solved.missing.length > 0) return [];
   const driver = driverInputOf(s, solved);
-  const opts = simOptionsOf(s);
+  // The way's own charts: its driver through its crossover parts (the engine uses the one-way
+  // passive parts instead while those are on). Not in simOptionsOf: a two-port can't go to a worker.
+  const opts = { ...simOptionsOf(s), network: wayNetworkOf(s) };
   const out: Design[] = [];
   for (const d of s.designs) {
     if (!d.on) continue;
@@ -670,7 +811,7 @@ function runFor(s: AppState, solved: SolveResult, isCompare: boolean): Design[] 
       .filter((e) => e.on && (e.target === "all" || e.target === d.id))
       .map(({ id: _id, on: _on, target: _t, ...stage }) => stage as EqStage);
     try {
-      // Settings → SPL applies to every design: in front of the box (default, like WinISD) or from radiated power (like Hornresp).
+      // System → Settings → SPL applies to every design: in front of the box (default, like WinISD) or from radiated power (like Hornresp).
       const encl = enclosureOf(d, vb, lossesFor(s, d), s.volume.wall_mm, s.volume, enclosureOptsOf(s));
       let result = simulate(driver, encl, { ...opts, eq });
       let coil: HeatedCoil | null = null;
@@ -724,7 +865,7 @@ function runFor(s: AppState, solved: SolveResult, isCompare: boolean): Design[] 
         label: d.name,
         compare: isCompare || undefined,
         color: colorOf(s, d.id),
-        vb_l: built,
+        vb_l: shownVbOf(s, d, built),
         ...(vb !== built ? { acting_l: vb } : {}),
         ...(f3Room !== undefined ? { f3Room } : {}),
         ...(coil ? { coil } : {}),
@@ -757,32 +898,47 @@ export function baffleOf(s: AppState, sd_cm2?: number): Baffle | null {
 }
 
 /**
- * The front baffle from Baffle step's size and driver place, whether or not the step is on the
- * charts (the Driver curve window uses it either way); null when the size is unusable.
+ * The front baffle and the driver's place on it, whether or not Baffle step is on the charts (the
+ * Driver curve window uses it either way): a box-shaped cabinet's front (for one way whose box is
+ * still the untouched default, the cabinet Build would make for it, #1189), else the typed size;
+ * null when the size is unusable.
  */
 export function baffleGeometry(s: AppState, sd_cm2?: number): Baffle | null {
-  const b = s.baffle;
-  const v = s.volume;
-  const w = b.fromBox && v.shape === "box" ? v.width_cm : b.width_cm;
-  const h = b.fromBox && v.shape === "box" ? v.height_cm : b.height_cm;
+  const { w, h } = frontSize(s);
   if (!(w > 0 && h > 0)) return null;
+  const p = driverPlace(s, w, h);
   return {
     width: w / 100,
     height: h / 100,
-    x: Math.min(w, Math.max(0, b.x_cm)) / 100,
-    y: Math.min(h, Math.max(0, b.y_cm)) / 100,
+    x: Math.min(w, Math.max(0, p.x_cm)) / 100,
+    y: Math.min(h, Math.max(0, p.y_cm)) / 100,
     sd_cm2,
     c: airOf(s).c,
   };
 }
 
+/** The front the baffle step is worked out on (cm): a box-shaped cabinet's (systemCabinet), else Baffle step's typed size. */
+export function frontSize(s: AppState): { w: number; h: number } {
+  const v = systemCabinet(s);
+  return v.shape === "box" ? { w: v.width_cm, h: v.height_cm } : { w: s.baffle.width_cm, h: s.baffle.height_cm };
+}
+
+/**
+ * Where the shown way's driver sits on the front (cm from the left and top): its place in Build →
+ * Front, else the default layout (centred, highest way at the top).
+ */
+export function driverPlace(s: AppState, w: number, h: number): { x_cm: number; y_cm: number } {
+  const k = s.speaker.viewWay ?? 0;
+  const sd = allWays(s).map((x) => x.ts.sd_cm2 ?? 50);
+  const p = placements(s, sd, { width_cm: w, height_cm: h })[k];
+  return p ? { x_cm: p.x_cm, y_cm: p.y_cm } : { x_cm: w / 2, y_cm: h / 2 };
+}
+
 /** Is the driver centre off Baffle step's baffle (on or past an edge)? */
 export function driverOffBaffle(s: AppState): boolean {
-  const b = s.baffle;
-  const v = s.volume;
-  const w = b.fromBox && v.shape === "box" ? v.width_cm : b.width_cm;
-  const h = b.fromBox && v.shape === "box" ? v.height_cm : b.height_cm;
-  return b.x_cm <= 0 || b.x_cm >= w || b.y_cm <= 0 || b.y_cm >= h;
+  const { w, h } = frontSize(s);
+  const p = driverPlace(s, w, h);
+  return p.x_cm <= 0 || p.x_cm >= w || p.y_cm <= 0 || p.y_cm >= h;
 }
 
 /** The baffle step (dB) at these frequencies, or null when it's off. */
@@ -800,7 +956,6 @@ function baffleCache(freq: Float64Array, b: Baffle): Float64Array {
 }
 
 /** Number of passive radiators in a PR design, all groups together. */
-export const prTotal = (d: PrDesign) => d.count + d.extra.reduce((n, g) => n + g.count, 0);
 
 const groupsOf = (gs: PrGroupState[]) => gs.map((g) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g }));
 
@@ -925,13 +1080,22 @@ export interface Limits {
   xpr: { mm: number; xmax: number | null; over: boolean } | null;
   /** Peak port air speed (m/s). */
   vp: number | null;
+  /** A flared port whose throat sets its grade (#1110): the throat's speed (m/s), counted against FLARED_THROAT × the line. Null otherwise. */
+  vpThroat: number | null;
   /** Peak air distortion (HD2 %), when modelled. */
   hd2: number | null;
   over: LimitKind[];
   /** Past Xmax only in the deep-bass zone (within DEEP_ALLOW × Xmax): where, how far, and the drive scale that keeps it within. */
   deep: { below_hz: number; x_mm: number; scale: number } | null;
+  /**
+   * No high-pass: the cone's peak under the checked range (10 Hz up to the floor), when it passes
+   * Xmax. Nothing stops it there, so it is shown beside the peak, not counted in it; red past 2 × Xmax.
+   */
+  below: { mm: number; at_hz: number; floor_hz: number; red: boolean } | null;
   /** Drive scale (amplitude, ≤ 1) that keeps every limit (1 when nothing is over). */
   safeScale: number;
+  /** How far towards each limit (1 = at it, 0 = no such limit), the deep-bass zone at its allowance. */
+  ratios: Record<LimitKind, number>;
 }
 
 /** A drive scaled in amplitude, in the user's unit: "15 W" or "8.7 V". */
@@ -951,6 +1115,33 @@ export function portRoom_cm(vb_l: number, clearance_cm: number, internalMax_cm: 
 }
 
 /**
+ * Peak port air speed in the checked band (from checkFromHz up, the band's lower edge included):
+ * the one number the summary table, the port chips and Checks all show (#902).
+ */
+export function portPeaks(r: SimulationResult, highPassOn: boolean): { front: number | null; rear: number | null } {
+  const fMin = checkFromHz(highPassOn, r.summary.f3);
+  return { front: peakAbove(r.portVelocity, r.freq, fMin), rear: peakAbove(r.rearPortVelocity, r.freq, fMin) };
+}
+
+/** How much faster than the chuffing line a flared port's throat may run: the engine's, so Max SPL and Checks share one rule (#1227). */
+export { FLARED_THROAT };
+
+/**
+ * One rule for a port's air speed against the chuffing line (#1110), used by Checks and the Design
+ * assistant alike: a port flared at both ends is judged at its mouths (`vp`, the speed there), but
+ * its narrow throat (`throatRatio` × faster) still roars and compresses, so the throat may not pass
+ * FLARED_THROAT × the line either. `ratio` is how far past the limit (1 = at it); `at` says which
+ * end set it ("throat" only when the throat does); `throat` is the throat's speed.
+ */
+export function portGrade(vp: number, throatRatio: number | undefined, limit: number): { ratio: number; at: "flares" | "throat" | null; throat: number | null } {
+  const atMouths = vp / limit;
+  if (!throatRatio || throatRatio <= 1) return { ratio: atMouths, at: null, throat: null };
+  const throat = vp * throatRatio;
+  const atThroat = throat / (FLARED_THROAT * limit);
+  return atThroat > atMouths ? { ratio: atThroat, at: "throat", throat } : { ratio: atMouths, at: "flares", throat };
+}
+
+/**
  * A design's peaks and which limits they cross: cone Xmax, the passive radiators' Xmax, the
  * port's chuffing line (`portLimit`, in the convention of the result's port speeds). From checkFromHz: 10 Hz with a high-pass filter, else 20 Hz (or the design's F3, if lower), except
  * a tuned box's deep-bass zone (deepSplitOf), which is graded instead (see DEEP_SPLIT).
@@ -962,9 +1153,12 @@ export function limitsOf(r: SimulationResult, xmax_mm: number, highPassOn: boole
   const lo = split ?? fMin;
   const x = peakAbove(r.excursionMm, r.freq, lo);
   const xpr = prPeak(r, lo);
-  const vpFront = peakAbove(r.portVelocity, r.freq, fMin);
-  const vpRear = peakAbove(r.rearPortVelocity, r.freq, fMin);
+  const { front: vpFront, rear: vpRear } = portPeaks(r, highPassOn);
   const vp = vpFront === null ? vpRear : Math.max(vpFront, vpRear ?? 0);
+  // The front port (a flared one is judged at its throat too, #1110); a bandpass box's rear port as it is.
+  const front = vpFront === null ? null : portGrade(vpFront, r.summary.portThroatRatio, portLimit);
+  const rearRatio = vpRear === null ? 0 : vpRear / portLimit;
+  const byThroat = front !== null && front.at === "throat" && front.ratio > rearRatio;
   // Air distortion (when modelled): grows with the drive's amplitude, like excursion.
   const hd2 = peakAbove(r.airHd2, r.freq, fMin);
   const xDeep = split ? peakAbove(r.excursionMm, r.freq, DEEP_FLOOR_HZ, split) : null;
@@ -976,7 +1170,7 @@ export function limitsOf(r: SimulationResult, xmax_mm: number, highPassOn: boole
     xDeep !== null && xmax_mm > 0 ? xDeep / (DEEP_ALLOW * xmax_mm) : 0,
     xpr?.xmax ? xpr.mm / xpr.xmax : 0,
     prDeep?.xmax ? prDeep.mm / (DEEP_ALLOW * prDeep.xmax) : 0,
-    vp !== null ? vp / portLimit : 0,
+    Math.max(front?.ratio ?? 0, rearRatio),
     hd2 !== null ? hd2 / airLimit : 0,
   ];
   const over: LimitKind[] = [];
@@ -990,7 +1184,35 @@ export function limitsOf(r: SimulationResult, xmax_mm: number, highPassOn: boole
     split && deepRatio > 1 && !over.includes("xmax") && !over.includes("pr")
       ? { below_hz: split, x_mm: xDeep ?? 0, scale: 1 / deepRatio }
       : null;
-  return { x, xpr: xpr && { ...xpr, over: ratios[2]! > 1 || ratios[3]! > 1 }, vp, hd2, over, deep, safeScale: Math.min(1, 1 / Math.max(...ratios, 1e-9)) };
+  let below: Limits["below"] = null;
+  if (!highPassOn && xmax_mm > 0 && r.excursionMm) {
+    let mm = 0, at = 0;
+    r.freq.forEach((f, i) => {
+      const v = r.excursionMm![i]!;
+      if (f >= 10 && f < fMin && v > mm) [mm, at] = [v, f];
+    });
+    if (mm > xmax_mm) below = { mm, at_hz: at, floor_hz: fMin, red: mm > DEEP_ALLOW * xmax_mm };
+  }
+  const by: Record<LimitKind, number> = { xmax: Math.max(ratios[0]!, ratios[1]!), pr: Math.max(ratios[2]!, ratios[3]!), port: ratios[4]!, air: ratios[5]! };
+  return { x, xpr: xpr && { ...xpr, over: ratios[2]! > 1 || ratios[3]! > 1 }, vp, vpThroat: byThroat ? front!.throat : null, hd2, over, deep, below, safeScale: Math.min(1, 1 / Math.max(...ratios, 1e-9)), ratios: by };
+}
+
+/** The subsonic high-pass the summary offers (24 dB/oct Butterworth): 0.8 × the lowest tuning (else F3) among these boxes, whole Hz, 10 Hz at least. */
+export function subsonicHz(results: Pick<SimulationResult, "summary">[]): number {
+  const t = results.map((r) => r.summary.fb ?? r.summary.f3).filter((v): v is number => typeof v === "number" && v > 0);
+  return t.length ? Math.max(10, Math.round(0.8 * Math.min(...t))) : 18;
+}
+
+/**
+ * The subsonic high-passes Checks' fix tries (#914): subsonicHz first (0.8 × the lowest tuning),
+ * then 0.9 × and the tuning itself. A filter a little higher can keep the whole drive where the
+ * lowest one still needs the drive turned down.
+ */
+export function subsonicCandidates(results: Pick<SimulationResult, "summary">[]): number[] {
+  const t = results.map((r) => r.summary.fb ?? r.summary.f3).filter((v): v is number => typeof v === "number" && v > 0);
+  if (!t.length) return [subsonicHz(results)];
+  const low = Math.min(...t);
+  return [...new Set([0.8, 0.9, 1].map((k) => Math.max(10, Math.round(k * low))))];
 }
 
 /**
@@ -998,10 +1220,69 @@ export function limitsOf(r: SimulationResult, xmax_mm: number, highPassOn: boole
  * set volts, or the watts turned into volts as simulate() does (the bank's Re after DVC, isobaric
  * pairing and wiring). What a Hornresp record's Eg must be for its curves to match the app's.
  */
-export function ampVoltsOf(driver: DriverInput, o: Pick<SimulationOptions, "power" | "convention" | "isobaric" | "drivers" | "wiring" | "rg" | "coilTemp_C" | "driveModel" | "passive">): number {
+export function ampVoltsOf(driver: DriverInput, o: Pick<SimulationOptions, "power" | "convention" | "isobaric" | "drivers" | "wiring" | "rg" | "coilTemp_C" | "driveModel" | "passive" | "network">): number {
   const power = o.power ?? 1;
   if (o.convention === "volts") return power;
   return Math.sqrt(power) * voltsPerRootWatt(driver, o);
+}
+
+/**
+ * The speaker's amplifier voltage for its watts (#791): the lowest way's V = √(P·Re), as its own
+ * tab converts them, so every way (and System) hears one amplifier. Null in volts mode, for a
+ * single way (its own tab converts), or when the lowest way has no complete T/S.
+ */
+export function speakerVoltsOf(s: AppState): number | null {
+  if (s.drive === "volts" || (s.speaker?.ways.length ?? 0) < 2) return null;
+  const c = canonical(s);
+  const solved = solveDriver(c);
+  if (solved.missing.length) return null;
+  const o = simOptionsOf(c);
+  const v = ampVoltsOf(driverInputOf(c, solved), { ...o, network: wayNetworkOf(c) });
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/**
+ * The amplifier voltage System's charts are at (#791): the volts, or the watts as the lowest way
+ * turns them into volts; √(8·P) (8 Ω) when no way has T/S yet.
+ */
+export function systemVoltsOf(s: AppState): number {
+  if (s.drive === "volts") return s.volts;
+  const c = canonical(s);
+  const solved = solveDriver(c);
+  if (!solved.missing.length) {
+    const v = ampVoltsOf(driverInputOf(c, solved), { ...simOptionsOf(c), network: wayNetworkOf(c) });
+    if (Number.isFinite(v) && v > 0) return v;
+  }
+  return Math.sqrt(8 * s.power);
+}
+
+/**
+ * The R in V = √(P·R): volts² per watt as the simulation turns watts into volts (the driver
+ * bank's Re, System → Settings → Watts), with the lowest way's driver on every tab (one amplifier,
+ * #791). Null without a complete driver.
+ */
+export function driveOhms(s0: AppState): number | null {
+  const s = canonical(s0);
+  const solved = solveDriver(s);
+  if (solved.missing.length > 0) return null;
+  const o = { ...simOptionsOf(s), network: wayNetworkOf(s) };
+  const r = voltsPerRootWatt(driverInputOf(s, solved), { drivers: o.drivers, wiring: o.wiring, isobaric: o.isobaric, rg: o.rg, coilTemp_C: o.coilTemp_C, driveModel: o.driveModel, network: o.network }) ** 2;
+  return r > 0 ? r : null;
+}
+
+/**
+ * The W / V switch's tooltip with the numbers in it: "250 W = 39.4 V into 6.2 Ω …", and what 1 W is
+ * here, since 1 W only equals 2.83 V into 8 Ω. The plain rule without a complete driver.
+ */
+export function driveMathText(s: AppState): string {
+  const r = driveOhms(s);
+  if (r === null) return "Watts: V = √(P·R) with R the driver's Re, like WinISD. Volts: a fixed voltage, like the 2.83 V datasheets quote.";
+  const p = s.drive === "volts" ? (s.volts * s.volts) / r : s.power;
+  const v = s.drive === "volts" ? s.volts : Math.sqrt(s.power * r);
+  const fmt = (x: number) => String(Number(x.toPrecision(3)));
+  const one = Math.sqrt(r);
+  const near = Math.abs(one - 2.83) <= 0.01 * 2.83;
+  return `${fmt(p)} W = ${fmt(v)} V into ${fmt(r)} Ω (V = √(P·R), R from the driver's Re, like WinISD). 1 W is ${fmt(one)} V here${near ? "" : `, not 2.83 V (that's 1 W into 8 Ω only)`}.`;
 }
 
 /**
@@ -1010,14 +1291,11 @@ export function ampVoltsOf(driver: DriverInput, o: Pick<SimulationOptions, "powe
  * driver. The other unit's stored value is kept when it already matches (within 1 %), so
  * switching back and forth doesn't drift by rounding.
  */
-export function switchDrive(s: AppState, to: "watts" | "volts"): Pick<AppState, "drive" | "power" | "volts"> {
-  if (s.drive === to) return { drive: to, power: s.power, volts: s.volts };
-  const solved = solveDriver(s);
-  if (solved.missing.length > 0) return { drive: to, power: s.power, volts: s.volts };
-  // Volts² per watt as the simulation turns watts into volts (Settings → Watts).
-  const o = simOptionsOf(s);
-  const r = voltsPerRootWatt(driverInputOf(s, solved), { drivers: o.drivers, wiring: o.wiring, isobaric: o.isobaric, rg: o.rg, coilTemp_C: o.coilTemp_C, driveModel: o.driveModel, passive: o.passive }) ** 2;
-  if (!(r > 0)) return { drive: to, power: s.power, volts: s.volts };
+export function switchDrive(s0: AppState, to: "watts" | "volts"): Pick<AppState, "drive" | "power" | "volts"> {
+  if (s0.drive === to) return { drive: to, power: s0.power, volts: s0.volts };
+  const s = canonical(s0);
+  const r = driveOhms(s0);
+  if (r === null) return { drive: to, power: s.power, volts: s.volts };
   const near = (a: number, b: number) => Math.abs(a - b) <= 0.01 * Math.max(a, b);
   if (to === "volts") {
     const v = Math.sqrt(s.power * r);
@@ -1039,8 +1317,35 @@ export function amplifierLoad(s: AppState, solved: SolveResult): { re: number; n
   return { re, nominal: s.nominal_ohms * (re / solved.values.re!) };
 }
 
+/** Every way a subwoofer: the speaker a receiver's or plate amplifier's low-pass feeds (#1111). */
+export const subOnly = (s: Pick<AppState, "speaker">): boolean => (s.speaker?.ways.length ?? 0) > 0 && s.speaker.ways.every((w) => w.role === "subwoofer");
+
+/** The input low-pass when it applies (on, and a subwoofer-only speaker), as the engine takes it; else null. */
+export function lowPassOf(s: Pick<AppState, "speaker" | "lowPass">): { type: AppState["lowPass"]["type"]; order: number; freq: number } | null {
+  const lp = s.lowPass;
+  return lp?.on && subOnly(s) ? { type: lp.type, order: lp.order, freq: lp.freq } : null;
+}
+
 /** The power rating of the whole driver bank (W): each driver's Pe times the drivers, as the thermal limit counts it. 0 when unknown. */
 export const ratedPowerOf = (s: AppState): number => (s.pe_w > 0 ? Math.min(10000, Math.round(s.pe_w * s.drivers)) : 0);
+
+/**
+ * One way with a known rating: the drive's amplitude scale at the rated power (√(rated / watts
+ * now), volts counted as the power they give), for Checks' "Clean up to" (#1109). Undefined
+ * on a multi-way speaker, without a Pe, or with no drive.
+ */
+export function ratedScaleOf(s: AppState): number | undefined {
+  const r = ratedDriveOf(s);
+  return r ? Math.sqrt(r.rated / r.watts) : undefined;
+}
+
+/** One way with a known rating: the drive in watts (volts counted as the power they give, as the Rated button does) and the rated power. Null otherwise. */
+export function ratedDriveOf(s: AppState): { watts: number; rated: number } | null {
+  if ((s.speaker?.ways.length ?? 1) > 1) return null;
+  const rated = ratedPowerOf(s);
+  const watts = s.drive === "watts" ? s.power : switchDrive(s, "watts").power;
+  return rated > 0 && watts > 0 ? { watts, rated } : null;
+}
 
 /**
  * When the drive is about 1 W (3 W or less, in watts or volts: 2.83 V into a 4 Ω driver is about 2.5 W) and well under
@@ -1076,6 +1381,7 @@ export function dimensionsFor(
   d: DesignState | undefined,
   target_l: number,
   proportions: "keep" | "golden" | "length" = "keep",
+  fit = true,
 ): AppState["volume"] | null {
   const v0 = s.volume;
   let base = v0;
@@ -1108,7 +1414,7 @@ export function dimensionsFor(
   if (vol(hi) <= 0) return null;
   // Round to 0.1 cm: what someone would cut.
   const r = (x: number) => Math.round(x * 10) / 10;
-  const out = scaled(hi);
+  const out = capSize(fitFront(s, d, target_l, scaled(hi), proportions, fit));
   return {
     ...out,
     width_cm: r(out.width_cm),
@@ -1121,8 +1427,49 @@ export function dimensionsFor(
   };
 }
 
+/**
+ * A worked-out cabinet no side of which is past the size fields' 5 m (#1609, Dalius 14 Dec: as a
+ * typed size is held): one that is, scaled down as a whole to that, keeping its proportions. Its
+ * box then holds less than asked.
+ */
+function capSize(v: AppState["volume"]): AppState["volume"] {
+  const most = Math.max(v.width_cm, v.height_cm, v.depth_cm, v.diameter_cm);
+  if (!(most > MAX_SIZE_CM)) return v;
+  const k = MAX_SIZE_CM / most;
+  return { ...v, width_cm: v.width_cm * k, height_cm: v.height_cm * k, depth_cm: v.depth_cm * k, diameter_cm: v.diameter_cm * k, topWidth_cm: v.topWidth_cm * k, topDepth_cm: v.topDepth_cm * k, lip_cm: v.lip_cm * k };
+}
+
+/**
+ * A box scaled for its volume whose front is too small for its drivers (frontMinimum): the front
+ * grown to the least that carries them, the depth solved to keep the volume. When even the least
+ * depth that leaves room for the driver behind the front holds more than the volume, that box:
+ * the drivers fit and the box is bigger than asked (#1282, Dalius 13 Dec: fit the driver; a 12″
+ * in 12.8 L came out 26 cm wide on a 31 cm frame). Checks says so.
+ */
+function fitFront(s: AppState, d: DesignState | undefined, target_l: number, v: AppState["volume"], proportions: "keep" | "golden" | "length", fit: boolean): AppState["volume"] {
+  if (!fit || v.shape !== "box" || proportions === "length") return v;
+  const min = frontMinimum({ ...s, volume: v });
+  if (!min || (v.width_cm >= min.width_cm && v.height_cm >= min.height_cm)) return v;
+  const front = { ...v, width_cm: Math.max(v.width_cm, min.width_cm), height_cm: Math.max(v.height_cm, min.height_cm) };
+  const vol = (depth: number) => volumeFor({ ...s, volume: { ...front, depth_cm: depth } }, d).net_l;
+  // Deep enough for the driver's magnet behind the front, with a centimetre to spare.
+  const least = (2 * v.wall_mm) / 10 + Math.max(1, v.driverDepth_mm / 10 + 1);
+  // The smallest front that carries the drivers, at that depth: the nearest to the volume.
+  if (vol(least) > target_l) return { ...v, width_cm: min.width_cm, height_cm: min.height_cm, depth_cm: least };
+  let lo = least;
+  let hi = Math.max(v.depth_cm, least);
+  while (vol(hi) < target_l && hi < 1e4) hi *= 2;
+  if (vol(hi) < target_l) return v;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (vol(mid) < target_l) lo = mid;
+    else hi = mid;
+  }
+  return { ...front, depth_cm: hi };
+}
+
 /** Cutout (mm) from the cone area when the database doesn't give one: about 1.12 × the effective cone diameter. */
-export const cutoutFromSd = (sd_cm2: number) => Math.round(1.12 * 2 * Math.sqrt(sd_cm2 / Math.PI) * 10);
+export { cutoutFromSd } from "./placement.ts";
 
 /** The calculator's car wedge in millimetres (depth_cm is the bottom depth, topDepth_cm the top). */
 export function wedgeDimsOf(v: AppState["volume"]): WedgeDims {
@@ -1181,7 +1528,9 @@ export function lowEdge(freq: Float64Array, rel: ArrayLike<number>): number[] {
 
 /**
  * Where a relative response (0 dB = passband) crosses −3 dB, read off the curve as shown:
- * below its peak, and for a bandpass above it too. Interpolated in log f.
+ * below its peak, and for a bandpass above it too. Interpolated in log f. A bandpass's low
+ * edge is the first crossing coming up from the bottom, as the engine's F3 (a dip inside the
+ * band doesn't move it).
  */
 export function minus3Points(freq: Float64Array, rel: ArrayLike<number>, bandLimited: boolean): number[] {
   let peak = 0;
@@ -1192,10 +1541,14 @@ export function minus3Points(freq: Float64Array, rel: ArrayLike<number>, bandLim
     return freq[i]! * (freq[j]! / freq[i]!) ** t;
   };
   const out: number[] = [];
-  for (let i = peak; i > 0; i--) {
-    if (rel[i - 1]! < -3) {
-      out.push(at(i - 1, i));
-      break;
+  if (bandLimited) {
+    out.push(...lowEdge(freq, rel).filter((f) => f <= freq[peak]!));
+  } else {
+    for (let i = peak; i > 0; i--) {
+      if (rel[i - 1]! < -3) {
+        out.push(at(i - 1, i));
+        break;
+      }
     }
   }
   for (let i = peak; bandLimited && i + 1 < rel.length; i++) {

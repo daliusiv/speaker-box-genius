@@ -1,5 +1,6 @@
 ---
 title: "Open baffle speakers: board size, woofer choice and what the EQ really costs"
+short_title: "Open baffle speakers: board size, woofer and EQ"
 description: Why an open baffle loses bass, how big the board needs to be, which woofers work with and without DSP, and which forum rules hold up, with numbers from a 15-inch Dayton RSS390HF-4 on a 50 × 90 cm board at 100 W.
 path: guides/open-baffle
 image: chart:ob-example/spl
@@ -93,7 +94,7 @@ And three heights, all 50 cm wide:
 
 ![Relative response of three widths (all 90 cm tall) and three heights (all 50 cm wide). Widening the board from 30 cm ({{color:ob-widths/1}}) to 70 cm ({{color:ob-widths/3}}) moves the peak down and lifts the whole bass. Stretching it from 90 to 120 cm tall ({{color:ob-heights/2}} to {{color:ob-heights/3}}) barely moves the bass.](chart:ob-widths/response|ob-heights/response "Width: 30, 50, 70 cm|Height: 60, 90, 120 cm")
 
-Look at the left chart below 100 Hz: the three widths run as parallel lines, each 6 dB/octave, stacked by how long their path is. The 70 cm board's path is about twice the 30 cm board's ({{num:ob-widths/3/obd}} cm against {{num:ob-widths/1/obd}} cm), and the gap between them at 40 Hz is {{diff:ob-widths/3/1/rel@40}} dB: the 6 dB that doubling D predicts. On the right, the 90 and 120 cm curves sit almost on top of each other. Once a board is taller than it is wide, the extra height adds little.
+Look at the **Width** chart below 100 Hz: the three widths run as parallel lines, each 6 dB/octave, stacked by how long their path is. The 70 cm board's path is about twice the 30 cm board's ({{num:ob-widths/3/obd}} cm against {{num:ob-widths/1/obd}} cm), and the gap between them at 40 Hz is {{diff:ob-widths/3/1/rel@40}} dB: the 6 dB that doubling D predicts. In the **Height** chart, the 90 and 120 cm curves sit almost on top of each other. Once a board is taller than it is wide, the extra height adds little.
 
 > **Rule of thumb:** spend wood on width first. Height pays until the board is a little taller than it is wide; past that it's furniture.
 
@@ -127,7 +128,7 @@ Look at the bare board and the wall on the excursion chart: one line. The cone m
 
 The **Max SPL** chart is the honest picture of an open baffle. With the cone at Xmax, the board plays {{num:ob-example/1/max@30}} dB at 30 Hz and the wall {{num:ob-example/3/max@30}} dB. No EQ moves that ceiling: the Dipole EQ only decides how hard you push towards it. Each doubling of cone area buys 6 dB, so closing a gap of {{diff:ob-example/3/1/max@30}} dB at 30 Hz takes three doublings: eight of these drivers on boards to match one in a wall. That's why open-baffle bass towers carry two or four 15s per side.
 
-> **Common trap:** EQ'ing a bare board flat without a subsonic filter. Below the dipole peak the shelf keeps rising as the frequency drops, so the excursion runs away exactly where there's least music. Set **Signal → High-pass** first (here a 24 dB/oct Linkwitz–Riley at 20 Hz), then press **Dipole EQ**: the shelf is fitted with the filter in place.
+> **Common trap:** EQ'ing a bare board flat without a subsonic filter. Below the dipole peak the shelf keeps rising as the frequency drops, so the excursion runs away exactly where there's least music. Set **System → Input → High-pass** first (here a 24 dB/oct Linkwitz–Riley at 20 Hz), then press **Dipole EQ**: the shelf is fitted with the filter in place.
 
 ## Picking the woofer: Qts, Fs and Xmax
 
@@ -209,9 +210,9 @@ What hasn't been checked: any of it against a measured board, a round board, or 
 1. **Driver tab:** pick the driver. **Driver → Browse drivers → Filters → Suits → Open baffle with DSP** lists woofers with the travel for EQ.
 2. **Boxes → + Box → Open baffle.** Choose the **Frame** (Flat board, H-frame or U-frame), then **Width**, **Height**, **From left**, **From bottom**, **Thickness** and, for frames, **Depth**. The card shows **Path D**, **Dipole peak**, **First null** and, for frames, **Quarter-wave**.
 3. **Boxes → + Box → Infinite baffle** with **Rear space → Open** gives the same driver in a wall for comparison.
-4. **Signal → High-pass:** Filter **Linkwitz-Riley**, Slope 24 dB/oct, 20 Hz.
+4. **System → Input → High-pass:** Filter **Linkwitz-Riley**, Slope 24 dB/oct, 20 Hz.
 5. Set the power on the **Power bar**.
-6. **Boxes → Open baffle → Dipole EQ** adds the shelf and the cut to **Signal → EQ**, fitted to the limits. If the board is already past Xmax without EQ, the note says so and gives a power to try.
+6. **Boxes → Open baffle → Dipole EQ** adds the shelf and the cut to **System → Input → EQ**, fitted to the limits. If the board is already past Xmax without EQ, the note says so and gives a power to try.
 7. Read the **SPL**, **Cone excursion** and **Max SPL** charts; charts run to 1 kHz while an open baffle is on so you can see the peak and null.
 
 ## Sources

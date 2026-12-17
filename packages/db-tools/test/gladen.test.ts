@@ -25,7 +25,12 @@ test("subwoofer: one coil's values restated for both coils in series", () => {
   assert.equal(r.vas_l, 29.3);
   assert.equal(r.xmax_mm, 11.5);
   assert.equal(r.cutout_mm, 231);
-  assert.equal(r.depth_mm, 147);
+  assert.equal(r.depth_mm, 147); // "Einbautiefe": the mounting depth
+  assert.equal(r.frame_od_mm, 268);
+  assert.equal(r.vc_mm, 50);
+  assert.equal(r.cone_material, "Aluminium");
+  assert.equal(r.surround_material, "NBR");
+  assert.equal(r.frame_material, "Aluminum");
 });
 
 test("two-way kit: the woofer's values, not the tweeter's", () => {

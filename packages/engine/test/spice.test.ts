@@ -8,9 +8,12 @@ import { buildSpiceReport, readSpiceReport, sameSpiceReport } from "../validatio
 import { formatStat } from "../validation/spice/compare.ts";
 import { cirPath, loadCases } from "../validation/spice/fixtures.ts";
 import { buildNetlist } from "../validation/spice/netlist.ts";
-import { outputs, runMnaText } from "../validation/spice/run.ts";
+import { outputs, runMna, runMnaText } from "../validation/spice/run.ts";
 
 const cases = loadCases();
+// mna.py on every committed netlist, once: the report and the LTspice check both use it.
+let mnaOnce: ReturnType<typeof runMna> | undefined;
+const mna = () => (mnaOnce ??= runMna(cases.map((c) => cirPath(c.id))));
 
 test("SPICE: committed netlists are what the builder writes from the inputs", () => {
   for (const c of cases) assert.equal(readFileSync(cirPath(c.id), "utf8"), buildNetlist(c).text, `${c.id}.cir is stale: run validation/spice/fixtures.ts`);
@@ -18,7 +21,7 @@ test("SPICE: committed netlists are what the builder writes from the inputs", ()
 
 test("SPICE: engine matches the circuit (mna.py), and docs/validation/spice.json is current", () => {
   const failures: string[] = [];
-  const fresh = buildSpiceReport(undefined, (c, stats, r) => {
+  const fresh = buildSpiceReport(mna(), (c, stats, r) => {
     assert.ok(r.residual! < 1e-9, `${c.id}: solver residual ${r.residual}`);
     for (const s of stats) if (!s.pass) failures.push(`${c.id} ${formatStat(s)}`);
   });
@@ -59,7 +62,8 @@ test("SPICE: the LTspice dialect (Laplace sources, Rser=0) solves the same as th
     for (const line of t.split("\n")) if (/^L\S*\s/.test(line)) assert.match(line, / Rser=0$/);
   }
   const a = runMnaText(lt);
-  const b = runMnaText(picked.map((c) => buildNetlist(c).text));
+  // The ngspice side is the committed netlist (the first test checks it is the builder's), already solved.
+  const b = picked.map((c) => mna()[cirPath(c.id)]!);
   picked.forEach((c, k) => {
     const x = outputs(a[k]!, buildNetlist(c).probes);
     const y = outputs(b[k]!, buildNetlist(c).probes);

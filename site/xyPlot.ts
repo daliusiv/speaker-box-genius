@@ -83,6 +83,4 @@ export function renderXY(p: XYPlot, layout: "both" | "narrow" = "both"): string 
 export const XY_STYLE = `
 .xy-legend{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.82rem;color:var(--fg)}
 .xy-legend i{display:inline-block;width:1.4rem;margin-right:.4rem;vertical-align:middle}
-.gc-panels.gc-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (max-width:560px){.gc-panels.gc-4{grid-template-columns:1fr}}
 `;

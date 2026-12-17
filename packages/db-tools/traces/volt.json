@@ -1,0 +1,252 @@
+{
+ "source": "volt datasheets, recipes proposed by traces-propose.ts and checked by the quality gate.",
+ "templates": {},
+ "drivers": {
+  "b251-8": {
+   "url": "https://voltloudspeakers.co.uk/wp-content/uploads/B251.8_v1.1.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 90,
+   "ref": "1W/1m",
+   "raster": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     120,
+     1387,
+     569,
+     1554
+    ],
+    "x": {
+     "p1": 177,
+     "v1": 50.1485,
+     "p2": 571.5,
+     "v2": 20297.9754,
+     "log": true
+    },
+    "y": {
+     "p1": 1384,
+     "v1": 100.1095,
+     "p2": 1557,
+     "v2": 49.987,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "tol": 0.15,
+    "seed": [
+     374,
+     1419
+    ]
+   }
+  },
+  "rv2501": {
+   "url": "https://voltloudspeakers.co.uk/wp-content/uploads/RV2501_v1.1.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 91,
+   "ref": "1W/1m",
+   "raster": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     120,
+     1369,
+     555,
+     1555
+    ],
+    "x": {
+     "p1": 175,
+     "v1": 49.9691,
+     "p2": 511,
+     "v2": 10000.3033,
+     "log": true
+    },
+    "y": {
+     "p1": 1398,
+     "v1": 100,
+     "p2": 1558,
+     "v2": 50,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "tol": 0.15,
+    "seed": [
+     365,
+     1427
+    ]
+   }
+  },
+  "bm165-1": {
+   "url": "https://voltloudspeakers.co.uk/wp-content/uploads/BM165.1_v1.2.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "1W/1m",
+   "raster": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     160,
+     1340,
+     504,
+     1610
+    ],
+    "x": {
+     "p1": 156.5,
+     "v1": 99.5721,
+     "p2": 506.5,
+     "v2": 20085.9575,
+     "log": true
+    },
+    "y": {
+     "p1": 1384,
+     "v1": 120.0414,
+     "p2": 1613,
+     "v2": 69.7591,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "tol": 0.15,
+    "seed": [
+     309,
+     1530
+    ]
+   }
+  },
+  "bm228-8": {
+   "url": "https://voltloudspeakers.co.uk/wp-content/uploads/BM228.8_v1.1.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 89,
+   "ref": "1W/1m",
+   "raster": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     160,
+     1364,
+     504,
+     1610
+    ],
+    "x": {
+     "p1": 156.5,
+     "v1": 19.9606,
+     "p2": 506.5,
+     "v2": 20031.6612,
+     "log": true
+    },
+    "y": {
+     "p1": 1384,
+     "v1": 120.0414,
+     "p2": 1613,
+     "v2": 69.7591,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "tol": 0.15,
+    "seed": [
+     355,
+     1525
+    ]
+   }
+  },
+  "sb220-1": {
+   "url": "https://voltloudspeakers.co.uk/wp-content/uploads/SB2201_v2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "1W/1m",
+   "raster": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     149,
+     1392,
+     543,
+     1564
+    ],
+    "x": {
+     "p1": 177,
+     "v1": 49.9859,
+     "p2": 538,
+     "v2": 20005.6415,
+     "log": true
+    },
+    "y": {
+     "p1": 1389,
+     "v1": 99.9999,
+     "p2": 1567,
+     "v2": 39.9519,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "tol": 0.15,
+    "seed": [
+     358,
+     1430
+    ]
+   }
+  },
+  "sb2550": {
+   "url": "https://voltloudspeakers.co.uk/wp-content/uploads/SB2550_v1.1.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "1W/1m",
+   "raster": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     128,
+     1382,
+     544,
+     1560
+    ],
+    "x": {
+     "p1": 181,
+     "v1": 50.2602,
+     "p2": 546.5,
+     "v2": 20505.5298,
+     "log": true
+    },
+    "y": {
+     "p1": 1440,
+     "v1": 89.9017,
+     "p2": 1562.5,
+     "v2": 49.9634,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "tol": 0.15,
+    "seed": [
+     363,
+     1446
+    ]
+   }
+  }
+ }
+}

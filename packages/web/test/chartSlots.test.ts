@@ -44,3 +44,57 @@ test("slot places read naturally", () => {
   assert.equal(slotPlace(3, 2), "bottom right");
   assert.equal(slotPlace(2, 1), "third");
 });
+
+test("System (#1021, #1273): the schematic then VituixCAD's charts by default; a pick swaps; cone excursion only when a way has Xmax", async () => {
+  const { defaultSystemSlots, parseSystemSlots, SYSTEM_KEYS } = await import("../src/chartSlots.ts");
+  type K = (typeof SYSTEM_KEYS)[number];
+  const d = defaultSystemSlots();
+  assert.deepEqual(d, ["schematic", "response", "delay", "spin", "filter", "impedance"]);
+  const all = new Set<K>(SYSTEM_KEYS);
+  assert.deepEqual(resolveSlots<K>(d, all, SYSTEM_KEYS), d);
+  // Excursion into slot 3 (Power & DI out); Filter into slot 1 swaps with Response.
+  assert.deepEqual(pickSlot<K>(d, d, 3, "excursion"), ["schematic", "response", "delay", "excursion", "filter", "impedance"]);
+  assert.deepEqual(pickSlot<K>(d, d, 1, "filter"), ["schematic", "filter", "delay", "spin", "response", "impedance"]);
+  // One way, no network, no filter: the schematic still leads; Filter's slot shows the first chart not shown.
+  const oneWay = new Set<K>(SYSTEM_KEYS.filter((k) => k !== "filter"));
+  assert.deepEqual(resolveSlots<K>(d, oneWay, SYSTEM_KEYS), ["schematic", "response", "delay", "spin", "excursion", "impedance"]);
+  // A saved Excursion with no Xmax on any way: the first chart not shown takes its place.
+  const saved: K[] = ["response", "excursion", "spin", "filter", "dir_hor", "impedance"];
+  const noX = new Set<K>(SYSTEM_KEYS.filter((k) => k !== "excursion"));
+  assert.deepEqual(resolveSlots<K>(saved, noX, SYSTEM_KEYS), ["response", "schematic", "spin", "filter", "dir_hor", "impedance"]);
+  assert.deepEqual(parseSystemSlots(JSON.stringify(d)), d);
+  assert.equal(parseSystemSlots('["response","delay"]'), null);
+  assert.equal(parseSystemSlots('["response","delay","spin","filter","dir_hor","maxspl"]'), null);
+});
+
+test("System's loading cards (#1128): the shown slots' charts in their places, not the off-axis ones", async () => {
+  const { systemLoadingSlots } = await import("../src/chartSlots.ts");
+  // Default: schematic, response, delay, spin, filter, impedance.
+  assert.deepEqual(systemLoadingSlots(null), [
+    { key: "schematic", slot: 0 },
+    { key: "response", slot: 1 },
+    { key: "delay", slot: 2 },
+    { key: "filter", slot: 4 },
+    { key: "impedance", slot: 5 },
+  ]);
+  const saved = JSON.stringify(["impedance", "off_axis", "response", "excursion", "dir_ver", "filter"]);
+  assert.deepEqual(
+    systemLoadingSlots(saved).map((s) => s.key),
+    ["impedance", "response", "excursion", "filter"],
+  );
+  // Unreadable saved slots: the defaults.
+  assert.deepEqual(systemLoadingSlots("nonsense"), systemLoadingSlots(null));
+});
+
+test("System has the schematic for every project, one way with no parts and no curves included (#1568)", async () => {
+  const { availableSystemCharts, defaultSystemSlots, SYSTEM_KEYS } = await import("../src/chartSlots.ts");
+  const none = availableSystemCharts({ filter: false, excursion: false, delay: false, impedance: false });
+  assert.ok(none.has("schematic"));
+  assert.equal(resolveSlots(defaultSystemSlots(), none, SYSTEM_KEYS)[0], "schematic");
+  // Only these four wait for something to draw.
+  assert.deepEqual(SYSTEM_KEYS.filter((k) => !none.has(k)).sort(), ["delay", "excursion", "filter", "impedance"]);
+  for (const k of ["filter", "excursion", "delay", "impedance"] as const) {
+    const one = availableSystemCharts({ filter: false, excursion: false, delay: false, impedance: false, [k]: true });
+    assert.deepEqual(SYSTEM_KEYS.filter((x) => one.has(x) && !none.has(x)), [k]);
+  }
+});

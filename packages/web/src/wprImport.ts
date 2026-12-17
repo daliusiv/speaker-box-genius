@@ -1,6 +1,6 @@
 import { DEFAULT_END_CORRECTION, parseWpr } from "@sbg/engine";
 import { driverExtras } from "./importReport.ts";
-import { MAX_DESIGNS, newDesign, type AppState, type DesignState } from "./state.ts";
+import { cleanState, MAX_DESIGNS, newDesign, type AppState, type DesignState } from "./state.ts";
 import { stuffable } from "./stuffing.ts";
 import type { Assumed } from "@sbg/engine";
 
@@ -32,7 +32,7 @@ export function applyWpr(s: AppState, p: WprProject, fileName: string): { state:
   const x = driverExtras(d);
   const base = fileName.replace(/\.wpr$/i, "");
   const label = [d.brand, d.model].filter(Boolean).join(" ") || base;
-  // WinISD keeps an end correction per port; the app has one (Settings → Ports), from the
+  // WinISD keeps an end correction per port; the app has one (System → Settings → Ports), from the
   // project's port (a bandpass's front port, which sets its output).
   const ports = [p.port, p.bandpass?.front.port, p.bandpass?.rear.port].filter((x) => x !== undefined);
   const ec = ports[0]?.endCorrection ?? DEFAULT_END_CORRECTION;
@@ -185,10 +185,10 @@ export function applyWpr(s: AppState, p: WprProject, fileName: string): { state:
       : "";
   const ecNote =
     ec !== DEFAULT_END_CORRECTION
-      ? ` Port end correction set to the project's ${ec} (Settings → Ports).${ports.some((x) => x.endCorrection !== ec) ? ` The project's ports use different end corrections; the app uses one for all, ${ec}.` : ""}`
+      ? ` Port end correction set to the project's ${ec} (System → Settings → Ports).${ports.some((x) => x.endCorrection !== ec) ? ` The project's ports use different end corrections; the app uses one for all, ${ec}.` : ""}`
       : ports.some((x) => x.endCorrection !== ec)
         ? ` The project's ports use different end corrections; the app uses one for all, ${ec}.`
         : "";
   const message = `Imported WinISD project ${fileName} with its power, amplifier resistance and air settings.${filterNote}${unsupportedNote}${driversNote}${isoNote}${boxNote}${lossNote}${ecNote}`;
-  return { state, message, assumed: [...x.assumed, ...p.assumed] };
+  return { state: cleanState(state), message, assumed: [...x.assumed, ...p.assumed] };
 }

@@ -18,17 +18,30 @@
     "xmax_mm": 5,
     "pe_w": 30
   },
+  "physical": {
+    "vc_mm": 25.4,
+    "weight_kg": 0.86,
+    "frame_od_mm": 122,
+    "cutout_mm": 102,
+    "bolt_circle_mm": 111.5,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 4.9,
+    "depth_mm": 59,
+    "depth_overall_mm": 71.3,
+    "magnet_od_mm": 80
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/4-sb12pfcr25-4-coax/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2020/03/4in-SB12PFCR25-4-COAX.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

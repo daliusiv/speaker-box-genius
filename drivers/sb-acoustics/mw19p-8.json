@@ -18,17 +18,31 @@
     "xmax_mm": 6.7,
     "pe_w": 70
   },
+  "physical": {
+    "vc_mm": 39,
+    "weight_kg": 1.48,
+    "frame_od_mm": 187,
+    "cutout_mm": 163,
+    "bolt_circle_mm": 176,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 8,
+    "depth_mm": 90.2,
+    "depth_overall_mm": 101.4,
+    "magnet_od_mm": 75,
+    "vented_pole": true
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/7%c2%bdin-satori-mw19p-8/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2021/02/7.5in-SATORI-MW19P-8-1.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

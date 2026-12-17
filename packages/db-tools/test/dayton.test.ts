@@ -15,10 +15,12 @@ import {
   dropImplausible,
   fixPhysical,
   keepExisting,
+  driverType,
   reconcile,
   slugOf,
 } from "../src/dayton.ts";
-import { validateDriver } from "../../schema/src/index.ts";
+import { tweeterForm } from "../src/dayton.ts";
+import { validateDriver, type Driver } from "../../schema/src/index.ts";
 
 const fx = (f: string) => readFileSync(join(import.meta.dirname, "fixtures/dayton", f), "utf8");
 const URL = "https://www.daytonaudio.com/product/121/rss315hf-4-12-reference-hf-subwoofer-4-ohm";
@@ -64,7 +66,16 @@ test("product page: RSS315HF-4, with its wrong Bl dropped", () => {
   // The product page says "1 Tm" (the spec sheet says 13.99): dropped, with a note.
   assert.equal(d.ts.bl, undefined);
   assert.match(d.notes ?? "", /Bl 1 T·m disagrees/);
-  assert.deepEqual(d.physical, { cutout_mm: 282, depth_mm: 146 });
+  // "Overall Depth" is the front-most point to the back, not the mounting depth (the page has none).
+  assert.deepEqual(d.physical, {
+    cutout_mm: 282,
+    depth_overall_mm: 146,
+    frame_od_mm: 314,
+    vc_mm: 64,
+    weight_kg: 11.34, // "Weight 25 lbs." (not the 150 oz "Magnet Weight")
+    bolt_holes: 8,
+    materials: { cone: "aluminium", surround: "rubber", frame: "stamped" },
+  });
   assert.equal(d.sources[0]!.url, URL);
   assert.match(d.sources[1]!.url!, /295-464-dayton-audio-rss315hf-4-specifications/);
   assert.equal(d.voice_coils, undefined);
@@ -112,7 +123,7 @@ test("dual voice coil: wiring inferred from Re when not stated", () => {
   assert.match(p.driver!.notes!, /inferred from Re/);
 });
 
-test("tweeters and drivers missing parameters are skipped", () => {
+test("drivers missing parameters are skipped", () => {
   assert.equal(parseProduct(page("x", [["Model Number", "ND25FA-4"], ["Speaker Type", "Tweeter"]]), URL, "d").kind, "skip");
   const p = parseProduct(page("x", MX12.filter(([k]) => !k.includes("Qms"))), URL, "d");
   assert.equal(p.kind, "skip");
@@ -167,6 +178,39 @@ test("implausible optional values are dropped or read as inches", () => {
   assert.equal(notes.length, 4);
 });
 
+test("Mounting Depth and Overall Depth are different fields", () => {
+  const rows: [string, string][] = [...MX12, ["Mounting Depth", '5.5"'], ["Overall Depth", '6.5"'], ["Overall Outside Diameter", '12.4"'], ["Baffle Cutout Diameter", "282 mm"]];
+  const p = parseProduct(page("MX12-22 12&quot; Max-X DVC Subwoofer", rows), URL, "2026-11-03");
+  assert.equal(p.kind, "driver");
+  assert.equal(p.driver!.physical?.depth_mm, 139.7);
+  assert.equal(p.driver!.physical?.depth_overall_mm, 165.1);
+  assert.equal(p.driver!.physical?.frame_od_mm, 315);
+  assert.deepEqual(validateDriver(p.driver!), []);
+});
+
+test("new size values that contradict each other are dropped with a note", () => {
+  // A cutout wider than the frame, a magnet taller than the driver is deep, a mounting depth beyond the overall depth.
+  const physical: NonNullable<Parameters<typeof fixPhysical>[0]> = {
+    cutout_mm: 282, frame_od_mm: 270, magnet_h_mm: 200, depth_mm: 100, depth_overall_mm: 90, weight_kg: 0.0001, bolt_holes: 2.5, flange_mm: 7,
+  };
+  const notes: string[] = [];
+  fixPhysical(physical, notes, 12);
+  // The established cutout and depth stay; the newer values they clash with go.
+  assert.deepEqual(physical, { cutout_mm: 282, depth_mm: 100, flange_mm: 7 });
+  assert.match(notes.join(" "), /magnet height 200 mm contradicts/);
+  assert.match(notes.join(" "), /frame diameter 270 mm contradicts/);
+  assert.match(notes.join(" "), /overall depth 90 mm contradicts/);
+  assert.match(notes.join(" "), /weight 0.0001 is implausible/);
+  assert.match(notes.join(" "), /bolt holes 2.5 is implausible/);
+  assert.deepEqual(validateDriver({ brand: "x", model: "x", type: "woofer", nominal_ohms: 4, ts: { fs: 40, qms: 3, qes: 0.4, vas_l: 50, re: 3.2, sd_cm2: 500 }, physical, sources: [{ kind: "community" }], status: "community" }), []);
+  // Unit-less inches in the new fields, and a pair that needs both halves.
+  const p2 = { frame_od_mm: 12.4, vc_mm: 2.5, cutout_w_mm: 100 };
+  const n2: string[] = [];
+  fixPhysical(p2, n2);
+  assert.deepEqual(p2, { frame_od_mm: 315, vc_mm: 63.5 });
+  assert.match(n2.join(" "), /frame diameter 12.4 has no unit; read as inches/);
+});
+
 test("category paging follows the category's own address", () => {
   const html = '<a href="/category/123/full-range-drivers?pagenum=1">1</a><a href="/category/123/full-range-drivers?pagenum=3">3</a>';
   assert.deepEqual(parsePager(html, 123), { path: "/category/123/full-range-drivers", last: 3 });
@@ -218,6 +262,46 @@ test("re-import keeps displacement, submissions and verified status, drops deale
   assert.ok(!fresh.sources.some((x) => x.url?.includes("soundimports")));
 });
 
+test("re-import keeps the traced datasheet curves", () => {
+  const fresh = parseProduct(fx("rss315hf-4.html"), URL, "2026-11-03").driver!;
+  const traced = { url: "https://example.com/x.pdf", page: 1, retrieved: "2026-12-06", frd: "g-535.822.mhc", ref: "1W/1m", sensitivity_db: 91 };
+  keepExisting(fresh, { traced } as Parameters<typeof keepExisting>[1]);
+  assert.deepEqual(fresh.traced, traced);
+});
+
+test("re-import keeps the data-files link and puts the traced curves after the plausibility note", () => {
+  const fresh = parseProduct(fx("rss315hf-4.html"), URL, "2026-11-03").driver!;
+  delete fresh.files;
+  const files = [{ kind: "zip" as const, url: "https://example.com/x_data.zip", note: "Dayton Audio data files (FRD and ZMA)." }];
+  const traced = { url: "https://example.com/x.pdf", page: 1, retrieved: "2026-12-06", frd: "g-535.822.mhc", ref: "1W/1m", sensitivity_db: 91 };
+  keepExisting(fresh, { files, plausibility_note: "Checked.", traced } as Parameters<typeof keepExisting>[1]);
+  assert.deepEqual(fresh.files, files);
+  const keys = Object.keys(fresh);
+  assert.ok(keys.indexOf("plausibility_note") < keys.indexOf("traced"));
+  assert.equal(keys.at(-1), "traced");
+});
+
+test("re-import gives the keys back in the file's order (#1596)", () => {
+  // The file has the data-files link before its sources and a note after the traced curves; a run
+  // whose page drops the link must not move either of them.
+  const fresh = parseProduct(fx("rss315hf-4.html"), URL, "2026-11-03").driver!;
+  const files = [{ kind: "zip" as const, url: "https://example.com/x_data.zip", note: "Dayton Audio data files (FRD and ZMA)." }];
+  const traced = { url: "https://example.com/x.pdf", page: 1, retrieved: "2026-12-06", frd: "g-535.822.mhc", ref: "1W/1m", sensitivity_db: 91 };
+  const { files: _f, sources, ...rest } = fresh;
+  const old = { ...rest, files, sources, traced, plausibility_note: "Checked." };
+  delete fresh.files;
+  keepExisting(fresh, JSON.parse(JSON.stringify(old)));
+  assert.deepEqual(Object.keys(fresh), Object.keys(old));
+});
+
+test("a full- or extended-range title wins over a Woofer type field (#1254 T-018)", () => {
+  assert.equal(driverType("Woofer", 'CE28N-4 1" Neo Extended Range Speaker Driver 2W 4 Ohm'), "full-range");
+  assert.equal(driverType("Woofer", 'CE140-30S-8 1" x 5" Extended Range Speaker Driver 8 Ohm'), "full-range");
+  assert.equal(driverType("Woofer", 'CFC120-4 4-1/2" Carbon Fiber Extended Range Woofer 4 Ohm'), "woofer");
+  assert.equal(driverType("Subwoofer", 'E150HE-44 5-1/2" DVC Extended Range Subwoofer'), "subwoofer");
+  assert.equal(driverType("Woofer", 'DC160-8 6-1/2" Classic Woofer 8 Ohm'), "woofer");
+});
+
 test("re-import keeps a descriptive coaxial note, not old change notes", () => {
   const fresh = parseProduct(fx("rss315hf-4.html"), URL, "2026-11-03").driver!;
   delete fresh.notes;
@@ -242,4 +326,93 @@ test("the product title's size wins over the Nominal Diameter field", () => {
   // Racetrack drivers have no single size.
   assert.equal(titleInches('HARB252-8 1" x 5" Dual Motor High Aspect Ratio BMT', "HARB252-8"), undefined);
   assert.equal(titleInches("Some driver without a size", "X1"), undefined);
+});
+
+// A made-up 1" dome laid out the way Dayton's tweeter pages are: Mms and Cms, no Vas.
+const TW: [string, string][] = [
+  ["Model Number", "XT25-4"],
+  ["Speaker Type", "Tweeter"],
+  ["Impedance", "4 ohms"],
+  ["DC Resistance (Re)", "3.2 ohms"],
+  ["Resonant Frequency (Fs)", "750 Hz"],
+  ["Mechanical Q (Qms)", "2.1"],
+  ["Electromagnetic Q (Qes)", "1.2"],
+  ["Total Q (Qts)", "0.76"],
+  ["Diaphragm Mass Inc. Airload (Mms)", "0.3 g"],
+  ["Compliance (Cms)", "0.15 mm/N"],
+  ["Surface Area of Cone (Sd)", "6.6 cm²"],
+  ["Compliance Equivalent Volume (Vas)", "--"],
+  ["Power Handling (RMS)", "30 watts"],
+];
+
+test("tweeter: type, form, data-files zip link, Vas from Mms", () => {
+  const html = page('XT25-4 1&quot; Soft Dome Tweeter with Waveguide 4 Ohm', TW, '<a href="/images/resources/3D-Scans/XT25-4_3D_Files.zip">3D File</a><a href="/images/resources/275-000-dayton-audio-xt25-4-data-files.zip">Data Files</a><a href="/images/resources/275-000-xt25-4-spec-sheet.pdf">Spec</a>');
+  const p = parseProduct(html, URL, "2026-11-25");
+  assert.equal(p.kind, "driver", p.reason ?? "");
+  const d = p.driver!;
+  assert.deepEqual(validateDriver(d), []);
+  assert.equal(d.type, "tweeter");
+  assert.equal(d.size_in, 1);
+  assert.deepEqual([d.form, d.waveguide], ["dome", true]);
+  assert.deepEqual(d.files, [{ kind: "zip", url: "https://www.daytonaudio.com/images/resources/275-000-dayton-audio-xt25-4-data-files.zip", note: "Dayton Audio data files (FRD and ZMA)." }]);
+  assert.match(d.sources[1]!.url!, /spec-sheet\.pdf$/);
+  assert.ok(d.ts.vas_l > 0.005 && d.ts.vas_l < 0.02, `${d.ts.vas_l}`);
+  assert.match(d.notes!, /Vas .* calculated from the published Cms and Sd/);
+  assert.deepEqual(tweeterForm("AMT Mini-8 Hi-Res Air Motion Transformer Tweeter 8 Ohm"), { form: "amt" });
+  assert.deepEqual(tweeterForm("PT2C-8 Planar Tweeter"), { form: "ribbon" });
+  assert.deepEqual(tweeterForm("DC28F-8 1-1/8\" Silk Dome Tweeter 8 Ohm"), { form: "dome" });
+});
+
+test("tweeter without Mms, Cms or Vas: files only when the page links its data files, else skipped", () => {
+  const rows = TW.filter(([k]) => !/Mms|Cms/.test(k));
+  const zip = '<a href="/images/resources/data-files/XT25-4_data.zip">Data Files</a>';
+  const p = parseProduct(page("XT25-4 1&quot; Silk Dome Tweeter 4 Ohm", rows, zip), URL, "2026-11-25");
+  assert.equal(p.kind, "driver", p.reason ?? "");
+  assert.deepEqual(validateDriver(p.driver!), []);
+  assert.equal(p.driver!.ts.vas_l, undefined);
+  assert.match(p.driver!.notes!, /files only/);
+  const q = parseProduct(page("XT25-4 1&quot; Silk Dome Tweeter 4 Ohm", rows), URL, "2026-11-25");
+  assert.equal(q.kind, "skip");
+  assert.match(q.reason!, /missing vas/);
+});
+
+/** A Dayton tweeter entry as the product page alone gives it, and as fit-tweeters.ts left it. */
+const FILES_ONLY = "No Mms, Cms or Vas on the product page: listed as files only (the maker's FRD/ZMA), not simulated.";
+const pageOnly = () => ({
+  ...parseProduct(fx("rss315hf-4.html"), URL, "2026-11-03").driver!,
+  ts: { fs: 1470, qms: 3.24, qes: 2.63, re: 3.2, sd_cm2: 7.5, qts: 1.45, le_mh: 0.48, pe_w: 20 } as Driver["ts"],
+  notes: `The page's Nominal Diameter says 1. ${FILES_ONLY}`,
+});
+const FIT = "Le, L2 and R2 fitted to Dayton Audio's impedance file (.zma); Mms from the on-axis response file's sensitivity (90.9 dB, 2.83 V / 1 m, 3.7–8 kHz) with Re, Fs, Qes and Sd, and Bl from Qes. Fs, Qms, Qes and Re are Dayton's.";
+const fitted = () => ({ ts: { ...pageOnly().ts, le_mh: 0.0118, l2_mh: 0.019, r2_ohm: 1.39, mms_g: 0.353, bl: 1.99 }, notes: FIT });
+
+test("re-import keeps the values fitted to a tweeter's data files", () => {
+  const fresh = pageOnly();
+  assert.equal(keepExisting(fresh, fitted()), undefined);
+  assert.deepEqual(fresh.ts, fitted().ts);
+  assert.equal(fresh.notes, `The page's Nominal Diameter says 1. ${FIT}`);
+  // The next run starts from that file and changes nothing.
+  const again = pageOnly();
+  keepExisting(again, JSON.parse(JSON.stringify(fresh)));
+  assert.deepEqual([again.ts, again.notes], [fresh.ts, fresh.notes]);
+  // An entry that carries the fit already doesn't get its note twice.
+  const own = { ...pageOnly(), ...fitted() };
+  assert.equal(keepExisting(own, fitted()), undefined);
+  assert.deepEqual([own.ts, own.notes], [fitted().ts, FIT]);
+});
+
+test("a fit is dropped, and reported, when the page changes what it rests on or states the mass", () => {
+  for (const [over, why] of [[{ fs: 1300 }, /changed fs/], [{ mms_g: 0.3 }, /now states mms_g/]] as const) {
+    const fresh = pageOnly();
+    Object.assign(fresh.ts, over);
+    const ts = { ...fresh.ts };
+    assert.match(keepExisting(fresh, fitted()) ?? "", why);
+    assert.deepEqual(fresh.ts, ts);
+  }
+});
+
+test("the 14 Dayton tweeters fitted from their data files still carry the fit", () => {
+  const read = (m: string) => JSON.parse(readFileSync(join(import.meta.dirname, "../../../drivers/dayton-audio", `${m}.json`), "utf8"));
+  for (const m of ["dc28f-8", "dc28ft-8", "nd25fa-4", "nd25ta-4", "nd28f-6", "rst28a-4", "rst28f-4", "td25f-4"]) assert.ok(read(m).ts.mms_g > 0, m);
+  for (const m of ["cf18n-4", "cf18n-4mp", "dc28fs-8", "nd16fa-6", "nd20fa-6", "nd25fn-4"]) assert.ok(read(m).ts.l2_mh > 0, m);
 });

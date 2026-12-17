@@ -6,6 +6,8 @@ It runs the web app's own modules (`packages/web/src/sim.ts`, `state.ts`, `prese
 
 - `validateRequest(raw)`: errors that name the field (and suggest the right key).
 - `buildState(req, { db })`: the request as the app's state. The app's own sections and design fields go through the app's link parser, so they mean exactly what they mean in a share link.
+- `role` (optional, default woofer) is what the way does in the speaker; it sets the frequency range, as in the app.
+- `lowPass` (optional) is a subwoofer's input low-pass, `{on, type, order, freq}`; as in the app, it acts only with `role` "subwoofer".
 - `simulateRequest(req, { db })` / `simulateState(state)`: per box F3, tuning, limits at the drive, max SPL, sampled curves, share link.
 - `stateFromLink(url)` + `fromState(state)`: read a share link back as an editable request.
 - `simRequestSchema`: JSON Schema of the request.
@@ -17,7 +19,7 @@ const r = await simulateRequest(
   { db },
 );
 r.designs[0].f3_hz; // 24.23
-r.share_link; // https://speakerboxgenius.com/#z=…
+r.share_link; // https://speakerboxgenius.com/app/#z=…
 ```
 
 Tests (`test/app-parity.test.ts`) check that a state taken through a request gives exactly the app's numbers for every site example and every WinISD and Hornresp reference case.

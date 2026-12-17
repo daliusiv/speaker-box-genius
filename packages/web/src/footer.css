@@ -1,0 +1,60 @@
+/*
+ * The app footer (AppFooter.tsx): a card at the end of every screen. Placement only; type and
+ * colour come from the kit (Card, Brand, Hint, LinkGroup). The layout follows the footer's own
+ * width, not the window's: brand block beside the four link columns when there's room, above them
+ * on narrower cards, and the columns two by two on phones.
+ */
+.site-footer {
+  container-type: inline-size;
+  padding-top: var(--space-6);
+}
+
+.site-footer a {
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.footer-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-4);
+}
+
+.footer-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The two licence lines, one under the other. */
+.footer-licence > span {
+  display: block;
+}
+
+.footer-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+/* Four groups in one row. */
+@container (min-width: 512px) {
+  .footer-nav {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .footer-nav a {
+    white-space: nowrap;
+  }
+}
+
+/* The brand block beside the columns. */
+@container (min-width: 736px) {
+  .footer-body {
+    grid-template-columns: 216px minmax(0, 1fr);
+    column-gap: var(--space-12);
+  }
+}

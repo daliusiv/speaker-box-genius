@@ -16,7 +16,7 @@ import { polygonArea, type PanelHole, type PanelRole, type PanelSet, type Vec3 }
 import { frustumInside } from "./volume.ts";
 import type { Vec2 } from "./wedge.ts";
 
-export type PartRole = PanelRole | "cap" | "tube" | "shell" | "cavity";
+export type PartRole = PanelRole | "cap" | "tube" | "shell" | "cavity" | "driver" | "cone";
 
 export interface MeshFace {
   /** Corners, counter-clockwise seen from outside. */

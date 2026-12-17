@@ -276,3 +276,29 @@ test("a heavily stuffed line with one impedance peak has no tuning (not the coil
   assert.ok(light > 30 && light < 40, `lightly stuffed: ${light} Hz`);
   for (const fill of [8, 16]) assert.equal(simulate(drv, tl(fill), { fMin: 10, fMax: 500, points: 400 }).summary.fb, undefined, `${fill} kg/m³`);
 });
+
+test("a piece far too long (a typo, a damaged link) is cut into a bounded number of slices and still answers", () => {
+  // Kilometres of tapered line asked for millions of 2 cm slices: 35 s for 1 km, and a crash past that.
+  const long: LineInput = { kind: "line", segments: [{ length_cm: 1e9, startArea_cm2: 200, endArea_cm2: 150 }, { length_cm: 80, startArea_cm2: 150, endArea_cm2: 120 }], driverAt_cm: 0 };
+  const z = lineNetwork(long).zLoad(2 * Math.PI * 50);
+  assert.ok(Number.isFinite(z.re) && Number.isFinite(z.im), `finite load: ${z.re}, ${z.im}`);
+  // A real line is untouched by the cap: 40 m of taper is still 2 cm slices.
+  const real: LineInput = { kind: "line", segments: [{ length_cm: 300, startArea_cm2: 200, endArea_cm2: 150, fill_kgm3: 6 }], driverAt_cm: 40 };
+  assert.ok(lineNetwork(real).length_m > 2.999 && lineNetwork(real).length_m < 3.001);
+});
+
+test("a line's kept per-frequency work gives what a fresh network gives (stuffed, tapered, after a port loss came and went)", () => {
+  const ml: LineInput = { kind: "line", segments: [{ length_cm: 120, startArea_cm2: 220, endArea_cm2: 150, fill_kgm3: 8 }, { length_cm: 60, startArea_cm2: 150, endArea_cm2: 110, taper: "conical", fill_kgm3: 8 }], driverAt_cm: 30, port: { shape: "round", diameter_cm: 7, length_cm: 12 } };
+  const kept = lineNetwork(ml);
+  for (const f of [20, 45, 45, 300, 20]) {
+    const w = 2 * Math.PI * f;
+    kept.setExitLoss(1234);
+    const lossy = kept.zLoad(w);
+    kept.setExitLoss(0);
+    const fresh = lineNetwork(ml);
+    assert.notDeepEqual(lossy, fresh.zLoad(w), "the loss changes the load");
+    assert.deepEqual(kept.zLoad(w), fresh.zLoad(w));
+    assert.deepEqual(kept.exitPerCone(w), fresh.exitPerCone(w));
+    assert.deepEqual(kept.profile(w), fresh.profile(w));
+  }
+});

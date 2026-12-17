@@ -65,9 +65,7 @@
   font-size: var(--text-sm);
 }
 
-/* flex: none overrides the legacy select rule (flex: 1), which squashes it in this column. */
-.lib-filter .ui-select {
-  flex: none;
+.lib-filter .ui-menu-field {
   width: calc(var(--size-col-control) * 1.6);
 }
 
@@ -84,6 +82,8 @@
 
 .lib-status {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-4);
   margin: 0;
   color: var(--muted);
@@ -111,10 +111,9 @@
   font-size: var(--text-sm);
 }
 
-.lib-similar-box .ui-select {
+.lib-similar-box .ui-menu-field {
   width: auto;
   min-width: 0;
-  flex: none;
 }
 
 .lib-similar ~ .lib-status {
@@ -141,7 +140,8 @@
   }
 
   .lib-filter,
-  .lib-filter .ui-select {
+  .lib-filter .ui-menu,
+  .lib-filter .ui-menu-field {
     width: 100%;
   }
 
@@ -183,4 +183,24 @@
   height: var(--space-1);
   margin: 0;
   accent-color: var(--accent);
+}
+
+/* The picker row: a FieldButton (and, on the driver card, Find similar under it). */
+.picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-bottom: var(--space-2);
+}
+
+/* A sortable column's head: the kit's ghost button, flush with the column. */
+.lib-table th .lib-sort-button {
+  padding-inline: 0;
+  color: var(--muted);
+  font-weight: var(--weight-semibold);
+}
+
+.lib-table th[aria-sort] .lib-sort-button {
+  color: var(--fg);
 }

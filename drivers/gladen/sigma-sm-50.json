@@ -5,21 +5,28 @@
   "nominal_ohms": 4,
   "size_in": 2,
   "ts": {
-    "fs": 135,
-    "qms": 7.6,
-    "qes": 0.58,
-    "vas_l": 0.3,
-    "re": 3.2,
-    "sd_cm2": 15.6,
-    "qts": 0.54,
-    "mms_g": 1.6,
+    "fs": 137,
+    "qms": 5.23,
+    "qes": 0.56,
+    "vas_l": 0.33,
+    "re": 3.1,
+    "sd_cm2": 15.2,
+    "qts": 0.5,
+    "bl": 2.54,
+    "mms_g": 1.33,
     "pe_w": 80
+  },
+  "physical": {
+    "depth_mm": 28,
+    "materials": {
+      "cone": "aluminium"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-sigma-lautsprecher/gladen-sigma-sm-50",
-      "retrieved": "2026-11-24",
+      "retrieved": "2026-12-08",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],

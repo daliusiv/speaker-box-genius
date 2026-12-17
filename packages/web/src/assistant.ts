@@ -13,6 +13,7 @@
  * that matters and box size. Pure functions, so they run in tests and in the dialog's slices.
  */
 import {
+  estimateDriverDisplacement,
   evaluatePrCandidates,
   portLengthForFb,
   portTubeDisplacement,
@@ -49,6 +50,7 @@ import {
   canCompress,
   deflateToB64Url,
   inflateFromB64Url,
+  oneWaySpeaker,
 } from "./state.ts";
 
 export type AssistantUse = "car" | "home" | "hifi" | "tower" | "other";
@@ -190,6 +192,18 @@ export function driverFits(d: Pick<LoadedDriver, "cutout_mm" | "depth_mm">, row:
   return mountsFit(Array.from({ length: drivers }, () => driverMount(d, row)), sp);
 }
 
+/**
+ * The least net volume a box can have around a driver (L): its frame on a face just big enough
+ * (a row of them for several), as deep as the driver, less what the drivers take up (the
+ * datasheet's displacement, else an estimate). Null when the database has no depth.
+ */
+export function leastBox_l(d: Pick<LoadedDriver, "cutout_mm" | "depth_mm" | "displacement_l">, row: Pick<IndexRow, "size_in">, drivers = 1): number | null {
+  const m = driverMount(d, row);
+  if (!(m.depth_cm > 0) || !(m.d_cm > 0)) return null;
+  const disp = d.displacement_l ?? estimateDriverDisplacement(d.cutout_mm ?? m.d_cm * 10, d.depth_mm!);
+  return (drivers * (m.d_cm * m.d_cm * m.depth_cm)) / 1000 - drivers * disp;
+}
+
 /** The app state with the volume calculator set to a space (a plain box, not linked to a design). */
 export function withSpace(s: AppState, sp: SpaceGoal): AppState {
   return { ...s, volume: { ...s.volume, link: "none", shape: "box", width_cm: sp.width_cm, height_cm: sp.height_cm, depth_cm: sp.depth_cm, wall_mm: sp.wall_mm } };
@@ -233,7 +247,7 @@ export const PRIORITIES: Record<AssistantPriority, { label: string; hint: string
   balanced: { label: "Balanced", hint: "A sensible mix of depth, output and size" },
   deep: { label: "Deepest", hint: "The lowest F3" },
   loud: { label: "Loudest", hint: "Most output at the frequency you choose, before the cone, port or power runs out" },
-  small: { label: "Smallest box", hint: "The smallest box that still reaches your target F3" },
+  small: { label: "Smallest", hint: "The smallest box that still reaches your target F3" },
 };
 
 export const goalFor = (use: AssistantUse, priority: AssistantPriority = "balanced"): AssistantGoal => ({ use, priority, brands: [], ...USES[use].goal });
@@ -382,7 +396,7 @@ export function withDriver(s: AppState, d: LoadedDriver): AppState {
 const LINE_LABEL: Record<(typeof LINE_TYPES)[number], string> = { mltl: "MLTL", tl: "Classic TL" };
 
 /**
- * Folding a line into a cabinet with the app's fold tool (the same layout the Build tab
+ * Folding a line into a cabinet with the app's fold tool (the same layout Build
  * draws and cuts): 0–4 folds, an inside width from the driver's cutout to 40 cm; kept when
  * the fold has no warnings (the driver fits in the first run, nothing too shallow; a port
  * longer than the cabinet is tall is fine, bent) and the
@@ -481,7 +495,7 @@ function at(freq: Float64Array, y: Float64Array, f: number): number {
 }
 
 /**
- * The cabin a car design is tried in: the one the user set up on the Signal tab (their car's
+ * The cabin a car design is tried in: the one the user set up on System (their car's
  * length, or a curve measured in it) if there is one, else a typical 2.5 m car cabin.
  */
 export function carCabinOf(g: AppState["roomGain"]): AppState["roomGain"] {
@@ -504,10 +518,11 @@ export function trialState(base: AppState, d: LoadedDriver, goal: AssistantGoal,
     roomGain: goal.use === "car" ? carCabinOf(s.roomGain) : { ...s.roomGain, mode: "off" },
     baffle: { ...s.baffle, on: false },
     highPass: { ...s.highPass, on: false },
-    passive: { ...s.passive, on: false },
     eq: [],
     compare: null,
     designs: [],
+    // A new one-way speaker: no crossover parts, no other ways.
+    speaker: oneWaySpeaker(),
   };
 }
 
@@ -540,6 +555,9 @@ export function evaluateDriver(
   const goal: AssistantGoal = sp ? { ...goalIn, maxVolume_l: Math.max(0, netIn(newDesign("sealed", []))) } : goalIn;
   if (sp && !(goal.maxVolume_l > 0.5)) return [];
   if (sp && !driverFits(d, row, sp, goalIn.drivers)) return [];
+  // A box of the volume asked for can't hold this driver at all.
+  const least = sp ? null : leastBox_l(d, row, goalIn.drivers);
+  if (least !== null && least > goal.maxVolume_l) return [];
   const solved = solveDriver(s);
   if (solved.missing.length > 0) return [];
   const align = alignmentDriver(solved, s);
@@ -551,11 +569,11 @@ export function evaluateDriver(
   const drv = driverInputOf(s, solved);
   const air = airOf(s);
   const room = roomGainOf(s);
-  const opts = { ...simOptionsOf(s, true), fMin: 10, fMax: 300, points: 90, highPass: null, passive: null, eq: [] };
+  const opts = { ...simOptionsOf(s, true), fMin: 10, fMax: 300, points: 90, highPass: null, lowPass: null, passive: null, eq: [] };
   const losses = s.settings.losses;
 
   const run = (design: DesignState, vb: number) => {
-    // As the app sizes it: with Settings → Absorption "bigger box", Qa scales the volume (VituixCAD's way).
+    // As the app sizes it: with System → Settings → Absorption "bigger box", Qa scales the volume (VituixCAD's way).
     const act = s.settings.qaVolume && (design.kind === "sealed" || design.kind === "vented" || design.kind === "pr") ? qaGain(losses.qa) : 1;
     const r = simulate(drv, enclosureOf(design, vb * act, losses, s.volume.wall_mm, undefined, enclosureOptsOf(s)), opts);
     if (room) {
@@ -756,7 +774,7 @@ export function evaluateDriver(
         bpHolds = budget - portsOf(t);
       }
       finish("bandpass", b, b.vb_l, [], b.front.targetFb, undefined, undefined, {
-        order: t.order,
+        order: t.order as Exclude<BandpassOrder, "6s">, // the assistant searches 4th and parallel 6th order only
         rear_l: b.vb_l,
         front_l: b.frontVb_l,
         frontPort: t.frontPort,
@@ -1059,6 +1077,29 @@ export function evaluateDriver(
 }
 
 /** Best first, by the goal's priority; designs over a limit at full power (graded as the app does) after all those within. */
+/** The sorts that only order the same designs (Smallest sizes boxes to its target, so it is a search of its own, #1108). */
+export const ORDER_ONLY: readonly AssistantGoal["priority"][] = ["balanced", "deep", "loud"];
+
+/**
+ * The part of a goal that decides which designs exist (#1108): everything but an order-only sort.
+ * Changing Balanced / Deepest / Loudest re-ranks the designs found; it doesn't search again.
+ */
+export function searchKeyOf(goal: AssistantGoal): string {
+  return JSON.stringify({ ...goal, priority: ORDER_ONLY.includes(goal.priority) ? "order" : goal.priority });
+}
+
+/**
+ * A second-pass shortlist (passive radiators, bandpass boxes, lines) taken under every order-only
+ * sort and merged, so the designs it finds don't depend on the sort picked (#1108). A Smallest
+ * search keeps its own ranking.
+ */
+export function shortlistAllOrders(out: AssistantResult[], goal: AssistantGoal, pick: (ranked: AssistantResult[]) => IndexRow[]): IndexRow[] {
+  const orders = ORDER_ONLY.includes(goal.priority) ? ORDER_ONLY : [goal.priority];
+  const seen = new Map<string, IndexRow>();
+  for (const priority of orders) for (const row of pick(rankResults(out, { ...goal, priority }))) if (!seen.has(row.id)) seen.set(row.id, row);
+  return [...seen.values()];
+}
+
 export function rankResults(results: AssistantResult[], goal: AssistantGoal): AssistantResult[] {
   // Within every limit first; deep-bass-only results among them (a small nudge when balanced).
   const ok = (r: AssistantResult) => (r.over.length === 0 ? 0 : 1);
@@ -1095,9 +1136,11 @@ export function rankResults(results: AssistantResult[], goal: AssistantGoal): As
 /**
  * Starting a project from results (one, or the same driver's sealed and ported boxes): its
  * driver becomes the main one, wired as scored, at the goal's power and room, and its boxes
- * replace the designs (the assistant starts projects; it doesn't add to one).
+ * replace the designs (the assistant starts projects; it doesn't add to one). With two boxes,
+ * the box of the card that was clicked (`clicked`) is the one in the speaker, whatever the order
+ * of the boxes (#1107).
  */
-export function openResults(s: AppState, d: LoadedDriver, rs: AssistantResult[], goal: AssistantGoal): AppState {
+export function openResults(s: AppState, d: LoadedDriver, rs: AssistantResult[], goal: AssistantGoal, clicked?: AssistantResult): AppState {
   const r0 = rs[0]!;
   const t = trialState(s, d, goal, { load: r0.load_ohm, wiring: r0.wiring, dvc: r0.dvcWired });
   const model = d.name.startsWith(d.brand) ? d.name.slice(d.brand.length).trim() : d.name;
@@ -1106,7 +1149,7 @@ export function openResults(s: AppState, d: LoadedDriver, rs: AssistantResult[],
     const base = newDesign(r.box, designs);
     const kind = r.box === "sealed" ? "Sealed" : r.box === "line" ? (r.line?.label ?? "Line") : "Ported";
     if (r.box === "pr" && r.pr) {
-      designs.push({ ...r.pr.design, id: base.id, on: true, name: `PR ${model}`, preset: "Assistant" });
+      designs.push({ ...r.pr.design, id: base.id, on: true, name: "PR", preset: "Assistant" });
       continue;
     }
     if (r.box === "bandpass" && r.bandpass) {
@@ -1177,7 +1220,11 @@ export function openResults(s: AppState, d: LoadedDriver, rs: AssistantResult[],
     compare: null,
     // Scored on any amp, with no filter.
     highPass: { ...s.highPass, on: false },
-    passive: { ...s.passive, on: false },
+    speaker: (() => {
+      const sp = oneWaySpeaker();
+      const i = clicked && rs.length > 1 ? rs.slice(0, MAX_DESIGNS).indexOf(clicked) : -1;
+      return i >= 0 ? { ...sp, ways: sp.ways.map((w, k) => (k === 0 ? { ...w, inSpeaker: designs[i]!.id } : w)) } : sp;
+    })(),
     roomGain: goal.use === "car" ? t.roomGain : s.roomGain.mode === "car" ? { ...s.roomGain, mode: "off" } : s.roomGain,
     designs,
   };

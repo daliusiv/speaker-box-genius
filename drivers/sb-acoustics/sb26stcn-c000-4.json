@@ -1,0 +1,47 @@
+{
+  "brand": "SB Acoustics",
+  "model": "SB26STCN-C000-4",
+  "type": "tweeter",
+  "form": "dome",
+  "nominal_ohms": 4,
+  "ts": {
+    "fs": 960,
+    "qms": 1.6,
+    "qes": 1.77,
+    "re": 3.2,
+    "sd_cm2": 6.2,
+    "qts": 0.84,
+    "le_mh": 0.04,
+    "bl": 1.8,
+    "mms_g": 0.3,
+    "xmax_mm": 0.6,
+    "pe_w": 120
+  },
+  "physical": {
+    "vc_mm": 25.4,
+    "weight_kg": 0.1,
+    "frame_od_mm": 72,
+    "bolt_circle_mm": 63,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4,
+    "flange_mm": 3,
+    "depth_overall_mm": 29.63,
+    "magnet_od_mm": 46.15
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/product/sb26stcn-c000-4/",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/wp-content/uploads/2020/02/SB26STCN-C000-4.pdf",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics datasheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Xmax 0.6 mm is half the published linear coil travel (1.2 mm peak to peak)."
+}

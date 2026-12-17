@@ -20,6 +20,7 @@
 import { readFileSync } from "node:fs";
 import { appendReport, firstNumber, importRows, pagesFor, textOf, type SavedPage, type SheetRow } from "./site-sheet.ts";
 import type { Target } from "./fetch-pages.ts";
+import { weightKg } from "./mechanical.ts";
 
 export const SITE = "https://celestion.com";
 const CATS = ["lf-drivers", "coaxial-loudspeakers", "full-range-loudspeakers", "legacy-loudspeakers-2", "axiperiodic-drivers"];
@@ -45,6 +46,23 @@ export function kindOfCategory(cat: string): string | undefined {
 export function labelled(text: string, label: string, flags = "i"): number | undefined {
   const m = text.match(new RegExp(`(?:^|\\s)${label}(?:\\s*\\([^)]*\\))?\\s+(-?\\d[\\d.,]*)`, flags));
   return m ? firstNumber(m[1]) : undefined;
+}
+
+/** The mounting holes' pitch circle: "294-300mm / 11.6-11.8in" (slotted holes) is the middle of the range. */
+export function pcd(mount: string): number | undefined {
+  const m = mount.match(/Mounting hole PCD\s+(\d[\d.,]*)(?:\s*-\s*(\d[\d.,]*))?\s*mm/i);
+  if (!m) return undefined;
+  const a = firstNumber(m[1]);
+  const b = m[2] ? firstNumber(m[2]) : undefined;
+  return a !== undefined && b !== undefined ? (a + b) / 2 : a;
+}
+
+const NEXT_LABEL = "Cone material|Surround material|Chassis type|Magnet type|Voice coil material|Voice coil diameter|Former material|Suspension|Gap height|VC winding|Frequency range|Parameters|Mounting";
+
+/** The words after a label, up to the next label: "Cone material Glass loaded cellulose Surround material …". */
+export function textAfter(text: string, label: string): string | undefined {
+  const m = text.match(new RegExp(`(?:^|\\s)${label}\\s+(.+?)(?=\\s(?:${NEXT_LABEL})\\b|$)`));
+  return m?.[1]?.trim();
 }
 
 const between = (t: string, a: string, b: string) => {
@@ -96,7 +114,17 @@ export function parsePage(html: string, url: string): SheetRow | { skip: string 
     ...(xmech !== undefined ? { xmech_mm: xmech / 2 } : {}), // published peak to peak
     pe_w: labelled(spec, "Power rating", ""), // not "Continuous power rating" (3 dB above AES)
     cutout_mm: labelled(mount, "Cut-out diameter"),
-    depth_mm: labelled(mount, "Overall depth"),
+    // Celestion measures from the front-most point; the page has no mounting depth.
+    depth_overall_mm: labelled(mount, "Overall depth"),
+    frame_od_mm: labelled(mount, "Overall diameter"),
+    bolt_holes: labelled(mount, "Number of mounting holes"),
+    bolt_circle_mm: pcd(mount),
+    flange_mm: labelled(mount, "Flange & gasket thickness"),
+    weight_kg: weightKg(mount.match(/Unit weight\s+(\d[\d.,]*\s*(?:kg|lbs?|g)\b)/i)?.[1]),
+    vc_mm: labelled(spec, "Voice coil diameter"),
+    cone_material: textAfter(spec, "Cone material"),
+    surround_material: textAfter(spec, "Surround material"),
+    frame_material: textAfter(spec, "Chassis type"),
   };
 }
 

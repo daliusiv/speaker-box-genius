@@ -24,7 +24,7 @@ import { slopeWallOf, wedgeGeometry, type Vec2, type WedgeDims, type WedgeJoiner
 
 export type Vec3 = [number, number, number];
 
-export type PanelRole = "side" | "top" | "bottom" | "back" | "front" | "baffle";
+export type PanelRole = "side" | "top" | "bottom" | "back" | "front" | "baffle" | "chamber";
 
 export interface PanelHole {
   kind: "driver" | "port" | "pr";
@@ -64,6 +64,8 @@ export interface SolidPanel {
    */
   blank: { a: number; b: number };
   holes?: PanelHole[];
+  /** A piece inside the box (a chamber's wall): not part of the outer shell. */
+  inside?: true;
   bevels?: PanelBevel[];
 }
 
@@ -289,10 +291,12 @@ export interface BoxHole {
   kind: PanelHole["kind"];
   diameter: number;
   /** Which panel (default the baffle). */
-  on?: "baffle" | "back";
+  on?: "baffle" | "back" | "left" | "right" | "top" | "bottom";
   /** Centre height from the outside bottom, and across from the outside of the left side (default: the middle). */
   y?: number;
   z?: number;
+  /** On a side, the top or the bottom: centre's depth from the outside back (default: the middle); on the top or bottom `z` is across. */
+  x?: number;
   slot?: PanelHole["slot"];
 }
 
@@ -316,11 +320,88 @@ export function buildBoxCutPanels(p: { width: number; height: number; depth: num
     { id: "baffle", name: "Front (baffle)", role: "baffle", profile: rect(D - T, 0, D, H), axis: "z", z0: 0, z1: W, thickness: T, blank: blank(W, H) },
   ];
   for (const h of p.holes ?? []) {
+    const extra = h.slot ? { slot: h.slot } : {};
+    if (h.on === "left" || h.on === "right") {
+      const left = h.on === "left";
+      const panel = panels.find((x) => x.id === (left ? "side-left" : "side-right"))!;
+      (panel.holes ??= []).push({ kind: h.kind, diameter: h.diameter, center: [h.x ?? D / 2, h.y ?? H / 2, left ? 0 : W], normal: [0, 0, left ? -1 : 1], ...extra });
+      continue;
+    }
+    if (h.on === "top" || h.on === "bottom") {
+      const top = h.on === "top";
+      const panel = panels.find((x) => x.id === h.on)!;
+      (panel.holes ??= []).push({ kind: h.kind, diameter: h.diameter, center: [h.x ?? D / 2, top ? H : 0, h.z ?? W / 2], normal: [0, top ? 1 : -1, 0], ...extra });
+      continue;
+    }
     const back = h.on === "back";
     const panel = panels.find((x) => x.id === (back ? "back" : "baffle"))!;
-    (panel.holes ??= []).push({ kind: h.kind, diameter: h.diameter, center: [back ? 0 : D, h.y ?? H / 2, h.z ?? W / 2], normal: [back ? -1 : 1, 0, 0], ...(h.slot ? { slot: h.slot } : {}) });
+    (panel.holes ??= []).push({ kind: h.kind, diameter: h.diameter, center: [back ? 0 : D, h.y ?? H / 2, h.z ?? W / 2], normal: [back ? -1 : 1, 0, 0], ...extra });
   }
   const outer = rect(0, 0, D, H);
   const cavity = { profile: rect(T, T, D - T, H - T), z0: T, z1: W - T };
   return { panels, cavity, outer, outerVolume: W * H * D, innerVolume: prismVolume(cavity), slope: "front", joinery: "butt" };
+}
+
+/** A chamber built inside a box (one cabinet): where it sits on the front and how it's closed. */
+export interface ChamberSpec {
+  name: string;
+  shape: "shelf" | "box";
+  /** Outside of the chamber on the front (mm from the cabinet's outside left and top) and its depth from the front's inside face. */
+  outer: { x: number; y: number; w: number; h: number; d: number };
+  /** Shelf: how many dividers (1 = the chamber is at the top or the bottom of the cabinet). */
+  dividers: number;
+  /** Box: sides against the cabinet's walls, closed by them (no board of its own); `outer` then ends at the wall's inside face. */
+  open?: { top?: boolean; bottom?: boolean; left?: boolean; right?: boolean; back?: boolean };
+  /** Box: its bottom board shared with the box below it, made to cover that box too (#1185): across (x, w) and depth from the front's inside face (d), mm. */
+  bottomBoard?: { x: number; w: number; d: number };
+}
+
+/**
+ * A chamber's walls as panels in a box's frame (x = depth from the back, y = height from the
+ * bottom, z = across from the left), each flagged `inside`. Box inside the box: back, top and
+ * bottom (its full width), sides between them; the cabinet's front closes it, and its walls close
+ * the sides marked `open` (a mid at the top: the cabinet's top is the chamber's). Shelf: full-width,
+ * full-depth dividers above and/or below it.
+ */
+export function chamberPanels(c: ChamberSpec, box: { width: number; height: number; depth: number; wall: number }): SolidPanel[] {
+  const { width: W, height: H, depth: D, wall: T } = box;
+  const rect = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const blank = (x: number, y: number) => ({ a: Math.max(x, y), b: Math.min(x, y) });
+  const yt = H - c.outer.y, yb = H - c.outer.y - c.outer.h;
+  const id = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  if (c.shape === "box") {
+    const { x, w, d } = c.outer;
+    const front = D - T, back = D - T - d;
+    const o = c.open ?? {};
+    // Against the cabinet's back (`open.back`): no back board, and the other boards run to the back.
+    const inner = o.back ? d : d - T;
+    const b0 = o.back ? back : back + T;
+    // Sides run between the top and bottom boards, or up to the cabinet's wall where there is none.
+    const sy0 = o.bottom ? yb : yb + T, sy1 = o.top ? yt : yt - T;
+    // A shared bottom board runs under the back: the back stands on it.
+    const by = c.bottomBoard && !o.bottom ? yb + T : yb;
+    const out: SolidPanel[] = o.back ? [] : [{ id: `${id}-back`, name: `${c.name} chamber: back`, role: "chamber", profile: rect(back, by, back + T, yt), axis: "z", z0: x, z1: x + w, thickness: T, blank: blank(w, yt - by), inside: true }];
+    if (!o.top) out.push({ id: `${id}-top`, name: `${c.name} chamber: top`, role: "chamber", profile: rect(b0, yt - T, front, yt), axis: "z", z0: x, z1: x + w, thickness: T, blank: blank(w, inner), inside: true });
+    const bb = c.bottomBoard;
+    if (!o.bottom && bb) out.push({ id: `${id}-bottom`, name: `${c.name} chamber: bottom`, role: "chamber", profile: rect(front - bb.d, yb, front, yb + T), axis: "z", z0: bb.x, z1: bb.x + bb.w, thickness: T, blank: blank(bb.w, bb.d), inside: true });
+    else if (!o.bottom) out.push({ id: `${id}-bottom`, name: `${c.name} chamber: bottom`, role: "chamber", profile: rect(b0, yb, front, yb + T), axis: "z", z0: x, z1: x + w, thickness: T, blank: blank(w, inner), inside: true });
+    if (!o.left) out.push({ id: `${id}-side-left`, name: `${c.name} chamber: side`, role: "chamber", profile: rect(b0, sy0, front, sy1), axis: "z", z0: x, z1: x + T, thickness: T, blank: blank(sy1 - sy0, inner), inside: true });
+    if (!o.right) out.push({ id: `${id}-side-right`, name: `${c.name} chamber: side`, role: "chamber", profile: rect(b0, sy0, front, sy1), axis: "z", z0: x + w - T, z1: x + w, thickness: T, blank: blank(sy1 - sy0, inner), inside: true });
+    return out;
+  }
+  // Shelf: a divider where the chamber doesn't meet the cabinet's top or bottom.
+  const atTop = c.outer.y <= T + 0.5;
+  const atBottom = c.outer.y + c.outer.h >= H - T - 0.5;
+  const out: SolidPanel[] = [];
+  const divider = (y0: number, k: string) =>
+    out.push({ id: `${id}-divider-${k}`, name: `${c.name} chamber: divider`, role: "chamber", profile: rect(T, y0, D - T, y0 + T), axis: "z", z0: T, z1: W - T, thickness: T, blank: blank(W - 2 * T, D - 2 * T), inside: true });
+  // One cabinet's sections say which end the cabinet (or the section next to them) closes (#1190).
+  if (c.open && (c.open.top || c.open.bottom)) {
+    if (!c.open.top) divider(yt - T, "top");
+    if (!c.open.bottom) divider(yb, "bottom");
+    return out;
+  }
+  if (!atTop && c.dividers > 0) divider(yt - T, "top");
+  if (!atBottom && (c.dividers > 1 || atTop)) divider(yb, "bottom");
+  return out;
 }

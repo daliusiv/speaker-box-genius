@@ -38,8 +38,6 @@ export const DEEP_SIZE = 1.5;
 export const DEEP_PEAK_DB = FLAT_PEAK_DB;
 /** What the deep ported box's tuning is called (it isn't one of the families). */
 export const TUNED_LOW = "tuned low";
-/** Chuffing line shown on the cards (m/s). */
-export const PORT_AIR_LINE = PORT_LIMIT;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { retuned } from "../src/chartEdit.ts";
 import { DEFAULT_STATE, type AppState, type DesignState } from "../src/state.ts";
-import { checkFromHz, DEEP_FLOOR_HZ, limitsOf, runDesigns, solveDriver } from "../src/sim.ts";
+import { checkFromHz, DEEP_FLOOR_HZ, limitsOf, runDesigns, solveDriver, subsonicHz } from "../src/sim.ts";
 
 /** Peak of y from f0 up, counting the value at f0 itself (log-f interpolation) when it falls between two points, as the app grades. */
 function peakFrom(freq: Float64Array, y: Float64Array, f0: number): number {
@@ -66,4 +66,25 @@ test("a tuned box whose F3 is below 20 Hz is graded from its F3", () => {
   const from20 = peakFrom(r.freq, r.excursionMm, DEEP_FLOOR_HZ);
   assert.ok(peak > from20, "its cone moves more between its F3 and 20 Hz than above 20 Hz");
   assert.equal(limitsOf(r, s.xmax_mm, false).x, peak);
+});
+
+test("no high-pass: the cone's peak below the floor is reported when it passes Xmax, red past 2 × Xmax (#751)", () => {
+  const { s, r, fb } = ported(24);
+  const floor = checkFromHz(false, r.summary.f3);
+  let mm = 0, at = 0;
+  r.freq.forEach((f, i) => {
+    if (f >= 10 && f < floor && r.excursionMm[i]! > mm) [mm, at] = [r.excursionMm[i]!, f];
+  });
+  assert.ok(mm > 0 && at < floor);
+  // Xmax below that peak: reported, amber when within 2 × Xmax, red beyond; the graded peak doesn't change.
+  const amber = limitsOf(r, mm / 1.5, false);
+  assert.deepEqual(amber.below, { mm, at_hz: at, floor_hz: floor, red: false });
+  assert.equal(limitsOf(r, mm / 2.5, false).below!.red, true);
+  assert.equal(amber.x, limitsOf(r, mm * 2, false).x);
+  // Within Xmax, or with a high-pass on: nothing to report.
+  assert.equal(limitsOf(r, mm * 1.01, false).below, null);
+  assert.equal(limitsOf(r, mm / 2.5, true).below, null);
+  assert.equal(s.highPass.on, false);
+  // The offer: 0.8 × the lowest tuning, whole Hz.
+  assert.equal(subsonicHz([r, ported(30).r]), Math.round(0.8 * fb));
 });

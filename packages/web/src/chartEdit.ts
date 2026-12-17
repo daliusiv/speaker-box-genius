@@ -40,7 +40,7 @@ export function retune(s: AppState, id: string, fb: number): AppState {
 }
 
 /** EQ points that can be dragged: peaking and shelves (frequency and gain). */
-// The first-order shelf (Dipole EQ) has no Q and isn't dragged on the chart: edit it in Signal → EQ.
+// The first-order shelf (Dipole EQ) has no Q and isn't dragged on the chart: edit it in System → Input → EQ.
 export const draggableEq = (e: EqItem): e is Extract<EqItem, { type: "peak" | "lowshelf" | "highshelf" }> => e.on && e.type !== "linkwitz" && e.type !== "lowshelf1";
 
 /** Moves an EQ point to frequency f and gain g (dB), within 10–500 Hz and ±24 dB. */
@@ -263,4 +263,20 @@ export function changeFilterType(s: AppState, picked: string, to: AddType, seale
     swap = { id: item.id, on: item.on, target: item.target, type: to, freq: roundF(Math.min(500, Math.max(10, f))), gain_db: 0, q: to === "peak" ? 1.4 : 0.707 };
   }
   return { state: { ...s, eq: s.eq.map((e) => (e.id === item.id ? swap : e)) }, picked };
+}
+
+// The chart editor's sliders (EditSlider.tsx, #1548).
+/** Slider positions: enough for 0.1 Hz steps at the bottom of a 10–500 Hz log scale. */
+export const SLIDER_STEPS = 2000;
+
+/** Value → slider position (0…SLIDER_STEPS), on a log scale for frequencies. */
+export function toPos(v: number, min: number, max: number, log: boolean): number {
+  const x = Math.min(max, Math.max(min, v));
+  return Math.round((log ? Math.log(x / min) / Math.log(max / min) : (x - min) / (max - min)) * SLIDER_STEPS);
+}
+
+/** Slider position → value (before rounding). */
+export function fromPos(p: number, min: number, max: number, log: boolean): number {
+  const t = p / SLIDER_STEPS;
+  return log ? min * (max / min) ** t : min + t * (max - min);
 }

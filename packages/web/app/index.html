@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The app at /app/. The landing page at / is the page for search engines (site/landing.ts); this one stays out of search. -->
+    <meta name="robots" content="noindex, follow" />
+    <meta name="description" content="Box, crossover and build, validated against WinISD, Hornresp, XSim and VituixCAD. Free, in your browser." />
+    <link rel="canonical" href="https://speakerboxgenius.com/app/" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1b212b" />
+    <meta name="color-scheme" content="dark" />
+    <title>Speaker Box Genius app</title>
+    <!-- Dark before the stylesheet arrives, so slow in-app browsers don't flash white. The boot screen is
+         plain CSS, so the loading bar moves before any script has arrived (a first visit on a slow tablet
+         took ~10 s to start, and the old screen was just text). After 8 s a line says it is still loading. -->
+    <style>html{background:#10141b;color:#e0e5ed;color-scheme:dark}.boot{max-width:22rem;margin:0 auto;padding:30vh 1.25rem 0;text-align:center;font:16px/1.5 system-ui,sans-serif;color:#acb6c3}.boot h1{color:#e0e5ed;font-size:1.4rem;margin:0 0 1.25rem}.boot a{color:#55b9c6}.boot-bar{height:4px;border-radius:2px;background:#2f3947;overflow:hidden}.boot-bar i{display:block;width:40%;height:100%;border-radius:2px;background:#55b9c6;animation:boot-run 1.4s ease-in-out infinite}.boot-msg{margin:.9rem 0 0}.boot-slow{margin:.5rem 0 0;font-size:.875rem;opacity:0;animation:boot-show .3s 8s forwards}.boot-links{margin:3rem 0 0;font-size:.875rem}@keyframes boot-run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@keyframes boot-show{to{opacity:1}}@media (prefers-reduced-motion:reduce){.boot-bar i{animation-duration:4s}}</style>
+    <noscript><style>.boot-bar,.boot-msg,.boot-slow{display:none}</style></noscript>
+    <!-- Visit counts: no cookies, and never the design (it's after the #). Skipped on Do Not Track / GPC or with Help improve the app off. Same string as site/build.ts GOATCOUNTER. See /privacy/. -->
+    <script>(function(){var n=navigator,w=window;if(n.globalPrivacyControl===true||n.doNotTrack==="1"||n.doNotTrack==="yes"||w.doNotTrack==="1")return;try{if(localStorage.getItem("sbg.usageStats")==="off")return}catch(e){}if(/[?&]ref=mcp(&|$)/.test(location.search))w.goatcounter={referrer:"mcp",path:location.pathname};var s=document.createElement("script");s.async=true;s.src="https://gc.zgo.at/count.js";s.setAttribute("data-goatcounter","https://speakerboxgenius.goatcounter.com/count");document.head.appendChild(s)})()</script>
+  </head>
+  <body>
+    <!-- Shown until the app starts (React replaces it). This page is noindex; the text for search engines is the
+         landing page at / (site/landing.ts), so this is only a loading screen plus a way out without JavaScript. -->
+    <div id="root"><div class="boot">
+      <h1>Speaker Box Genius</h1>
+      <div class="boot-bar" aria-hidden="true"><i></i></div>
+      <p class="boot-msg" role="status">Loading the simulator…</p>
+      <p class="boot-slow">Still loading. The first visit downloads the whole app; after that it opens from this device, even offline.</p>
+      <noscript><p>The simulator needs JavaScript. The guides and driver pages work without it.</p></noscript>
+      <p class="boot-links"><a href="/">Home</a> · <a href="/guides/">Guides</a> · <a href="/drivers/">Drivers</a> · <a href="/calculators/">Calculators</a> · <a href="/winisd-alternative/">WinISD alternative</a> · <a href="/hornresp-alternative/">Hornresp alternative</a> · <a href="/validation/">Validation</a></p>
+    </div></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

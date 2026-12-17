@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { JobProgress, Num, Select } from "./components.tsx";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Choose, JobProgress, Num } from "./components.tsx";
+import "./assistant.css";
 import {
   CURVE_FREQS,
   PRIORITIES,
@@ -20,6 +21,8 @@ import {
   type PrCandidateWithParams,
   prefilter,
   rankResults,
+  searchKeyOf,
+  shortlistAllOrders,
   type AssistantBox,
   type AssistantGoal,
   type AssistantPort,
@@ -36,6 +39,12 @@ import type { AppState } from "./state.ts";
 import { useUnits } from "./units.ts";
 import { KIND_COLORS, portLimitOf } from "./sim.ts";
 import { Logo, UseIcon } from "./Logo.tsx";
+import { readDrafts, recentItems, recentName, type RecentItem } from "./drafts.ts";
+import { readSaved } from "./formats/project.ts";
+import { ago, IMPORT_ACCEPT } from "./formats/imports.ts";
+import { ActionRow, Button, Chip, ChipGroup, Disclosure, FileButton, Hint, Notice, ScrollFade, Segmented, Subheading, Tile, TileGrid, ValueRow } from "./ui/index.ts";
+import { Icon } from "./Icon.tsx";
+import { ASSISTANT_USE } from "./start.ts";
 
 const KEY = "sbg.assistant";
 /** The wizard's steps and the step number each shows (2, once "Priority", is now the results' sort bar). */
@@ -99,7 +108,7 @@ function Sketch({ curve, color }: { curve: number[]; color: string }) {
   return (
     <svg className="assist-sketch" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       <line x1="0" x2={W} y1={y(-3)} y2={y(-3)} className="assist-sketch-ref" />
-      <path d={d} style={{ stroke: color }} />
+      <path d={d} style={{ "--kind": color } as CSSProperties} />
     </svg>
   );
 }
@@ -133,7 +142,7 @@ function portText(p: AssistantPort, fmt: (v: number, q: "len") => string): strin
   if (p.kind === "slot") return `a ${fmt(p.slotWidth_cm, "len")} × ${fmt(p.slotHeight_cm, "len")} slot along a wall, ${long}`;
   const n = p.count > 1 ? `${p.count} × ` : "a ";
   return p.kind === "flared"
-    ? `${n}${fmt(p.diameter_cm, "len")} flared port (${fmt(p.flare_cm, "len")} round-overs at both ends), ${long}`
+    ? `${n}${fmt(p.diameter_cm, "len")} flared port (${fmt(p.flare_cm, "len")} round-overs at both ends), ${long}${p.bend === 1 ? ", bent once" : ""}`
     : `${n}${fmt(p.diameter_cm, "len")} port ${long}`;
 }
 
@@ -143,22 +152,35 @@ export function DesignAssistant(props: {
   db: DbIndex | null;
   base: AppState;
   /** Starting a project from one result, or the same driver's sealed and ported results. */
-  onOpen: (d: LoadedDriver, rs: AssistantResult[], goal: AssistantGoal) => void;
-  /** The chuffing line is the app's own setting (Settings → Ports): changed here, it changes there. */
+  /** `clicked`: the card the Open button was on; with two boxes, its box goes in the speaker (#1107). */
+  onOpen: (d: LoadedDriver, rs: AssistantResult[], goal: AssistantGoal, clicked: AssistantResult) => void;
+  /** The chuffing line is the app's own setting (System → Settings → Ports): changed here, it changes there. */
   onPortLimit: (ms: number) => void;
   /** A shared list of results to show (from a "#assistant=…" link), the first time the dialog opens; undefined while the link is still being read. */
   shared?: SharedResults | null;
-  /** The launcher's "I have a speaker driver": close, and go to picking or entering one. */
+  /** The launcher's "Start with a driver": close, and open the start sheet (what it does, the driver, its boxes). */
   onHaveDriver: () => void;
   /** The launcher's "Explore live demo project" (and closing the launcher): close, keeping the example. */
   onDemo: () => void;
+  /** Which launcher tile was picked, or that the launcher was closed (usage stats). */
+  onLaunchChoice?: (choice: "driver" | "speaker" | "assistant" | "demo" | "closed" | "recent" | "open_file") => void;
+  /** The launcher's Recent row: open one of the projects kept in this browser. */
+  onRecent?: (r: RecentItem) => void;
+  /** Recent → All…: the full list (Open / Import). */
+  onAllRecent?: () => void;
+  /** Recent → Open a file…: a project or other file picked from the device. */
+  onFile?: (f: File) => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
-  const [goal, setGoalRaw] = useState<AssistantGoal>(() => readGoal() ?? goalFor("car"));
-  const [step, setStep] = useState(0);
+  // `#assistant:<use>` (the landing page's tiles): that use's goal, straight to Limits, no launcher.
+  const [goal, setGoalRaw] = useState<AssistantGoal>(() => (ASSISTANT_USE ? goalFor(ASSISTANT_USE) : (readGoal() ?? goalFor("car"))));
+  const [step, setStep] = useState(ASSISTANT_USE ? 1 : 0);
   /** The launcher ("Start a new project"), shown before the wizard each time the dialog opens. */
-  const [launch, setLaunch] = useState(true);
+  const [launch, setLaunch] = useState(!ASSISTANT_USE);
+  /** The launcher's Recent row: projects kept in this browser, read each time it opens. */
+  const [recent, setRecent] = useState<RecentItem[]>([]);
   const sharedUsed = useRef(false);
+  const useLinkUsed = useRef(false);
   /** The box type a shared link showed, applied once its results are in. */
   const sharedOnly = useRef<AssistantBox | "all">("all");
   const [shareMsg, setShareMsg] = useState("");
@@ -196,8 +218,12 @@ export function DesignAssistant(props: {
     if (props.open && !d.open) {
       d.showModal();
       // A new project starts at the launcher, then "Goal", with the last limits remembered (a shared link: below).
-      setStep(0);
-      setLaunch(true);
+      // The first opening from an `#assistant:<use>` link goes straight to Limits for that use.
+      const useLink = ASSISTANT_USE !== null && !useLinkUsed.current;
+      useLinkUsed.current = true;
+      setStep(useLink ? 1 : 0);
+      setLaunch(!useLink);
+      setRecent(recentItems(readDrafts(), readSaved()));
     }
     if (!props.open && d.open) d.close();
   }, [props.open]);
@@ -217,7 +243,8 @@ export function DesignAssistant(props: {
   }, [props.open, props.shared]);
 
   // ---- results: load the candidates' records, then evaluate them in slices ----
-  const [results, setResults] = useState<AssistantResult[] | null>(null);
+  /** The designs found (unranked); the list shows them ranked by the sort picked, so a sort that only orders them doesn't search again (#1108). */
+  const [found, setResults] = useState<AssistantResult[] | null>(null);
   const [progress, setProgress] = useState<{ label: string; done: number; total: number } | null>(null);
   const [stopped, setStopped] = useState(false);
   const [error, setError] = useState("");
@@ -230,7 +257,9 @@ export function DesignAssistant(props: {
   const mergeRef = useRef<(() => void) | null>(null);
   const [pending, setPending] = useState(0);
   const settingsKey = JSON.stringify([props.base.settings]);
-  const goalKey = JSON.stringify(goal);
+  // What decides which designs exist: a sort that only orders them is left out (#1108).
+  const goalKey = searchKeyOf(goal);
+  const results = useMemo(() => (found ? rankResults(found, goal) : null), [found, goal]);
 
   useEffect(() => {
     if (!props.open || step !== 3 || !props.db) return;
@@ -260,7 +289,7 @@ export function DesignAssistant(props: {
       setPending(0);
       setProgress(null);
       setStopped(wasStopped);
-      setResults(rankResults(out, goal));
+      setResults([...out]);
     };
     (async () => {
       // Every brand file the candidates need (cached after the first time, and offline).
@@ -311,7 +340,7 @@ export function DesignAssistant(props: {
         // Show the best so far while the rest are worked out (about twice a second).
         if (performance.now() - rankedAt > 500) {
           rankedAt = performance.now();
-          setResults(rankResults(out, goal));
+          setResults([...out]);
         }
         timer = setTimeout(slice, 0);
       };
@@ -321,8 +350,7 @@ export function DesignAssistant(props: {
       const wantBandpass = goal.boxes.includes("bandpass") && BANDPASS_USES.includes(goal.use);
       const wantPr = goal.boxes.includes("pr") && !!props.db && props.db.passiveRadiators.length > 0;
       const startLines = async () => {
-        const ranked = rankResults(out, goal);
-        setResults(ranked);
+        setResults([...out]);
         // The database's passive radiators (one brand file each, cached), for the PR boxes.
         let prs: PrCandidateWithParams[] = [];
         if (wantPr) {
@@ -330,10 +358,11 @@ export function DesignAssistant(props: {
           prs = await loadPrCandidates(props.db!).catch(() => []);
           if (!live) return;
         }
+        // Shortlists under every order-only sort, so switching the sort never loses a design (#1108).
         const picked: { row: IndexRow; stage: "lines" | "bandpass" | "pr" }[] = [
-          ...(prs.length ? prShortlist(ranked, cands).map((row) => ({ row, stage: "pr" as const })) : []),
-          ...(wantBandpass ? bandpassShortlist(ranked, cands).map((row) => ({ row, stage: "bandpass" as const })) : []),
-          ...(wantLines ? lineShortlist(ranked, cands).map((row) => ({ row, stage: "lines" as const })) : []),
+          ...(prs.length ? shortlistAllOrders(out, goal, (ranked) => prShortlist(ranked, cands)).map((row) => ({ row, stage: "pr" as const })) : []),
+          ...(wantBandpass ? shortlistAllOrders(out, goal, (ranked) => bandpassShortlist(ranked, cands)).map((row) => ({ row, stage: "bandpass" as const })) : []),
+          ...(wantLines ? shortlistAllOrders(out, goal, (ranked) => lineShortlist(ranked, cands)).map((row) => ({ row, stage: "lines" as const })) : []),
         ];
         const tasks = picked.flatMap((t) => {
           const driver = loadedRef.current.get(t.row.id);
@@ -349,7 +378,7 @@ export function DesignAssistant(props: {
         mergeRef.current = () => {
           out.push(...extra.splice(0));
           setPending(0);
-          setResults(rankResults(out, goal));
+          setResults([...out]);
         };
         report(0);
         // In a worker when the browser can (no jank); else here, in slices between paints.
@@ -375,30 +404,33 @@ export function DesignAssistant(props: {
       stopRef.current = null;
       mergeRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.open, step, props.db, goalKey, settingsKey]);
 
   const brands = useMemo(() => [...new Set((props.db?.drivers ?? []).map((d) => d.brand))].sort(), [props.db]);
   // Closing the launcher keeps the example project, as "Explore live demo project" does.
-  const close = () => (launch ? props.onDemo() : props.onClose());
+  const close = () => {
+    if (!launch) return props.onClose();
+    props.onLaunchChoice?.("closed");
+    props.onDemo();
+  };
   const toggleBox = (b: AssistantBox) => setGoal({ boxes: goal.boxes.includes(b) ? goal.boxes.filter((x) => x !== b) : [...goal.boxes, b] });
 
   // Goal: back to the launcher (a goal tile moves on by itself). Limits: back, and on to the results.
   const nav = launch ? null : step === 0 ? (
-    <div className="assist-nav">
-      <button type="button" className="secondary" onClick={() => setLaunch(true)}>
-        ‹ Back
-      </button>
-    </div>
+    <ActionRow align="end" className="assist-nav">
+      <Button onClick={() => setLaunch(true)}>
+        <Icon name="chevronLeft" /> Back
+      </Button>
+    </ActionRow>
   ) : step === 1 ? (
-    <div className="assist-nav">
-      <button type="button" className="secondary" onClick={() => setStep(0)}>
-        ‹ Back
-      </button>
-      <button type="button" onClick={() => setStep(3)} disabled={goal.boxes.length === 0}>
+    <ActionRow align="end" className="assist-nav">
+      <Button onClick={() => setStep(0)}>
+        <Icon name="chevronLeft" /> Back
+      </Button>
+      <Button variant="primary" onClick={() => setStep(3)} disabled={goal.boxes.length === 0}>
         Show matching drivers
-      </button>
-    </div>
+      </Button>
+    </ActionRow>
   ) : null;
   const driverCount = props.db?.drivers.length ?? 0;
 
@@ -417,14 +449,18 @@ export function DesignAssistant(props: {
   return (
     <dialog
       ref={dlg}
-      className="library finder assistant"
+      className="library assistant"
+      data-ph-capture-attribute-ui_area="assistant"
       aria-label={launch ? "Start a new project" : "Design assistant"}
       // The native close event also follows our own closing (props.open false): only Escape counts here.
       onClose={() => {
         if (props.open) close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        // The backdrop, and in the launcher also its empty space: on a phone the launcher fills the
+        // screen, so there's no backdrop to tap and taps below the tiles did nothing (#635).
+        const empty = launch && e.target instanceof Element && e.target.matches(".lib-inner, .assist-body, .assist-launch, .assist-recent, .assist-recent-end");
+        if (e.target === e.currentTarget || empty) close();
       }}
     >
       {/* Focus lands on the dialog itself, not its close button (which then looked selected). */}
@@ -438,17 +474,15 @@ export function DesignAssistant(props: {
               <h2>{launch ? "Start a new project" : "Design assistant"}</h2>
             </div>
           </div>
-          <button type="button" className="icon" onClick={close} aria-label="Close">
-            ×
-          </button>
+          <Button variant="ghost" icon="close" label="Close" onClick={close} />
         </header>
         {!launch && (
           <ol className="assist-steps" aria-label="Steps">
             {STEPS.map(([s, n], i) => (
               <li key={s}>
-                <button type="button" className="link" aria-current={n === step ? "step" : undefined} onClick={() => setStep(n)}>
+                <Button variant="ghost" size="sm" aria-current={n === step ? "step" : undefined} onClick={() => setStep(n)}>
                   {i + 1}. {s}
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
@@ -456,46 +490,96 @@ export function DesignAssistant(props: {
 
         <div className="assist-body">
           {launch && (
-            <div className="assist-launch">
-              <button type="button" className="assist-tile" onClick={props.onHaveDriver}>
-                <UseIcon use="driver" />
-                <span className="assist-tile-text">
-                  <b>I have a speaker driver</b>
-                  <span>
-                    Search {driverCount > 100 ? `${(Math.floor(driverCount / 100) * 100).toLocaleString("en")}+` : "the"} drivers or enter its T/S specs, and design the box
-                    around it.
-                  </span>
-                </span>
-              </button>
-              <button type="button" className="assist-tile" onClick={() => setLaunch(false)}>
-                <UseIcon use="search" />
-                <span className="assist-tile-text">
-                  <b>Find the best driver for my box or space</b>
-                  <span>Set your box size, amp power and goal: the assistant simulates every driver to find the matches.</span>
-                </span>
-              </button>
-              <button type="button" className="assist-tile assist-demo" onClick={props.onDemo}>
-                <UseIcon use="demo" />
-                <span className="assist-tile-text">
-                  <b>Explore the live demo project</b>
-                  <span>Compare sealed, ported and passive radiator boxes for a woofer that's already loaded.</span>
-                </span>
-              </button>
+            <TileGrid className="assist-launch">
+              <Tile
+                icon={<UseIcon use="driver" />}
+                title="Start with a driver"
+                onClick={() => {
+                  props.onLaunchChoice?.("driver");
+                  props.onHaveDriver();
+                }}
+              >
+                Pick what it does (woofer, subwoofer, full-range, tweeter…), then search{" "}
+                {driverCount > 100 ? `${(Math.floor(driverCount / 100) * 100).toLocaleString("en")}+` : "the"} drivers or type its T/S. Add a tweeter or a mid any time for a 2- or 3-way.
+              </Tile>
+              <Tile
+                icon={<UseIcon use="search" />}
+                title="Find the best driver for my box or space"
+                onClick={() => {
+                  props.onLaunchChoice?.("assistant");
+                  setLaunch(false);
+                }}
+              >
+                Set your box size, amp power and goal: the assistant simulates every driver to find the matches.
+              </Tile>
+              <Tile
+                icon={<UseIcon use="demo" />}
+                title="Explore the live demo project"
+                quiet
+                onClick={() => {
+                  props.onLaunchChoice?.("demo");
+                  props.onDemo();
+                }}
+              >
+                Compare sealed, ported and passive radiator boxes for a woofer that&apos;s already loaded.
+              </Tile>
+            </TileGrid>
+          )}
+          {launch && (props.onRecent || props.onFile) && (
+            <div className="assist-recent" role="group" aria-label="Recent projects">
+              {recent.length > 0 && <Subheading level={4}>Recent</Subheading>}
+              {props.onRecent &&
+                recent.slice(0, 3).map((r) => (
+                  <Button
+                    key={r.kind === "draft" ? `d:${r.draft.id}` : `s:${r.saved.name}`}
+                    variant="ghost"
+                    className="assist-recent-item"
+                    onClick={() => {
+                      props.onLaunchChoice?.("recent");
+                      props.onRecent!(r);
+                    }}
+                  >
+                    <span className="assist-recent-name">{recentName(r)}</span>
+                    <span className="assist-recent-ago">
+                      {/* As Open / Import says it: an autosave and a save of the same project tell apart (T-093). */}
+                      {r.kind === "draft" ? "autosaved" : "saved"} · {ago(r.kind === "draft" ? r.draft.savedAt : r.saved.savedAt)}
+                    </span>
+                  </Button>
+                ))}
+              <ActionRow className="assist-recent-end">
+                {props.onAllRecent && recent.length > 0 && (
+                  <Button variant="ghost" onClick={props.onAllRecent}>
+                    All…
+                  </Button>
+                )}
+                {props.onFile && (
+                  <FileButton
+                    variant="ghost"
+                    accept={IMPORT_ACCEPT}
+                    onFile={(f) => {
+                      props.onLaunchChoice?.("open_file");
+                      props.onFile!(f);
+                    }}
+                  >
+                    Open a file…
+                  </FileButton>
+                )}
+              </ActionRow>
             </div>
           )}
           {!launch && step === 0 && (
             <>
-              <p className="hint">
+              <Hint>
                 What are you building? The assistant tries every suitable driver in the database and starts your project with the one you pick. This
                 sets sensible starting limits; you can change any of them next.
-              </p>
-              <div className="assist-tiles">
+              </Hint>
+              <TileGrid>
                 {(Object.keys(USES) as AssistantUse[]).map((u) => (
-                  <button
-                    type="button"
+                  <Tile
                     key={u}
-                    className={`assist-tile${goal.use === u ? " on" : ""}`}
-                    aria-pressed={goal.use === u}
+                    icon={<UseIcon use={u} />}
+                    title={USES[u].label}
+                    pressed={goal.use === u}
                     onClick={() => {
                       setGoalRaw(() => {
                         const g = { ...goalFor(u, goal.priority), brands: goal.brands, ...(goal.space ? { space: goal.space } : {}) };
@@ -505,31 +589,28 @@ export function DesignAssistant(props: {
                       setStep(1);
                     }}
                   >
-                    <UseIcon use={u} />
-                    <span className="assist-tile-text">
-                      <b>{USES[u].label}</b>
-                      <span>{USES[u].hint}</span>
-                    </span>
-                  </button>
+                    {USES[u].hint}
+                  </Tile>
                 ))}
-              </div>
+              </TileGrid>
             </>
           )}
 
           {!launch && step === 1 && (
             <>
-              <p className="hint">Your limits: the largest box (its net inside volume, all the drivers together), or the space it has to fit.</p>
-              <div className="unit-switch assist-only" role="group" aria-label="Box size">
-                <button aria-pressed={!goal.space} onClick={() => setGoal({ space: undefined })}>
-                  Volume
-                </button>
-                <button aria-pressed={!!goal.space} onClick={() => setGoal({ space: goal.space ?? { width_cm: 45, height_cm: 40, depth_cm: 40, wall_mm: props.base.volume.wall_mm } })}>
-                  My space
-                </button>
-              </div>
+              <Hint>Your limits: the largest box (its net inside volume, all the drivers together), or the space it has to fit.</Hint>
+              <Segmented
+                label="Box size"
+                value={goal.space ? "space" : "volume"}
+                options={[
+                  { value: "volume", label: "Volume" },
+                  { value: "space", label: "My space" },
+                ]}
+                onChange={(v) => setGoal({ space: v === "space" ? (goal.space ?? { width_cm: 45, height_cm: 40, depth_cm: 40, wall_mm: props.base.volume.wall_mm }) : undefined })}
+              />
               {goal.space && (
                 <>
-                  <div className="fields">
+                  <>
                     {(["width_cm", "height_cm", "depth_cm"] as const).map((k) => (
                       <Num
                         key={k}
@@ -542,346 +623,345 @@ export function DesignAssistant(props: {
                       />
                     ))}
                     <Num label="Walls" unit="mm" value={goal.space.wall_mm} min={3} help="Panel thickness." onChange={(wall_mm) => setGoal({ space: { ...goal.space!, wall_mm } })} />
-                  </div>
-                  <p className="hint">
+                  </>
+                  <Hint>
                     About {vol(spaceGross_l(props.base, goal.space))} inside after the walls and bracing. Each result takes off its own driver, ports and passive radiators, as the
                     volume calculator does, and opens with the calculator set to this space.
-                  </p>
+                  </Hint>
                 </>
               )}
-              <div className="assist-limits">
+              <>
                 {!goal.space && (
                   <Num label="Max box" q="vol" value={goal.maxVolume_l} min={1} help="The largest box that fits (net inside volume, all drivers)." onChange={(maxVolume_l) => setGoal({ maxVolume_l })} />
                 )}
                 <Num label="Amp power" unit="W" value={goal.power_w} min={1} help="What your amplifier gives into the load below." onChange={(power_w) => setGoal({ power_w })} />
-                <Select<number>
+                <Choose<number>
                   label="Amp min load"
                   value={goal.minLoad_ohm}
                   help="The lowest impedance your amplifier is stable into: drivers (and dual voice coils) are wired to stay at or above it."
-                  options={[1, 2, 4, 8].map((o) => ({ value: o, text: `${o} Ω` }))}
+                  helpOptions={false}
+                  options={[1, 2, 4, 8].map((o) => ({ value: o, label: `${o} Ω` }))}
                   onChange={(minLoad_ohm) => setGoal({ minLoad_ohm })}
                 />
-                <Select<number>
+                <Choose<number>
                   label="Drivers"
                   value={goal.drivers}
                   help="How many drivers share the box."
+                  helpOptions={false}
                   options={[
-                    { value: 1, text: "1" },
-                    { value: 2, text: "2" },
+                    { value: 1, label: "1" },
+                    { value: 2, label: "2" },
                   ]}
                   onChange={(drivers) => setGoal({ drivers: drivers === 2 ? 2 : 1 })}
                 />
-                <Select<number>
+                <Choose<number>
                   label="Size from"
                   value={goal.sizeMin_in}
                   help="Smallest driver size to try (nominal, inches)."
-                  options={SIZES.map((s) => ({ value: s, text: `${s}″` }))}
+                  helpOptions={false}
+                  options={SIZES.map((s) => ({ value: s, label: `${s}″` }))}
                   onChange={(sizeMin_in) => setGoal({ sizeMin_in, sizeMax_in: Math.max(sizeMin_in, goal.sizeMax_in) })}
                 />
-                <Select<number>
+                <Choose<number>
                   label="Size to"
                   value={goal.sizeMax_in}
                   help="Largest driver size to try (nominal, inches)."
-                  options={SIZES.map((s) => ({ value: s, text: `${s}″` }))}
+                  helpOptions={false}
+                  options={SIZES.map((s) => ({ value: s, label: `${s}″` }))}
                   onChange={(sizeMax_in) => setGoal({ sizeMax_in, sizeMin_in: Math.min(sizeMax_in, goal.sizeMin_in) })}
                 />
-              </div>
-              <div className="assist-checks" role="group" aria-label="Box types">
-                <span>Box types</span>
-                <label className="check">
-                  <input type="checkbox" checked={goal.boxes.includes("sealed")} onChange={() => toggleBox("sealed")} /> Sealed
-                </label>
-                <label className="check">
-                  <input type="checkbox" checked={goal.boxes.includes("vented")} onChange={() => toggleBox("vented")} /> Ported
-                </label>
-                <label className="check" title="The ported box's size and tuning with the database's passive radiators instead of a port: no port noise, and a small box can tune low. The app's PR finder picks them for the best few drivers after the boxes.">
-                  <input type="checkbox" checked={goal.boxes.includes("pr")} onChange={() => toggleBox("pr")} /> Passive radiator
-                </label>
+              </>
+              <ChipGroup label="Box types">
+                <Chip pressed={goal.boxes.includes("sealed")} onClick={() => toggleBox("sealed")}>
+                  Sealed
+                </Chip>
+                <Chip pressed={goal.boxes.includes("vented")} onClick={() => toggleBox("vented")}>
+                  Ported
+                </Chip>
+                <Chip
+                  pressed={goal.boxes.includes("pr")}
+                  onClick={() => toggleBox("pr")}
+                  title="The ported box's size and tuning with the database's passive radiators instead of a port: no port noise, and a small box can tune low. The app's PR finder picks them for the best few drivers after the boxes."
+                >
+                  Passive radiator
+                </Chip>
                 {LINE_USES.includes(goal.use) && (
-                  <label className="check" title="Mass-loaded (MLTL) and classic transmission lines, folded into a tall cabinet. Worked out for the best few drivers after the boxes, so they take a few seconds more.">
-                    <input type="checkbox" checked={goal.boxes.includes("line")} onChange={() => toggleBox("line")} /> Transmission line
-                  </label>
+                  <Chip
+                    pressed={goal.boxes.includes("line")}
+                    onClick={() => toggleBox("line")}
+                    title="Mass-loaded (MLTL) and classic transmission lines, folded into a tall cabinet. Worked out for the best few drivers after the boxes, so they take a few seconds more."
+                  >
+                    Transmission line
+                  </Chip>
                 )}
                 {BANDPASS_USES.includes(goal.use) && (
-                  <label className="check" title="4th order (sealed rear, ported front) and 6th order (both chambers ported): more output in a band, but all of it leaves through the ports. Worked out for the best few drivers after the boxes.">
-                    <input type="checkbox" checked={goal.boxes.includes("bandpass")} onChange={() => toggleBox("bandpass")} /> Bandpass (4th / 6th order)
-                  </label>
+                  <Chip
+                    pressed={goal.boxes.includes("bandpass")}
+                    onClick={() => toggleBox("bandpass")}
+                    title="4th order (sealed rear, ported front) and 6th order (both chambers ported): more output in a band, but all of it leaves through the ports. Worked out for the best few drivers after the boxes."
+                  >
+                    Bandpass (4th / 6th order)
+                  </Chip>
                 )}
-              </div>
-              {goal.boxes.length === 0 && <p className="warn">Choose at least one box type.</p>}
+              </ChipGroup>
+              {goal.boxes.length === 0 && <Notice tone="warn">Choose at least one box type.</Notice>}
               {/* Rarely changed: folded away, with what's set shown on the summary line. */}
-              <details className="more assist-advanced">
-                <summary>
-                  Advanced & brand filters{" "}
-                  <span className="assist-pill">
-                    {goal.boxes.some((b) => b !== "sealed") ? `${portLimitOf(props.base)} m/s · ` : ""}
-                    {goal.brands.length ? (goal.brands.length === 1 ? goal.brands[0] : `${goal.brands.length} brands`) : "All brands"}
-                  </span>
-                </summary>
+              <Disclosure
+                title="Advanced & brand filters"
+                value={`${goal.boxes.some((b) => b !== "sealed") ? `${portLimitOf(props.base)} m/s · ` : ""}${goal.brands.length ? (goal.brands.length === 1 ? goal.brands[0] : `${goal.brands.length} brands`) : "All brands"}`}
+              >
                 {goal.boxes.some((b) => b !== "sealed") && (
-                  <div className="fields">
+                  <>
                     <Num
                       label="Chuffing line"
                       unit="m/s"
                       value={portLimitOf(props.base)}
                       min={5}
-                      help="Port air speed above this counts as chuffing. 17 m/s keeps a hi-fi port quiet; car SPL builds often accept 25–30. The same setting as Settings → Ports."
+                      help="Port air speed above this counts as chuffing. 17 m/s keeps a hi-fi port quiet; car SPL builds often accept 25–30. The same setting as System → Settings → Ports."
                       onChange={(v) => props.onPortLimit(v > 0 ? v : 17)}
                     />
-                  </div>
+                  </>
                 )}
-                <p className="assist-sub">Brands</p>
-                <div className="assist-brand-list">
+                <ChipGroup label="Brands">
                   {brands.map((b) => (
-                    <label key={b} className="check">
-                      <input
-                        type="checkbox"
-                        checked={goal.brands.includes(b)}
-                        onChange={() => setGoal({ brands: goal.brands.includes(b) ? goal.brands.filter((x) => x !== b) : [...goal.brands, b] })}
-                      />{" "}
+                    <Chip key={b} pressed={goal.brands.includes(b)} onClick={() => setGoal({ brands: goal.brands.includes(b) ? goal.brands.filter((x) => x !== b) : [...goal.brands, b] })}>
                       {b}
-                    </label>
+                    </Chip>
                   ))}
-                </div>
+                </ChipGroup>
                 {goal.brands.length > 0 && (
-                  <button type="button" className="link" onClick={() => setGoal({ brands: [] })}>
-                    All brands
-                  </button>
+                  <ActionRow>
+                    <Button variant="ghost" size="sm" onClick={() => setGoal({ brands: [] })}>
+                      All brands
+                    </Button>
+                  </ActionRow>
                 )}
-              </details>
+              </Disclosure>
             </>
           )}
 
           {!launch && step === 3 && (
             <>
               {/* What these results are for, on one line, and a way back to change it. */}
-              <div className="assist-summary">
-                <span>{chips.map((c) => c.label).join(" · ")}</span>
-                <button type="button" className="link" onClick={() => setStep(1)}>
+              <ValueRow label={chips.map((c) => c.label).join(" · ")}>
+                <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
                   Edit limits
-                </button>
-              </div>
-              <div className="unit-switch assist-priority" role="group" aria-label="Sort by">
-                {(Object.keys(PRIORITIES) as AssistantPriority[]).map((p) => (
-                  <button key={p} aria-pressed={goal.priority === p} onClick={() => setGoal({ priority: p })} title={PRIORITIES[p].hint}>
-                    {PRIORITIES[p].label}
-                  </button>
-                ))}
-              </div>
+                </Button>
+              </ValueRow>
+              <Segmented
+                label="Sort by"
+                value={goal.priority}
+                options={(Object.keys(PRIORITIES) as AssistantPriority[]).map((p) => ({ value: p, label: PRIORITIES[p].label, hint: PRIORITIES[p].hint }))}
+                onChange={(priority) => setGoal({ priority })}
+              />
               {/* Sorting by output or by size needs its frequency: asked for here, where it's used. */}
-              {goal.priority === "loud" && (
-                <div className="assist-sort-field">
-                  <Num label="Loudest at" unit="Hz" value={goal.loudAt_hz} min={10} help="The frequency output is compared at: what “Loudest” ranks on, and the dB each result shows." onChange={(loudAt_hz) => setGoal({ loudAt_hz })} />
-                </div>
-              )}
-              {goal.priority === "small" && (
-                <div className="assist-sort-field">
-                  <Num label="Target F3" unit="Hz" value={goal.targetF3_hz} min={10} help="“Smallest box”: each box is shrunk until its F3 just reaches this." onChange={(targetF3_hz) => setGoal({ targetF3_hz })} />
-                </div>
+              {(goal.priority === "loud" || goal.priority === "small") && (
+                <>
+                  {goal.priority === "loud" ? (
+                    <Num label="Loudest at" unit="Hz" value={goal.loudAt_hz} min={10} help="The frequency output is compared at: what “Loudest” ranks on, and the dB each result shows." onChange={(loudAt_hz) => setGoal({ loudAt_hz })} />
+                  ) : (
+                    <Num label="Target F3" unit="Hz" value={goal.targetF3_hz} min={10} help="“Smallest”: each box is shrunk until its F3 just reaches this." onChange={(targetF3_hz) => setGoal({ targetF3_hz })} />
+                  )}
+                </>
               )}
               {sharedNote && (sharedNote.pl || dbChanged) && (
-                <p className="hint assist-shared-note" role="note">
-                  {sharedNote.pl ? `This list uses the link's ${sharedNote.pl} m/s chuffing line (now yours too: Settings → Ports). ` : ""}
+                <p className="ui-hint" role="note">
+                  {sharedNote.pl ? `This list uses the link's ${sharedNote.pl} m/s chuffing line (now yours too: System → Settings → Ports). ` : ""}
                   {dbChanged ? "The driver database has been updated since this was shared, so the list may differ a little." : ""}
                 </p>
               )}
               {/* The box-type filter, and the list's share link on the same row. */}
               <div className="assist-filter-row">
-              {kinds.length > 1 && (
-                <div className="unit-switch assist-only" role="group" aria-label="Show">
-                  {(["all", ...kinds] as const).map((k) => (
-                    <button
-                      key={k}
-                      aria-pressed={only === k}
-                      onClick={() => {
-                        setOnly(k);
-                        setShown(PAGE);
-                      }}
-                    >
-                      {k === "all" ? "All" : k === "line" ? "Lines" : BOX_LABEL[k]}
-                    </button>
-                  ))}
-                </div>
-              )}
-                <button
-                  type="button"
-                  className="secondary assist-share-btn"
-                  onClick={() => void shareResults()}
-                  disabled={!results?.length}
-                  title="A link that opens this list (worked out again from the same limits)"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="share-icon">
-                    <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                  </svg>
+                {kinds.length > 1 && (
+                  <Segmented
+                    label="Show"
+                    value={only}
+                    options={(["all", ...kinds] as const).map((k) => ({ value: k, label: k === "all" ? "All" : k === "line" ? "Lines" : BOX_LABEL[k] }))}
+                    onChange={(k) => {
+                      setOnly(k);
+                      setShown(PAGE);
+                    }}
+                  />
+                )}
+                <Button size="sm" onClick={() => void shareResults()} disabled={!results?.length} title="A link that opens this list (worked out again from the same limits)">
+                  <Icon name="link" />
                   {shareMsg || "Share list"}
-                </button>
+                </Button>
               </div>
               {progress && (
-                <JobProgress {...progress} onStop={stopRef.current ? () => stopRef.current?.() : undefined}>
+                <JobProgress {...progress} stopText onStop={stopRef.current ? () => stopRef.current?.() : undefined}>
                   {pending > 0 && (
-                    <button type="button" className="link assist-pending" onClick={() => mergeRef.current?.()}>
+                    <Button variant="ghost" size="sm" className="assist-pending" onClick={() => mergeRef.current?.()}>
                       {pending} new {pending === 1 ? "design" : "designs"}: show {pending === 1 ? "it" : "them"} now
-                    </button>
+                    </Button>
                   )}
                 </JobProgress>
               )}
-              {error && <p className="warn">{error}</p>}
-              {stopped && <p className="hint">Stopped: the best of the drivers tried so far.</p>}
+              {error && <Notice tone="warn">{error}</Notice>}
+              {stopped && <Hint>Stopped: the best of the drivers tried so far.</Hint>}
               {results && !progress && results.length === 0 && (
-                <p className="warn">
+                <Notice tone="warn">
                   Nothing in the database fits these limits{goal.priority === "small" ? ` and reaches ${goal.targetF3_hz} Hz` : ""}. Try a bigger box, another driver size
-                  {goal.priority === "small" ? ", a higher target F3" : ""} or a lower minimum load.
-                </p>
+                  {goal.priority === "small" ? ", a higher target F3" : ""}
+                  {goal.brands.length ? ", more brands" : ""} or a lower minimum load.
+                </Notice>
               )}
-              <div className="finder-results assist-results">
-                {listed.slice(0, shown).map((r) => (
-                  <div key={r.key} className="assist-card">
-                    <div className="assist-card-head">
-                      <b>{r.name}</b>
-                      <span className="preset-tag">
-                        <i className="kind-dot" style={{ background: KIND_COLORS[r.box][0] }} aria-hidden="true" />
-                        {r.box === "line" && r.line
-                          ? r.line.label
-                          : r.bandpass
-                            ? `Bandpass ${r.bandpass.order === "4" ? "4th" : "6th"} order`
-                            : r.pr
-                              ? `Passive radiator${r.pr.count > 1 ? ` ×${r.pr.count}` : ""}`
-                              : BOX_LABEL[r.box]}
-                      </span>
-                      {r.badges?.map((b) => (
-                        <span key={b} className="finder-best">
-                          {b}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="assist-card-body">
-                      <div className="assist-nums">
-                        <span>
-                          <b>{r.f3.toFixed(0)} Hz</b> F3
-                        </span>
-                        <span>
-                          <b>{r.loud_db.toFixed(0)} dB</b> at {goal.loudAt_hz} Hz
-                        </span>
-                        <span>
-                          <b>{vol(r.vb_l)}</b> box
-                        </span>
+              <div className="assist-results">
+                {listed.slice(0, shown).map((r, i, all) => (
+                  <Fragment key={r.key}>
+                    {/* Where "within its limits" ends (#1115): the ranking puts every design within its limits first. */}
+                    {r.over.length > 0 && all.findIndex((x) => x.over.length > 0) === i && <Subheading>Over a limit at {goal.power_w} W</Subheading>}
+                    <div className="assist-card">
+                      <div className="assist-card-head">
+                        <b>{r.name}</b>
+                        <Chip>
+                          <i className="kind-dot" style={{ "--kind": KIND_COLORS[r.box][0] } as CSSProperties} aria-hidden="true" />
+                          {r.box === "line" && r.line
+                            ? r.line.label
+                            : r.bandpass
+                              ? `Bandpass ${r.bandpass.order === "4" ? "4th" : "6th"} order`
+                              : r.pr
+                                ? `Passive radiator${r.pr.count > 1 ? ` ×${r.pr.count}` : ""}`
+                                : BOX_LABEL[r.box]}
+                        </Chip>
+                        {r.badges?.map((b) => (
+                          <Chip key={b} tone="accent">
+                            {b}
+                          </Chip>
+                        ))}
                       </div>
-                      <Sketch curve={r.curve} color={KIND_COLORS[r.box][0]!} />
-                    </div>
-                    <p className="assist-facts">
-                      {r.bandpass && (
-                        <>
-                          <span className="assist-spec">{bandpassText(r.bandpass, fmt, vol)}</span>{" "}
-                        </>
-                      )}
-                      {r.pr && (
-                        <>
-                          <span className="assist-spec">
-                            Tuned to {r.fb} Hz with {r.pr.count > 1 ? `${r.pr.count} × ` : "a "}
-                            {r.pr.name}, {r.pr.addedMass_g} g added to {r.pr.count > 1 ? "each" : "it"}
+                      <div className="assist-card-body">
+                        <div className="assist-nums">
+                          <span>
+                            <b>{r.f3.toFixed(0)} Hz</b> F3
                           </span>
-                          {`; ${r.pr.count > 1 ? "they use" : "it uses"} ${Math.round(r.pr.prUse * 100)} % of ${r.pr.count > 1 ? "their" : "its"} travel when the driver reaches its Xmax${prCautionNote(r.pr.prUse, props.base.settings.prCaution_pct)}. `}
-                        </>
-                      )}
-                      {r.box === "line" && r.line
-                        ? `A line ${fmt(r.line.length_cm, "len")} long, tuned to ${r.fb} Hz${r.line.design.end === "port" ? `, with a ${fmt(r.line.design.portDiameter_cm, "len")} port at the end` : ", open at the end"}, ${
-                            r.line.fold.runs === 1 ? "standing straight up (no folds) in a cabinet" : `folded in ${r.line.fold.runs} runs into a cabinet`
-                          } ${fmt(r.line.fold.height_cm, "len")} tall, ${fmt(r.line.fold.width_cm, "len")} wide and ${fmt(r.line.fold.depth_cm, "len")} deep (outside)${
-                            r.line.fold.bentPort ? "; the port is longer than the cabinet is tall, so bend it" : ""
-                          }. `
-                        : ""}
-                      {r.box === "vented" && r.port && (
-                        <>
-                          <span className="assist-spec">
-                            Tuned to {r.fb} Hz, {portText(r.port, fmt)}
+                          <span>
+                            <b>{r.loud_db.toFixed(0)} dB</b> at {goal.loudAt_hz} Hz
                           </span>
-                          {". "}
-                        </>
-                      )}
-                      {wiringText(r, goal.drivers)}
-                      Output at {goal.loudAt_hz} Hz is set by {LIMIT_TEXT[r.limitedBy]}.
-                      {r.peak_db > 1.5 ? (r.bandpass ? ` ${r.peak_db.toFixed(1)} dB of ripple across the band.` : ` A ${r.peak_db.toFixed(1)} dB hump above F3.`) : ""}
-                    </p>
-                    {r.over.length > 0 ? (
-                      <p className="warn assist-over">
-                        ⚠ At {goal.power_w} W it goes past {r.over.map((o) => (o === "xmax" ? "the cone's Xmax" : o === "port" ? "the port's chuffing limit" : "the PR's Xmax")).join(" and ")}
-                        {r.safe_w !== undefined ? `; it's within its limits up to about ${r.safe_w} W` : ""}.
-                      </p>
-                    ) : r.deep ? (
-                      <p className="assist-deep">
-                        Deep bass: below {r.deep.below_hz} Hz the cone goes past Xmax at {goal.power_w} W (within it up to {r.deep.safe_w} W). Fine for most music, which has little
-                        energy that low; an amp with a subsonic filter removes it.
-                      </p>
-                    ) : (
-                      <p className="assist-safe">
-                        {r.subsonic
-                          ? `✓ Within its limits at ${goal.power_w} W from ${r.subsonic.below_hz} Hz up. Below that the ${r.box === "pr" ? "cone or PRs go" : "cone goes"} past Xmax (within it up to ${r.subsonic.safe_w} W): use a subsonic filter if your music or films go that low.`
-                          : `✓ Within its limits at ${goal.power_w} W, down to 10 Hz.`}
-                      </p>
-                    )}
-                    {r.space && (
-                      <p className="hint assist-note">
-                        {r.space.fills
-                          ? `Fills your space: ${vol(r.vb_l)} net, after the driver${r.port ? " and port" : r.pr ? " and passive radiators" : r.bandpass ? ", the divider and ports" : ""}.`
-                          : `Uses ${vol(r.vb_l)} of the ${vol(r.space.holds_l)} your space holds for it.`}
-                        {r.space.portUsesSpace ? " Its port is longer than a cube-shaped box would take: it runs along your space's longest side." : ""}
-                      </p>
-                    )}
-                    {r.gd && (
-                      <p className="assist-note">
-                        Slow bass: group delay reaches {r.gd.ms} ms at {r.gd.hz} Hz, {cyclesText(r.gd.cycles)} cycles of the note (above about one, the bass starts to sound late
-                        or boomy).
-                      </p>
-                    )}
-                    {r.notes.map((n) => (
-                      <p key={n} className="hint assist-note">
-                        {n}
-                      </p>
-                    ))}
-                    <div className="assist-card-actions">
-                      {(() => {
-                        // Sealed ↔ ported, or a line with the same driver's ported box.
-                        // Sealed ↔ ported; a line or a bandpass box with the same driver's ported box.
-                        const sibling = results!.find(
-                          (x) =>
-                            x.driverId === r.driverId &&
-                            x.box !== r.box &&
-                            (r.box === "line" || r.box === "bandpass" || r.box === "pr" ? x.box === "vented" : x.box === "sealed" || x.box === "vented"),
-                        );
-                        const open = (rs: AssistantResult[]) => {
-                          const d = loadedRef.current.get(r.driverId);
-                          if (d) props.onOpen(d, rs, goal);
-                        };
-                        return (
+                          <span>
+                            <b>{vol(r.vb_l)}</b> box
+                          </span>
+                        </div>
+                        <Sketch curve={r.curve} color={KIND_COLORS[r.box][0]!} />
+                      </div>
+                      <p className="assist-facts">
+                        {r.bandpass && (
                           <>
-                            {sibling && (
-                              <button type="button" className="secondary" title="Start with this driver in both boxes, to compare them" onClick={() => open(r.box === "sealed" ? [r, sibling] : [sibling, r])}>
-                                {r.box === "line" || r.box === "bandpass" || r.box === "pr" ? "Open with ported too" : "Open with sealed + ported"}
-                              </button>
-                            )}
-                            <button type="button" title="Start your project with this driver and box" onClick={() => open([r])}>
-                              Open
-                            </button>
+                            <span className="assist-spec">{bandpassText(r.bandpass, fmt, vol)}</span>{" "}
                           </>
-                        );
-                      })()}
+                        )}
+                        {r.pr && (
+                          <>
+                            <span className="assist-spec">
+                              Tuned to {r.fb} Hz with {r.pr.count > 1 ? `${r.pr.count} × ` : "a "}
+                              {r.pr.name}, {r.pr.addedMass_g} g added to {r.pr.count > 1 ? "each" : "it"}
+                            </span>
+                            {`; ${r.pr.count > 1 ? "they use" : "it uses"} ${Math.round(r.pr.prUse * 100)} % of ${r.pr.count > 1 ? "their" : "its"} travel when the driver reaches its Xmax${prCautionNote(r.pr.prUse, props.base.settings.prCaution_pct)}. `}
+                          </>
+                        )}
+                        {r.box === "line" && r.line
+                          ? `A line ${fmt(r.line.length_cm, "len")} long, tuned to ${r.fb} Hz${r.line.design.end === "port" ? `, with a ${fmt(r.line.design.portDiameter_cm, "len")} port at the end` : ", open at the end"}, ${
+                              r.line.fold.runs === 1 ? "standing straight up (no folds) in a cabinet" : `folded in ${r.line.fold.runs} runs into a cabinet`
+                            } ${fmt(r.line.fold.height_cm, "len")} tall, ${fmt(r.line.fold.width_cm, "len")} wide and ${fmt(r.line.fold.depth_cm, "len")} deep (outside)${
+                              r.line.fold.bentPort ? "; the port is longer than the cabinet is tall, so bend it" : ""
+                            }. `
+                          : ""}
+                        {r.box === "vented" && r.port && (
+                          <>
+                            <span className="assist-spec">
+                              Tuned to {r.fb} Hz, {portText(r.port, fmt)}
+                            </span>
+                            {". "}
+                          </>
+                        )}
+                        {wiringText(r, goal.drivers)}
+                        Output at {goal.loudAt_hz} Hz is set by {LIMIT_TEXT[r.limitedBy]}.
+                        {r.peak_db > 1.5 ? (r.bandpass ? ` ${r.peak_db.toFixed(1)} dB of ripple across the band.` : ` A ${r.peak_db.toFixed(1)} dB hump above F3.`) : ""}
+                      </p>
+                      {r.over.length > 0 ? (
+                        <p className="assist-over">
+                          ⚠ At {goal.power_w} W it goes past {r.over.map((o) => (o === "xmax" ? "the cone's Xmax" : o === "port" ? "the port's chuffing limit" : "the PR's Xmax")).join(" and ")}
+                          {r.safe_w !== undefined ? `; it's within its limits up to about ${r.safe_w} W` : ""}.
+                        </p>
+                      ) : r.deep ? (
+                        <p className="assist-deep">
+                          Deep bass: below {r.deep.below_hz} Hz the cone goes past Xmax at {goal.power_w} W (within it up to {r.deep.safe_w} W). Fine for most music, which has little
+                          energy that low; an amp with a subsonic filter removes it.
+                        </p>
+                      ) : (
+                        <p className="assist-safe">
+                          {r.subsonic
+                            ? `✓ Within its limits at ${goal.power_w} W from ${r.subsonic.below_hz} Hz up. Below that the ${r.box === "pr" ? "cone or PRs go" : "cone goes"} past Xmax (within it up to ${r.subsonic.safe_w} W): use a subsonic filter if your music or films go that low.`
+                            : `✓ Within its limits at ${goal.power_w} W, down to 10 Hz.`}
+                        </p>
+                      )}
+                      {r.space && (
+                        <p className="assist-note">
+                          {r.space.fills
+                            ? `Fills your space: ${vol(r.vb_l)} net, after the driver${r.port ? " and port" : r.pr ? " and passive radiators" : r.bandpass ? ", the divider and ports" : ""}.`
+                            : `Uses ${vol(r.vb_l)} of the ${vol(r.space.holds_l)} your space holds for it.`}
+                          {r.space.portUsesSpace ? " Its port is longer than a cube-shaped box would take: it runs along your space's longest side." : ""}
+                        </p>
+                      )}
+                      {r.gd && (
+                        <p className="assist-note">
+                          Slow bass: group delay reaches {r.gd.ms} ms at {r.gd.hz} Hz, {cyclesText(r.gd.cycles)} cycles of the note (above about one, the bass starts to sound late
+                          or boomy).
+                        </p>
+                      )}
+                      {r.notes.map((n) => (
+                        <p key={n} className="assist-note">
+                          {n}
+                        </p>
+                      ))}
+                      <ActionRow align="end">
+                        {(() => {
+                          // Sealed ↔ ported, or a line with the same driver's ported box.
+                          // Sealed ↔ ported; a line or a bandpass box with the same driver's ported box.
+                          const sibling = results!.find(
+                            (x) =>
+                              x.driverId === r.driverId &&
+                              x.box !== r.box &&
+                              (r.box === "line" || r.box === "bandpass" || r.box === "pr" ? x.box === "vented" : x.box === "sealed" || x.box === "vented"),
+                          );
+                          const open = (rs: AssistantResult[]) => {
+                            const d = loadedRef.current.get(r.driverId);
+                            if (d) props.onOpen(d, rs, goal, r);
+                          };
+                          return (
+                            <>
+                              {sibling && (
+                                <Button size="sm" variant="ghost" title="Start with this driver in both boxes, to compare them" onClick={() => open(r.box === "sealed" ? [r, sibling] : [sibling, r])}>
+                                  {r.box === "line" || r.box === "bandpass" || r.box === "pr" ? "Open with ported too" : "Open with sealed + ported"}
+                                </Button>
+                              )}
+                              <Button size="sm" title="Start your project with this driver and box" onClick={() => open([r])}>
+                                Open
+                              </Button>
+                            </>
+                          );
+                        })()}
+                      </ActionRow>
                     </div>
-                  </div>
+                  </Fragment>
                 ))}
                 {listed.length > shown && (
-                  <button type="button" className="link" onClick={() => setShown(shown + PAGE)}>
-                    Show {Math.min(PAGE, listed.length - shown)} more (of {listed.length})
-                  </button>
+                  <ActionRow className="assist-more">
+                    <Button variant="ghost" size="sm" onClick={() => setShown(shown + PAGE)}>
+                      Show {Math.min(PAGE, listed.length - shown)} more (of {listed.length})
+                    </Button>
+                  </ActionRow>
                 )}
               </div>
-              <p className="hint finder-note">
+              <Hint>
                 Each driver in the database that fits your limits, in the box the app's presets would give it (sealed Qtc 0.707, ported QB3, as WinISD sizes them unless Settings says textbook), no
-                bigger than {goal.space ? "your space holds for it (after its driver, ports and passive radiators)" : "your maximum"}, with ports judged against your {portLimitOf(props.base)} m/s chuffing line{goal.boxes.includes("line") && LINE_USES.includes(goal.use) ? "; transmission lines (MLTL and classic TL from the app's line presets, narrowed to fit) for the best few drivers" : ""}, simulated at {goal.power_w} W{goal.use === "car" ? ` with ${props.base.roomGain.mode === "car" && props.base.roomGain.length_cm > 0 ? `your ${props.base.roomGain.length_cm} cm cabin's gain from the Signal tab` : props.base.roomGain.mode === "curve" && props.base.roomGain.curve ? "your cabin gain curve from the Signal tab" : "a typical 2.5 m car cabin's gain"} (output includes it; F3 is the box's own, before cabin gain, as in the summary table)` : ""}. Opening a result starts the project
+                bigger than {goal.space ? "your space holds for it (after its driver, ports and passive radiators)" : "your maximum"}, with ports judged against your {portLimitOf(props.base)} m/s chuffing line{goal.boxes.includes("line") && LINE_USES.includes(goal.use) ? "; transmission lines (MLTL and classic TL from the app's line presets, narrowed to fit) for the best few drivers" : ""}, simulated at {goal.power_w} W{goal.use === "car" ? ` with ${props.base.roomGain.mode === "car" && props.base.roomGain.length_cm > 0 ? `your ${props.base.roomGain.length_cm} cm cabin's gain from System` : props.base.roomGain.mode === "curve" && props.base.roomGain.curve ? "your cabin gain curve from System" : "a typical 2.5 m car cabin's gain"} (output includes it; F3 is the box's own, before cabin gain, as in the summary table)` : ""}. Opening a result starts the project
                 with its driver and box. Database values are the manufacturers' published figures: check the datasheet before you buy.
-              </p>
+              </Hint>
             </>
           )}
         </div>
+        <ScrollFade />
         {nav}
       </div>
     </dialog>

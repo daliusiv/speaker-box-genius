@@ -99,3 +99,15 @@ test("projects the app exported with slots, re-saved by WinISD 0.7.0.950, open a
   const d = open("bp-slot");
   assert.ok(d.kind === "bandpass" && d.front.shape === "slot" && d.front.slotWidth_cm === 20 && d.front.slotHeight_cm === 5, JSON.stringify(d.kind === "bandpass" ? d.front : d));
 });
+
+test("a hot voice coil gets a note: WinISD simulates the coil cold", () => {
+  const d = byKind(DEFAULT_STATE, "vented");
+  const note = (s: AppState) => {
+    const out = wprFor(s, d);
+    assert.ok(typeof out !== "string");
+    return out.notes.some((n) => /hot voice coil/.test(n));
+  };
+  assert.equal(note(DEFAULT_STATE), false);
+  assert.equal(note({ ...DEFAULT_STATE, settings: { ...DEFAULT_STATE.settings, coilMode: "fixed", coilTemp_C: 100 } }), true);
+  assert.equal(note({ ...DEFAULT_STATE, settings: { ...DEFAULT_STATE.settings, coilMode: "heated" } }), true);
+});

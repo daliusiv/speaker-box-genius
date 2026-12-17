@@ -1,7 +1,7 @@
 import { DEFAULT_END_CORRECTION, portLengthForFb, type Assumed, type OpenisdBox, type OpenisdDriver, type OpenisdPort, type OpenisdProject } from "@sbg/engine";
 import { driverExtras } from "./importReport.ts";
 import { airOf } from "./sim.ts";
-import { MAX_DESIGNS, newDesign, newId, type AppState, type DesignState, type EqItem, type PortFields } from "./state.ts";
+import { cleanState, MAX_DESIGNS, newDesign, newId, type AppState, type DesignState, type EqItem, type PortFields } from "./state.ts";
 import { stuffable } from "./stuffing.ts";
 
 const r = (x: number, d = 3) => Number(x.toFixed(d));
@@ -164,5 +164,5 @@ export function applyOwpr(s0: AppState, p: OpenisdProject, fileName: string): { 
     else if (design) notes.push(`There are already ${MAX_DESIGNS} boxes, so the project's box wasn't added.`);
   } else notes.push("The project's box type isn't supported yet, so only the driver was imported.");
   if (p.drivers > 1) notes.push(`${p.drivers} drivers wired in ${p.wiring}.`);
-  return { state: s, notes, assumed: [...driverExtras(p.driver).assumed, ...(p.box ? p.assumed : [])] };
+  return { state: cleanState(s), notes, assumed: [...driverExtras(p.driver).assumed, ...(p.box ? p.assumed : [])] };
 }

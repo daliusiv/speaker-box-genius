@@ -18,17 +18,30 @@
     "xmax_mm": 15,
     "pe_w": 300
   },
+  "physical": {
+    "vc_mm": 75.5,
+    "weight_kg": 7.7,
+    "frame_od_mm": 346.2,
+    "cutout_mm": 305.2,
+    "bolt_circle_mm": 324.2,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 5.5,
+    "flange_mm": 10,
+    "depth_mm": 146.5,
+    "depth_overall_mm": 166.7,
+    "magnet_od_mm": 156
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/12in-sb34swpl76-3-dv/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2020/03/12in-SB34SWPL76-3-DV.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

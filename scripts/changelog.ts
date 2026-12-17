@@ -15,6 +15,7 @@
  *                                        its version (prints nothing when there's nothing to release)
  *   changelog.ts notes <newFile> <oldFile>   print the release sections in newFile that oldFile lacks
  *   changelog.ts version <file>          print the latest released version (nothing before 1.0.0)
+ *   changelog.ts lint <file>             print the lint problems and fail if there are any (part of `pnpm lint`)
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -120,6 +121,9 @@ export function lint(md: string): string[] {
   // Unreleased entries are one-line summaries; how it works and where every button moved go in the
   // guides, the Validation page or the PR. Released sections are left as they were.
   const unreleased = sections.find((x) => x.heading === "Unreleased");
+  // Parallel PRs merged with the union driver (.gitattributes) can each bring the same heading.
+  const subs = (unreleased?.body.split("\n") ?? []).filter((l) => l.startsWith("### "));
+  for (const h of new Set(subs)) if (subs.filter((x) => x === h).length > 1) problems.push(`"${h}" appears twice under Unreleased: merge them into one`);
   for (const line of unreleased?.body.split("\n") ?? []) {
     if (!line.startsWith("- ")) continue;
     const n = visibleLength(line.slice(2));
@@ -146,8 +150,12 @@ if (import.meta.main) {
     process.stdout.write(latestVersion(readFileSync(a, "utf8")) ?? "");
   } else if (cmd === "notes" && a && b) {
     process.stdout.write(newNotes(readFileSync(a, "utf8"), readFileSync(b, "utf8")));
+  } else if (cmd === "lint" && a) {
+    const problems = lint(readFileSync(a, "utf8"));
+    for (const p of problems) console.error(`${a}: ${p}`);
+    if (problems.length) process.exit(1);
   } else {
-    console.error("usage: changelog.ts release <file> <date> | notes <newFile> <oldFile> | version <file>");
+    console.error("usage: changelog.ts release <file> <date> | notes <newFile> <oldFile> | version <file> | lint <file>");
     process.exit(2);
   }
 }

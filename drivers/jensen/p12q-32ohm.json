@@ -18,6 +18,16 @@
     "xmax_mm": 1,
     "pe_w": 40
   },
+  "physical": {
+    "frame_od_mm": 305.5,
+    "cutout_mm": 277,
+    "bolt_circle_mm": 293.5,
+    "flange_mm": 2.5,
+    "depth_mm": 137.6,
+    "magnet_h_mm": 55,
+    "vc_mm": 32,
+    "weight_kg": 1.9
+  },
   "sources": [
     {
       "kind": "datasheet",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ventedFb, prFb } from "../../engine/src/index.ts";
 import { DEFAULT_STATE, type AppState } from "../src/state.ts";
 import { airOf, portOf, vbOf } from "../src/sim.ts";
-import { eqQ, moveEq, retune } from "../src/chartEdit.ts";
+import { eqQ, fromPos, moveEq, retune, SLIDER_STEPS, toPos } from "../src/chartEdit.ts";
 import { addFilterAt, applyFit, changeFilterType, worstLimit, combineLanes, eqOnlyDb, excursionLane, fitToLimits, moveHighPass, type LaneKind } from "../src/chartEdit.ts";
 import { limitsOf, PORT_LIMIT, runDesigns, solveDriver } from "../src/sim.ts";
 import type { EqItem } from "../src/state.ts";
@@ -187,4 +187,15 @@ test("changeFilterType: peak/shelves keep id and freq, to/from high-pass, Linkwi
   const lt = changeFilterType(s, "eq-e1", "linkwitz", { id: "d9", fc: 40, qtc: 0.9 });
   assert.deepEqual(lt.state.eq[0], { id: "e1", on: true, target: "d9", type: "linkwitz", f0: 40, q0: 0.9, fp: 40, qp: 0.707 });
   assert.equal(lt.picked, "eq-e1");
+});
+
+test("#1548: editor sliders: log and linear positions round-trip, ends clamp", () => {
+  for (const f of [10, 30, 30.1, 99.9, 150, 200]) assert.ok(Math.abs(fromPos(toPos(f, 10, 200, true), 10, 200, true) / f - 1) < 0.002, `${f} Hz`);
+  assert.equal(toPos(10, 10, 200, true), 0);
+  assert.equal(toPos(200, 10, 200, true), SLIDER_STEPS);
+  assert.equal(toPos(5, 10, 200, true), 0);
+  assert.equal(toPos(0, -24, 24, false), SLIDER_STEPS / 2);
+  assert.equal(fromPos(SLIDER_STEPS, -24, 24, false), 24);
+  // Halfway on a log scale is the geometric mean.
+  assert.ok(Math.abs(fromPos(SLIDER_STEPS / 2, 10, 1000, true) - 100) < 1e-9);
 });

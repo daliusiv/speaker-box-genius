@@ -46,7 +46,7 @@ test("a comparison driver adds a dashed run in every box, in the box's colour", 
 });
 
 test("the comparison uses the main driver's count and wiring", () => {
-  const two = { ...withCompare(), drivers: { ...withCompare().drivers, count: 2 } } as AppState;
+  const two: AppState = { ...withCompare(), drivers: 2 };
   const one = run(withCompare()).find((d) => d.compare)!;
   const both = run(two).find((d) => d.compare)!;
   assert.notDeepEqual(Array.from(one.result.spl), Array.from(both.result.spl));

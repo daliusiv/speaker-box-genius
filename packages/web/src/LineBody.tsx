@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { ChecksContext, IssueMark } from "./Checks.tsx";
 import { Sparkle } from "./Logo.tsx";
 import type { AlignmentDriver, DriverInput, SimulationOptions } from "@sbg/engine";
-import { Fixed, JobProgress, Num, Select } from "./components.tsx";
+import { Choose, Fixed, JobProgress, Num } from "./components.tsx";
 import { ampVoltsOf, lineFoldOf, lineLength, lineVolume } from "./sim.ts";
 import { startSearch } from "./search.ts";
 import { frontHorn, makePreset, presetFor, SHOWN_PRESETS, rankLines, tuneLine, type LineBest, type LineCompare, type LineGoal, type PresetId } from "./lineopt.ts";
 import type { LineDesign, LineSection } from "./state.ts";
-import { foldShapes } from "./foldShapes.ts";
+import { foldShapes, type FoldDriver } from "./foldShapes.ts";
 import { fromHornresp, toHornresp, type HornrespImport } from "./hornresp.ts";
 import { LineProfileView } from "./LineProfile.tsx";
+import { CompareTypesWindow } from "./CompareTypesWindow.tsx";
+import { ActionRow, Button, Disclosure, FieldRow, FileButton, Frame, Hint, Menu, MenuSelect, Notice, Readout, Section, Segmented, Stack, Subheading, Switch, TextArea, HelpText } from "./ui/index.ts";
 
 export type ImportedDriver = NonNullable<HornrespImport["driver"]> & { drivers?: HornrespImport["drivers"] };
 
@@ -55,97 +58,86 @@ function HornrespPanel(p: {
       lines: [
         `Read ${r.design.sections?.length ?? 0} section${r.design.sections?.length === 1 ? "" : "s"} (${r.design.end === "horn" ? "front-loaded horn" : r.design.end === "tapped" ? "tapped horn" : r.design.end === "port" ? "line with a port" : "line"})${used ? " and the driver" : ""}.`,
         ...(count ? [count] : []),
-        ...(r.rg ? [`The record has Rg = ${r.rg} Ω: set Settings → Amp + cable to ${r.rg} Ω to compare.`] : []),
+        ...(r.rg ? [`The record has Rg = ${r.rg} Ω: set System → Settings → Amp + cable to ${r.rg} Ω to compare.`] : []),
         ...r.warnings,
       ],
     });
   };
   return (
-    <details className="line-fold line-hornresp">
-      <summary>Hornresp</summary>
-      <div className="unit-switch" role="group" aria-label="Hornresp">
-        <button aria-pressed={mode === "export"} onClick={() => setMode("export")}>
-          Export
-        </button>
-        <button aria-pressed={mode === "import"} onClick={() => setMode("import")}>
-          Import
-        </button>
-      </div>
-      {mode === "export" ? (
-        typeof out === "string" ? (
-          <p className="warn">{out}</p>
+    <Section icon="file" title="Hornresp" value={mode === "export" ? "Export a record" : "Import a record"}>
+      <Stack gap="3">
+        <FieldRow label="Hornresp">
+          {(id) => (
+            <Segmented
+              id={id}
+              label="Hornresp"
+              value={mode}
+              options={[
+                { value: "export", label: "Export" },
+                { value: "import", label: "Import" },
+              ]}
+              onChange={setMode}
+            />
+          )}
+        </FieldRow>
+        {mode === "export" ? (
+          typeof out === "string" ? (
+            <Notice tone="warn">{out}</Notice>
+          ) : (
+            <>
+              <HelpText text={`A Hornresp record of this design and driver at ${eg.toFixed(2)} V. In Hornresp: File → Import. If your version won't take it, every value is listed below to type in.`} />
+              <ActionRow>
+                <Button size="sm" icon="download" onClick={download}>
+                  Download .txt
+                </Button>
+                <Button size="sm" variant="ghost" icon="copy" onClick={() => void navigator.clipboard?.writeText(out.text)}>
+                  Copy
+                </Button>
+              </ActionRow>
+              {out.warnings.map((w) => (
+                <HelpText key={w} text={w} />
+              ))}
+              <Disclosure title="Values to type in" value={`${out.rows.length} values`}>
+                <table className="cut-table hr-values">
+                  <tbody>
+                    {out.rows.map((r, i) => (
+                      <tr key={i}>
+                        <td>{r.key}</td>
+                        <td className="num">{r.value}</td>
+                        <td className="hint">{r.note ?? ""}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Disclosure>
+            </>
+          )
         ) : (
           <>
-            <p className="hint">
-              A Hornresp record of this design and driver at {eg.toFixed(2)} V. In Hornresp: File → Import. If your version won't take it, every value is listed below to
-              type in.
-            </p>
-            <div className="row">
-              <button type="button" onClick={download}>
-                Download .txt
-              </button>
-              <button type="button" className="secondary" onClick={() => void navigator.clipboard?.writeText(out.text)}>
-                Copy
-              </button>
-            </div>
-            {out.warnings.map((w) => (
-              <p key={w} className="hint">
-                {w}
-              </p>
-            ))}
-            <details>
-              <summary className="hint">Values to type in</summary>
-              <table className="cut-table">
-                <tbody>
-                  {out.rows.map((r, i) => (
-                    <tr key={i}>
-                      <td>{r.key}</td>
-                      <td className="num">{r.value}</td>
-                      <td className="hint">{r.note ?? ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          </>
-        )
-      ) : (
-        <>
-          <p className="hint">Paste a Hornresp record (from File → Export, or from a forum post), or open its .txt file. It replaces this design.</p>
-          <textarea className="hornresp-text" rows={6} value={text} placeholder="ID = …" onChange={(e) => setText(e.currentTarget.value)} />
-          {p.onImportDriver && (
-            <label className="check">
-              <input type="checkbox" checked={useDriver} onChange={(e) => setUseDriver(e.currentTarget.checked)} /> Use the record's driver too
-            </label>
-          )}
-          <div className="row">
-            <button type="button" disabled={!text.trim()} onClick={() => read(text)}>
-              Read record
-            </button>
-            <label className="secondary file-button">
-              Open .txt…
-              <input
-                type="file"
+            <Hint>Paste a Hornresp record (from File → Export, or from a forum post), or open its .txt file. It replaces this design.</Hint>
+            <TextArea code rows={6} value={text} placeholder="ID = …" aria-label="Hornresp record" onChange={(e) => setText(e.currentTarget.value)} />
+            {p.onImportDriver && <FieldRow label="Use the record's driver too">{(id) => <Switch id={id} checked={useDriver} onChange={setUseDriver} />}</FieldRow>}
+            <ActionRow>
+              <Button size="sm" disabled={!text.trim()} onClick={() => read(text)}>
+                Read record
+              </Button>
+              <FileButton
+                variant="ghost"
                 accept=".txt,text/plain"
-                hidden
-                onChange={async (e) => {
-                  const f = e.currentTarget.files?.[0];
-                  if (!f) return;
+                onFile={async (f) => {
                   const t = new TextDecoder("latin1").decode(await f.arrayBuffer());
                   setText(t);
                   read(t);
                 }}
-              />
-            </label>
-          </div>
-          {result?.lines.map((l, i) => (
-            <p key={i} className={result.ok && i === 0 ? "hint" : "warn"}>
-              {l}
-            </p>
-          ))}
-        </>
-      )}
-    </details>
+              >
+                Open .txt…
+              </FileButton>
+            </ActionRow>
+            {result?.lines.map((l, i) => (result.ok && i === 0 ? <Hint key={i}>{l}</Hint> : <Notice key={i} tone="warn">{l}</Notice>))}
+          </>
+        )}
+      </Stack>
+    </Section>
   );
 }
 
@@ -157,7 +149,7 @@ const MAX_SECTIONS = 4;
 /** The unfolded line, closed end on the left: height follows the area, stuffing hatched. */
 function LineDrawing({ d }: { d: LineDesign }) {
   const W = 400;
-  const H = 124;
+  const H = 134;
   const mid = 70;
   const x0 = 16;
   const span = W - 2 * x0 - (d.end === "port" ? 30 : 0);
@@ -232,7 +224,7 @@ function LineDrawing({ d }: { d: LineDesign }) {
 }
 
 /** Side view of the folded box: runs front (left) to back, dividers, driver and mouth. */
-export function FoldDrawing({ d, wall_mm, driverCutout }: { d: LineDesign; wall_mm: number; driverCutout?: number }) {
+export function FoldDrawing({ d, wall_mm, driverCutout, driver }: { d: LineDesign; wall_mm: number; driverCutout?: number; driver?: FoldDriver }) {
   let f;
   try {
     f = lineFoldOf(d, wall_mm, driverCutout);
@@ -240,7 +232,7 @@ export function FoldDrawing({ d, wall_mm, driverCutout }: { d: LineDesign; wall_
     return null;
   }
   if (!(f.outside.height > 0 && f.outside.depth > 0)) return null;
-  const shapes = foldShapes(f, wall_mm);
+  const shapes = foldShapes(f, wall_mm, driver);
   const m = 30;
   return (
     <svg className="fold-drawing" viewBox={`${-m} ${-m} ${f.outside.depth + 2 * m} ${f.outside.height + 2 * m}`} role="img" aria-label="Side view of the folded line: front on the left">
@@ -251,12 +243,12 @@ export function FoldDrawing({ d, wall_mm, driverCutout }: { d: LineDesign; wall_
   );
 }
 
-const STUFFING: { value: string; text: string; density: number }[] = [
-  { value: "0", text: "None", density: 0 },
-  { value: "4", text: "Light (4 kg/m³)", density: 4 },
-  { value: "8", text: "Medium (8 kg/m³)", density: 8 },
-  { value: "12", text: "Heavy (12 kg/m³)", density: 12 },
-  { value: "custom", text: "Custom…", density: NaN },
+const STUFFING: { value: string; label: string; description?: string; density: number }[] = [
+  { value: "0", label: "None", density: 0 },
+  { value: "4", label: "Light", description: "4 kg/m³ of polyester", density: 4 },
+  { value: "8", label: "Medium", description: "8 kg/m³ of polyester", density: 8 },
+  { value: "12", label: "Heavy", description: "12 kg/m³ of polyester", density: 12 },
+  { value: "custom", label: "Custom…", description: "Your own density", density: NaN },
 ];
 
 function SectionEditor(p: { s: LineSection; index: number; canRemove: boolean; onChange: (s: LineSection) => void; onRemove: () => void }) {
@@ -265,31 +257,29 @@ function SectionEditor(p: { s: LineSection; index: number; canRemove: boolean; o
   const [custom, setCustom] = useState(level === "custom");
   return (
     <div className="line-section">
-      <div className="line-section-head">
-        <b>Section {p.index + 1}</b>
-        {p.canRemove && (
-          <button type="button" className="icon" aria-label={`Remove section ${p.index + 1}`} onClick={p.onRemove}>
-            ×
-          </button>
-        )}
-      </div>
-      <div className="fields">
+      <ActionRow align="between">
+        <Subheading level={4}>Section {p.index + 1}</Subheading>
+        {p.canRemove && <Button variant="ghost" size="sm" icon="close" label={`Remove section ${p.index + 1}`} onClick={p.onRemove} />}
+      </ActionRow>
+      <div>
         <Num help="Length of this section, along its centre." label="Length" q="len" value={s.length_cm} min={1} onChange={(length_cm) => p.onChange({ ...s, length_cm })} />
         <Num label="End area" unit="cm²" value={s.endArea_cm2} min={1} title="Cross-section at the end of this section (it tapers from the previous one)" onChange={(endArea_cm2) => p.onChange({ ...s, endArea_cm2 })} />
-        <Select<LineSection["taper"]> help="How the area changes along this section: linear (one wall slopes), conical (both ways), or exponential (a horn flare)."
+        <Choose<LineSection["taper"]> help="How the area changes along this section: linear (one wall slopes), conical (both ways), or exponential (a horn flare)."
+          helpOptions={false}
           label="Taper"
           value={s.taper}
           options={[
-            { value: "linear", text: "Linear (one side slopes)" },
-            { value: "conical", text: "Conical" },
-            { value: "exponential", text: "Exponential" },
+            { value: "linear", label: "Linear", description: "One wall slopes" },
+            { value: "conical", label: "Conical", description: "Both ways" },
+            { value: "exponential", label: "Exponential", description: "A horn flare" },
           ]}
           onChange={(taper) => p.onChange({ ...s, taper })}
         />
-        <Select help="Fibre stuffing in this section. It damps the line's higher resonances (smoother response) at a little cost in bass."
+        <Choose help="Fibre stuffing in this section: light 4, medium 8, heavy 12 kg/m³ of polyester. It damps the line's higher resonances (smoother response) at a little cost in bass."
+          helpOptions={false}
           label="Stuffing"
           value={custom ? "custom" : level}
-          options={STUFFING.map(({ value, text }) => ({ value, text }))}
+          options={STUFFING.map(({ value, label, description }) => ({ value, label, description }))}
           onChange={(v) => {
             if (v === "custom") return setCustom(true);
             setCustom(false);
@@ -323,9 +313,12 @@ export function LineBody(p: {
   onImportDriver?: (x: ImportedDriver) => void;
 }) {
   const d = p.design;
+  const lineWayId = useContext(ChecksContext)?.wayId ?? "";
   const [msg, setMsg] = useState("");
-  const set = (patch: Partial<LineDesign>) => {
-    const next = { ...d, ...patch };
+  // Any edit makes the line Custom: the card shows a preset's name only until a value changes (#1345 item 54).
+  const set = (patch: Partial<LineDesign>, fromPreset?: string) => {
+    const next: LineDesign = { ...d, ...patch, preset: fromPreset };
+    if (!fromPreset) delete next.preset;
     p.onChange({ ...next, vb_l: r1(lineVolume(next)) });
   };
   const L = lineLength(d);
@@ -345,15 +338,16 @@ export function LineBody(p: {
 
   const preset = (id: PresetId) => {
     if (!p.driver) return setMsg("Enter the driver's parameters first.");
+    const label = SHOWN_PRESETS.find((x) => x.id === id)?.label;
     const made = makePreset(id, p.driver, d, p.sim, p.align, p.drivers, p.wall_mm);
     if (typeof made === "string") {
       // Keep the untuned preset so there's something to adjust.
       const base = presetFor(id, d, p.driver, p.align, p.drivers);
-      if (typeof base !== "string") set({ ...base, name: d.name });
+      if (typeof base !== "string") set({ ...base, name: d.name }, label);
       return setMsg(made);
     }
     setMsg("");
-    set({ ...made, name: d.name });
+    set({ ...made, name: d.name }, label);
   };
 
   // The running search (best line or compare types), stopped when the design changes or the card goes.
@@ -364,6 +358,7 @@ export function LineBody(p: {
   useEffect(() => {
     stopLine.current?.();
     setBest(null);
+    if (cmpOpenRef.current) closeCmpRef.current();
   }, [d]);
   const findBest = (goal: LineGoal) => {
     if (!p.driver) return;
@@ -390,7 +385,7 @@ export function LineBody(p: {
   };
   const useBest = (r: LineBest) => {
     if (!p.driver) return;
-    const tuned = tuneLine(p.driver, r.design, d.targetFb, p.sim, p.wall_mm);
+    const tuned = r.retuned ? r.design : tuneLine(p.driver, r.design, d.targetFb, p.sim, p.wall_mm);
     setBest(null);
     if (typeof tuned === "string") {
       setMsg(`${r.summary} Couldn't retune afterwards: ${tuned}`);
@@ -407,12 +402,15 @@ export function LineBody(p: {
   useEffect(() => {
     stopLine.current?.();
     setCmp(null);
+    if (cmpOpenRef.current) closeCmpRef.current();
   }, [cmpKey]);
   const compare = () => {
     if (!p.driver) return;
     const driver = p.driver;
     const rows: LineCompare[] = [];
     setCmp({ rows: [], done: false });
+    // The search is shared: a best-line search still running stops here, so its progress goes too.
+    if (best?.busy) setBest(null);
     stopLine.current?.();
     stopLine.current = startSearch(
       { kind: "compare", presets: SHOWN_PRESETS.map((x) => x.id), driver, design: d, sim: p.sim, align: p.align, drivers: p.drivers, wall_mm: p.wall_mm },
@@ -426,6 +424,7 @@ export function LineBody(p: {
         done: () => setCmp({ rows: rankLines(rows, driver.xmax_mm, p.portLimit * (p.rms ? Math.SQRT2 : 1)), done: true }),
         error: (message) => {
           setCmp(null);
+          setCmpOpen(false);
           setMsg(`Couldn't compare: ${message}`);
         },
       },
@@ -436,13 +435,38 @@ export function LineBody(p: {
     stopLine.current?.();
     stopLine.current = null;
     const rows = cmp?.rows ?? [];
-    setCmp(rows.length > 0 && p.driver ? { rows: rankLines(rows, p.driver.xmax_mm, p.portLimit * (p.rms ? Math.SQRT2 : 1)), done: true } : null);
+    if (rows.length > 0 && p.driver) setCmp({ rows: rankLines(rows, p.driver.xmax_mm, p.portLimit * (p.rms ? Math.SQRT2 : 1)), done: true });
+    else {
+      // Nothing done yet: the window closes, so focus goes back to Compare types as on Close.
+      setCmp(null);
+      setCmpOpen(false);
+    }
   };
   const useRow = (r: LineCompare) => {
     if (!r.design) return;
     setMsg("");
     set({ ...r.design, name: d.name, id: d.id, on: d.on });
   };
+  // The results live in their own window: closing it (or Apply) stops a running search and keeps nothing.
+  const [cmpOpen, setCmpOpen] = useState(false);
+  const closeCmp = () => {
+    stopLine.current?.();
+    stopLine.current = null;
+    setCmp(null);
+    setCmpOpen(false);
+  };
+  // Read by the effects above, so their dependencies stay the design and the driver.
+  const cmpOpenRef = useRef(false);
+  cmpOpenRef.current = cmpOpen;
+  const closeCmpRef = useRef(closeCmp);
+  closeCmpRef.current = closeCmp;
+  // Back to the button when the window closes (it was disabled while the search ran, so the dialog can't restore it).
+  const compareBtn = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !cmpOpen) compareBtn.current?.focus();
+    wasOpen.current = cmpOpen;
+  }, [cmpOpen]);
 
   const setSection = (i: number, s: LineSection) => set({ sections: d.sections.map((x, k) => (k === i ? s : x)) });
   // A new section splits the last one in half, so the line keeps its length and shape.
@@ -501,7 +525,7 @@ export function LineBody(p: {
   }
   if (p.fb === null && p.driver && !horn) notes.push({ warn: false, text: "The tuning isn't in the charts' range (no clear impedance dip)." });
 
-  // Driver cutout for the fold's fit checks: about 1.12 × the cone diameter (the Build tab can override it).
+  // Driver cutout for the fold's fit checks: about 1.12 × the cone diameter (Build can override it).
   const cutout = p.driver ? Math.round(1.12 * 2 * Math.sqrt(p.driver.sd_cm2 / Math.PI) * 10) : undefined;
   const fold = (() => {
     try {
@@ -511,252 +535,250 @@ export function LineBody(p: {
     }
   })();
 
+  const working = cmp !== null && !cmp.done;
   return (
     <>
-      <LineDrawing d={d} />
-      <div className="fields">
-        <Select<LineDesign["end"]> help="Open line (TL, TQWT), mass-loaded line with a port (MLTL), tapped horn (both sides of the cone in the line) or front-loaded horn."
-          label="Type"
-          value={d.end}
-          options={[
-            { value: "open", text: "Open mouth (TL, TQWT)" },
-            { value: "port", text: "Port at the mouth (MLTL)" },
-            { value: "tapped", text: "Tapped horn" },
-            { value: "horn", text: "Front-loaded horn" },
-          ]}
-          onChange={(end) =>
-            set({
-              end,
-              ...(end === "tapped" && !(d.tapAt_cm > d.driverAt_cm && d.tapAt_cm < L) ? { tapAt_cm: r1((d.driverAt_cm + L) / 2) } : {}),
-              ...(end === "horn" ? { driverAt_cm: 0, ...(d.mouth === "back" ? { mouth: "front" as const } : {}) } : {}),
-            })
-          }
-        />
-        <Num
-          label={horn ? "Throat" : "Closed end"}
-          unit="cm²"
-          value={d.closedArea_cm2}
-          min={1}
-          title={horn ? "Throat area, where the throat chamber opens into the horn" : "Cross-section at the closed end"}
-          onChange={(closedArea_cm2) => set({ closedArea_cm2 })}
-        />
-        {horn && (
-          <>
-            <Num label="Rear vol" unit="L" value={d.rearChamber_l} min={0.1} title="Sealed chamber behind the driver" onChange={(rearChamber_l) => set({ rearChamber_l })} />
-            <Num label="Throat vol" unit="L" value={d.throatChamber_l} min={0} title="Air between the cone and the throat (0 = none); with the throat it sets the top-end roll-off" onChange={(throatChamber_l) => set({ throatChamber_l })} />
-          </>
-        )}
-        {!horn && <Num label={d.end === "tapped" ? "Rear at" : "Driver at"} q="len" value={d.driverAt_cm} min={0} title={d.end === "tapped" ? "Where the driver's rear opens into the line, from the closed end" : "Driver centre, from the closed end"} onChange={(driverAt_cm) => set({ driverAt_cm })} />}
-        {d.end === "tapped" && <Num label="Front tap" q="len" value={d.tapAt_cm} min={0} title="Where the driver's front opens into the line, from the closed end" onChange={(tapAt_cm) => set({ tapAt_cm })} />}
-        {d.end === "port" && (
-          <>
-            <Num help="Inside diameter of the port at the mouth of the line." label="Port Ø" q="len" value={d.portDiameter_cm} min={0.5} onChange={(portDiameter_cm) => set({ portDiameter_cm })} />
-            <Num help="Physical length of the port at the mouth. Longer tunes lower." label="Port length" q="len" value={d.portLength_cm} min={0} onChange={(portLength_cm) => set({ portLength_cm })} />
-            <Num label="Flare r" q="len" value={d.portFlare_cm} min={0} title="Round-over radius at both ends of the port (0 = straight)" onChange={(portFlare_cm) => set({ portFlare_cm })} />
-          </>
-        )}
-        <Select<LineDesign["mouth"]> help="Where the mouth is relative to the driver. A mouth on the back reaches you later, which changes how it adds up with the cone."
-          label="Mouth"
-          value={d.mouth}
-          options={[
-            { value: "front", text: "Beside driver" },
-            ...(horn ? [] : [{ value: "back" as const, text: `On the back${fold ? ` (${Math.round(fold.outside.depth / 10)} cm further)` : ""}` }]),
-            { value: "custom", text: "Further away by…" },
-          ]}
-          onChange={(mouth) => set({ mouth })}
-        />
-        {d.mouth === "custom" && <Num label="Extra" q="len" value={d.mouthDistance_cm} min={0} title="How much further the mouth is from the listener than the driver (with SPL from radiated power: how far apart they are, as Hornresp's Acoustic Path Length)" onChange={(mouthDistance_cm) => set({ mouthDistance_cm })} />}
-      </div>
+      <div className="bx-body">
+        <Stack gap="3">
+          <FieldRow label="Preset">
+            {(id) => (
+              <MenuSelect<PresetId | "">
+                id={id}
+                label="Preset"
+                align="end"
+                disabled={!p.driver}
+                helpOptions={false}
+                repick
+                value={SHOWN_PRESETS.find((x) => x.label === d.preset)?.id ?? ""}
+                display={SHOWN_PRESETS.find((x) => x.label === d.preset)?.label ?? "Custom"}
+                options={SHOWN_PRESETS.map((x) => ({ value: x.id, label: x.label, description: x.title }))}
+                onChange={(id) => id && preset(id)}
+              />
+            )}
+          </FieldRow>
+          <LineDrawing d={d} />
+          <div>
+            <Choose<LineDesign["end"]> help="Open line (TL, TQWT), ported: a mass-loaded line with a port (MLTL), tapped horn (both sides of the cone in the line) or front horn (front-loaded)."
+              helpOptions={false}
+              label="Type"
+              value={d.end}
+              options={[
+                { value: "open", label: "Open line", description: "TL, TQWT" },
+                { value: "port", label: "Ported line", description: "A mass-loaded line with a port (MLTL)" },
+                { value: "tapped", label: "Tapped horn", short: "Tapped", description: "Both sides of the cone in the line" },
+                { value: "horn", label: "Front horn", description: "Front-loaded" },
+              ]}
+              onChange={(end) =>
+                set({
+                  end,
+                  ...(end === "tapped" && !(d.tapAt_cm > d.driverAt_cm && d.tapAt_cm < L) ? { tapAt_cm: r1((d.driverAt_cm + L) / 2) } : {}),
+                  ...(end === "horn" ? { driverAt_cm: 0, ...(d.mouth === "back" ? { mouth: "front" as const } : {}) } : {}),
+                })
+              }
+            />
+            <Num
+              label={horn ? "Throat" : "Closed end"}
+              unit="cm²"
+              value={d.closedArea_cm2}
+              min={1}
+              title={horn ? "Throat area, where the throat chamber opens into the horn" : "Cross-section at the closed end"}
+              onChange={(closedArea_cm2) => set({ closedArea_cm2 })}
+            />
+            {horn && (
+              <>
+                <Num label="Rear vol" unit="L" value={d.rearChamber_l} min={0.1} title="Sealed chamber behind the driver" onChange={(rearChamber_l) => set({ rearChamber_l })} />
+                <Num label="Throat vol" unit="L" value={d.throatChamber_l} min={0} title="Air between the cone and the throat (0 = none); with the throat it sets the top-end roll-off" onChange={(throatChamber_l) => set({ throatChamber_l })} />
+              </>
+            )}
+            {!horn && <Num label={d.end === "tapped" ? "Rear at" : "Driver at"} q="len" value={d.driverAt_cm} min={0} title={d.end === "tapped" ? "Where the driver's rear opens into the line, from the closed end" : "Driver centre, from the closed end"} onChange={(driverAt_cm) => set({ driverAt_cm })} />}
+            {d.end === "tapped" && <Num label="Front tap" q="len" value={d.tapAt_cm} min={0} title="Where the driver's front opens into the line, from the closed end" onChange={(tapAt_cm) => set({ tapAt_cm })} />}
+            {d.end === "port" && (
+              <>
+                <Num help="Inside diameter of the port at the mouth of the line." label="Port Ø" q="len" value={d.portDiameter_cm} min={0.5} onChange={(portDiameter_cm) => set({ portDiameter_cm })} />
+                <Num help="Physical length of the port at the mouth. Longer tunes lower." label="Port length" q="len" value={d.portLength_cm} min={0} onChange={(portLength_cm) => set({ portLength_cm })} />
+                <Num label="Flare r" q="len" value={d.portFlare_cm} min={0} title="Round-over radius at both ends of the port (0 = straight)" onChange={(portFlare_cm) => set({ portFlare_cm })} />
+              </>
+            )}
+            <Choose<LineDesign["mouth"]> helpOptions={false} help={`Where the mouth is relative to the driver: beside it on the front, on the back${fold ? ` (${Math.round(fold.outside.depth / 10)} cm further)` : ""}, or further away by a distance you set. A mouth on the back reaches you later, which changes how it adds up with the cone.`}
+              label="Mouth"
+              value={d.mouth}
+              options={[
+                { value: "front", label: "Front", description: "Beside the driver on the front" },
+                ...(horn ? [] : [{ value: "back" as const, label: "Back", description: `On the back${fold ? ` (${Math.round(fold.outside.depth / 10)} cm further)` : ""}` }]),
+                { value: "custom", label: "Other…", description: "Further away by a distance you set" },
+              ]}
+              onChange={(mouth) => set({ mouth })}
+            />
+            {d.mouth === "custom" && <Num label="Extra" q="len" value={d.mouthDistance_cm} min={0} title="How much further the mouth is from the listener than the driver (with SPL from radiated power: how far apart they are, as Hornresp's Acoustic Path Length)" onChange={(mouthDistance_cm) => set({ mouthDistance_cm })} />}
+          </div>
 
-      {d.sections.map((s, i) => (
-        <SectionEditor key={i} s={s} index={i} canRemove={d.sections.length > 1} onChange={(x) => setSection(i, x)} onRemove={() => set({ sections: d.sections.filter((_, k) => k !== i) })} />
-      ))}
-      {d.sections.length < MAX_SECTIONS && (
-        <button type="button" className="secondary add-section" onClick={addSection}>
-          + Split into another section
-        </button>
-      )}
-
-      <div className="fields">
-        <Fixed label="Length" unit="cm" value={f1(L)} title="Total length along the centre of the line" />
-        <Fixed
-          label="Volume"
-          unit="L"
-          value={f1(volume - p.driverDisp_l)}
-          title={`Inside volume ${f1(volume)} L${horn ? " (horn and both chambers)" : ""}, less ${f1(p.driverDisp_l)} L for the driver${p.drivers > 1 ? "s" : ""} (port excluded)`}
-        />
-        {!horn && <Fixed label="Fb" unit="Hz" value={f1(p.fb)} title="Tuning: the impedance dip between the first two peaks" />}
-      </div>
-      {horn ? (
-        <div className="tune">
-          <Num label="Cutoff" unit="Hz" value={d.targetFb} min={5} title="Flare cutoff of the exponential horn" onChange={(targetFb) => set({ targetFb })} />
-          <button
-            className="secondary"
-            disabled={!p.driver}
-            title="Redesign the horn for this cutoff: throat ½ cone area, mouth and length for the cutoff, chambers from the driver"
-            onClick={() => p.driver && set({ ...frontHorn(d, p.driver, p.drivers, d.targetFb), name: d.name })}
-          >
-            <Sparkle />
-            Size the horn
-          </button>
-        </div>
-      ) : (
-      <div className="tune">
-        <Num help="The tuning you want. Press the button to rescale the line (or size the port) for it." label="Tune to" unit="Hz" value={d.targetFb} min={5} onChange={(targetFb) => set({ targetFb })} />
-        <button className="secondary" onClick={() => tune()} disabled={!p.driver} title={d.end === "port" ? "Find the port length for this tuning" : "Scale the line's length (driver, tap and sections follow) for this tuning"}>
-          <Sparkle />
-          {d.end === "port" ? "Set port length" : "Set line length"}
-        </button>
-      </div>
-      )}
-      <div className="presets">
-        <span>Presets:</span>
-        {SHOWN_PRESETS.map((x) => (
-          <button key={x.id} className="chip" disabled={!p.driver} title={x.title} onClick={() => preset(x.id)}>
-            {x.label}
-          </button>
-        ))}
-      </div>
-      <div className="row line-best">
-        <span>Which type suits this driver?</span>
-        <button className="secondary" disabled={!p.driver || (cmp !== null && !cmp.done)} onClick={compare} title="Make every preset for this driver, tune it and compare size, bass, smoothness, excursion and mouth speed at this power">
-          <Sparkle />
-          Compare types
-        </button>
-      </div>
-      {cmp && !cmp.done && <JobProgress label={`Sizing and tuning ${SHOWN_PRESETS[cmp.rows.length]?.label ?? "the types"}`} done={cmp.tried ?? 0} total={cmp.total ?? 0} onStop={stopCompare} />}
-      {cmp && cmp.rows.length > 0 && (
-        <div className="line-compare">
-          <table className="cut-table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th className="num">F3</th>
-                <th className="num">Size</th>
-                <th className="num">Ripple</th>
-                <th className="num" title="Peak cone excursion from 0.7 × F3 up, at this power">Cone</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {cmp.rows.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    {r.label}
-                    {r.tags.length > 0 && (
-                      <span className="line-tags">
-                        {r.tags.map((t) => (
-                          <span key={t} className={`tag${t.startsWith("Over") || t.startsWith("Noisy") ? " bad" : ""}`}>
-                            {t}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                    {r.error && <span className="hint cut-sub">{r.error}</span>}
-                  </td>
-                  <td className="num">{r.f3 !== null ? `${r.f3.toFixed(0)} Hz` : "–"}</td>
-                  <td className="num">{r.design ? `${Math.round(r.volume_l)} L` : "–"}</td>
-                  <td className="num">{r.ripple !== null ? `${r.ripple.toFixed(0)} dB` : "–"}</td>
-                  <td className="num">{r.excursion_mm !== null ? `${r.excursion_mm.toFixed(1)} mm` : "–"}</td>
-                  <td>
-                    {r.design && (
-                      <button type="button" className="chip" onClick={() => useRow(r)}>
-                        Use
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {cmp.done && (
-            <p className="hint">
-              Starting points from the presets, each tuned by simulation; ripple is the peak-to-peak wobble above F3. "Best line" can then smooth the one you pick. Over Xmax: use
-              less power or a high-pass; noisy mouth: air over {p.portLimit} m/s.
-            </p>
+          {d.sections.map((s, i) => (
+            <SectionEditor key={i} s={s} index={i} canRemove={d.sections.length > 1} onChange={(x) => setSection(i, x)} onRemove={() => set({ sections: d.sections.filter((_, k) => k !== i) })} />
+          ))}
+          {d.sections.length < MAX_SECTIONS && (
+            <ActionRow>
+              <Button size="sm" variant="ghost" icon="plus" onClick={addSection}>
+                Split into another section
+              </Button>
+            </ActionRow>
           )}
-        </div>
-      )}
-      {!horn && (
-        <>
-      <div className="row line-best">
-        <span>Best line:</span>
-        <button className="secondary" disabled={!p.driver || best?.busy} onClick={() => findBest("smooth")} title="Driver position and stuffing for the smoothest response (keeping the bass), then the length retuned">
-          Smoothest
-        </button>
-        <button className="secondary" disabled={!p.driver || best?.busy} onClick={() => findBest("deep")} title="Driver position and stuffing for the deepest bass (keeping it fairly smooth), then the length retuned">
-          Deepest
-        </button>
-      </div>
-      {best?.busy && <JobProgress label="Trying driver positions and stuffing" done={best.done ?? 0} total={best.total ?? 0} onStop={stopBest} stopTitle="Stop" />}
-      {best && !best.busy && !best.result && <p className="warn">No combination gave a usable response for this line.</p>}
-      {best?.result && (
-        <div className="tuning-card">
-          <p>
-            <b>{best.result.better ? best.result.summary : `Already about as ${best.goal === "smooth" ? "smooth" : "deep"} as these settings allow.`}</b>
-            {!best.result.better && <span className="hint"> Closest: {best.result.summary}</span>}
-          </p>
-          <p className="hint">
-            F3 {f1(best.result.score.f3)} Hz, ripple {f1(best.result.score.ripple)} dB
-            {best.result.before ? ` (now F3 ${f1(best.result.before.f3)} Hz, ripple ${f1(best.result.before.ripple)} dB)` : ""} · {best.result.tried} tried. The length is
-            retuned to {d.targetFb} Hz when used.
-          </p>
-          <button type="button" onClick={() => useBest(best.result!)}>
-            Use it
-          </button>
-        </div>
-      )}
-        </>
-      )}
-      {msg && <p className="warn">{msg}</p>}
-      {notes.map((n) => (
-        <p key={n.text} className={n.warn ? "warn" : "hint"}>
-          {n.warn ? "⚠ " : ""}
-          {n.text}
-        </p>
-      ))}
 
-      <details className="line-fold">
-        <summary>Fold it into a box</summary>
+          <div>
+            <Fixed label="Length" unit="cm" value={f1(L)} title="Total length along the centre of the line" />
+            <Fixed
+              label="Volume"
+              unit="L"
+              value={f1(volume - p.driverDisp_l)}
+              title={`Inside volume ${f1(volume)} L${horn ? " (horn and both chambers)" : ""}, less ${f1(p.driverDisp_l)} L for the driver${p.drivers > 1 ? "s" : ""} (port excluded)`}
+            />
+            {!horn && (
+              <Num
+                label="Fb"
+                unit="Hz"
+                value={p.fb === null ? 0 : Math.round(p.fb * 10) / 10}
+                zeroText="–"
+                min={5}
+                commit="done"
+                help="Tuning: the impedance dip between the first two peaks. Type the tuning you want and the line is rescaled for it (driver, tap and sections follow); a ported line sizes its port instead."
+                onChange={(x) => x > 0 && tune(d, x)}
+              />
+            )}
+          </div>
+          {horn && (
+            <Stack gap="2">
+              <Num label="Cutoff" unit="Hz" value={d.targetFb} min={5} title="Flare cutoff of the exponential horn" onChange={(targetFb) => set({ targetFb })} />
+              <ActionRow align="end">
+                <Button
+                  size="sm"
+                  disabled={!p.driver}
+                  title="Redesign the horn for this cutoff: throat ½ cone area, mouth and length for the cutoff, chambers from the driver"
+                  onClick={() => p.driver && set({ ...frontHorn(d, p.driver, p.drivers, d.targetFb), name: d.name })}
+                >
+                  <Sparkle />
+                  Size the horn
+                </Button>
+              </ActionRow>
+            </Stack>
+          )}
+          <Stack gap="2">
+            <div className="line-tools">
+              <Button
+                ref={compareBtn}
+                size="sm"
+                disabled={!p.driver || working}
+                onClick={() => {
+                  compare();
+                  setCmpOpen(true);
+                }}
+                title="Make every preset for this driver, tune it and compare size, bass, smoothness, excursion and mouth speed at this power"
+              >
+                Compare types
+              </Button>
+              {!horn && (
+                <Menu
+                  label="Find best line"
+                  variant="secondary"
+                  align="end"
+                  disabled={!p.driver || best?.busy}
+                  items={[
+                    { label: "Smoothest", description: "Driver position and stuffing for the smoothest response (keeping the bass), then the length retuned", onSelect: () => findBest("smooth") },
+                    { label: "Deepest", description: "Driver position and stuffing for the deepest bass (keeping it fairly smooth), then the length retuned", onSelect: () => findBest("deep") },
+                  ]}
+                />
+              )}
+            </div>
+          </Stack>
+          {!horn && (
+            <Stack gap="2">
+              {best?.busy && <JobProgress label="Trying driver positions and stuffing" done={best.done ?? 0} total={best.total ?? 0} onStop={stopBest} stopTitle="Stop" />}
+              {best && !best.busy && !best.result && <Notice tone="warn">No combination gave a usable response for this line.</Notice>}
+              {best?.result && (
+                <Frame className="line-best-result">
+                  <Stack gap="2">
+                    <Subheading
+                      level={4}
+                      action={
+                        <Button size="sm" variant="secondary" onClick={() => useBest(best.result!)}>
+                          Use it
+                        </Button>
+                      }
+                    >
+                      {best.result.better ? (best.goal === "smooth" ? "Smoothest line" : "Deepest line") : `Already about as ${best.goal === "smooth" ? "smooth" : "deep"} as these settings allow.`}
+                    </Subheading>
+                    <div>
+                      {best.result.driverText !== null && <Readout label="Driver" value={best.result.driverText} />}
+                      <Readout label="Stuffing" value={best.result.stuffingText} />
+                      <Readout label="F3" value={`${f1(best.result.score.f3)} Hz`} note={best.result.before ? `now ${f1(best.result.before.f3)}` : undefined} />
+                      <Readout label="Ripple" value={`${f1(best.result.score.ripple)} dB`} note={best.result.before ? `now ${f1(best.result.before.ripple)}` : undefined} />
+                    </div>
+                    <Hint>
+                      {best.result.tried} tried. The length is retuned to {d.targetFb} Hz when used.
+                    </Hint>
+                  </Stack>
+                </Frame>
+              )}
+            </Stack>
+          )}
+          {msg && <Notice tone="warn">{msg}</Notice>}
+          <CompareTypesWindow
+            open={cmpOpen && cmp !== null}
+            rows={cmp?.rows ?? []}
+            done={cmp?.done ?? false}
+            progressLabel={`Sizing and tuning ${SHOWN_PRESETS[cmp?.rows.length ?? 0]?.label ?? "the types"}`}
+            tried={cmp?.tried}
+            total={cmp?.total}
+            portLimit={p.portLimit}
+            onStop={stopCompare}
+            onApply={(r) => {
+              useRow(r);
+              closeCmp();
+            }}
+            onClose={closeCmp}
+          />
+          {notes.map((n) => (n.warn ? <Notice key={n.text} tone="warn">{n.text}</Notice> : <Hint key={n.text}>{n.text}</Hint>))}
+          <HelpText
+            text={`Simulated as a one-dimensional duct, like Hornresp: lengths along the centre of the ${horn ? "horn" : "line"}; bends are not modelled. Stuffing is the least certain part of any line simulation; treat its effect as a guide. Checked against Hornresp (SPL, impedance, excursion, air speed). ${!horn ? `A plain quarter wave of this length would be ${(C / ((4 * Math.max(L, 1)) / 100)).toFixed(0)} Hz.` : ""}`.trim()}
+          />
+        </Stack>
+      </div>
+      <Section
+        icon="box"
+        title="Fold it into a box"
+        value={fold ? `${Math.round(fold.outside.width / 10)} × ${Math.round(fold.outside.height / 10)} × ${Math.round(fold.outside.depth / 10)} cm` : undefined}
+        // Checks works these out from the project (checksBuild lineFoldIssues, #900); here their markers (#1345 item 38).
+        markBefore={fold?.warnings.length ? fold.warnings.map((w, n) => <IssueMark key={w} id={`line_fold:${lineWayId}:${d.id}:${n}`} />) : undefined}
+      >
         <div className="fold-row">
           <FoldDrawing d={d} wall_mm={p.wall_mm} driverCutout={cutout} />
-          <div>
-            <div className="fields">
+          <Stack gap="2">
+            <div>
               <Num label="Inside width" q="len" value={d.fold.width_cm} min={1} title="Width of the line inside (the box's inside width)" onChange={(width_cm) => set({ fold: { ...d.fold, width_cm } })} />
               <Num label="Folds" value={d.fold.folds} min={0} title="Number of dividers (runs − 1)" onChange={(folds) => set({ fold: { ...d.fold, folds: Math.max(0, Math.min(8, Math.round(folds))) } })} />
             </div>
             {fold && (
-              <p className="hint">
-                Outside {Math.round(fold.outside.width / 10)} × {Math.round(fold.outside.height / 10)} × {Math.round(fold.outside.depth / 10)} cm (W × H × D), {p.wall_mm} mm
-                walls · {fold.runs.length} run{fold.runs.length === 1 ? "" : "s"} · mouth on the {fold.mouth.panel} at the {fold.mouth.at}
+              <Hint>
+                Outside {Math.round(fold.outside.width / 10)} × {Math.round(fold.outside.height / 10)} × {Math.round(fold.outside.depth / 10)} cm (W × H × D), {p.wall_mm} mm walls · {fold.runs.length} run
+                {fold.runs.length === 1 ? "" : "s"} · mouth on the {fold.mouth.panel} at the {fold.mouth.at}
                 {fold.horn
                   ? ` · driver section on top: rear chamber ${Math.round(fold.horn.rear / 10)} cm and throat chamber ${Math.round(fold.horn.throat / 10)} cm tall, the driver on a motor board between them firing down`
                   : ""}
-                . Panels, dividers and holes: Build tab → Cut list.
-              </p>
+                . Panels, dividers and holes: Build → Cut list.
+              </Hint>
             )}
             {fold?.tapLinedUp_mm !== undefined && Math.abs(fold.tapLinedUp_mm / 10 - d.tapAt_cm) >= 1 && (
-              <button type="button" className="secondary" onClick={() => set({ tapAt_cm: r1(fold.tapLinedUp_mm! / 10) })} title="Move the front tap so it's level with the rear across the divider the driver mounts on">
-                Line up the tap ({r1(fold.tapLinedUp_mm / 10)} cm)
-              </button>
+              <ActionRow>
+                <Button size="sm" onClick={() => set({ tapAt_cm: r1(fold.tapLinedUp_mm! / 10) })} title="Move the front tap so it's level with the rear across the divider the driver mounts on">
+                  Line up the tap ({r1(fold.tapLinedUp_mm / 10)} cm)
+                </Button>
+              </ActionRow>
             )}
-            {fold?.warnings.map((w) => (
-              <p key={w} className="warn">
-                ⚠ {w}
-              </p>
-            ))}
-          </div>
+          </Stack>
         </div>
-      </details>
-
-      <LineProfileView d={d} driver={p.driver} sim={p.sim} fb={p.fb} portLimit={p.portLimit} rms={p.rms} />
-
+      </Section>
+      <Section icon="air" title="Pressure and air speed inside">
+        <LineProfileView d={d} driver={p.driver} sim={p.sim} fb={p.fb} portLimit={p.portLimit} rms={p.rms} />
+      </Section>
       <HornrespPanel d={d} driver={p.driver} sim={p.sim} drivers={p.drivers} onDesign={(patch) => set(patch)} onImportDriver={p.onImportDriver} />
-
-      <p className="hint">
-        Simulated as a one-dimensional duct, like Hornresp: lengths along the centre of the {horn ? "horn" : "line"}; bends are not modelled. Stuffing is the least certain part of any line
-        simulation; treat its effect as a guide. Checked against Hornresp (SPL, impedance, excursion, air speed). {!horn && `A plain quarter wave of this length would be ${(C / ((4 * Math.max(L, 1)) / 100)).toFixed(0)} Hz.`}
-      </p>
     </>
   );
 }

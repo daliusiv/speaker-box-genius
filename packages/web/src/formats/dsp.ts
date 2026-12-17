@@ -14,7 +14,7 @@ export const dspFormat: ExportFormat = {
     return hp || eq.length > 0 ? true : "No high-pass or EQ on";
   },
   options: [
-    { key: "format", label: "Format", kind: "select", choices: DSP_FORMATS.map((f) => ({ value: f.value, text: f.text })), help: (v) => DSP_FORMATS.find((f) => f.value === v)?.help ?? "" },
+    { key: "format", label: "Format", kind: "select", choices: DSP_FORMATS.map((f) => ({ value: f.value, text: f.text, line: f.line, short: f.short })), help: (v) => DSP_FORMATS.find((f) => f.value === v)?.help ?? "" },
     { key: "fs", label: "Sample rate", kind: "select", choices: DSP_RATES.map((r) => ({ value: String(r), text: `${r / 1000} kHz` })), help: () => "Use your DSP's: the coefficients only fit the rate they were made for." },
   ],
   defaults: () => ({ format: "apo", fs: "48000" }),

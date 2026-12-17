@@ -38,6 +38,10 @@
   line-height: var(--leading-base);
 }
 
+.sd-problem[data-tone="over"] {
+  color: var(--over);
+}
+
 .sd-problem[data-tone="warn"] {
   border-left-color: var(--warn);
   color: var(--muted);
@@ -63,14 +67,6 @@
   gap: var(--space-2);
   min-height: var(--size-control);
   font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.sd-check input {
-  width: var(--size-icon);
-  height: var(--size-icon);
-  margin: 0;
-  accent-color: var(--accent);
 }
 
 .sd-lead {
@@ -149,4 +145,20 @@
 /* Actions inside the form (Edit in driver card, Fix, Follow it on GitHub) read as links: accent colour. */
 .sd .ui-sheet-body .ui-button[data-variant="ghost"] {
   color: var(--accent);
+}
+
+/* Mechanical sizes (#838): optional, folded; two columns of short number boxes. */
+.sd-more {
+  margin-block: var(--space-2);
+}
+
+.sd-more > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.sd-mech {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
 }

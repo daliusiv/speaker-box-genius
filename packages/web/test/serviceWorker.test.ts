@@ -1,136 +1,31 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
+import { APP, makeWorker } from "./swHarness.ts";
 
 /**
  * public/sw.js run against in-memory caches and a fake network: reading a site page online
  * must never replace the app's saved copy, and a site page not saved yet gets the offline page.
  */
-const ORIGIN = "https://sbg.test";
-const APP = `<!doctype html><title>App</title><script src="/assets/main-abc.js"></script><a href="/guides/">Guides</a>`;
-const page = (title: string) => `<!doctype html><title>${title}</title>`;
-
-function makeWorker() {
-  const site: Record<string, string> = {
-    "/": APP,
-    "/assets/main-abc.js": "app()",
-    "/guides/": page("Guides"),
-    "/guides/port-tuning/": page("Port tuning"),
-    "/drivers/": page("Drivers"),
-    "/validation/": page("Validation"),
-    "/about/": page("About"),
-    "/privacy/": page("Privacy"),
-    "/db/index.json": JSON.stringify({ brands: {} }),
-  };
-  let online = true;
-  const stores = new Map<string, Map<string, Response>>();
-  const key = (r: Request | string) => (typeof r === "string" ? r : r.url);
-  const caches = {
-    async open(name: string) {
-      if (!stores.has(name)) stores.set(name, new Map());
-      const m = stores.get(name)!;
-      return {
-        async match(r: Request | string, o?: { ignoreSearch?: boolean }) {
-          let k = key(r);
-          if (o?.ignoreSearch) k = k.split("?")[0]!;
-          return m.get(k)?.clone();
-        },
-        async put(r: Request | string, res: Response) {
-          m.set(key(r), res.clone());
-        },
-        async add(r: string) {
-          const res = await fetchFn(r);
-          m.set(r, res);
-        },
-        async addAll(rs: string[]) {
-          for (const r of rs) m.set(r, await fetchFn(r));
-        },
-        async keys() {
-          return [...m.keys()].map((u) => new Request(u));
-        },
-        async delete(r: Request | string) {
-          return m.delete(key(r));
-        },
-      };
-    },
-    async keys() {
-      return [...stores.keys()];
-    },
-    async delete(name: string) {
-      return stores.delete(name);
-    },
-    async match(r: Request | string) {
-      for (const m of stores.values()) {
-        const hit = m.get(key(r));
-        if (hit) return hit.clone();
-      }
-      return undefined;
-    },
-  };
-  async function fetchFn(input: Request | URL | string): Promise<Response> {
-    if (!online) throw new TypeError("Failed to fetch");
-    const path = new URL(typeof input === "string" || input instanceof URL ? input : input.url).pathname;
-    const body = site[path];
-    return body === undefined ? new Response("missing", { status: 404 }) : new Response(body, { headers: { "Content-Type": "text/html" } });
-  }
-  const listeners: Record<string, (e: unknown) => void> = {};
-  const self = {
-    location: new URL(`${ORIGIN}/sw.js`),
-    addEventListener: (t: string, f: (e: unknown) => void) => (listeners[t] = f),
-    skipWaiting: async () => {},
-    clients: { claim: async () => {} },
-  };
-  runInNewContext(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), {
-    self,
-    caches,
-    fetch: fetchFn,
-    URL,
-    Request,
-    Response,
-    Set,
-    Promise,
-    Object,
-  });
-
-  async function lifecycle(type: "install" | "activate") {
-    const waits: Promise<unknown>[] = [];
-    listeners[type]!({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
-    await Promise.all(waits);
-  }
-  /** A page navigation; resolves to the page's <title>. */
-  async function navigate(path: string): Promise<{ title: string; status: number }> {
-    let res: Promise<Response> | undefined;
-    const waits: Promise<unknown>[] = [];
-    const request = { url: `${ORIGIN}${path}`, method: "GET", mode: "navigate" };
-    listeners.fetch!({ request, respondWith: (r: Promise<Response>) => (res = r), waitUntil: (p: Promise<unknown>) => waits.push(p) });
-    const r = await res!;
-    const html = await r.text();
-    await new Promise((d) => setTimeout(d, 0));
-    await Promise.all(waits);
-    return { title: /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "", status: r.status };
-  }
-  return { lifecycle, navigate, setOnline: (v: boolean) => (online = v) };
-}
-
 test("a site page read online never replaces the app offline", async () => {
   const sw = makeWorker();
   await sw.lifecycle("install");
   await sw.lifecycle("activate");
-  await sw.navigate("/");
+  await sw.navigate("/app/");
   await sw.navigate("/guides/port-tuning/");
   sw.setOnline(false);
-  assert.equal((await sw.navigate("/")).title, "App");
-  assert.equal((await sw.navigate("/#share-link")).title, "App");
+  assert.equal((await sw.navigate("/app/")).title, "App");
+  assert.equal((await sw.navigate("/app/#share-link")).title, "App");
   assert.equal((await sw.navigate("/guides/port-tuning/")).title, "Port tuning");
 });
 
-test("the menu's site pages are saved with the app", async () => {
+test("the landing page and the menu's site pages are saved with the app (offline, / still opens)", async () => {
   const sw = makeWorker();
   await sw.lifecycle("install");
   await sw.lifecycle("activate");
   sw.setOnline(false);
   for (const [path, title] of [
+    ["/", "Landing"],
     ["/guides/", "Guides"],
     ["/drivers/", "Drivers"],
     ["/validation/", "Validation"],
@@ -141,6 +36,17 @@ test("the menu's site pages are saved with the app", async () => {
   }
 });
 
+test("the website header's logo is saved with the app, so the saved site pages show it offline", async () => {
+  const build = readFileSync(new URL("../../../site/build.ts", import.meta.url), "utf8");
+  const logo = build.match(/<a class="brand"[^>]*><img src="([^"]+)"/)?.[1];
+  assert.ok(logo, "the header has a logo");
+  const sw = makeWorker({ [logo]: "the logo" });
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  sw.setOnline(false);
+  assert.equal(await sw.get(logo), "the logo");
+});
+
 test("a site page not saved yet gets the offline page, with a way back to the app", async () => {
   const sw = makeWorker();
   await sw.lifecycle("install");
@@ -149,4 +55,141 @@ test("a site page not saved yet gets the offline page, with a way back to the ap
   const r = await sw.navigate("/guides/port-tuning/");
   assert.equal(r.title, "Offline · Speaker Box Genius");
   assert.equal(r.status, 503);
+});
+
+test("on-demand files in offline.json (3D, curve tracer, workers) are saved and survive the tidy-up", async () => {
+  const sw = makeWorker({
+    "/offline.json": JSON.stringify({ files: ["assets/main-abc.js", "assets/Box3D-abc.js", "assets/designsWorker-abc.js"] }),
+    "/assets/Box3D-abc.js": "box3d()",
+    "/assets/designsWorker-abc.js": "worker()",
+  });
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  await sw.navigate("/app/"); // a fresh page runs the tidy-up again
+  sw.setOnline(false);
+  assert.equal(await sw.get("/assets/Box3D-abc.js"), "box3d()");
+  assert.equal(await sw.get("/assets/designsWorker-abc.js"), "worker()");
+});
+
+test("without offline.json nothing used on demand is removed", async () => {
+  const sw = makeWorker({
+    "/offline.json": JSON.stringify({ files: ["assets/Box3D-abc.js"] }),
+    "/assets/Box3D-abc.js": "box3d()",
+  });
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  delete sw.site["/offline.json"]; // e.g. a build from before the list, or it fails to load
+  await sw.navigate("/app/");
+  sw.setOnline(false);
+  assert.equal(await sw.get("/assets/Box3D-abc.js"), "box3d()");
+});
+
+test("files of an old build are still removed when the list is there", async () => {
+  const sw = makeWorker({
+    "/offline.json": JSON.stringify({ files: ["assets/main-abc.js"] }),
+    "/assets/Box3D-old.js": "old()",
+  });
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  assert.equal(await sw.get("/assets/Box3D-old.js"), "old()");
+  await sw.navigate("/app/");
+  sw.setOnline(false);
+  assert.equal(await sw.get("/assets/Box3D-old.js"), null);
+});
+
+test("the app lives at /app/: the landing page at / is a site page, never the app", async () => {
+  const sw = makeWorker();
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  await sw.navigate("/");
+  sw.setOnline(false);
+  assert.equal((await sw.navigate("/")).title, "Landing");
+  assert.equal((await sw.navigate("/app/")).title, "App");
+  assert.equal((await sw.navigate("/app/index.html")).title, "App");
+});
+
+test("the offline page's way back goes to the app at /app/", async () => {
+  const sw = makeWorker();
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  sw.setOnline(false);
+  const r = await sw.navigate("/guides/port-tuning/");
+  assert.match(r.html, /<a href="https:\/\/sbg\.test\/app\/">Back to the app<\/a>/);
+});
+
+test("#1325: a stalled connection gets the saved app after a few seconds, not an endless wait", async () => {
+  const sw = makeWorker();
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  sw.stalled.add("/app/");
+  const t0 = performance.now();
+  assert.equal((await sw.navigate("/app/")).title, "App");
+  assert.ok(performance.now() - t0 < 1000);
+  // A database file the same way.
+  sw.stalled.add("/db/index.json");
+  assert.match((await sw.get("/db/index.json")) ?? "", /brands/);
+});
+
+test("the installed app's start screen gives way after 1 s on a slow connection; other files keep 4 s", async () => {
+  const sw = makeWorker();
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  sw.stalled.add("/app/");
+  sw.timers.length = 0;
+  assert.equal((await sw.navigate("/app/")).title, "App");
+  assert.deepEqual(sw.timers, [1000]);
+  sw.stalled.add("/db/index.json");
+  sw.timers.length = 0;
+  await sw.get("/db/index.json");
+  assert.deepEqual(sw.timers, [4000]);
+});
+
+test("#1325: a server error (5xx) never beats the saved copy; without one it is shown as before", async () => {
+  const sw = makeWorker();
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  await sw.navigate("/guides/port-tuning/");
+  sw.statusOf.set("/app/", 503);
+  sw.statusOf.set("/guides/port-tuning/", 502);
+  const app = await sw.navigate("/app/");
+  assert.equal(app.title, "App");
+  assert.equal(app.status, 200);
+  assert.equal((await sw.navigate("/guides/port-tuning/")).title, "Port tuning");
+  sw.statusOf.set("/guides/", 500);
+  sw.statusOf.set("/guides/new/", 500);
+  assert.equal((await sw.navigate("/guides/new/")).status, 500, "nothing saved: the server's answer");
+  // A 404 is an answer, not an outage.
+  sw.statusOf.clear();
+  delete sw.site["/guides/port-tuning/"];
+  assert.equal((await sw.navigate("/guides/port-tuning/")).status, 404);
+});
+
+test("#1325: a picture with a fixed name is refreshed in the background; hashed files are not fetched again", async () => {
+  const sw = makeWorker({ "/landing/hero.png": "old picture", "/assets/main-abc.js": "app()" });
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  assert.equal(await sw.getAndSettle("/landing/hero.png"), "old picture");
+  sw.site["/landing/hero.png"] = "new picture";
+  assert.equal(await sw.getAndSettle("/landing/hero.png"), "old picture", "the saved copy at once");
+  assert.equal(await sw.getAndSettle("/landing/hero.png"), "new picture", "the refreshed copy next time");
+  // A hashed file never changes under its name: no request for it once saved.
+  assert.equal(await sw.getAndSettle("/assets/main-abc.js"), "app()");
+  sw.site["/assets/main-abc.js"] = "changed";
+  await sw.getAndSettle("/assets/main-abc.js");
+  assert.equal(await sw.getAndSettle("/assets/main-abc.js"), "app()");
+});
+
+test("#1475: a network answer that comes after the saved app was shown still refreshes the saved files", async () => {
+  const sw = makeWorker({ "/assets/main-new.js": "new()" });
+  await sw.lifecycle("install");
+  await sw.lifecycle("activate");
+  // A new build: its page links a new file; the network answers after the 1 s wait (10 ms here; it answers at 40 ms).
+  sw.site["/app/"] = APP.replace("main-abc.js", "main-new.js");
+  sw.delayed.set("/app/", 40);
+  assert.equal((await sw.navigate("/app/")).html.includes("main-abc.js"), true, "the saved copy at once");
+  await new Promise((d) => setTimeout(d, 80));
+  await Promise.all(sw.lateWaits);
+  assert.equal(sw.refused(), 0, "the late refresh is kept alive (waitUntil was asked in time)");
+  sw.setOnline(false);
+  assert.equal(await sw.get("/assets/main-new.js"), "new()");
 });

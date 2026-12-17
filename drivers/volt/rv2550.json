@@ -21,15 +21,24 @@
   "physical": {
     "cutout_mm": 241,
     "depth_mm": 161,
-    "displacement_l": 2.5
+    "displacement_l": 2.5,
+    "cutout_rear_mm": 215.9,
+    "frame_od_mm": 270,
+    "bolt_circle_mm": 255,
+    "vc_mm": 50,
+    "weight_kg": 5.8,
+    "materials": {
+      "frame": "cast"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://voltloudspeakers.co.uk/speaker/rv2550-10/",
-      "retrieved": "2026-11-24",
+      "retrieved": "2026-11-30",
       "note": "Values from the product pages on voltloudspeakers.co.uk, used with Volt Loudspeakers' permission (23 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Volt's permission. See LICENSE-DATA."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "notes": "Published rear cutout 8.5 has no unit; read as inches (215.9 mm)."
 }

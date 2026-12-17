@@ -2,13 +2,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EXAMPLES } from "./examples.ts";
 import { driverInputOf, runDesigns, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
-import { scoreLine } from "../packages/web/src/lineopt.ts";
+import { scoreLine, tuneLine } from "../packages/web/src/lineopt.ts";
 
 /**
  * The sealed Qtc, MLTL and group delay guides quote the app's simulation of their examples: these are the
  * headline numbers, so a change to the engine or the database that moves them fails here and
  * the guide gets updated with it.
  */
+type Tuple<T, N extends number, A extends T[] = []> = A["length"] extends N ? A : Tuple<T, N, [...A, T]>;
+/** The first n items, checked to be there, so destructuring them needs no `!`. */
+function take<T, N extends number>(xs: readonly T[], n: N): Tuple<T, N> {
+  assert.ok(xs.length >= n, `expected at least ${n} items, got ${xs.length}`);
+  return xs.slice(0, n) as Tuple<T, N>;
+}
 const run = (name: string) => {
   const s = EXAMPLES[name]!();
   return runDesigns(s, solveDriver(s));
@@ -39,18 +45,71 @@ test("sealed Qtc guide: box sizes, F3, level at 25 Hz and max SPL at 30 Hz", () 
   });
 });
 
-test("MLTL guide: port lengths, tuning and F3 of the ported box, the empty line and the MLTL", () => {
-  const [ported, empty, mltl] = run("mltl-example");
-  assert.equal(ported!.design.kind === "vented" && ported!.design.length_cm, 27.1);
-  assert.equal(mltl!.design.kind === "line" && mltl!.design.portLength_cm, 21.6);
-  near(ported!.result.summary.f3!, 43.2, 0.06, "ported F3");
-  near(empty!.result.summary.fb!, 41.6, 0.06, "empty line tuning");
-  near(mltl!.result.summary.fb!, 40.0, 0.06, "MLTL tuning");
-  near(mltl!.result.summary.f3!, 40.2, 0.06, "MLTL F3");
+test("MLTL guide: the worked example and the port, driver position and stuffing tables", () => {
+  const s = EXAMPLES["mltl-example"]!();
+  type Line = Parameters<typeof scoreLine>[1];
+  const driver = driverInputOf(s, solveDriver(s));
+  const sim = simOptionsOf(s);
+  const peak = (r: { freq: Float64Array }, y: ArrayLike<number>) => Math.max(...Array.from(y).filter((_, i) => r.freq[i]! >= 10 && r.freq[i]! <= 200));
+  const one = (d: (typeof s.designs)[number]) => runDesigns({ ...s, designs: [d] }, solveDriver(s))[0]!.result;
+  const [ported, empty, mltl] = s.designs as [(typeof s.designs)[number], Line, Line];
+  // The worked example: port length, tuning, F3, cone, port air speed (and the lines' ripple).
+  for (const [d, len, fb, f3, x, v, ripple] of [
+    [ported, 27.2, 39.8, 43.3, 4.9, 10.5, null],
+    [empty, 19.1, 43.3, 40.8, 5.2, 14.2, 15.8],
+    [mltl, 19.1, 40.0, 44.7, 3.8, 8.9, 0.6],
+  ] as const) {
+    const r = one(d);
+    near(d.kind === "line" ? d.portLength_cm : d.kind === "vented" ? d.length_cm : NaN, len, 0.06, `${d.name} port length`);
+    near(r.summary.fb!, fb, 0.06, `${d.name} tuning`);
+    near(r.summary.f3!, f3, 0.06, `${d.name} F3`);
+    near(peak(r, r.excursionMm), x, 0.06, `${d.name} cone`);
+    near(peak(r, r.portVelocity!), v, 0.06, `${d.name} air speed`);
+    if (ripple !== null) near(scoreLine(driver, d as Line, sim)!.ripple, ripple, 0.06, `${d.name} ripple`);
+  }
+  // The ported box's ripple, measured as a line's is (scoreLine): peak to peak from 1.5 × F3 to 400 Hz.
+  const flat = runDesigns({ ...s, designs: [ported], highPass: { ...s.highPass, on: false } }, solveDriver(s))[0]!.result;
+  const band = Array.from(flat.spl).filter((_, i) => flat.freq[i]! >= Math.max(1.5 * flat.summary.f3!, 40) && flat.freq[i]! <= 400);
+  near(Math.max(...band) - Math.min(...band), 1.0, 0.06, "the ported box's ripple");
+  near(one({ ...mltl, portLength_cm: 27.2 }).summary.fb!, 35.6, 0.06, "with the ported box's port");
+  const retuned = (d: Line) => {
+    const t = tuneLine(driver, d, d.targetFb, sim);
+    if (typeof t === "string") throw new Error(t);
+    return t;
+  };
+  for (const [dia, len, v, f3, ripple] of [[5, 8.4, 18.8, 44.9, 0.4], [6, 12.5, 13.1, 44.9, 0.5], [9, 29.6, 6.0, 44.3, 1.2], [10, 36.7, 4.9, 44.0, 1.7]] as const) {
+    const d = retuned({ ...mltl, portDiameter_cm: dia });
+    const r = one(d);
+    near(d.portLength_cm, len, 0.06, `${dia} cm port: length`);
+    near(peak(r, r.portVelocity!), v, 0.06, `${dia} cm port: air speed`);
+    near(r.summary.f3!, f3, 0.06, `${dia} cm port: F3`);
+    near(scoreLine(driver, d, sim)!.ripple, ripple, 0.06, `${dia} cm port: ripple`);
+  }
+  const length = mltl.sections.reduce((a, x) => a + x.length_cm, 0);
+  for (const [pos, f3, ripple, x] of [[0, 44.8, 2.5, 3.4], [0.1, 44.6, 1.9, 3.5], [0.2, 44.6, 0.5, 3.7], [1 / 3, 45.0, 1.2, 3.9], [0.5, 46.5, 2.0, 4.4]] as const) {
+    const d = { ...mltl, driverAt_cm: Math.round(pos * length * 10) / 10 };
+    const r = one(d);
+    near(r.summary.f3!, f3, 0.06, `driver at ${pos}: F3`);
+    near(scoreLine(driver, d, sim)!.ripple, ripple, 0.06, `driver at ${pos}: ripple`);
+    near(peak(r, r.excursionMm), x, 0.06, `driver at ${pos}: cone`);
+  }
+  // Stuffed from the closed end: a quarter (behind the driver), two thirds, the whole line.
+  for (const [to, kg, f3, ripple] of [
+    [1, 0, 39.6, 16.3],
+    [1 / 4, 4, 40.1, 5.6], [1 / 4, 8, 40.2, 3.7], [1 / 4, 12, 40.1, 2.8],
+    [2 / 3, 4, 41.9, 1.7], [2 / 3, 8, 43.4, 1.0], [2 / 3, 12, 44.7, 0.6],
+    [1, 4, 44.7, 1.6], [1, 8, 49.0, 1.0], [1, 12, 55.6, 1.3],
+  ] as const) {
+    const part = mltl.sections[0]!;
+    const sections = [{ ...part, length_cm: length * to, fill_kgm3: kg }, ...(to < 1 ? [{ ...part, length_cm: length * (1 - to), fill_kgm3: 0 }] : [])];
+    const d = retuned({ ...mltl, sections });
+    near(one(d).summary.f3!, f3, 0.06, `${kg} kg/m³ to ${to}: F3`);
+    near(scoreLine(driver, d, sim)!.ripple, ripple, 0.06, `${kg} kg/m³ to ${to}: ripple`);
+  }
 });
 
 test("group delay guide: the text's claims about the three boxes (its numbers come from the engine at build)", () => {
-  const [se, hi, lo] = run("group-delay").map((d) => d.result);
+  const [se, hi, lo] = take(run("group-delay").map((d) => d.result), 3);
   const gd = (r: typeof se, hz: number) => at(r.freq, r.groupDelayMs, hz);
   const pk = (r: typeof se) => { let m = -Infinity, mf = 0; r.freq.forEach((f, i) => { if (f >= 15 && f <= 200 && r.groupDelayMs[i]! > m) { m = r.groupDelayMs[i]!; mf = f; } }); return [m, mf] as const; };
   assert.deepEqual(run("group-delay").map((d) => d.design.vb_l), [38.9, 50, 83.5]);
@@ -88,7 +147,7 @@ test("one 15 vs two 10s guide: one project (the pair as the comparison driver), 
   const peak = (r: (typeof rows)[number]["result"], y: ArrayLike<number>) => { let m = -Infinity; r.freq.forEach((f, i) => { if (f >= 10 && f <= 200) m = Math.max(m, y[i]!); }); return m; };
   // At 28.3 V: F3, Qtc, level, excursion, port speed.
   // At 28.3 V: the pair louder at 80 Hz, the 10s past Xmax and the 15 under it, the pair's port faster (and over 17 m/s).
-  const [o15, p15, s10, p10] = rows.map((d) => d.result);
+  const [o15, p15, s10, p10] = take(rows.map((d) => d.result), 4);
   assert.ok(at(s10.freq, s10.spl, 80) - at(o15.freq, o15.spl, 80) > 1.5, "pair louder at 80 Hz");
   assert.ok(peak(o15, o15.excursionMm) < 14 && peak(s10, s10.excursionMm) > 12.3 && peak(p10, p10.excursionMm) > 12.3, "the 10s past Xmax, the 15 under");
   assert.ok(peak(p10, p10.portVelocity!) > peak(p15, p15.portVelocity!), "pair's port faster");
@@ -120,7 +179,7 @@ test("one 15 vs two 10s guide: the sealed box each wants for Qtc 0.707", async (
 });
 
 test("power compression guide: loss at the same voltage, the hump and the excursion at 120 and 180 °C", () => {
-  const [cold, warm, hot] = ["coil-20", "coil-120", "coil-180"].map((n) => run(n)[0]!.result);
+  const [cold, warm, hot] = take(["coil-20", "coil-120", "coil-180"].map((n) => run(n)[0]!.result), 3);
   const spl = (r: typeof cold, hz: number) => at(r!.freq, r!.spl, hz);
   near(spl(cold, 25), 107.1, 0.06, "cold at 25 Hz");
   const loss: Record<number, [number, number]> = { 20: [1.7, 2.7], 25: [2.2, 3.4], 30: [1.4, 2.1], 40: [0.6, 0.9], 50: [0.9, 1.4], 60: [1.4, 2.2], 80: [2.0, 3.1], 100: [2.4, 3.6], 150: [2.7, 4.0] };
@@ -385,9 +444,10 @@ test("amplifier matching guide: the text's claims about the amp's limits, the su
   // A "4 Ω" sub just under 80 % of 4 Ω at its lowest; the parallel pair dips under 2 Ω.
   assert.ok(v.oneMinPct! < 80 && v.oneMinPct! > 75, "just below IEC's 80 %");
   assert.ok(v.parZTune! < 2 && v.parMin! < v.parZTune!, "parallel dips under 2 Ω");
-  // Parallel meets the amp's current limit near the tuning and again higher up, and wants more than it has.
-  assert.ok(v.ampFrom! < 23.8 && v.ampTo! > 23.8 && v.ampAgain! > 60, "two current-limited bands");
-  assert.ok(v.wantTune! > 16.6 && v.wantPeak! > 20, "wants more current than the amp has");
+  // At the tuning the port's throat limits first (#1227), under the amp's current; the amp's current is the limit
+  // just above the tuning and again higher up, where the pair wants more than it has.
+  assert.ok(v.ampFrom! > 23.8 && v.ampTo! < 30 && v.ampAgain! > 60, "current-limited just above the tuning and higher up");
+  assert.ok(v.wantTune! < 16.6 && v.wantPeak! > 20, "under the amp's current at the tuning, past it higher up");
   assert.ok(v.shortTune! < 0.5 && v.short150! > v.short100! && v.short100! > 0.8, "small at the tuning, bigger up top");
   // The four wirings: series on one channel is voltage-limited and barely louder than one sub; bridged and parallel ~6 dB up.
   const m = (x: typeof one, f: number) => at(x.freq, x.maxSpl, f);
@@ -424,8 +484,8 @@ test("sealed / ported / PR guide: presets, rules of thumb, the three boxes at 35
   ]);
   // The three boxes, filtered (the example) and not.
   const all = (name: string) => run(name).map((d) => d.result as any);
-  const [se, po, pr] = all("box-types-example");
-  const [se0, po0, pr0] = all("box-types-nofilter");
+  const [se, po, pr] = take(all("box-types-example"), 3);
+  const [se0, po0, pr0] = take(all("box-types-nofilter"), 3);
   const ix = (r: any, hz: number) => (r.freq as Float64Array).findIndex((f) => f >= hz);
   const peak = (r: any, k: string, lo = 10, hi = 500) => { let b = { v: -1, f: 0 }; r.freq.forEach((f: number, i: number) => { if (f >= lo && f <= hi && r[k][i] > b.v) b = { v: r[k][i], f }; }); return b; };
   const dip = (r: any, lo: number, hi: number) => { let b = { v: 1e9, f: 0 }; r.freq.forEach((f: number, i: number) => { if (f >= lo && f <= hi && r.excursionMm[i] < b.v) b = { v: r.excursionMm[i], f }; }); return b; };
@@ -468,7 +528,7 @@ test("car subwoofer guide: what the text says about the three boxes (its numbers
   };
   const car = run("car-example");
   const out = run("car-nocabin");
-  const [se, p33, p28] = car.map((d) => d.result);
+  const [se, p33, p28] = take(car.map((d) => d.result), 3);
   const hump = (r: typeof se) => peak(r.freq, r.spl, 15, 200)[0] - at(r.freq, r.spl, 80);
   const xPeak = (r: typeof se) => peak(r.freq, r.excursionMm, 10, 200)[0];
   // "All three boxes reach the low 20s" in the car.
@@ -492,7 +552,7 @@ test("car subwoofer guide: what the text says about the three boxes (its numbers
   // Both ports under the 17 m/s chuffing line.
   for (const p of [p33, p28]) assert.ok(peak(p.freq, p.portVelocity!, 10, 200)[0] < 17, "port under 17 m/s");
   // Out of the car: "the sealed box … is 14 dB down at 25 Hz"; the ported boxes "nearly flat" (humps under 2 dB).
-  const [oSe, o33, o28] = out.map((d) => d.result);
+  const [oSe, o33, o28] = take(out.map((d) => d.result), 3);
   const down25 = at(oSe.freq, oSe.spl, 80) - at(oSe.freq, oSe.spl, 25);
   assert.ok(down25 > 13.5 && down25 < 15, `sealed 25 Hz out of the car: ${down25}`);
   assert.ok(hump(o33) < 2 && hump(o28) < 2, "ported nearly flat out of the car");
@@ -513,7 +573,7 @@ test("compare drivers guide: RSS265HF-4 vs RSS265HO-4 at 350 W in 30 L sealed an
   const rows = run("compare-example");
   assert.deepEqual(rows.map((d) => d.label), ["Sealed 30 L · RSS265HF-4", "Ported 50 L, 26 Hz · RSS265HF-4", "Sealed 30 L · RSS265HO-4", "Ported 50 L, 26 Hz · RSS265HO-4"]);
   // The numbers in the guide come from the engine at build (site/liveNumbers.ts); these are its claims.
-  const [hfS, hfP, hoS, hoP] = rows.map((d) => d.result);
+  const [hfS, hfP, hoS, hoP] = take(rows.map((d) => d.result), 4);
   const spl = (r: typeof hfS, f: number) => at(r.freq, r.spl, f);
   const max = (r: typeof hfS, f: number) => at(r.freq, r.maxSpl, f);
   const between = (v: number, lo: number, hi: number, what: string) => assert.ok(v >= lo - 0.05 && v <= hi + 0.05, `${what}: ${v} (guide says ${lo}–${hi})`);
@@ -532,9 +592,9 @@ test("compare drivers guide: RSS265HF-4 vs RSS265HO-4 at 350 W in 30 L sealed an
   // The HF past Xmax in both boxes, the HO in neither.
   const xPeak = (r: typeof hfS) => peak(r.freq, r.excursionMm);
   assert.ok(xPeak(hfS) > 12.3 && xPeak(hfP) > 12.3 && xPeak(hoS) < 12.3 && xPeak(hoP) < 12.3, "only the HF over Xmax");
-  // Sealed ceilings the same within 0.2 dB (25–40 Hz); the HO's ported ceiling 2.5–3.0 dB higher at 25–30 Hz; the HO needs more volts.
+  // Sealed ceilings the same within 0.2 dB (25–40 Hz); the HO's ported ceiling 2–3 dB higher at 25–30 Hz (2.5–3.0 before #1227's throat rule); the HO needs more volts.
   for (const f of [25, 30, 40]) assert.ok(Math.abs(max(hfS, f) - max(hoS, f)) <= 0.25, `sealed ceilings at ${f} Hz`);
-  for (const f of [25, 30]) between(max(hoP, f) - max(hfP, f), 2.5, 3.0, `ported HO ceiling over HF at ${f} Hz`);
+  for (const f of [25, 30]) between(max(hoP, f) - max(hfP, f), 2.0, 3.0, `ported HO ceiling over HF at ${f} Hz`);
   assert.ok(at(hoS.freq, hoS.ampAtMax.volts, 30) > at(hfS.freq, hfS.ampAtMax.volts, 30), "HO needs more volts");
   // The ports under the chuffing line; both 67.4 cm (the text gives it).
   for (const d of [rows[1]!, rows[3]!]) {
@@ -558,7 +618,7 @@ test("T/S parameters guide: DSA215-8 vs RSS210HF-4 at 21.7 V in the DSA215-8's o
   const rows = run("ts-example");
   assert.deepEqual(rows.map((d) => d.label), ["Sealed 10.7 L · DSA215-8", "Ported 18 L, 41.7 Hz · DSA215-8", "Sealed 10.7 L · RSS210HF-4", "Ported 18 L, 41.7 Hz · RSS210HF-4"]);
   // The numbers come from the engine at build (site/liveNumbers.ts); the text's claims:
-  const [dS, dP, rS, rP] = rows.map((d) => d.result);
+  const [dS, dP, rS, rP] = take(rows.map((d) => d.result), 4);
   // Each driver flat in its own boxes; the RSS210HF-4 bumps sealed (Qtc ~1) and booms ported (a ~6 dB hump near 57 Hz).
   assert.ok(Math.abs(dS.summary.qtc! - 0.707) < 0.03 && rS.summary.qtc! > 1, "Qtc: DSA215-8 ~0.707, RSS210HF-4 over 1");
   const rise = (r: typeof dS) => peak(r.freq, r.spl) - r.summary.referenceSpl;
@@ -638,11 +698,11 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   const ported = mine.find((r) => r.box === "vented")!;
   const sealed = mine.find((r) => r.box === "sealed")!;
   assert.deepEqual(ported.over, ["port"]);
-  assert.equal(ported.safe_w, 61);
+  assert.equal(ported.safe_w, 37);
   assert.equal(sealed.vb_l, 23.6);
-  assert.equal(ranked.findIndex((r) => r.driverId === "18-sound/18ntlw5000-8ohm" && r.box === "vented") + 1, 6);
-  assert.equal(ranked.indexOf(sealed) + 1, 4);
-  assert.equal(ranked.indexOf(ported) + 1, 633);
+  assert.equal(ranked.findIndex((r) => r.driverId === "18-sound/18ntlw5000-8ohm" && r.box === "vented") + 1, 5);
+  assert.equal(ranked.indexOf(sealed) + 1, 3);
+  assert.equal(ranked.indexOf(ported) + 1, 648);
   assert.equal(sealed.subsonic, undefined);
   // Re-sorted: Deepest and Loudest on the same results; Smallest sizes the boxes again.
   const deep = rankResults(res, { ...goal, priority: "deep" })[0]!;
@@ -658,7 +718,7 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   assert.ok(small.notes.some((n) => n.includes("won't all fit")));
   // The counts the guide gives for these defaults.
   const grade = (g: string) => ranked.filter((r) => (g === "over" ? r.over.length > 0 : g === "deep" ? !r.over.length && !!r.deep : !r.over.length && !r.deep)).length;
-  assert.deepEqual([cands.length, ranked.length, grade("ok"), grade("deep"), grade("over")], [965, 1853, 545, 85, 1223]);
+  assert.deepEqual([cands.length, ranked.length, grade("ok"), grade("deep"), grade("over")], [965, 1853, 530, 75, 1248]);
   // Opening it with ported too, plus the sealed box, gives the example's designs.
   const opened = openResults(DEFAULT_STATE, loaded(top.driverId) as never, [top, ported, sealed], goal);
   const ex = EXAMPLES["assistant-example"]!();
@@ -705,7 +765,7 @@ test("passive radiator guide: the QB3 box, the finder's picks, the DS215-PR's tu
   }
   near(prTuning(s.designs[1] as any, 18, airOf(s)).bare(), 42.8, 0.06, "DS215-PR bare tuning");
   // The example at 35 W with the 30 Hz filter.
-  const [po, pr] = runDesigns(s, solveDriver(s)).map((d) => d.result);
+  const [po, pr] = take(runDesigns(s, solveDriver(s)).map((d) => d.result), 2);
   const max = (r: typeof po, k: "excursionMm" | "prExcursionMm" | "portVelocity") => Math.max(...Array.from(r[k]!).filter((_, i) => r.freq[i]! >= 10));
   // The numbers come from the engine at build; the claims: the port goes a little deeper, both within limits, the PR under its 75 % band.
   assert.ok(po.summary.f3! < pr.summary.f3! && pr.summary.f3! - po.summary.f3! < 6, "port a little deeper");
@@ -752,7 +812,7 @@ test("every example gives each design its own id", () => {
 });
 
 test("Linkwitz Transform guide: the text's claims about the three boxes (its numbers come from the engine at build)", () => {
-  const [lt, small, big] = run("lt-example").map((d) => d.result);
+  const [lt, small, big] = take(run("lt-example").map((d) => d.result), 3);
   const pk = (y: ArrayLike<number>, f: Float64Array) => Math.max(...Array.from(y).filter((_, i) => f[i]! >= 10 && f[i]! <= 200));
   // The LT goes deepest, about 12 Hz below the big box; the small box alone is shallowest.
   assert.ok(lt.summary.f3! < big.summary.f3! - 10 && big.summary.f3! < small.summary.f3!, "F3 order");
@@ -772,9 +832,9 @@ test("Linkwitz Transform guide: the text's claims about the three boxes (its num
 });
 
 test("isobaric guide: the text's claims about the single driver and the pair (its numbers come from the engine at build)", () => {
-  const [single] = run("iso-single").map((d) => d.result);
-  const [par, parBig] = run("iso-pair").map((d) => d.result);
-  const [ser] = run("iso-series").map((d) => d.result);
+  const [single] = take(run("iso-single").map((d) => d.result), 1);
+  const [par, parBig] = take(run("iso-pair").map((d) => d.result), 2);
+  const [ser] = take(run("iso-series").map((d) => d.result), 1);
   const s60 = (r: typeof single) => at(r.freq, r.spl, 60);
   // Half the box, about the same response.
   for (const r of [par, ser]) {
@@ -796,8 +856,8 @@ test("isobaric guide: the text's claims about the single driver and the pair (it
 });
 
 test("box stuffing guide: the text's claims about the stuffed sealed and filled ported boxes (its numbers come from the engine at build)", () => {
-  const [empty, stuffed, big] = run("stuffing-sealed").map((d) => d.result);
-  const [lossy, over] = run("stuffing-sealed-losses").map((d) => d.result);
+  const [empty, stuffed, big] = take(run("stuffing-sealed").map((d) => d.result), 3);
+  const [lossy, over] = take(run("stuffing-sealed-losses").map((d) => d.result), 2);
   const rel = (r: typeof empty, hz: number) => at(r.freq, r.spl, hz) - r.summary.referenceSpl;
   // Stuffing closes only part of the gap: F3 under 1 Hz lower with losses, about 1 dB more at 30 Hz, less hump.
   const df3 = empty.summary.f3! - lossy.summary.f3!;
@@ -807,8 +867,8 @@ test("box stuffing guide: the text's claims about the stuffed sealed and filled 
   assert.ok(big.summary.f3! < lossy.summary.f3!, "the full-size box still goes deeper");
   assert.ok(over.summary.f3! > empty.summary.f3!, "overstuffed is worse than empty");
   // Ported: filling tunes lower, gains at the very bottom, loses at 60 Hz, F3 rises, upper impedance peak drops.
-  const [pe] = run("stuffing-ported-empty").map((d) => d.result);
-  const [pf] = run("stuffing-ported-filled").map((d) => d.result);
+  const [pe] = take(run("stuffing-ported-empty").map((d) => d.result), 1);
+  const [pf] = take(run("stuffing-ported-filled").map((d) => d.result), 1);
   assert.ok(pf.summary.fb! < pe.summary.fb! - 2, "tunes lower");
   assert.ok(rel(pf, 30) > rel(pe, 30) && rel(pf, 60) < rel(pe, 60) - 1, "reshaped, not killed");
   assert.ok(pf.summary.f3! > pe.summary.f3! + 5, "F3 rises");
@@ -825,7 +885,7 @@ test("box losses guide: the text's claims about leakage, absorption and port los
     near(qls[i]!.summary.fb!, qls[0]!.summary.fb!, 0.05, "tuning stays");
   }
   // Ql 100 → 7–10: F3 up 4–6 Hz, about 1 dB at 40 Hz.
-  const [q100, , q10, q7] = qls;
+  const [q100, , q10, q7] = take(qls, 4);
   assert.ok(q10!.summary.f3! - q100!.summary.f3! >= 3.5 && q7!.summary.f3! - q100!.summary.f3! <= 6.5, "4–6 Hz");
   // Qa hits the upper peak hardest, Qp the lower one.
   const qa = r("losses-qa10"), qp = r("losses-qp10");
@@ -839,7 +899,7 @@ test("box losses guide: the text's claims about leakage, absorption and port los
 test("port chuffing guide: the text's claims about the six ports (its numbers come from the engine at build)", () => {
   const ports = run("port-sizes").map((d) => d.result);
   const v = (r: (typeof ports)[0]) => Math.max(...Array.from(r.portVelocity!).filter((_, i) => r.freq[i]! >= 10 && r.freq[i]! <= 200));
-  const [p75, p10, p125, p15, slot, flared] = ports.map(v);
+  const [p75, p10, p125, p15, slot, flared] = take(ports.map(v), 6);
   // Wider is slower; the verdicts against the 17 m/s line.
   assert.ok(p75! > 40 && p10! > 25 && p125! > 17 && p125! < 20, "too fast / chuffs / borderline");
   for (const q of [p15!, slot!, flared!]) assert.ok(q < 17, "quiet");
@@ -886,20 +946,23 @@ test("port tuning guide: the text's claims about volume, end correction and flar
 });
 
 test("transmission line guide: the text's claims about the three lines and the stuffing (its numbers come from the engine at build)", () => {
-  const [tl, otl, mltl] = run("tl-example");
+  const [tl, otl, mltl] = take(run("tl-example"), 3);
   const L = (d: typeof tl) => d!.design as Extract<typeof d.design, { kind: "line" }>;
-  // Offset deepest and biggest; MLTL smallest; all within Xmax 5.5 mm at 25 W.
-  assert.ok(otl!.result.summary.f3! < mltl!.result.summary.f3! && mltl!.result.summary.f3! < tl!.result.summary.f3!, "F3 order");
+  // Offset deepest and biggest; MLTL smallest and smoothest, its F3 within 1 Hz of the classic TL's; all within Xmax 5.5 mm at 25 W.
+  for (const d of [tl, mltl]) assert.ok(otl!.result.summary.f3! < d!.result.summary.f3! - 3, "the offset TL goes deepest");
+  near(tl!.result.summary.f3!, mltl!.result.summary.f3!, 1, "classic TL and MLTL F3");
+  assert.ok(L(mltl).vb_l > L(tl).vb_l / 2 && L(mltl).vb_l < L(tl).vb_l * 0.6, "not much over half the classic TL");
   assert.ok(L(otl).vb_l > L(tl).vb_l && L(tl).vb_l > L(mltl).vb_l, "volume order");
   for (const d of [tl, otl, mltl]) assert.ok(Math.max(...Array.from(d!.result.excursionMm).filter((_, i) => d!.result.freq[i]! >= 10 && d!.result.freq[i]! <= 200)) < 5.5, "within Xmax");
   // The classic TL is shorter than a quarter wave at Fs (about 245 cm).
   assert.ok(L(tl).sections.reduce((a, x) => a + x.length_cm, 0) < 245 * 0.8, "shorter than λ/4");
-  // Stuffing behind the driver: each step smooths the response and costs a little bass; a little does most of the work.
+  // Stuffing the first two thirds: each step smooths the response and costs a little bass; a little does most of the work.
   const score = (k: string, n = 0) => {
     const s = EXAMPLES[k]!();
     return scoreLine(driverInputOf(s, solveDriver(s)), s.designs[n] as Parameters<typeof scoreLine>[1], simOptionsOf(s))!;
   };
-  const rows = [score("tl-stuff-0"), score("tl-stuff-3"), score("tl-example", 1), score("tl-stuff-10")];
+  const rows = [score("tl-stuff-0"), score("tl-stuff-2"), score("tl-example", 1), score("tl-stuff-8")];
+  for (const n of [0, 1]) assert.ok(score("tl-example", 2).ripple < score("tl-example", n).ripple / 5, "the MLTL is by far the smoothest");
   for (let i = 1; i < rows.length; i++) assert.ok(rows[i]!.ripple < rows[i - 1]!.ripple && rows[i]!.f3 > rows[i - 1]!.f3, "smoother, less bass");
   assert.ok(rows[0]!.ripple - rows[1]!.ripple > rows[1]!.ripple - rows[3]!.ripple, "a little stuffing does most of the work");
 });
@@ -939,6 +1002,11 @@ test("guide figures: the claims their captions and text make (the numbers come f
   assert.ok(n("baffle-step-placement", "offPeak") < n("baffle-step-placement", "centredPeak") - 0.5, "lower peak");
   assert.ok(n("baffle-step-placement", "offDip") > -0.5 && n("baffle-step-placement", "centredDip") < -1, "dip all but gone");
   assert.ok(n("baffle-step-placement", "maxLoss50") > 5 && n("baffle-step-placement", "maxLoss50") < 6.5, "max SPL cost");
+  // Crossover guide: the two-way's LR4 starting point (on its baffle, no baffle-step part) sums within a few dB from 300 Hz to 10 kHz
+  // (4.6 dB), crossing near 1.2 kHz; flipping the tweeter dips the sum there (2 dB: on the box models the ways are not quite in step).
+  assert.ok(n("two-way-sum", "spread") < 5, "flat within a few dB");
+  assert.ok(n("two-way-sum", "xo") > 900 && n("two-way-sum", "xo") < 1600, "crossing near 1.2 kHz");
+  assert.ok(n("two-way-sum", "notchDb") >= 1.5 && Math.abs(Math.log2(n("two-way-sum", "notchHz") / n("two-way-sum", "xo"))) < 0.5, "a dip at the crossover");
   // Amp matching: a fivefold swing in watts at one voltage, while the SPL stays within 1.5 dB.
   assert.ok(n("amp-matching-watts", "wMax") / n("amp-matching-watts", "wMin") > 5, "fivefold");
   assert.ok(n("amp-matching-watts", "splSpread") < 1.5, "SPL steady");
@@ -993,7 +1061,7 @@ test("open baffle guide: what the text says about the board, the EQ, the drivers
   assert.equal(word(E, 1, "limit@36"), "power", "above about 35 Hz the 500 W rating is the limit");
   // The board doesn't change the cone: same excursion, impedance and (bass) group delay as in the wall.
   const runs = runDesigns(s, solveDriver(s));
-  const [b, , w] = runs.map((x) => x.result);
+  const [b, , w] = take(runs.map((x) => x.result), 3);
   b!.excursionMm.forEach((x, i) => near(x, w!.excursionMm[i]!, 0.01, "same excursion on the board and in the wall"));
   const zPeak = (r: typeof b) => r!.freq[r!.impedanceOhm.indexOf(Math.max(...r!.impedanceOhm.filter((_, i) => r!.freq[i]! < 100)))]!;
   near(zPeak(b), 19.5, 0.3, "impedance peak at Fs on the board");

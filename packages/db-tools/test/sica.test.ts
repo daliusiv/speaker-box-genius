@@ -63,7 +63,8 @@ test("12 SR 4 CP: every value, Cms in µm/N, Xvar ignored", () => {
   assert.equal(d.nominal_ohms, 8);
   assert.equal(d.size_in, 12);
   assert.deepEqual(d.ts, { fs: 38, qms: 4.78, qes: 0.31, vas_l: 41.7, re: 5.2, sd_cm2: 490.9, qts: 0.3, le_mh: 1.77, bl: 24, mms_g: 144.6, xmax_mm: 9, pe_w: 1000 });
-  assert.deepEqual(d.physical, { cutout_mm: 284, depth_mm: 154.3 });
+  // "Total Depth" is measured from the front-most point.
+  assert.deepEqual(d.physical, { cutout_mm: 284, depth_overall_mm: 154.3 });
   assert.equal(d.sources[0]!.url, "https://sica.it/prodotto/12-sr-4-cp/");
   assert.match(d.sources[0]!.note!, /permission/);
   assert.equal(d.notes, undefined);

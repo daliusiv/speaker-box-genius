@@ -1,5 +1,6 @@
 ---
 title: "Baffle step loss explained: why your bookshelf speaker sounds thin"
+short_title: "Baffle step loss explained"
 description: Why a free-standing speaker loses up to 6 dB of bass, where the step really falls for your baffle (often an octave below the 115/width rule), how much to compensate with EQ or a passive network, and what it costs, with a worked bookshelf example you can open and change.
 path: guides/baffle-step
 image: chart:baffle-ib+baffle-free+baffle-eq3+baffle-passive/spl
@@ -17,14 +18,14 @@ You simulate a bookshelf woofer, the bass looks flat down to 45 Hz, you build it
 ## The short answer
 
 - **What it is.** At high frequencies the front panel (the baffle) is big compared with the wavelength, and the woofer radiates forward into half the space around it. At low frequencies the sound wraps round the cabinet into all the space around it, so the same output is spread over twice the area: **6 dB less on axis** [1][2].
-- **Simulators leave it out.** WinISD, like most box simulators, shows the speaker in an infinite baffle (half space) [3], which is right for a subwoofer on the floor or a speaker built into a wall, and up to 6 dB optimistic for a speaker on a stand. This app adds it with **Signal → Baffle step**.
+- **Simulators leave it out.** WinISD, like most box simulators, shows the speaker in an infinite baffle (half space) [3], which is right for a subwoofer on the floor or a speaker built into a wall, and up to 6 dB optimistic for a speaker on a stand. This app adds it with **System → Listening → Baffle step**.
 - **The step is lower than the usual rule.** The popular f3 = 115 / baffle width (m) puts a 20 cm baffle's step at 575 Hz. For a 20 × 32 cm bookshelf baffle, the app puts it at **271 Hz**, close to what the diffraction simulator The Edge gives (265 Hz) [4]. The rule comes from a sphere; a flat rectangular baffle steps about an octave lower, and a tall one lower still.
 - **How much to compensate depends on the room.** The full 6 dB is right out in free space. A wall or the floor close behind gives some back, so **3–4 dB is typical** for a bookshelf speaker in a room [2][5][6].
 - **It costs something either way.**
   - **Active EQ** boosts the bass: 4 times the power and twice the excursion for 6 dB.
   - **A passive network** cuts the rest instead: the whole speaker's sensitivity drops by the amount you compensate, 88 dB to 83 dB here.
   - **Neither gets back output.** A free-standing speaker's maximum bass is up to 6 dB below what an infinite-baffle simulation promises.
-- **Open baffles are different.** A driver on a board with its back open (Boxes → + Box → Open baffle) already has its board's edges in the simulation: its bass falls 6 dB/octave below the dipole peak instead of stepping down 6 dB, so Signal → Baffle step doesn't apply to it.
+- **Open baffles are different.** A driver on a board with its back open (Boxes → + Box → Open baffle) already has its board's edges in the simulation: its bass falls 6 dB/octave below the dipole peak instead of stepping down 6 dB, so System → Listening → Baffle step doesn't apply to it.
 
 ## The example
 
@@ -90,7 +91,7 @@ John Murphy's advice is to compensate the diffraction loss fully, and treat the 
 
 ### Active: a low shelf
 
-A **low shelf** boosts everything below the step. In the app, **Signal → Baffle step** has a **Compensate** menu that adds one at the step frequency: **+3 dB (near a wall)** or **+6 dB (free-standing)**.
+A **low shelf** boosts everything below the step. In the app, **System → Listening → Baffle step** has a **Compensate** menu that adds one at the step frequency: **+3 dB (near a wall)** or **+6 dB (free-standing)**.
 
 - **+3 dB** lifts the bass to 84.5 dB at 40 Hz, leaving a 3 dB tilt for the room to fill.
 - **The cost is power and excursion.** At 2.83 V, the cone moves 1.54 mm at 40 Hz with no shelf, 2.16 mm with +3 dB and 3.03 mm with +6 dB. For the same bass level as the infinite-baffle simulation you need **4 times the amplifier power** below the step. It doesn't raise the maximum output: the cone and the voice coil hit their limits at the same bass level as before, just at a lower volume setting.
@@ -101,7 +102,7 @@ In a passive two-way, the usual network is a **coil in line with the woofer, wit
 
 - **The resistor sets the depth.** About equal to the woofer's DC resistance gives 6 dB (5.6 Ω here, against Re 5.7 Ω).
 - **The coil sets the frequency.** 2.4 mH puts the network's midpoint near the step, at about 270 Hz, with the woofer's DC resistance (5.7 Ω [7]) as the load.
-- **In the app,** **Signal → Passive parts**, branch 1 (in line): R 5.6 Ω and L 2.4 mH, **Joined: In parallel**. The example link has it set.
+- **In the app,** **System**, on the woofer's card: **Add part… → Coil in line**, then set it to 2.4 mH with 5.6 Ω across it (a resistor across the coil). The example link has it set.
 
 With it, the bookshelf measures **81–84 dB from 40 Hz to 1 kHz**, flat within about ±1.5 dB, but at about **83 dB instead of 88 dB**. The bass isn't louder; everything else is quieter. The tweeter has to be padded down to match, so **the whole speaker loses the sensitivity you compensate** [12]. A real coil's own resistance adds a little more loss.
 
@@ -119,22 +120,44 @@ The baffle step also lowers the **maximum** bass. On an infinite baffle the app'
 
 ## Doing it in the app
 
-1. **Signal → Baffle step:** choose **Free-standing**.
-2. **Size:** under **Baffle size**, take it **From the box** (the volume calculator's outside width and height) or **Enter here**, then the woofer's position (**From left**, **From top**). **Step at** shows where the step is half done.
+1. **System → Listening → Mounting:** choose **Free-standing**. A new single-driver project starts **In a wall**, as WinISD and Hornresp simulate, so its numbers match theirs; adding a second way switches to Free-standing.
+2. **Size:** the baffle is the cabinet's front, so set the cabinet's outside size in **Build → Box → Outside size**, and the woofer's place on the front in **Build → Ways → Woofer** (**From left**, **From top**, or drag it on the front with **Move drivers** on). **System → Listening → Baffle step** shows where the step is half done.
 3. **SPL and Max SPL charts** then include the step, up to 1 kHz. The summary's F3 stays the infinite-baffle one.
-4. **Compensate:** **Compensate → +3 dB (near a wall)** or **+6 dB (free-standing)** adds a low shelf in **EQ**; or build the passive network in **Passive parts**.
+4. **Compensate:** **Baffle step → Compensate → +3 dB (near a wall)** or **+6 dB (free-standing)** adds a low shelf in **System → Input → EQ**; or build the passive network from the woofer's **Add part…** in **System**.
 5. **Measure:** a near-field measurement doesn't include the baffle step, so compare it with the simulation *without* it; a far-field or in-room one, with it (see [simulation vs measurement](/guides/simulation-vs-measurement/)).
 
 ## Use it on a driver's curve
 
-For crossover work you want the woofer's (or tweeter's) whole response on your baffle, not just the bass. The **Driver curve** window does that, and it opens three ways: **Save & Export → Crossover tools → Driver on baffle** (pick the file and the window opens with it), opening or dropping an .frd and choosing **Put the driver on my baffle**, or **Signal → Baffle step → Driver curve**. It works with the baffle step on or off: the charts only change when Baffle step is set to Free-standing. With only open baffles on, the three ways in aren't shown (an open baffle has no baffle step: the dipole model covers its board); with open baffles and boxes together they stay, for the boxes.
+For crossover work you want the woofer's (or tweeter's) whole response on your baffle, not just the bass. The **Driver curve** window does that, and it opens three ways: **Save & Export → Crossover tools → Driver on baffle** (pick the file and the window opens with it), opening or dropping an .frd and choosing **Put the driver on my baffle**, or **Add part… → Baffle FRD…** on the way's card in **System**. It works with the baffle step on or off: the charts only change when **Mounting** is set to Free-standing. With only open baffles on, the three ways in aren't shown (an open baffle has no baffle step: the dipole model covers its board); with open baffles and boxes together they stay, for the boxes.
 
 1. **Load the driver's curve**: an .frd or text file of frequency, dB and (if you have it) phase, from the datasheet's half-space or infinite-baffle curve or your own ground-plane measurement. A curve measured on a test baffle already has some of that baffle's diffraction in it; it isn't taken out.
-2. **Check the baffle and the cone**: the baffle's size (from the box, or typed in) and the driver's place on it are Baffle step's own fields, so changing them here changes them there too. The cone diameter starts from the driver's Sd; type another if the curve is a different driver's.
+2. **Check the baffle and the cone**: the baffle's size (from the box, or typed in for a cabinet that isn't a box) and the driver's place on it are the cabinet's front in Build, so changing them here changes them there too. The cone diameter starts from the driver's Sd; type another if the curve is a different driver's.
 3. **Export FRD** saves the curve on your baffle, with the phase moved by the baffle's, ready for VituixCAD, XSim or another crossover tool. With no phase in the file, the export carries only the baffle's phase: let your crossover tool make the driver's minimum phase.
 4. **⋯ → Export baffle only (.frd)** saves the baffle's effect by itself, to add to any driver curve in a tool that sums curves.
 
 The model treats the cone as a few points and leaves out how a driver beams at high frequencies, so above the frequency the window names (where the cone is about two-thirds of a wavelength across) the result is approximate; the ripple there is small. Rounded edges aren't modelled either.
+
+## Your box in a crossover tool
+
+To design a crossover you need each driver's response and impedance in its box. **Save & Export → Crossover tools → Box response** writes both for every box you tick: a response `.frd` and an impedance `.zma`, ready for VituixCAD, XSim or another crossover tool.
+
+- **What's in them:** the driver alone in its box (no high-pass, EQ or passive parts), at 2.83 V and 1 m, from 5 Hz to 40 kHz, with the model's own phase. Two or more drivers are written as wired, which is what the crossover sees.
+- **Response → On this baffle:** the box's response with this baffle's diffraction and phase, as the listener hears it in front of the speaker. Use it straight in XSim or VituixCAD's crossover.
+- **Response → Half space, no baffle:** for VituixCAD's Diffraction tool, which adds the baffle itself. Don't add a baffle twice.
+- **Above the cone's limit** (ka = 1: about 840 Hz for a 6.5" cone) the box model leaves out cone breakup and beaming, so the top end is approximate; the file's header gives the frequency. Join the manufacturer's curve above it in your crossover tool.
+
+Open baffles are written with their own board model; the Response choice doesn't apply to them.
+
+## No FRD from the maker? Trace the datasheet
+
+Many datasheets only print the response and impedance as a chart. The app can read them off it: **Add → Trace a chart…** in the Measured card, or **Trace…** in a way's response data in a multi-way speaker.
+
+1. **Source:** pick the maker's PDF datasheet (any page), a picture of the chart, or paste a screenshot. Drag round the chart and **Crop to this area**: a PDF page is redrawn sharper.
+2. **Axes:** drag the two frequency handles onto the outermost labelled gridlines (often 20 Hz and 20 kHz) and the two level handles onto two labelled dB lines, then type their values. When the impedance shares the chart with its ohms on the right, turn on **Impedance on a right-hand axis** and place those two handles too.
+3. **Curve:** tap the curve. The app follows that colour across the chart, jumping dashes, gridlines and short gaps. If a label cuts the curve, tap again past it. **Add points** fills what was missed, and **Erase** removes dots that jumped to another line. Then switch to Impedance and tap its curve.
+4. **Check** shows the range traced and any gaps, then **Use** saves `<driver> traced.frd` and `.zma`. They are marked "Traced · approximate".
+
+A traced curve is only as good as the picture: printed charts are often smoothed, and a pixel on a small chart can be half a dB. The phase isn't on the chart, so the files carry minimum phase. For the impedance the app fits the driver model to the traced curve, so its phase stays right at both ends; this needs the resonance peak inside the trace. The picture never leaves your browser. When you get the maker's files, or measure the driver yourself, use those instead.
 
 ## The forum claims, checked
 

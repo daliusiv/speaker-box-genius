@@ -11,14 +11,17 @@ import type { Stuffing } from "../packages/web/src/stuffing.ts";
 /** A fresh line design, as "+ Transmission line" adds one. */
 const newLine = (s: AppState) => newDesign("line", s.designs);
 import { baffleStepFrequency, estimateDriverDisplacement, keeleAlignment, portLengthForFb, sealedVolumeForAlignment, type PortInput } from "../packages/engine/src/index.ts";
-import { alignmentDriver, baffleOf, dimensionsFor, driverInputOf, runDesigns, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
-import { compareLines } from "../packages/web/src/lineopt.ts";
+import { alignmentDriver, baffleOf, dimensionsFor, driverInputOf, lineVolume, runDesigns, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
+import { makePreset } from "../packages/web/src/lineopt.ts";
 import { boxForQtc, roundVb, sealedState } from "../packages/web/src/calculators/sealedMath.ts";
 import { alignmentChips, portedBox } from "../packages/web/src/calculators/portedMath.ts";
 import { obDesign, readOb, type ObForm } from "../packages/web/src/calculators/obCalcMath.ts";
 import { dipoleEq } from "../packages/web/src/dipoleEq.ts";
 import { driverState, loadDb } from "./drivers.ts";
-import { subwooferExampleState } from "./calculators.ts";
+import { addWay, partsFromPassive, setWayXo, setWaysXo, wayFieldsOf } from "../packages/web/src/speaker.ts";
+import { simulateSpeaker } from "../packages/web/src/speakerSim.ts";
+import { levelPatches, startingPatches } from "../packages/web/src/startingPoint.ts";
+import { subwooferPicks, type BoxKind } from "../packages/web/src/calculators/subwooferMath.ts";
 
 const ROOT = new URL("..", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, ROOT), "utf8"));
@@ -87,7 +90,7 @@ function winisdExample(): AppState {
 
 type Vented = Extract<DesignState, { kind: "vented" }>;
 
-/** A ported design with its port cut to length for the tuning (as the app's "Set length" does). */
+/** A ported design with its port cut to length for the tuning (as typing Fb in the app does). */
 export function ventedWith(base: Vented, name: string, vb_l: number, fb: number, port: { shape: "round"; diameter_cm: number; flare_cm?: number } | { shape: "slot"; width_cm: number; height_cm: number }): Vented {
   const input: PortInput = port.shape === "round" ? { ...port, length_cm: 10 } : { ...port, length_cm: 10 };
   const length = Math.round(portLengthForFb(vb_l, input, fb) * 10) / 10;
@@ -144,23 +147,27 @@ function deepBassExample(): AppState {
  * The transmission line guide's example: the DSA215-8 (the driver of the Hornresp checks) as
  * the app's Compare types makes them: a classic TL, an offset TL and an MLTL, each tuned, at 25 W behind a 28 Hz high-pass.
  */
+/** A guide's line: the app's preset for the driver, tuned (and an MLTL's port sized), as Compare types makes it. */
+function guideLine(s: AppState, id: "tl" | "otl" | "mltl"): Extract<DesignState, { kind: "line" }> | null {
+  const solved = solveDriver(s);
+  const made = makePreset(id, driverInputOf(s, solved), newLine(s) as Extract<DesignState, { kind: "line" }>, simOptionsOf(s), alignmentDriver(solved, s), 1);
+  return typeof made === "string" ? null : { ...made, vb_l: Math.round(lineVolume(made) * 10) / 10 };
+}
+
 function tlExample(): AppState {
   const s = withDriver(
     { ...DEFAULT_STATE, power: 25, highPass: { ...DEFAULT_STATE.highPass, on: true, type: "butterworth", order: 2, freq: 28 } },
     "dayton-audio/dsa215-8",
   );
-  const solved = solveDriver(s);
-  const line = newLine(s) as Extract<DesignState, { kind: "line" }>;
-  const rows = compareLines(driverInputOf(s, solved), line, simOptionsOf(s), alignmentDriver(solved, s), 1);
-  const pick = (id: string, name: string, n: number) => {
-    const d = rows.find((r) => r.id === id)?.design;
+  const pick = (id: "tl" | "otl" | "mltl", name: string, n: number) => {
+    const d = guideLine(s, id);
     if (!d) throw new Error(`The ${id} line type couldn't be made for the example`);
     return { ...d, id: `d${n}`, name };
   };
   return { ...s, designs: [pick("tl", "Classic TL", 1), pick("otl", "Offset TL", 2), pick("mltl", "MLTL", 3)] };
 }
 
-/** The TL guide's stuffing table: the example's offset TL with the section behind the driver stuffed at `fill` kg/m³. */
+/** The TL guide's stuffing table: the example's offset TL with its stuffed section (the first two thirds) at `fill` kg/m³. */
 function tlStuffing(fill: number) {
   return (): AppState => {
     const s = tlExample();
@@ -415,8 +422,20 @@ function toleranceExample(key: "fs" | "vas_l" | "qes", factor: number) {
     return { ...s, ts: { ...s.ts, [key]: s.ts[key]! * factor } };
   };
 }
+/**
+ * A one-way speaker on a box front of this size, the driver at this place (Build → Front): the
+ * baffle is the cabinet's front, so the box takes the baffle's width and height.
+ */
+export function onFront(s: AppState, b: { on: boolean; width_cm: number; height_cm: number; x_cm: number; y_cm: number }): AppState {
+  return {
+    ...s,
+    volume: { ...s.volume, shape: "box", width_cm: b.width_cm, height_cm: b.height_cm },
+    baffle: { ...b, fromBox: true },
+    speaker: { ...s.speaker, ways: s.speaker.ways.map((w, i) => (i === 0 ? { ...w, x_cm: b.x_cm, y_cm: b.y_cm } : w)) },
+  };
+}
 function simBaffle(x_cm: number, y_cm: number) {
-  return (): AppState => ({ ...dsaPorted(), baffle: { on: true, fromBox: false, width_cm: 22, height_cm: 32, x_cm, y_cm } });
+  return (): AppState => onFront(dsaPorted(), { on: true, width_cm: 22, height_cm: 32, x_cm, y_cm });
 }
 function simHot(): AppState {
   const s = dsaPorted();
@@ -713,14 +732,12 @@ function compressionExample(temp_C: number) {
 
 /**
  * The MLTL guide: the transmission line guide's DSA215-8 MLTL (from Compare types, 24 L, 86 cm,
- * a 7.3 cm port, tuned to 40 Hz, stuffed behind the driver), the same line empty, and the same
+ * a 7.3 cm port, tuned to 40 Hz, its first two thirds stuffed), the same line empty, and the same
  * volume and port as a plain ported box, at 25 W behind a 28 Hz high-pass filter.
  */
 function mltlExample(): AppState {
   const s = withDriver({ ...DEFAULT_STATE, power: 25, highPass: highPass(2, 28) }, "dayton-audio/dsa215-8");
-  const solved = solveDriver(s);
-  const rows = compareLines(driverInputOf(s, solved), newLine(s) as Extract<DesignState, { kind: "line" }>, simOptionsOf(s), alignmentDriver(solved, s), 1);
-  const mltl = rows.find((r) => r.id === "mltl")?.design;
+  const mltl = guideLine(s, "mltl");
   if (!mltl) throw new Error("The MLTL couldn't be made for the example");
   const vb = Math.round(mltl.vb_l * 10) / 10;
   const ported = ventedWith(byKind(DEFAULT_STATE, "vented") as Vented, "Ported box", vb, mltl.targetFb, { shape: "round", diameter_cm: mltl.portDiameter_cm, flare_cm: mltl.portFlare_cm });
@@ -798,7 +815,7 @@ function portShapeExample(pipes: boolean) {
           ...slot,
           id: "d3",
           name: `Stand-in: the slot if its walls add K ${kShelf}`,
-          shape: "round",
+          shape: "round" as const,
           diameter_cm: Math.round(2 * Math.sqrt((w * h) / Math.PI) * 100) / 100,
           flare_cm: 0,
           length_cm: Math.round((slot.length_cm + extra) * 10) / 10,
@@ -852,12 +869,13 @@ function baffleExample(kind: "ib" | "free" | "eq3" | "passive") {
     const fb = Math.round(a.fb * 10) / 10;
     const how = { ib: "Infinite baffle (WinISD)", free: "Free-standing", eq3: "+3 dB shelf", passive: "Passive 6 dB network" }[kind];
     const box = { ...ventedWith(byKind(DEFAULT_STATE, "vented") as Vented, `${how}: ported ${vb} L, ${fb} Hz`, vb, fb, { shape: "round", diameter_cm: 5, flare_cm: 1 }), id: "d1" };
-    const baffled = { ...s, designs: [box], baffle: kind === "ib" ? { ...BAFFLE, on: false } : BAFFLE };
+    const baffled = onFront({ ...s, designs: [box] }, kind === "ib" ? { ...BAFFLE, on: false } : BAFFLE);
     if (kind === "eq3") {
       const step = baffleStepFrequency(baffleOf(baffled, solveDriver(s).values.sd_cm2)!);
       return { ...baffled, eq: [{ id: "e1", on: true, target: "all", type: "lowshelf", freq: Math.round(step), gain_db: 3, q: 0.5 }] };
     }
-    if (kind === "passive") return { ...baffled, passive: { on: true, branches: [{ r: 5.6, l_mH: 2.4, join: "parallel" }, {}, {}, {}] } };
+    // The coil with the resistor across it, in line with the woofer: the way's crossover parts.
+    if (kind === "passive") return { ...baffled, speaker: { ...baffled.speaker, ways: [{ ...baffled.speaker.ways[0]!, network: partsFromPassive([{ r: 5.6, l_mH: 2.4, join: "parallel" }, {}, {}, {}]) }] } };
     return baffled;
   };
 }
@@ -936,7 +954,44 @@ function assistantExample(): AppState {
   };
 }
 
-export const EXAMPLES: Record<string, () => AppState> = {
+/**
+ * The crossover guide's two-way: an SB Acoustics SB17NAC35-8 woofer in its sealed box and an
+ * SB26ADC-C000-4 tweeter, with the app's LR4 starting point at the suggested crossover and the
+ * levels matched (Starting point → Apply, then Match levels), both from their box models, on the
+ * speaker's baffle (a new way starts with the baffle on).
+ */
+export function twoWayExample(): AppState {
+  const woofer = sizeAllForDriver({ ...withDriver(DEFAULT_STATE, "sb-acoustics/sb17nac35-8"), designs: [newDesign("sealed", [])] }).state;
+  const tweeter = { ...withDriver(DEFAULT_STATE, "sb-acoustics/sb26adc-c000-4"), designs: [{ ...newDesign("ib", []), name: "No box" }] };
+  const added = addWay(woofer, "tweeter", wayFieldsOf(tweeter));
+  if (typeof added === "string") throw new Error(added);
+  let s = added.state;
+  s = setWaysXo(s, startingPatches(s, simulateSpeaker(s, { file: () => null })));
+  return setWaysXo(s, levelPatches(s, simulateSpeaker(s, { file: () => null })));
+}
+
+/**
+ * The landing page's three-way (site/landing.ts): an SB Acoustics SB23NRXS45-8 woofer in its
+ * sealed box, an SB12NRX25-8 mid in a 2.5 L sealed chamber built inside the woofer's cabinet, and
+ * the two-way's SB26ADC-C000-4 tweeter; the app's starting point and matched levels, as twoWayExample.
+ */
+export const THREE_WAY_EX = { woofer: "sb-acoustics/sb23nrxs45-8", mid: "sb-acoustics/sb12nrx25-8", tweeter: "sb-acoustics/sb26adc-c000-4", mid_l: 2.5 };
+export function threeWayExample(): AppState {
+  const woofer = sizeAllForDriver({ ...withDriver(DEFAULT_STATE, THREE_WAY_EX.woofer), designs: [newDesign("sealed", [])] }).state;
+  const mid = { ...withDriver(DEFAULT_STATE, THREE_WAY_EX.mid), designs: [{ ...newDesign("sealed", []), vb_l: THREE_WAY_EX.mid_l }] };
+  const tweeter = { ...withDriver(DEFAULT_STATE, THREE_WAY_EX.tweeter), designs: [{ ...newDesign("ib", []), name: "No box" }] };
+  const withMid = addWay(woofer, "mid", wayFieldsOf(mid));
+  if (typeof withMid === "string") throw new Error(withMid);
+  const host = withMid.state.speaker!.ways[0]!.id;
+  const chambered = setWayXo(withMid.state, withMid.index, { chamberIn: host });
+  const added = addWay(chambered, "tweeter", wayFieldsOf(tweeter));
+  if (typeof added === "string") throw new Error(added);
+  let s = added.state;
+  s = setWaysXo(s, startingPatches(s, simulateSpeaker(s, { file: () => null })));
+  return setWaysXo(s, levelPatches(s, simulateSpeaker(s, { file: () => null })));
+}
+
+const EXAMPLE_FACTORIES: Record<string, () => AppState> = {
   "subwoofer-example": () => subwooferExampleState("ported").state,
   "assistant-example": assistantExample,
   "sealed-calc": sealedCalcExample,
@@ -997,8 +1052,8 @@ export const EXAMPLES: Record<string, () => AppState> = {
   "deep-bass-example": deepBassExample,
   "tl-example": tlExample,
   "tl-stuff-0": tlStuffing(0),
-  "tl-stuff-3": tlStuffing(3),
-  "tl-stuff-10": tlStuffing(10),
+  "tl-stuff-2": tlStuffing(2),
+  "tl-stuff-8": tlStuffing(8),
   "qtc-example": qtcExample,
   "group-delay": groupDelayExample(false),
   "subs-example": subsExample("parallel"),
@@ -1040,7 +1095,21 @@ export const EXAMPLES: Record<string, () => AppState> = {
   "ob-qts-high": obBoards([["Twiggy12, Qts 1.08", {}]], "redcatt/twiggy12"),
   "ib-bw15": ibExample("butterworth"),
   "ported-box-example": portedBoxExample,
+  "two-way": twoWayExample,
+  "three-way": threeWayExample,
 };
+
+/**
+ * Each example's state, worked out on first use and cloned for every caller: the line and
+ * open-baffle examples run a search that takes seconds, and the build, the guides' checks and
+ * the tests open the same examples many times. A clone, so a caller can change what it gets.
+ */
+export const EXAMPLES: Record<string, () => AppState> = Object.fromEntries(
+  Object.entries(EXAMPLE_FACTORIES).map(([k, make]) => {
+    let made: AppState | undefined;
+    return [k, () => structuredClone((made ??= make()))];
+  }),
+);
 
 /**
  * The ported box calculator's worked example (/calculators/ported-box/): a Dayton Audio
@@ -1063,6 +1132,18 @@ export function portedBoxExample(): AppState {
 /** Share links (`https://…/#z=…`) for every example. */
 export async function exampleLinks(site: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  for (const [name, make] of Object.entries(EXAMPLES)) out[name] = `${site}/#${await encodeStateShort(make())}`;
+  for (const [name, make] of Object.entries(EXAMPLES)) out[name] = `${site}/app/#${await encodeStateShort(make())}`;
   return out;
+}
+
+// ---- Subwoofer box (the subwoofer-box calculator page and its example link) ----
+
+export const SUB_EXAMPLE = { driverId: "dayton-audio/rss315hf-4", power_w: 250 };
+
+/** The worked example's state: the example driver at its power, the box type's three picks as its designs. */
+export function subwooferExampleState(kind: BoxKind) {
+  const rec = loadDb().drivers.find((d) => d.id === SUB_EXAMPLE.driverId);
+  if (!rec) throw new Error(`calculators: ${SUB_EXAMPLE.driverId} isn't in the database`);
+  const s = { ...driverState(rec.data), drive: "watts" as const, power: SUB_EXAMPLE.power_w };
+  return { s, ...subwooferPicks(s, kind) };
 }

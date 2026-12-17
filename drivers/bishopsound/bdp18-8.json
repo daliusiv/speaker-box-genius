@@ -20,13 +20,21 @@
   },
   "physical": {
     "cutout_mm": 420,
-    "depth_mm": 202
+    "depth_mm": 202,
+    "frame_od_mm": 460,
+    "bolt_circle_mm": 440,
+    "flange_mm": 12,
+    "weight_kg": 17,
+    "vc_mm": 100,
+    "materials": {
+      "frame": "other"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.bishopsound.com/products/bdp18-8-sub-bass-driver",
-      "retrieved": "2026-11-19",
+      "retrieved": "2026-11-30",
       "note": "Values from BishopSound's published datasheets (bishopsound.com), used with BishopSound's permission (18 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0 while the licence question is open: do not reuse outside Speaker Box Genius without BishopSound's permission. See LICENSE-DATA."
     }
   ],

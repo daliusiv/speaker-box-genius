@@ -124,21 +124,56 @@ const GAMMA = 1.4;
  * isothermal to adiabatic. Fibre fill: porosity and tortuosity 1, so only the flow resistivity σ
  * sets it. Physical at every frequency, unlike the Delany–Bazley fit it replaces.
  */
-function propagation(s: Slice, w: number, air: Air): { k: Complex; zc: Complex } {
-  if (!(s.fill > 0)) return { k: cx(w / air.c), zc: cx((air.rho * air.c) / s.area) };
-  const sigma = flowResistivity(s.fill);
+/** A fill's wave number and its characteristic impedance × area at one frequency: the same for every slice with that fill. */
+interface FillWave {
+  k: Complex;
+  zcArea: Complex;
+}
+
+function fillWave(fill: number, w: number, air: Air): FillWave {
+  const sigma = flowResistivity(fill);
   const tv = (2 * air.rho) / sigma; // viscous relaxation time: ρ → σ/(jω) in the bass
   const te = FILL_THERMAL_RATIO * tv;
   const one = cx(1);
   const rho = scale(div(one, sub(one, div(one, csqrt(cx(1, w * tv))))), air.rho);
   const bulk = scale(div(one, add(one, scale(div(one, csqrt(cx(1, w * te))), GAMMA - 1))), air.rho * air.c * air.c);
-  const k = scale(csqrt(div(rho, bulk)), w);
-  const zc = scale(csqrt(mul(rho, bulk)), 1 / s.area);
-  return { k, zc };
+  return { k: scale(csqrt(div(rho, bulk)), w), zcArea: csqrt(mul(rho, bulk)) };
 }
 
-function sliceMatrix(s: Slice, w: number, air: Air): M2 {
-  const { k, zc } = propagation(s, w, air);
+/**
+ * The fills' waves at one frequency, worked out once per fill density: a tapered piece is dozens of
+ * slices with the same fill, and the fill's part of the maths (four complex roots) doesn't depend on
+ * a slice's area.
+ */
+class FillWaves {
+  private w = NaN;
+  private readonly at = new Map<number, FillWave>();
+  private readonly air: Air;
+  constructor(air: Air) {
+    this.air = air;
+  }
+  get(fill: number, w: number): FillWave {
+    if (w !== this.w) {
+      this.w = w;
+      this.at.clear();
+    }
+    let f = this.at.get(fill);
+    if (!f) {
+      f = fillWave(fill, w, this.air);
+      this.at.set(fill, f);
+    }
+    return f;
+  }
+}
+
+function propagation(s: Slice, w: number, air: Air, fills?: FillWaves): { k: Complex; zc: Complex } {
+  if (!(s.fill > 0)) return { k: cx(w / air.c), zc: cx((air.rho * air.c) / s.area) };
+  const f = fills ? fills.get(s.fill, w) : fillWave(s.fill, w, air);
+  return { k: f.k, zc: scale(f.zcArea, 1 / s.area) };
+}
+
+function sliceMatrix(s: Slice, w: number, air: Air, fills?: FillWaves): M2 {
+  const { k, zc } = propagation(s, w, air, fills);
   const kl = scale(k, s.len);
   const c = cxCos(kl);
   const sn = cxSin(kl);
@@ -161,7 +196,7 @@ function besselJ0(x: number): number {
   const b = -0.1562499995e-1 + y * (0.1430488765e-3 + y * (-0.6911147651e-5 + y * (0.7621095161e-6 - y * 0.934935152e-7)));
   return Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * a - z * Math.sin(xx) * b);
 }
-function besselJ1(x: number): number {
+export function besselJ1(x: number): number {
   const ax = Math.abs(x);
   if (ax < 8) {
     const y = x * x;
@@ -253,6 +288,9 @@ function areaAtX(line: LineInput, x: number): number {
   return line.segments.at(-1)?.endArea_cm2 ?? 0;
 }
 
+/** The most slices one tapered piece is cut into (see slicesAt). */
+export const MAX_SLICES = 2000;
+
 /**
  * Slices from the closed end to the mouth, with the given points (m) falling on slice
  * boundaries; returns the slice index at each point.
@@ -264,7 +302,9 @@ function slicesAt(line: LineInput, points: number[], maxSlice = 0.02): { slices:
     const L = seg.length_cm / 100;
     if (!(L > 0)) continue;
     const uniform = seg.startArea_cm2 === seg.endArea_cm2;
-    const n = uniform ? 1 : Math.max(24, Math.ceil(L / maxSlice));
+    // At most MAX_SLICES a piece: 40 m of taper at 2 cm, far past any line or horn. A length typed
+    // (or sent in a link) by mistake, kilometres long, would otherwise ask for millions of slices.
+    const n = uniform ? 1 : Math.min(MAX_SLICES, Math.max(24, Math.ceil(L / maxSlice)));
     const cuts = new Set<number>();
     for (let i = 0; i <= n; i++) cuts.add(i / n);
     for (const p of points) if (p > x + 1e-9 && p < x + L - 1e-9) cuts.add((p - x) / L);
@@ -414,21 +454,35 @@ export function lineNetwork(line: LineInput, air: Air = STANDARD_AIR): LineNetwo
   let exitLoss = 0;
 
   let lastW = NaN;
+  let lastRadW = NaN;
   let tBehind = ONE;
   let tMiddle = ONE;
   let tAhead = ONE;
+  // Each slice's matrix at lastW, kept for profile() (which walks the same slices one at a time).
+  let mBehind: M2[] = [];
+  let mMiddle: M2[] = [];
+  let mAhead: M2[] = [];
   let zRad = cx(0);
+  const fills = new FillWaves(air);
   const chains = (w: number) => {
-    if (w === lastW) return;
-    lastW = w;
-    tBehind = ONE;
-    for (const s of behind) tBehind = mm(tBehind, sliceMatrix(s, w, air));
-    tMiddle = ONE;
-    for (const s of middle) tMiddle = mm(tMiddle, sliceMatrix(s, w, air));
-    tAhead = ONE;
-    for (const s of ahead) tAhead = mm(tAhead, sliceMatrix(s, w, air));
-    const open = line.mouth === "open" && !port;
-    zRad = add(open ? openPipeImpedance(exitArea, w, air) : baffledPistonImpedance(exitArea, w, air), cx(exitLoss));
+    if (w !== lastW) {
+      lastW = w;
+      mBehind = behind.map((s) => sliceMatrix(s, w, air, fills));
+      mMiddle = middle.map((s) => sliceMatrix(s, w, air, fills));
+      mAhead = ahead.map((s) => sliceMatrix(s, w, air, fills));
+      tBehind = ONE;
+      for (const m of mBehind) tBehind = mm(tBehind, m);
+      tMiddle = ONE;
+      for (const m of mMiddle) tMiddle = mm(tMiddle, m);
+      tAhead = ONE;
+      for (const m of mAhead) tAhead = mm(tAhead, m);
+    }
+    // The exit's load: its own check, so a new exit loss (port compression) keeps the chains.
+    if (w !== lastRadW) {
+      lastRadW = w;
+      const open = line.mouth === "open" && !port;
+      zRad = add(open ? openPipeImpedance(exitArea, w, air) : baffledPistonImpedance(exitArea, w, air), cx(exitLoss));
+    }
   };
   const zAheadIn = () => div(add(mul(tAhead[0], zRad), tAhead[1]), add(mul(tAhead[2], zRad), tAhead[3]));
   // Admittance of the closed stub behind the rear tap (0 when there is none).
@@ -486,14 +540,15 @@ export function lineNetwork(line: LineInput, air: Air = STANDARD_AIR): LineNetwo
       chains(w);
       const pts: ProfilePoint[] = [];
       // Walk a run of slices from a known state, one slice at a time: [p'; U'] = T⁻¹ [p; U].
-      const walk = (list: Slice[], p0: Complex, u0: Complex, x0: number, dir: 1 | -1) => {
+      const walk = (list: Slice[], mats: M2[], p0: Complex, u0: Complex, x0: number, dir: 1 | -1) => {
         if (list.length === 0) return;
         let p = p0;
         let u = u0;
         let x = x0;
         pts.push({ x, area: list[0]?.area ?? 0, p, u, port: false });
-        for (const sl of list) {
-          const [A, B, C, D] = sliceMatrix(sl, w, air);
+        for (let q = 0; q < list.length; q++) {
+          const sl = list[q]!;
+          const [A, B, C, D] = mats[q]!;
           const pn = sub(mul(D, p), mul(B, u));
           const un = sub(mul(A, u), mul(C, p));
           p = pn;
@@ -504,18 +559,18 @@ export function lineNetwork(line: LineInput, air: Air = STANDARD_AIR): LineNetwo
       };
       if (flh) {
         const pt = zFront(zAheadIn(), w);
-        walk(ahead, pt, div(pt, zAheadIn()), 0, 1);
+        walk(ahead, mAhead, pt, div(pt, zAheadIn()), 0, 1);
       } else if (tapped) {
         const { pr, pf } = tappedPressures();
         const [, B, , D] = tMiddle;
-        walk(behind, pr, mul(pr, yBehind()), xr, -1);
-        walk(middle, pr, sub(div(mul(D, pr), B), div(pf, B)), xr, 1);
-        walk(ahead, pf, div(pf, zAheadIn()), xf, 1);
+        walk(behind, mBehind, pr, mul(pr, yBehind()), xr, -1);
+        walk(middle, mMiddle, pr, sub(div(mul(D, pr), B), div(pf, B)), xr, 1);
+        walk(ahead, mAhead, pf, div(pf, zAheadIn()), xf, 1);
       } else {
         const pd = this.zLoad(w);
         chains(w);
-        walk(behind, pd, mul(pd, yBehind()), xr, -1);
-        walk(ahead, pd, div(pd, zAheadIn()), xr, 1);
+        walk(behind, mBehind, pd, mul(pd, yBehind()), xr, -1);
+        walk(ahead, mAhead, pd, div(pd, zAheadIn()), xr, 1);
       }
       return pts.sort((a, b) => a.x - b.x);
     },
@@ -537,7 +592,7 @@ export function lineNetwork(line: LineInput, air: Air = STANDARD_AIR): LineNetwo
     setExitLoss(r) {
       if (r !== exitLoss) {
         exitLoss = r;
-        lastW = NaN;
+        lastRadW = NaN;
       }
     },
     exitArea,

@@ -1,0 +1,28 @@
+{
+  "brand": "Lowther",
+  "model": "PM2A Concert Silver (15 Ω)",
+  "type": "full-range",
+  "nominal_ohms": 15,
+  "size_in": 8,
+  "ts": {
+    "fs": 46.803,
+    "qms": 3.505,
+    "qes": 0.223,
+    "vas_l": 56.796,
+    "re": 13,
+    "sd_cm2": 210,
+    "qts": 0.21,
+    "le_mh": 0.08411,
+    "bl": 14.78,
+    "mms_g": 12.75
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lowtherloudspeakers.com/collection/concert",
+      "retrieved": "2026-12-15",
+      "note": "Values from Lowther's published T/S parameter sheets (lowtherloudspeakers.com), used with Lowther's permission (8 Dec 2026); the link is the product page, or the collection's page for a model without one. Not covered by CC BY-NC-SA 4.0 while the licence question is open: do not reuse outside Speaker Box Genius without Lowther's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

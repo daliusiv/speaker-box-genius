@@ -120,13 +120,13 @@ export function fitStuffing(
   const driver = driverInputOf(s, solved);
   // Settings' losses with this box's own leakage, if it has one (the fit finds Qa).
   const base = d.ql !== undefined ? { ...s.settings.losses, ql: d.ql } : s.settings.losses;
-  const simOpts = { ...simOptionsOf(s, true), fMin: lo, fMax: hi, points: POINTS, highPass: null, eq: [] };
+  const simOpts = { ...simOptionsOf(s, true), fMin: lo, fMax: hi, points: POINTS, highPass: null, lowPass: null, eq: [] };
 
   // A free-air sweep of the driver (its peak at about Fs) can't be fitted to a box, whose peak
   // sits well away from Fs: say so instead of fitting nonsense.
   const fs = driver.fs;
   try {
-    const empty = simulate(driver, enclosureOf(d, built, base, s.volume.wall_mm), { ...simOptionsOf(s, true), fMin: 5, fMax: 600, points: 240, highPass: null, eq: [] });
+    const empty = simulate(driver, enclosureOf(d, built, base, s.volume.wall_mm), { ...simOptionsOf(s, true), fMin: 5, fMax: 600, points: 240, highPass: null, lowPass: null, eq: [] });
     const fBox = mainPeak([...empty.freq], [...empty.impedanceOhm]);
     if (Math.abs(fpk / fs - 1) < 0.1 && fBox !== null && Math.abs(fBox / fs - 1) > 0.15) {
       return (

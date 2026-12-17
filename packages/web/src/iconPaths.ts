@@ -8,8 +8,12 @@ export const ICON_PATHS = {
   menu: "M4 6h16 M4 12h16 M4 18h16",
   wifiOff: "M12 20h.01 M8.5 16.43a5 5 0 0 1 7 0 M5 12.86a10 10 0 0 1 5.17-2.69 M19 12.86a10 10 0 0 0-2.01-1.52 M2 8.82a15 15 0 0 1 4.18-2.64 M22 8.82a15 15 0 0 0-11.29-3.76 M2 2l20 20",
   plus: "M12 5v14 M5 12h14",
+  undo: "M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+  redo: "M15 14l5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13",
   minus: "M5 12h14",
   chevronDown: "m6 9 6 6 6-6",
+  chevronUp: "m18 15-6-6-6 6",
+  chevronLeft: "m15 18-6-6 6-6",
   info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v5 M12 7.5v.5",
   open: "M6 14l1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
   save: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7 M7 3v4a1 1 0 0 0 1 1h7",
@@ -28,6 +32,10 @@ export const ICON_PATHS = {
   table: "M3 3h18v18H3z M3 9h18 M3 15h18 M9 3v18",
   chart: "M3 3v18h18 M7 15l4-4 3 3 5-6",
   circuit: "M2 12h4l2-4 3 8 3-8 3 8 2-4h3",
+  /** A box going into the speaker: an arrow into a two-way cabinet. */
+  toSpeaker: "M12 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M16 7h.01 M16 11.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5 M2 12h6 M5.5 9 8.5 12l-3 3",
+  /** A driver from the side: magnet, cone, front frame. */
+  driver: "M2 9h5v6H2z M7 10.5h2L18 3v18l-9-7.5H7 M9 10.5v3 M18 3h3v18h-3",
   speaker: "M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M12 10a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 6h.01",
   sliders: "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",
   // Edit on a chart: a pencil.
@@ -58,10 +66,13 @@ export const ICON_PATHS = {
   ruler: "M3 17 17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2",
   unlink: "M9 15l6-6 M8 11l-3 3a3 3 0 0 0 4 4l3-3 M16 13l3-3a3 3 0 0 0-4-4l-3 3",
   search: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M21 21l-4.3-4.3",
+  zoomIn: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M21 21l-4.3-4.3 M8 11h6 M11 8v6",
+  zoomOut: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M21 21l-4.3-4.3 M8 11h6",
   resistor: "M2 12h5 M17 12h5 M7 9h10v6H7z",
   inductor: "M2 14h3 M19 14h3 M5 14a2.3 2.3 0 0 1 4.7 0a2.3 2.3 0 0 1 4.6 0a2.3 2.3 0 0 1 4.7 0",
   capacitor: "M2 12h8 M14 12h8 M10 6v12 M14 6v12",
   highPass: "M3 18c4 0 5-12 9-12h9",
+  lowPass: "M3 6h9c4 0 5 12 9 12",
   passive: "M2 12h4 M18 12h4 M6 12c0-2 1.5-3 3-3s3 1 3 3 1.5 3 3 3 3-1 3-3",
   room: "M3 10 12 3l9 7v11H3z M9 21v-6h6v6",
   baffle: "M6 3h12v18H6z M12 8a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
@@ -69,6 +80,7 @@ export const ICON_PATHS = {
   dipole: "M8 3h8v18H8z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M3 9l2 3-2 3 M21 9l-2 3 2 3",
   foldAll: "m7 20 5-5 5 5 M7 4l5 5 5-5",
   inside: "M3 3h18v18H3z M7 14h4v4H7z M14 7h3v3h-3z",
+  chamber: "M3 3h18v18H3z M7 6h10v8H7z",
   net: "M4 20h16 M6 20V10 M10 20V6 M14 20v-8 M18 20V4",
   target: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 11.5v1",
   holes: "M3 4h18v16H3z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8",
@@ -85,6 +97,12 @@ export const ICON_PATHS = {
   wind: "M3 8h11a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3",
   wave: "M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0",
   openAll: "m7 15 5 5 5-5 M7 9l5-5 5 5",
+  /** A check over its limit or worth a look (Checks). */
+  alert: "M12 3l9.5 17h-19z M12 10v4 M12 17v.5",
+  /** A problem marker before a field (Checks): a rounded triangle with "!" (Lucide alert-triangle). */
+  problem: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z M12 9v4 M12 17h.01",
+  /** An accepted check. */
+  accepted: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M8 12l3 3 5-6",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

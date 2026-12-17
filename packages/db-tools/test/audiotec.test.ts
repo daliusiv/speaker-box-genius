@@ -70,7 +70,10 @@ test("website: technical data, the version the page lists, DVC2 in series", () =
   assert.equal(r.xmax_mm, 8);
   assert.equal(r.pe_w, 300);
   assert.equal(r.cutout_mm, 232);
-  assert.equal(r.depth_mm, 126);
+  assert.equal(r.depth_mm, 126); // "Installation depth": behind the mounting surface
+  assert.equal(r.frame_od_mm, 262); // "Outer diameter"
+  assert.equal(r.vc_mm, 50.8);
+  assert.equal(r.cone_material, "Hand-scooped paper cone");
 });
 
 test("website: kits, four-coil models; model keys match the WinISD names", () => {

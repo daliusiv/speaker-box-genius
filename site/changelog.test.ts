@@ -37,7 +37,7 @@ test("the first release is 1.0.0, above the dated sections from before 1.0; the 
   assert.equal(r.version, "1.0.0");
   const heads = parse(r.md).sections.map((s) => s.heading);
   assert.deepEqual(heads, ["1.0.0 (2026-11-12)", "2026-11-11", "Earlier"]);
-  assert.match(parse(r.md).sections[0].body, /### Added\n- Box volume calculator\.\n\n### Fixed\n- Port length with two slots\./);
+  assert.match(parse(r.md).sections[0]!.body, /### Added\n- Box volume calculator\.\n\n### Fixed\n- Port length with two slots\./);
   assert.deepEqual(lint(r.md), []);
   assert.equal(latestVersion(r.md), "1.0.0");
   assert.equal(latestVersion(SAMPLE), null);
@@ -98,4 +98,10 @@ test("Unreleased entries are one-line summaries; released ones are left alone", 
   assert.ok(lint(md("## Unreleased")).some((p) => /Unreleased entry is \d+ characters/.test(p)));
   assert.deepEqual(lint(md("## 1.0.0 (2026-11-15)")), []);
   assert.equal(visibleLength("The [MCP server](https://speakerboxgenius.com/mcp/) has **Set mass** and `?ref=mcp`"), "The MCP server has Set mass and ?ref=mcp".length);
+});
+
+test("lint: the same ### heading twice under Unreleased (a union merge of two PRs) is flagged", () => {
+  const md = "# Changelog\n\n## Unreleased\n\n### Fixed\n- a\n\n### Fixed\n- b\n\n## Earlier\n\nOld.\n";
+  assert.ok(lint(md).some((p) => /appears twice under Unreleased/.test(p)));
+  assert.ok(!lint(md.replace("### Fixed\n- b", "### Added\n- b")).some((p) => /appears twice/.test(p)));
 });

@@ -29,7 +29,12 @@ export type SubmissionKind = "driver" | "passive-radiator";
 
 export const TS_KEYS = ["fs", "qms", "qes", "qts", "vas_l", "re", "le_mh", "bl", "mms_g", "sd_cm2", "xmax_mm", "pe_w"] as const;
 export const PR_KEYS = ["fs", "qms", "vas_l", "mms_g", "cms_mm_per_n", "sd_cm2", "xmax_mm", "xmech_mm", "max_added_mass_g"] as const;
-export const PHYSICAL_KEYS = ["displacement_l", "cutout_mm", "depth_mm"] as const;
+/** Every number field of `physical` (schema PHYSICAL_NUMBERS): the app sends cutout, depth and displacement; the form's Mechanical sizes add the rest (#838). */
+export const PHYSICAL_KEYS = [
+  "displacement_l", "cutout_mm", "cutout_rear_mm", "cutout_w_mm", "cutout_h_mm", "depth_mm", "depth_overall_mm",
+  "frame_od_mm", "frame_w_mm", "frame_h_mm", "flange_mm", "magnet_od_mm", "magnet_h_mm",
+  "bolt_circle_mm", "bolt_holes", "bolt_hole_mm", "dome_mm", "vc_mm", "weight_kg",
+] as const;
 
 /** Most characters a credit name can have. */
 export const CREDIT_MAX = 40;
@@ -116,12 +121,15 @@ export function cleanCredit(s: string | undefined): string {
 /** Plain text on one line, at most `max` characters. */
 export function cleanText(s: string | undefined, max: number): string {
   return (s ?? "")
-    .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+    .replace(/[\u0000-\u001f\u007f-\u009f<>]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max)
     .trim();
 }
+
+/** A pasted control character (the database refuses them) becomes `to`; the rest stays as typed. */
+const noControls = (s: string, to: string) => s.replace(/[\u0000-\u001f\u007f-\u009f]/g, to);
 
 const positive = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined);
 const nonNegative = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined);
@@ -144,13 +152,13 @@ const clean = <T extends Record<string, unknown>>(o: T) =>
  * slugs already in the database to their spelling, so "edge" files under "Edge".
  */
 export function buildRecord(f: SubmissionFields, via: Via, brandNames?: ReadonlyMap<string, string>): BuiltRecord {
-  const typed = brandCase(String(f.brand ?? ""));
+  const typed = brandCase(noControls(String(f.brand ?? ""), " "));
   const brandSlug = slugify(typed);
   const brand = brandNames?.get(brandSlug) ?? typed;
-  const model = modelCase(String(f.model ?? ""));
+  const model = modelCase(noControls(String(f.model ?? ""), " "));
   const modelSlug = slugify(model);
 
-  const url = String(f.source_url ?? "").trim().split(/\s+/)[0] ?? "";
+  const url = noControls(String(f.source_url ?? "").trim().split(/\s+/)[0] ?? "", "");
   const sources: Record<string, unknown>[] = [];
   if (url) {
     const credit = via.kind === "web" ? cleanCredit(via.credit) : "";
@@ -165,7 +173,7 @@ export function buildRecord(f: SubmissionFields, via: Via, brandNames?: Readonly
     });
   }
   if (via.kind === "issue" && f.measured) {
-    sources.push({ kind: "measured", by: `github:${via.author}`, method: f.measured.split("\n")[0]!.slice(0, 200) });
+    sources.push({ kind: "measured", by: `github:${via.author}`, method: noControls(f.measured.split("\n")[0]!, " ").slice(0, 200) });
   }
 
   const physical = pick(f.physical, PHYSICAL_KEYS);

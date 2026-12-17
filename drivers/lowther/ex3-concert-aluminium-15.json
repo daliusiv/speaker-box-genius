@@ -1,0 +1,28 @@
+{
+  "brand": "Lowther",
+  "model": "EX3 Concert Aluminium (15 Ω)",
+  "type": "full-range",
+  "nominal_ohms": 15,
+  "size_in": 8,
+  "ts": {
+    "fs": 42.758,
+    "qms": 2.734,
+    "qes": 0.251,
+    "vas_l": 68.051,
+    "re": 13,
+    "sd_cm2": 210,
+    "qts": 0.23,
+    "le_mh": 0.04879,
+    "bl": 13.316,
+    "mms_g": 12.75
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lowtherloudspeakers.com/collection/concert",
+      "retrieved": "2026-12-15",
+      "note": "Values from Lowther's published T/S parameter sheets (lowtherloudspeakers.com), used with Lowther's permission (8 Dec 2026); the link is the product page, or the collection's page for a model without one. Not covered by CC BY-NC-SA 4.0 while the licence question is open: do not reuse outside Speaker Box Genius without Lowther's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

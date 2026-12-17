@@ -1,0 +1,55 @@
+{
+  "brand": "SB Acoustics",
+  "model": "TW29BNWG-4",
+  "type": "tweeter",
+  "form": "dome",
+  "waveguide": true,
+  "nominal_ohms": 4,
+  "ts": {
+    "fs": 700,
+    "qms": 2.1,
+    "qes": 0.6,
+    "re": 3,
+    "sd_cm2": 9.6,
+    "qts": 0.46,
+    "le_mh": 0.02,
+    "bl": 3.1,
+    "mms_g": 0.46,
+    "xmax_mm": 0.25,
+    "pe_w": 80
+  },
+  "physical": {
+    "vc_mm": 29,
+    "weight_kg": 0.6,
+    "frame_od_mm": 170,
+    "bolt_circle_mm": 159,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.2,
+    "flange_mm": 5,
+    "depth_mm": 46.7,
+    "depth_overall_mm": 52.7
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/product/satori-tw29bnwg-4-beryllium/",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/wp-content/uploads/2022/09/SATORI-TW29BNWG-4.pdf",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics datasheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Xmax 0.25 mm is half the published linear coil travel (0.5 mm peak to peak).",
+  "traced": {
+    "url": "https://sbacoustics.com/wp-content/uploads/2022/09/SATORI-TW29BNWG-4.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "zma": "y-315.820.zAZNAAAASgQAAAAAAAAAAAAAAAAAAAAAAAAAAgEAAAIBAAACAQAAAgEAAAIBAAAAAAAAAAAAAAACAQACAQACAQACAQAAAAAAAAIBAgIBAQAAAAAAAAAAAAIAAAABAAAAAAAAAAQAAwAAAgABAgABAAAAAAACAAAAAQAAAgIBAQAEAQABAAAEAQECAQACAAAAAAAAAAAAAAECAAAAAAAAAAACAQAAAAACAQAAAAAAAgABAgECAQACAQIAAAECAAAAAQACAAABBAABAQIBBAEAAgEAAAAAAgEAAAIBAgEAAAIAAQAAAAACAQAAAAABAgAAAQACAQAAAgMCAAEAAgECAQEAAgAAAQIBAAACAQABBAEAAQIBAgECAAECAQACAQIBAgECAAEAAgECAQACAQIBAgECAQIBAAAAAgEAAgEAAAAAAgMCAgEBAgACAQABAAIAAAACAQACAQABAgAAAAAAAgEAAgEAAgECAQAEAQABAgAAAAAAAAIDAAQAAAEAAQQAAQAAAgECAAAAAQIBAgECAQIAAAAAAAECAQIBAgECAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAwICAAAAAAAAAAAAAAAAAAAAAwAEAQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgIAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDAQAAAAAAAAAAAAAAAgEAAgEAAgEAAAIBAAAAAAAAAAAAAAAAAgECAQACAQIBAAAAAAAAAAAAAgECAQIBAAIBAAAAAAAEAQABAAAAAAAAAAAAAAIBBAEBAAAAAAAAAAIAAAEAAAIBAgECAQIBAAAAAgECAAECAQAAAgECAAEAAAIBAgECAQAAAgIBAQAAAAIAAAEAAAAABAEAAQAAAgECAAE",
+    "measured_on": "iec-baffle"
+  }
+}

@@ -14,13 +14,22 @@
   },
   "physical": {
     "cutout_mm": 180,
+    "depth_overall_mm": 58,
+    "frame_od_mm": 216,
+    "weight_kg": 0.454,
+    "bolt_holes": 5,
+    "materials": {
+      "cone": "paper",
+      "surround": "rubber",
+      "frame": "stamped"
+    },
     "depth_mm": 58
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/129/ds215-pr-8-designer-series-passive-radiator",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     }
   ],

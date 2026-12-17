@@ -18,20 +18,40 @@
     "xmax_mm": 11,
     "pe_w": 200
   },
+  "physical": {
+    "vc_mm": 75.6,
+    "weight_kg": 5.85,
+    "frame_od_mm": 346.2,
+    "cutout_mm": 305.2,
+    "bolt_circle_mm": 324.2,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 5.5,
+    "flange_mm": 10,
+    "depth_mm": 142,
+    "depth_overall_mm": 156,
+    "magnet_od_mm": 145
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/12in-sb34swnrx-s75-6-norex/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2020/11/12in-SB34SWNRX-S75-6.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "Xmax 11 mm is half the published linear coil travel (22 mm peak to peak)."
+  "notes": "Xmax 11 mm is half the published linear coil travel (22 mm peak to peak).",
+  "traced": {
+    "url": "https://sbacoustics.com/wp-content/uploads/2020/11/12in-SB34SWNRX-S75-6.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-539.492.uBoXBgIUAQIBAgABAgECAQIBAgECAQAAAgMCAgADAgECAAECAQAAAAAAAAABAgAAAAAAAAIDAgACAQAAAAAAAAAEAAAAAAABAAIAAAECAAEAAAAAAgEBBAEEAAMAAQACAAIAAQACAQABAgACAwIAAQIAAAEABAEAAQQGEBA1FQ4YAAABAAAAAAEAAAAAAAAAAAAAAgIOCi0NHgICAAEAAAAAAAAAAQACAAQADhAhHRQIAgAAAAAAAAACAAACEAQxAyAAAAEAAAIBAQAGAhICHwsGDgAAAAAAAgEEEAAVBQQEAQAAAQMCBwIBAAIAAQMGAgQAAgACAAIGAQAAAAQAAwEDAAEDAgQBAQYAAQAAAAAAAAAEAAYAMQAiAg4CBAILBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKABMCBgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJAAoOBwUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQMIAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjCDoBFQUAAAAAAAAAAAAAAAAAAAAAAAAAAAkCDAQBBQAAAAAAAAAAAAAAAAAACwMaBg",
+    "measured_on": "iec-baffle"
+  }
 }

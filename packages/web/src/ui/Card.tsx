@@ -1,32 +1,56 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { collectHelp, HelpButton, type HelpEntry } from "./Help.tsx";
-
-/** Whether the card has explained fields outside its collapsible rows (they get the card's ⓘ). */
-const hasLooseHelp = (card: HTMLElement) => collectHelp(card, { skipRows: true }).length > 0;
+import { CardHead } from "./CardHead.tsx";
+import { cardMenu, HelpScope, useCardHelp } from "./CardMenu.tsx";
+import { collectHelpGroups, type HelpEntry } from "./Help.tsx";
+import { Menu, type MenuItem } from "./Menu.tsx";
 
 /**
- * A panel with a small uppercase title and actions on the right of the title row. When fields
- * sit outside its rows, an ⓘ at the end of the title row explains them (each row explains its own).
+ * A panel whose title row is a `CardHead` band: the title, then actions on the right, then a ⋯
+ * menu: the card's `menu` items, Help (the whole card: `about` first, the fields outside its rows,
+ * then each fold row under its title), and `remove` last under a separator. The ⋯ shows only when
+ * it has something in it. Its fold rows have no ⓘ of their own: the card's Help lists them.
  */
-export function Card(props: { title?: string; actions?: ReactNode; children: ReactNode; flush?: boolean; help?: readonly HelpEntry[] }) {
+export function Card(props: {
+  title?: string;
+  lead?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  flush?: boolean;
+  /** Fields that only show after a choice: listed in the card's Help with the ones on screen. */
+  help?: readonly HelpEntry[];
+  /** The ⋯ menu's own items, and what deletes or removes the card (last, under a separator). */
+  menu?: { items?: readonly MenuItem[]; remove?: readonly MenuItem[] };
+  /** What the card is for: the first entry of its Help ("About <title>"). */
+  about?: string;
+}) {
   const ref = useRef<HTMLElement>(null);
-  const [loose, setLoose] = useState(false);
+  const help = useCardHelp({ root: ref, title: props.title ?? "", about: props.about, extra: props.help });
+  // Help shows in the menu only when there's something to explain (checked after each render, as fields come and go).
+  const [explained, setExplained] = useState(false);
   useLayoutEffect(() => {
-    const now = ref.current ? hasLooseHelp(ref.current) || (props.help?.length ?? 0) > 0 : false;
-    if (now !== loose) setLoose(now);
+    const now = !!props.about || (props.help?.length ?? 0) > 0 || collectHelpGroups(ref.current).length > 0;
+    if (now !== explained) setExplained(now);
   });
+  const menu = props.menu;
+  const hasMenu = !!props.title && (explained || !!menu?.items?.length || !!menu?.remove?.length);
   return (
     <section className="ui-card" ref={ref}>
-      {(props.title || props.actions) && (
-        <div className="ui-card-head">
-          {props.title && <h2 className="ui-card-title">{props.title}</h2>}
-          {props.actions}
-          {loose && props.title && (
-            <HelpButton className="ui-card-help" title={props.title} collect={() => collectHelp(ref.current, { skipRows: true })} extra={props.help} />
-          )}
-        </div>
+      {(props.title || props.lead || props.actions) && (
+        <CardHead
+          lead={props.lead}
+          title={props.title ?? null}
+          actions={
+            (props.actions || hasMenu) && (
+              <>
+                {props.actions}
+                {hasMenu && <Menu label={`More for ${props.title}`} icon="more" iconOnly align="end" items={() => cardMenu({ items: menu?.items, help: help.item(), remove: menu?.remove })} />}
+              </>
+            )
+          }
+        />
       )}
-      {props.flush ? props.children : <div className="ui-card-body">{props.children}</div>}
+      <HelpScope.Provider value={!!props.title}>{props.flush ? props.children : <div className="ui-card-body">{props.children}</div>}</HelpScope.Provider>
+      {help.sheet}
     </section>
   );
 }

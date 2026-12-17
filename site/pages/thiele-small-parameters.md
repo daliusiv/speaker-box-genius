@@ -57,7 +57,7 @@ You can check a datasheet with these. For the DSA215-8, 2π × 35 × 0.0346 × 5
 - about 0.4 to 0.6: either (the RSS210HF-4, at 0.57, near the top);
 - over about 0.6: sealed, or open baffle.
 
-**EBP**, Fs ÷ Qes, says the same thing another way: under 50 leans sealed, over 100 leans ported, in between either [4]. The DSA215-8's 88 leans ported; the RSS210HF-4's 43 says sealed. The app's **Driver → Edit T/S** puts both rules under the parameters: "Box: leans ported, sealed can work too", with "EBP 88 · Qts 0.33".
+**EBP**, Fs ÷ Qes, says the same thing another way: under 50 leans sealed, over 100 leans ported, in between either [4]. The DSA215-8's 88 leans ported; the RSS210HF-4's 43 says sealed. The app's **Driver → Edit T/S** puts the rule under the parameters, as **Box fit**: "EBP 88 · leans ported, sealed can work too".
 
 **Vas and Qts together decide the box size.** For a sealed box with Qtc 0.707, Vb = Vas / ((0.707/Qts)² − 1) [5]. A low Qts shrinks the box fast:
 
@@ -119,15 +119,15 @@ The **Max SPL** chart lets each driver go to its own limit, and the bars say whi
 
 ## Entering them without mistakes
 
-![The app's T/S editor after pasting six values from Dayton's spec sheet: what you typed is bold in a solid box with a cyan edge (Fs, Qms, Qes, Vas, Sd, Re); what the app works out is grey in a dashed box (Qts 0.33, Bl 10.65 T·m, Mms 34.99 g, Mmd 31.45 g, Cms 0.591 mm/N, Rms 4.12 kg/s).](img/ts-editor.png)
+![The app's T/S editor after pasting six values from Dayton's spec sheet: what you typed is bold in a solid box with a teal edge (Fs, Qms, Qes, Vas, Sd, Re); what the app works out is grey in a dashed box (Qts 0.33, Bl 10.65 T·m, Mms 34.99 g, Mmd 31.45 g, Cms 0.591 mm/N, Rms 4.12 kg/s).](img/ts-editor.png)
 
 Any complete set describes the driver, and the rest follows. In Speaker Box Genius:
 
-- **What you type is never changed.** Your values are bold with a cyan edge; what the app works out is grey. Type them in any order. Above, six pasted values give Mms 34.99 g and Bl 10.65 T·m, within about 1 % of the datasheet's 34.6 g and 10.6 T·m.
+- **What you type is never changed.** Your values are bold with a teal edge; what the app works out is grey. Type them in any order. Above, six pasted values give Mms 34.99 g and Bl 10.65 T·m, within about 1 % of the datasheet's 34.6 g and 10.6 T·m.
 - **Contradictions are flagged.** If you type more values than needed and they disagree by more than 3 %, the app says which ones and lets you use the calculated value. The simulation always uses Fs, Qms, Qes, Vas, Re and Sd.
 - **Paste the datasheet.** **Driver → Edit T/S → ⋯ → Paste from datasheet…** picks the values out of a pasted spec table and converts units: "1.32 ft.³" as Dayton writes it, "1.9 ft3", "35630 mm²", "33 in²". A number with a unit it can't read is left out, and it says which line to type by hand.
 - **Mms or Mmd, either works.** Some datasheets (and Hornresp) give Mmd, the moving mass without the air load on the cone. Type it in the Mmd box, or paste it, and Mms follows from Sd (Mms = Mmd + 16ρa³/3, a the cone radius). Rms in kg/s, N·s/m or mechanical ohms is the same number.
-- **Or pick the driver** from the database of about 2,070 drivers. Each also has [its own page](/drivers/) with its parameters and suggested boxes.
+- **Or pick the driver** from the database of about 2,210 drivers. Each also has [its own page](/drivers/) with its parameters and suggested boxes.
 - **Measure your own.** **Driver → Edit T/S → ⋯ → Measure from an impedance sweep…** fits the T/S parameters to a DATS, REW or ARTA sweep (.zma), and a second sweep with a known added mass gives Vas. A mass that drops Fs by roughly 10–30 % works well [10].
 
 [[Open the worked example|ts-example]]

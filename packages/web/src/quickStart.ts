@@ -1,6 +1,7 @@
+import { setPrMount } from "./prMounting.ts";
 import { findPassiveRadiators, type PrCandidate } from "@sbg/engine";
 import { sizeAllForDriver, ventedAlignmentFor } from "./presets.ts";
-import { alignmentDriver, checkFromHz, driverInputOf, simOptionsOf, solveDriver } from "./sim.ts";
+import { alignmentDriver, checkFromHz, dimensionsFor, driverInputOf, simOptionsOf, solveDriver } from "./sim.ts";
 import type { AppState, DesignState, PrParams } from "./state.ts";
 
 /** A passive radiator from the database, as the PR finder loads them. */
@@ -10,7 +11,8 @@ export type QuickPr = PrCandidate & { params: PrParams; displacement_l?: number;
  * A new driver picked straight from the Design assistant's "I have a speaker driver": every box
  * sized for it, as "Size all boxes" does (ported boxes get the port that suits them,
  * bestVentedPort), after giving each PR box the best passive radiator in the database for it
- * (the PR finder's top pick). Nothing else is changed. `prs` empty or null: PR boxes keep theirs.
+ * (the PR finder's top pick). An unlinked Build box is resized for the first box design, so it
+ * doesn't keep the example's size. Nothing else is changed. `prs` empty or null: PR boxes keep theirs.
  */
 export function sizeForNewDriver(s: AppState, prs: QuickPr[] | null): { state: AppState; changed: string[]; skipped: string[] } {
   const solved = solveDriver(s);
@@ -39,8 +41,14 @@ export function sizeForNewDriver(s: AppState, prs: QuickPr[] | null): { state: A
       }
       return d;
     });
-    if (pr) volume = { ...volume, ...(pr.displacement_l !== undefined ? { prDisp_l: pr.displacement_l } : {}), prCutout_mm: pr.cutout_mm ?? 0 };
+    if (pr) volume = setPrMount({ ...volume, ...(pr.displacement_l !== undefined ? { prDisp_l: pr.displacement_l } : {}) }, 0, { cutout_mm: pr.cutout_mm ?? 0 });
   }
   const r = sizeAllForDriver({ ...s, designs, volume });
-  return { state: r.state, changed: [...r.changed, ...extra], skipped: r.skipped };
+  let state = r.state;
+  if (state.volume.link === "none") {
+    const first = state.designs.find((d) => d.on && (d.kind === "sealed" || d.kind === "vented" || d.kind === "pr"));
+    const dims = first && "vb_l" in first && first.vb_l > 0 ? dimensionsFor(state, first, first.vb_l, "keep") : null;
+    if (dims) state = { ...state, volume: { ...dims, link: "none" } };
+  }
+  return { state, changed: [...r.changed, ...extra], skipped: r.skipped };
 }

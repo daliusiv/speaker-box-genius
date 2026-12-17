@@ -94,14 +94,19 @@ function interp(xs: number[], ys: number[], x: number): number {
  * like): fs at the impedance peak, Qms and Qes from where |Z| = √(Zmax·Re).
  */
 export function estimateFromPeak(d: ImpedanceData, reDc?: number): ImpedanceParams {
-  // Peak between 5 and 500 Hz
+  // The resonance: the highest local maximum between 5 Hz and 3 kHz that |Z| falls away from
+  // within the next octave (a tweeter's sits at 0.6–2 kHz; the coil's rise above it never falls).
   let ipk = -1;
-  for (let i = 0; i < d.freq.length; i++) {
+  for (let i = 1; i < d.freq.length - 1; i++) {
     const f = d.freq[i]!;
-    if (f < 5 || f > 500) continue;
-    if (ipk < 0 || d.mag[i]! > d.mag[ipk]!) ipk = i;
+    if (f < 5 || f > 3000) continue;
+    const z = d.mag[i]!;
+    if (z < d.mag[i - 1]! || z < d.mag[i + 1]!) continue;
+    let fallsAway = false;
+    for (let j = i + 1; j < d.freq.length && d.freq[j]! <= 2 * f; j++) if (d.mag[j]! < 0.9 * z) { fallsAway = true; break; }
+    if (fallsAway && (ipk < 0 || z > d.mag[ipk]!)) ipk = i;
   }
-  if (ipk < 0) throw new Error("No impedance peak between 5 and 500 Hz");
+  if (ipk < 0) throw new Error("No impedance peak between 5 Hz and 3 kHz");
   const zmax = d.mag[ipk]!;
   const fpk = d.freq[ipk]!;
   // Re: given, or the minimum above the peak (before inductance takes over), else below it.

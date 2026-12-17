@@ -22,7 +22,7 @@ const prs: QuickPr[] = db.passiveRadiators.map((e) => {
 });
 
 function driver(id: string) {
-  const r = db.drivers.find((e) => e.id === id)!.data as { brand: string; model: string; nominal_ohms: number; ts: Record<string, number> };
+  const r = db.drivers.find((e) => e.id === id)!.data as unknown as { brand: string; model: string; nominal_ohms: number; ts: Record<string, number> };
   const { le_mh, xmax_mm, pe_w, ...ts } = r.ts;
   return { name: `${r.brand} ${r.model}`, brand: r.brand, nominal_ohms: r.nominal_ohms, ts, le_mh, xmax_mm, pe_w, source: {} } as unknown as Parameters<typeof withDriver>[1];
 }

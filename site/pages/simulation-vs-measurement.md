@@ -53,13 +53,13 @@ A driver that's within its tolerance can move the F3 of a ported box by more tha
 
 Box simulators, WinISD included, assume the speaker is mounted in an infinite wall ("half space", or 2π). A real free-standing speaker radiates into the whole room ("full space", 4π) at low frequencies, where the sound wraps around the cabinet, and into half space only at higher frequencies, where the baffle is large compared to the wavelength. The change between the two is the **baffle step**: up to 6 dB less bass, centred on a frequency set by the baffle's width [4].
 
-For the example box on a 22 × 32 cm baffle, turning on **Baffle step** (on the Signal tab) lowers the response by **{{diff:losses-ql10/1/sim-baffle/1/spl@50}} dB** at 40–60 Hz and {{diff:losses-ql10/1/sim-baffle/1/spl@300}} dB at 300 Hz, relative to the half-space simulation. That's a large part of most "my bass is weaker than predicted" complaints.
+For the example box on a 22 × 32 cm baffle, turning on **Baffle step** (on System) lowers the response by **{{diff:losses-ql10/1/sim-baffle/1/spl@50}} dB** at 40–60 Hz and {{diff:losses-ql10/1/sim-baffle/1/spl@300}} dB at 300 Hz, relative to the half-space simulation. That's a large part of most "my bass is weaker than predicted" complaints.
 
 **How to close it:** turn on **Baffle step** and enter your baffle's size and the driver's position. Then either accept the step (a speaker near a wall gets much of it back), or compensate for it in the crossover or with EQ [4]. [Baffle step loss explained](/guides/baffle-step/) works through a bookshelf example: where the step really falls, how much to compensate and what each way costs. For a crossover, put the driver's own response on your baffle with **Save & Export → Crossover tools → Driver on baffle** ([how](/guides/baffle-step/#use-it-on-a-driver-s-curve)).
 
 ## 3. Your room
 
-Below about 300 Hz, a room's reflections and standing waves dominate what you hear and measure. A measurement taken at the listening position will have peaks and dips of 10–20 dB that depend on where the speaker and microphone are, not on the box. No box simulation can predict them; room gain at the very bottom is the one effect you can model (on the Signal tab), and only roughly.
+Below about 300 Hz, a room's reflections and standing waves dominate what you hear and measure. A measurement taken at the listening position will have peaks and dips of 10–20 dB that depend on where the speaker and microphone are, not on the box. No box simulation can predict them; room gain at the very bottom is the one effect you can model (on System), and only roughly.
 
 **How to close it:** don't judge the box from a room measurement. Measure in the near field (below), and use the room measurement for placement and room EQ afterwards.
 
@@ -99,7 +99,7 @@ For the example box, changing QL from 10 to 5 raises the F3 from {{num:losses-ql
 
 At high power the voice coil heats up, its resistance rises, and the driver plays quieter and with a higher Q. A coil at 100 °C has about 30 % more resistance than at 20 °C. In the example, that's **{{diff:losses-ql10/1/sim-hot/1/spl@100:0}}–{{diff:losses-ql10/1/sim-hot/1/spl@40:0}} dB less** output across the bass. It's called power compression, and it's why a speaker driven hard never quite reaches its simulated SPL.
 
-**How to close it:** in **Settings → Voice coil**, pick **Fixed** and set the temperature you expect (around 100–150 °C at sustained high power), or **Heated by the drive**, and compare. The [power compression guide](/guides/power-compression/) shows what a hot coil does to a ported box in detail.
+**How to close it:** in **System → Settings → Simulation → Voice coil**, pick **Fixed** and set the temperature you expect (around 100–150 °C at sustained high power), or **Heated by the drive**, and compare. The [power compression guide](/guides/power-compression/) shows what a hot coil does to a ported box in detail.
 
 ## 8. The voice-coil inductance model
 
@@ -114,7 +114,7 @@ For a subwoofer this barely matters. For a woofer crossed over at a few hundred 
 1. Measure your driver's T/S parameters, and use them.
 2. Enter the **net** volume, from the volume calculator.
 3. Measure the box's impedance and check that the tuning (the dip between the two peaks) matches the simulation; see [the port tuning guide](/guides/port-tuning/).
-4. Fit the losses: adjust **Leak Ql** (**Settings → Simulation → Box**) until the simulated impedance peaks match the measured ones.
+4. Fit the losses: adjust **Leak Ql** (**System → Settings → Simulation → Box**) until the simulated impedance peaks match the measured ones.
 5. Measure the response in the near field at 2.83 V, and compare it with the simulation **without** baffle step.
 6. Then turn on baffle step (and room gain) to predict what you'll hear in the room.
 

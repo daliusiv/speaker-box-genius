@@ -24,9 +24,10 @@ export function plotHeight(w: number, viewH: number): number {
 /**
  * Frequencies to label (and to draw grid lines at) on a log axis, by the room a decade gets:
  * decades always; 2 and 5 from 70 px; 2, 3 and 5 from 120 px; 1.5, 4 and 7 as well from 250 px,
- * where every whole step (1…9) also gets a faint grid line.
+ * where every whole step (1…9) also gets a faint grid line. On a phone the room and the text
+ * are in the shrunk drawing's units: `textScale` is how much the text is scaled up there.
  */
-export function freqTicks(fMin: number, fMax: number, pxPerDecade: number): { labels: number[]; minor: number[] } {
+export function freqTicks(fMin: number, fMax: number, pxPerDecade: number, textScale = 1): { labels: number[]; minor: number[] } {
   const steps =
     pxPerDecade >= 250 ? [1, 1.5, 2, 3, 4, 5, 7] : pxPerDecade >= 120 ? [1, 2, 3, 5] : pxPerDecade >= 70 ? [1, 2, 5] : [1];
   const labels: number[] = [];
@@ -44,18 +45,54 @@ export function freqTicks(fMin: number, fMax: number, pxPerDecade: number): { la
       }
     }
   }
-  return { labels, minor };
+  // Labels need room for their text ("400" or "1.5k", about 7.6 px a character at 12 px, times
+  // `textScale` where a phone's shrunk drawing scales its text up): where two would
+  // touch, the rounder one stays (decades, then 2 and 5, then 3, then 1.5, 4 and 7) and the other
+  // becomes a faint line.
+  const text = (f: number) => (f >= 1000 ? `${Number((f / 1000).toFixed(2))}k` : String(f));
+  const rank = (f: number) => {
+    const m = Number((f / 10 ** Math.floor(Math.log10(f) + 1e-9)).toPrecision(3));
+    return m === 1 ? 0 : m === 2 || m === 5 ? 1 : m === 3 ? 2 : 3;
+  };
+  const x = (f: number) => Math.log10(f) * pxPerDecade;
+  const kept: number[] = [];
+  for (const f of [...labels].sort((a, b) => rank(a) - rank(b) || a - b)) {
+    const fits = kept.every((g) => Math.abs(x(f) - x(g)) >= (((text(f).length + text(g).length) / 2) * 7.6 + 6) * textScale);
+    if (fits) kept.push(f);
+    else if (pxPerDecade >= 250 && !minor.some((m) => near(m, f))) minor.push(f);
+  }
+  kept.sort((a, b) => a - b);
+  return { labels: kept, minor: minor.sort((a, b) => a - b) };
 }
 
-/** The window's inner height, kept up to date. */
+let probe: HTMLDivElement | null = null;
+
+/**
+ * The window's height with the browser's bars shown (CSS `100svh`). A phone's address bar
+ * sliding away as the page scrolls changes `innerHeight` but not this, so charts sized from it
+ * keep their size while scrolling. Falls back to `innerHeight` where `svh` isn't supported.
+ */
+export function viewHeight(): number {
+  if (typeof window === "undefined") return 900;
+  if (typeof CSS === "undefined" || !CSS.supports?.("height", "100svh") || !document.body) return window.innerHeight;
+  if (!probe || !probe.isConnected) {
+    probe = document.createElement("div");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none";
+    document.body.appendChild(probe);
+  }
+  return probe.offsetHeight || window.innerHeight;
+}
+
+/** The window's height with the browser's bars shown (`viewHeight`), kept up to date. */
 export function useViewHeight(): number {
-  const [h, setH] = useState(() => (typeof window === "undefined" ? 900 : window.innerHeight));
+  const [h, setH] = useState(viewHeight);
   useEffect(() => {
     if (typeof window === "undefined") return;
     let frame = 0;
     const on = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setH(window.innerHeight));
+      frame = requestAnimationFrame(() => setH(viewHeight()));
     };
     window.addEventListener("resize", on);
     return () => {

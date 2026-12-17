@@ -1,0 +1,48 @@
+{
+  "brand": "SB Acoustics",
+  "model": "TW29BNWG-8",
+  "type": "tweeter",
+  "form": "dome",
+  "waveguide": true,
+  "nominal_ohms": 8,
+  "ts": {
+    "fs": 750,
+    "qms": 1.75,
+    "qes": 0.8,
+    "re": 6.2,
+    "sd_cm2": 9.6,
+    "qts": 0.55,
+    "le_mh": 0.04,
+    "bl": 4.1,
+    "mms_g": 0.44,
+    "xmax_mm": 0.15,
+    "pe_w": 80
+  },
+  "physical": {
+    "vc_mm": 29,
+    "weight_kg": 0.63,
+    "frame_od_mm": 170,
+    "bolt_circle_mm": 159,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.2,
+    "flange_mm": 5,
+    "depth_mm": 46.7,
+    "depth_overall_mm": 52.7
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/product/satori-tw29bnwg-8-beryllium/",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/wp-content/uploads/2022/09/SATORI-TW29BNWG-8.pdf",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics datasheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Xmax 0.15 mm is half the published linear coil travel (0.3 mm peak to peak)."
+}

@@ -199,6 +199,8 @@ export interface VolumeInput {
     wall_mm: number;
     innerDiameter_cm?: number;
     slot?: { width_cm: number; height_cm: number };
+    /** A slot folded along the box's walls (slotfold.ts): the litres it takes (its air and boards), in place of a slot with four walls. */
+    folded_l?: number;
   };
   /** Bracing as a percentage of the gross internal volume. */
   bracing_pct?: number;
@@ -206,6 +208,8 @@ export interface VolumeInput {
   other_l?: number;
   /** Extra effective volume from damping material, % of net (typically 0–25). */
   fill_pct?: number;
+  /** Chambers built inside the box for other drivers (a multi-way speaker's mid), walls included. */
+  chambers?: { label: string; litres: number }[];
 }
 
 export interface VolumeResult {
@@ -230,8 +234,10 @@ export function netVolume(v: VolumeInput): VolumeResult {
   }
   if (v.ports && v.ports.count > 0 && v.ports.length_cm > 0) {
     deductions.push({
-      label: `${v.ports.slot ? "Slot ports" : "Port tubes"} (${v.ports.count}×)`,
-      litres: v.ports.slot
+      label: v.ports.folded_l !== undefined ? "Slot port, folded along the walls" : `${v.ports.slot ? "Slot ports" : "Port tubes"} (${v.ports.count}×)`,
+      litres: v.ports.folded_l !== undefined
+        ? v.ports.folded_l
+        : v.ports.slot
         ? slotPortDisplacement(v.ports.slot.width_cm, v.ports.slot.height_cm, v.ports.length_cm, v.ports.wall_mm, v.ports.count)
         : portTubeDisplacement(v.ports.innerDiameter_cm ?? 0, v.ports.length_cm, v.ports.wall_mm, v.ports.count),
     });
@@ -240,6 +246,7 @@ export function netVolume(v: VolumeInput): VolumeResult {
     deductions.push({ label: `Bracing (${v.bracing_pct}%)`, litres: (gross * v.bracing_pct) / 100 });
   }
   if (v.other_l && v.other_l > 0) deductions.push({ label: "Other (crossover, amp…)", litres: v.other_l });
+  for (const c of v.chambers ?? []) if (c.litres > 0) deductions.push({ label: c.label, litres: c.litres });
 
   const net = Math.max(0, gross - deductions.reduce((a, d) => a + d.litres, 0));
   return { gross_l: gross, deductions, net_l: net, effective_l: net * (1 + (v.fill_pct ?? 0) / 100) };

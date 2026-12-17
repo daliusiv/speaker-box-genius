@@ -1,0 +1,47 @@
+{
+  "brand": "SB Acoustics",
+  "model": "TW29RN",
+  "type": "tweeter",
+  "form": "dome",
+  "nominal_ohms": 4,
+  "ts": {
+    "fs": 700,
+    "qms": 2.1,
+    "qes": 0.65,
+    "re": 3,
+    "sd_cm2": 9.6,
+    "qts": 0.49,
+    "le_mh": 0.02,
+    "bl": 3.1,
+    "mms_g": 0.44,
+    "xmax_mm": 0.25,
+    "pe_w": 80
+  },
+  "physical": {
+    "vc_mm": 29,
+    "weight_kg": 0.4,
+    "frame_od_mm": 103.8,
+    "bolt_circle_mm": 92,
+    "bolt_hole_mm": 4.2,
+    "flange_mm": 5,
+    "magnet_od_mm": 70,
+    "bolt_holes": 6,
+    "depth_mm": 21.7
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/product/satori-tw29rn/",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/wp-content/uploads/2020/05/SATORI-TW29RN.pdf",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics datasheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Xmax 0.25 mm is half the published linear coil travel (0.5 mm peak to peak)."
+}

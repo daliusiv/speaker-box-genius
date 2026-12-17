@@ -4,8 +4,11 @@
  *
  * - 4th order (sealed rear, ported front): the rear chamber as a sealed box of Qtc 0.5–1
  *   (resonance fc), the front chamber 0.3–1.6 × the rear, tuned 0.6–1.35 × fc.
- * - 6th order, parallel (both chambers ported to the outside): 70 % or all of the budget,
- *   split 35/50/65 % between the chambers, the rear tuned 0.65–1 × Fs, the front 1.2–2.5 × Fs.
+ * - 6th order, parallel (both chambers ported to the outside) or series (the rear ported into
+ *   the front): 70 % or all of the budget (with `smaller`, when that finds nothing, 25–50 % of it), split 35/50/65 % between the chambers, the rear tuned
+ *   0.65–1 × Fs, the front 1.2–2.5 × Fs; with `wide`, when that finds nothing, the rear
+ *   0.5–1.25 × Fs and the front 45–100 Hz; with `smaller`, when all that finds nothing, the
+ *   same search in a half, a quarter and an eighth of the budget.
  *
  * Kept: a band (−3 dB from its own peak) up to at least 80 Hz (to cross to the main
  * speakers) and at least 1.8 × its low edge, with under 3 dB of ripple. Of those, the lowest
@@ -19,7 +22,7 @@ import { portCandidates, portSpeedFor, chamberPortFields, type AssistantPort } f
 import type { Limits } from "./sim.ts";
 import type { BandpassDesign } from "./state.ts";
 
-export type BandpassOrder = "4" | "6p";
+export type BandpassOrder = "4" | "6p" | "6s";
 
 export interface BandpassSearch {
   orders: BandpassOrder[];
@@ -37,6 +40,10 @@ export interface BandpassSearch {
   portLimit: number;
   /** Room or cabin gain in the simulation (dB at f), left out of the ripple. */
   roomDb?: (f: number) => number;
+  /** 6th order: when tunings from Fs find no band, try the front chamber tuned 45–100 Hz too (the app's Size this bandpass). */
+  wide?: boolean;
+  /** When the budget's 70 % and 100 % find nothing, try 25–50 % of it too (sizing a drawn box, #1290). */
+  smaller?: boolean;
 }
 
 export interface BandpassFound {
@@ -122,8 +129,8 @@ export function sizeBandpass(
   const tryOne = (args: Args, kind: (typeof KINDS)[number] = "straight"): BandpassFound | null => {
     const [order, rear, front, frontFb, rearFb] = args;
     const fp = portFor(front, frontFb, kind);
-    const rp = order === "6p" && rearFb ? portFor(rear, rearFb, kind) : null;
-    if (!fp || (order === "6p" && !rp)) return null;
+    const rp = order !== "4" && rearFb ? portFor(rear, rearFb, kind) : null;
+    if (!fp || (order !== "4" && !rp)) return null;
     const design: BandpassDesign = {
       ...base,
       order,
@@ -185,7 +192,9 @@ export function sizeBandpass(
       if (qtc < qts * 1.1) continue;
       // A starting point for the search, not a preset: the textbook rear chamber (fc below follows it).
       const rear = sealedVolumeForAlignment({ ...align, style: "textbook" }, qtc, search.drivers);
-      if (rear === null || !(rear > 0.3) || rear > 0.75 * max) continue;
+      // Room for the smallest front chamber (0.3 × the rear), with 0.1 L for the rounding of a
+      // box this search sized before (so sizing a sized box again finds it again).
+      if (rear === null || !(rear > 0.3) || 1.3 * rear > max + 0.1) continue;
       const fc = (align.fs * qtc) / qts;
       for (const k of [0.3, 0.5, 0.75, 1.1, 1.6]) {
         const front = Math.min(k * rear, max - rear);
@@ -196,16 +205,34 @@ export function sizeBandpass(
     const b = best(tries);
     if (b) out["4"] = b;
   }
-  if (search.orders.includes("6p")) {
+  // 6th order, parallel or series: the chambers' share of the budget and both tunings. Tuned
+  // from Fs first; a driver whose band that leaves under 80 Hz (a low Fs) gets the front chamber
+  // tuned across the crossover range instead (`wide`).
+  const sixth = (order: "6p" | "6s", wide: boolean, totals = [0.7, 1], budget = max) => {
     const tries: (BandpassFound | null)[] = [];
-    for (const total of [0.7 * max, max]) {
+    const rears = wide ? [0.5, 0.65, 0.8, 1, 1.25] : [0.65, 0.8, 1];
+    const fronts = wide ? [45, 55, 65, 80, 100] : [1.2, 1.5, 1.9, 2.5].map((k) => k * align.fs);
+    for (const total of totals.map((k) => k * budget)) {
       for (const share of [0.35, 0.5, 0.65]) {
         const rear = share * total;
-        for (const rf of [0.65, 0.8, 1]) for (const ff of [1.2, 1.5, 1.9, 2.5]) tries.push(tryOne(["6p", rear, total - rear, ff * align.fs, rf * align.fs]));
+        for (const rf of rears) for (const ff of fronts) tries.push(tryOne([order, rear, total - rear, ff, rf * align.fs]));
       }
     }
-    const b = best(tries);
-    if (b) out["6p"] = b;
+    return best(tries);
+  };
+  for (const order of ["6p", "6s"] as const) {
+    if (!search.orders.includes(order)) continue;
+    // A big budget can be too big for a band up to 80 Hz: then smaller boxes within it (#1290).
+    const SMALLER = [0.25, 0.35, 0.5];
+    const within = (budget: number) =>
+      sixth(order, false, undefined, budget) ??
+      (search.wide ? sixth(order, true, undefined, budget) : null) ??
+      (search.smaller ? (sixth(order, false, SMALLER, budget) ?? (search.wide ? sixth(order, true, SMALLER, budget) : null)) : null);
+    let b = within(max);
+    // Still nothing: the same search in half the budget, down to an eighth of it, so a bigger
+    // budget finds what a smaller one did (#1588: a band that only fits in about 20 L of 100 L).
+    for (let k = 2; search.smaller && !b && k <= 8; k *= 2) b = within(max / k);
+    if (b) out[order] = b;
   }
   return out;
 }

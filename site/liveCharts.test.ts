@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fillLive } from "./liveNumbers.ts";
 import { chartCss, classesIn } from "./appCss.ts";
+import { liveChartCss } from "./calculators.ts";
 import { guideCharts, parseChartSrc } from "./guideCharts.ts";
 import { markdown } from "./build.ts";
 
@@ -75,6 +76,21 @@ test("guide chart styles: the app's rules for the classes the charts use, and it
   for (const gone of ["lib-table", "chart-tabs", "editing", "panel", "font-face"]) assert.doesNotMatch(out, new RegExp(gone));
 });
 
+test("guide chart styles: every size token a legend rule uses has its value on the legend, and only there", async () => {
+  const guide = await guideCharts("![a](chart:car-example/response)\n\n![b](chart:car-example/maxspl)", "x.md");
+  for (const [page, css] of [["guides", guide.style], ["calculators", liveChartCss()]] as const) {
+    const set = new Set([...css.matchAll(/\.legend-wrap\{(--[^}]*)\}/g)].flatMap((m) => [...m[1]!.matchAll(/(--[\w-]+)\s*:/g)].map((v) => v[1]!)));
+    const root = new Set([...css.matchAll(/:root\{([^}]*)\}/g)].flatMap((m) => [...m[1]!.matchAll(/(--[\w-]+)\s*:/g)].map((v) => v[1]!)));
+    // A var() with no value drops its whole declaration: the legend then takes the page's text size and no padding.
+    // Not counted: one with a fallback, and --legend-cols (set on the table itself).
+    const used = [...css.matchAll(/([^{}]*\.legend[^{}]*)\{([^}]*)\}/g)].flatMap((m) => [...m[2]!.matchAll(/var\((--[\w-]+)\)/g)].map((v) => v[1]!));
+    assert.ok(used.length > 0, page);
+    assert.deepEqual([...new Set(used)].filter((v) => v !== "--legend-cols" && !set.has(v) && !root.has(v)), [], page);
+    // Chart titles, the hover box and the frame keep the website's own sizes.
+    assert.deepEqual([...root].filter((v) => /^--(text|space|radius)-/.test(v)), [], page);
+  }
+});
+
 test("guide charts: chart:example/kind references are checked", () => {
   assert.deepEqual(parseChartSrc("chart:car-example/excursion?at=34"), [{ runs: [{ example: "car-example" }], kind: "excursion", at: 34 }]);
   assert.deepEqual(parseChartSrc("chart:iron-law:1,3+coil-20/spl|iron-law:2,4/maxspl"), [
@@ -114,7 +130,7 @@ test("guide charts: the app's chart, drawn for a phone and a desktop, static", a
   assert.throws(() => c.draw("chart:car-example/maxspl"), /wasn't drawn/);
 });
 
-test("guide charts: some designs, several examples on one chart, and charts side by side", async () => {
+test("guide charts: some designs, several examples on one chart, and several charts one per row", async () => {
   const pick = "chart:iron-law:1,3/spl";
   const both = "chart:coil-20+coil-120+coil-180/spl";
   const panels = "chart:iron-law:1,3/spl|iron-law:2,4/spl";
@@ -127,19 +143,18 @@ test("guide charts: some designs, several examples on one chart, and charts side
   // Three one-design examples on one chart, coloured as one project's three ported boxes; the colour words agree.
   const b = c.draw(both).slice(0, c.draw(both).indexOf('class="gc-narrow"'));
   for (const name of ["coil at 20 °C", "coil at 120 °C", "coil at 180 °C"]) assert.match(b, new RegExp(name));
-  for (const color of ["#f97316", "#fdba74", "#c2410c"]) assert.match(b, new RegExp(`background:${color}`));
+  for (const color of ["#ea9444", "#f3ba84", "#c06c2e"]) assert.match(b, new RegExp(`background:${color}`));
   assert.equal(fillLive("{{color:coil-20+coil-120+coil-180/1}}, {{color:coil-20+coil-120+coil-180/2}}, {{color:coil-20+coil-120+coil-180/3}}"), "orange, light orange, dark orange");
   assert.equal(fillLive("{{color:coil-120/1}}"), "orange", "on its own it keeps its own colour");
-  // Side by side: one phone-width drawing each, in a two-column grid that stacks on phones.
+  // Several charts: one per row, each full width with both layouts (#1370).
   const g = c.draw(panels);
   assert.match(g, /^<div class="gc-panels gc-2">/);
-  assert.equal(g.match(/<figure class="chart"/g)?.length, 2);
-  assert.doesNotMatch(g, /gc-wide/);
-  assert.match(c.style, /\.gc-panels\.gc-2\{grid-template-columns:repeat\(2/);
-  assert.match(c.style, /max-width:560px.*\.gc-panels\.gc-2,\.gc-panels\.gc-3\{grid-template-columns:1fr\}/s);
-  // A title labels each chart (so a caption needn't say left or right, which is top and bottom on a phone).
+  assert.equal(g.match(/<figure class="chart"/g)?.length, 4, "wide and narrow for each");
+  assert.equal(g.match(/class="gc-wide"/g)?.length, 2);
+  assert.doesNotMatch(c.style, /grid-template-columns/);
+  // A title labels each chart (so a caption needn't say top or bottom).
   const t = c.draw(panels, "PA box|Home & <garage>");
-  assert.match(t, /<div><div class="gc-label">PA box<\/div><figure/);
+  assert.match(t, /<div><div class="gc-label">PA box<\/div><div class="gc-wide"><figure/);
   assert.match(t, /<div class="gc-label">Home &amp; &lt;garage&gt;<\/div>/);
   assert.throws(() => c.draw(panels, "Only one"), /one label per chart/);
   assert.match(markdown('![cap](chart:x/spl "A")', (src, title) => `[${src} ${title}]`), /\[chart:x\/spl A\]/);
@@ -154,10 +169,11 @@ test("guide figures: the engine's own curves, drawn like the charts, with values
   const one = c.draw("figure:car-cabin-length");
   assert.match(one, /class="gc-wide"/);
   for (const n of ["1.8 m", "2.5 m \\(the app&#x27;s car preset\\)", "3.5 m", "4.5 m"]) assert.match(one, new RegExp(n));
-  // Two panels: the figure's own curves beside an app chart, each labelled by the figure.
+  // Two panels: the figure's own curves above an app chart, each full width and labelled by the figure.
   const two = c.draw("figure:baffle-step-placement");
   assert.match(two, /^<div class="gc-panels gc-2"><div><div class="gc-label">30 × 30 cm baffle<\/div>/);
-  assert.match(two, /<div class="gc-label">Maximum SPL of the bookshelf<\/div><figure class="chart" data-chart="maxspl"/);
+  assert.match(two, /<div class="gc-label">Maximum SPL of the bookshelf<\/div><div class="gc-wide"><figure class="chart" data-chart="maxspl"/);
+  assert.equal(two.match(/class="gc-wide"/g)?.length, 2);
   assert.throws(() => c.draw("figure:baffle-step-placement", "A|B"), /labels its own charts/);
   // Values for the text, and the errors that stop the build.
   assert.equal(fillLive("{{fig:car-cabin-length/at30_250}} dB from {{fig:car-cabin-length/start_250:0}} Hz"), "12.9 dB from 69 Hz");
@@ -195,7 +211,8 @@ test("guide figures: x–y charts for axes that aren't frequency, and a four-cha
   const dvc = c.draw("figure:dvc-wiring");
   assert.match(dvc, /^<div class="gc-panels gc-4">/);
   assert.equal(dvc.match(/class="gc-label"/g)?.length, 4);
-  assert.match(c.style, /\.gc-panels\.gc-4\{grid-template-columns:repeat\(2/);
+  assert.equal(dvc.match(/class="gc-wide"/g)?.length, 4);
+  assert.doesNotMatch(c.style, /grid-template-columns/);
   assert.match(c.style, /\.xy-legend\{/);
 });
 

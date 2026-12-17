@@ -20,24 +20,46 @@
   },
   "physical": {
     "cutout_mm": 227,
+    "depth_overall_mm": 109,
+    "frame_od_mm": 270,
+    "vc_mm": 38.5,
+    "bolt_holes": 5,
+    "materials": {
+      "cone": "paper",
+      "surround": "rubber",
+      "frame": "stamped"
+    },
     "depth_mm": 109
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/SD270A-88_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/133/sd270a-88-10-dvc-subwoofer-4-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-484-dayton-audio-sd215a-88-specifications-47084.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
   "status": "community",
   "voice_coils": 2,
   "ts_wiring": "parallel",
-  "notes": "Coil wiring for the published values (parallel) inferred from the 4 Ω impedance with 8 Ω coils."
+  "notes": "Coil wiring for the published values (parallel) inferred from the 4 Ω impedance with 8 Ω coils.",
+  "traced": {
+    "url": "https://www.daytonaudio.com/images/resources/295-484-dayton-audio-sd215a-88-specifications-47084.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-537.855.6BgCAgAAAAAAAAECAgEBAAICAgMCAwIBAgEAAAAAAgEAAAIBAAACAQQDAAIBAgIDAAABBgEAAQIAAAIBAQABBAABAgAAAgEAAAAABAEBAwIAAgACAQIAAQAAAQICAQMAAAAAAAAAAAMCAwABAgQCAgIBAAACAQIBAAAEBQAAAAAAAAAAAAAAAAAAAAAAAgIBAgEAAAACAAACAwAAAAAAAQAAAAICAwIBAAQBAgMAAAAAAAACAgEBAAAEAAMAAAIBAgECAAEAAAAAAAAAAAACAAACAQACAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwAGAgEAAAQBAAAAAAAAAAAAAAAAAAAAAAAAAAACAAEAAAAAAQABAgABAgECAgAAAAAAAAAABAECAAEBAAABAQICAAAAAAECAAACAQIAAAAAAAEBAgECAAAAAQMEAAAAAgAAAAAAAQECAgECAQAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQIAAgABAAIAAQECAgECAQMGAAAAAAABAQICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQECAAAAAAAAAAAAAAAAAgACAwAAAAAAAAABAAAAAgAAAAAAAAADAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAABAgIAAgMBBAEAAAICAwIDAAAAAAAAAAAAAAAAAAAAAQEAAAAABQACBAEBAQAAAAAAAQMIBAEBAAICAgACAAICAAIEAwEEAAIBAAIFAAIAAAAAAgECAwMEAQAAAgEAAAACAAABAQACAQACAQAAAAAAAAAAAQACBAAAAQABAAAAAAIAAgMABAEEAAAAAgQAAgEBBAICAQECBQAFAAEBBQADAQEDCQAJAwIADwMIBAYICggmBAoEBgYHAwcDBQMFBQcABQMBAwEABQACBAEEAAAEAgABAgAEAgIABAACAAACAwAAAAADAAEAAQMJCAQCAgQEAgYFAgIDAwEAAQEAAQEBAAcBAgEFAAIBAAMMARgIDgoQBg8JBwsNBwABAgABAwYEAQIEBgACAAIFAAcABwUTAwIBBAICCAwABQEPFQoGFgQWDAYEBAAHBQYEAwEHAQIAAgQFARcBAAIGDAABAQADAwsJEw"
+  }
 }

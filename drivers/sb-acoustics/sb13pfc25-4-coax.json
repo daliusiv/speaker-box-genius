@@ -18,17 +18,29 @@
     "xmax_mm": 4.65,
     "pe_w": 40
   },
+  "physical": {
+    "vc_mm": 25.4,
+    "weight_kg": 0.93,
+    "cutout_mm": 122,
+    "bolt_circle_mm": 139,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 5,
+    "flange_mm": 7,
+    "depth_mm": 69,
+    "depth_overall_mm": 80.7,
+    "magnet_od_mm": 85
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/5in-sb13pfc25-4-coax-paper/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2020/11/5in-SB13PFC25-4-COAX-OEM-only.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

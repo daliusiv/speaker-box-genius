@@ -5,7 +5,7 @@ import { designFields, simRequestSchema, validateRequest, DESIGN_KINDS } from ".
 test("the schema's top-level keys are the ones validateRequest takes", () => {
   const keys = Object.keys(simRequestSchema.properties);
   const probe = Object.fromEntries(keys.map((k) => [k, undefined]));
-  assert.deepEqual(validateRequest({ ...probe, driver: { id: "a/b" }, designs: [{ kind: "sealed" }], nope: 1 }).filter((e) => e.startsWith("request:")), ["request: unknown key `nope`"]);
+  assert.deepEqual(validateRequest({ ...probe, driver: { id: "a/b" }, designs: [{ kind: "sealed" }], zzzzzz: 1 }).filter((e) => e.startsWith("request:")), ["request: unknown key `zzzzzz`"]);
 });
 
 test("the schema's design fields are real fields (friendly or the app's)", () => {

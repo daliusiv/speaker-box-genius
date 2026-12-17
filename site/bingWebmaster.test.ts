@@ -31,8 +31,8 @@ test("byKey sums per query with impression-weighted position, most clicked first
   ];
   const r = byKey(rows, w.current);
   assert.deepEqual(r.map((x) => x.key), ["box calculator", "winisd online"]);
-  assert.equal(r[1].clicks, 3);
-  assert.equal(r[1].position, 7);
+  assert.equal(r[1]!.clicks, 3);
+  assert.equal(r[1]!.position, 7);
 });
 
 test("formatBing: totals with change, pages as paths, escaped cells", () => {

@@ -1,11 +1,12 @@
 import { abs, add, arg, cx, div, inv, mul, parallel, scale, sub, type Complex } from "./complex.ts";
-import { passiveActive, passiveBankGain, passiveInputImpedance, passiveThevenin, type PassiveNetwork } from "./passive.ts";
+import { passiveActive, type PassiveNetwork } from "./passive.ts";
+import { passiveTwoPort, type TwoPort } from "./circuit/twoport.ts";
 import { AIR_GAMMA, STANDARD_AIR, type Air } from "./constants.ts";
-import { combineAtDistance, type PathMode } from "./combine.ts";
+import { combineAtDistance, combineParts, type PathMode } from "./combine.ts";
 import { baffledPistonImpedance, lineNetwork, pathHd2, pistonPowerFactor, type LineInput } from "./line.ts";
 import { coilTempForCurrent, reAt, rthOf, DEFAULT_TMAX_C, type CoilParts } from "./thermal.ts";
 import { SINE_CREST_DB } from "./program.ts";
-import { eqResponse, highPassResponse, type EqStage, type HighPass } from "./filters.ts";
+import { eqResponse, highPassResponse, lowPassResponse, type EqStage, type HighPass } from "./filters.ts";
 import { flatModel, frameModel, openBaffleFrequencies, openBaffleGeometry } from "./openBaffle.ts";
 import {
   boxCompliance,
@@ -92,6 +93,9 @@ export type PowerConvention = "re" | "nominal" | "volts";
 
 type AmpLimit = "volts" | "amps" | "watts";
 
+/** How much faster than the chuffing line a flared port's throat may run (its mouths set the noise; #1110). */
+export const FLARED_THROAT = 2;
+
 /** What sets the maximum SPL at a frequency (see SimulationResult.limitedBy). */
 export type LimitKind = "thermal" | "xmax" | "pr-xmax" | "port" | "amp" | "air" | "none";
 
@@ -155,10 +159,15 @@ export interface SimulationOptions {
    * separate ceiling (rail, output stage, supply); the lowest applies.
    */
   amp?: { volts?: number; amps?: number; watts?: number } | null;
-  /** Port air velocity limit (m/s, peak) used for the max-SPL curve. Default 17. */
+  /**
+   * Port air velocity limit (m/s, peak) used for the max-SPL curve. Default 17. A port flared at
+   * both ends is judged at its mouths, and its throat may not pass FLARED_THROAT × this (#1110, #1227).
+   */
   portVelocityLimit?: number;
   /** Electrical high-pass filter ahead of the amplifier (e.g. a subsonic filter). */
   highPass?: HighPass | null;
+  /** Electrical low-pass ahead of the amplifier: a subwoofer's crossover (#1111). */
+  lowPass?: HighPass | null;
   /** EQ stages (Linkwitz Transform, peaking, shelving) ahead of the amplifier. */
   eq?: EqStage[];
   /**
@@ -214,6 +223,11 @@ export interface SimulationOptions {
    * what the amplifier sees.
    */
   passive?: PassiveNetwork | null;
+  /**
+   * A crossover network between the amplifier (after rg) and the driver bank, any topology
+   * (circuit/twoport.ts). Used when there are no 1-way passive parts; the bank is driven through it.
+   */
+  network?: TwoPort | null;
   /**
    * Isobaric (compound) loading: each "driver" is a pair of identical drivers
    * working as one (twice the moving mass, half the compliance, same Sd), with the
@@ -391,7 +405,7 @@ export interface SimulationResult {
    * resistance and passive parts left out). inW = coilW + eddyW + mechW + boxW + acousticW: the coil's
    * resistance, the rest of the coil's losses (inductance, eddy currents), the suspensions (cones and
    * PRs), the box, port and line losses (the remainder, ≥ 0), and the sound radiated (a baffled
-   * piston's share). efficiency = acousticW / inW.
+   * piston's share, capped at inW: where the cap acts the parts add up to more than inW). efficiency = acousticW / inW (≤ 1).
    */
   power?: { inW: Float64Array; coilW: Float64Array; eddyW: Float64Array; mechW: Float64Array; boxW: Float64Array; acousticW: Float64Array; efficiency: Float64Array };
   /** With `coilParts` (or `powerBreakdown`, or coil mode): the coil's current and loop, for thermal.ts. */
@@ -424,6 +438,8 @@ export interface SimulationResult {
     fb?: number;
     /** Vented (and a bandpass box's front port): where portVelocity is taken: the throat, or the mouths of a port flared at both ends. */
     portVelocityAt?: "throat" | "ends";
+    /** A port flared at both ends: its mouth area over its throat area, so the throat runs this many times the speed at the mouths (#1110). */
+    portThroatRatio?: number;
     /** Vented with portCompression: largest output loss from port compression (dB) and where (Hz). */
     portCompression?: { db: number; f: number };
     /** Bandpass: tuning of the rear chamber's port (6th order). */
@@ -465,7 +481,7 @@ export function bankResistance(driverIn: DriverInput, opts: Pick<SimulationOptio
  * With the WinISD drive model the watts go into the coil and Rg together (hot coil, one driver's
  * Re for an isobaric pair); with the circuit model they set the volts from the cold Re.
  */
-export function voltsPerRootWatt(driverIn: DriverInput, opts: Pick<SimulationOptions, "isobaric" | "drivers" | "wiring" | "rg" | "coilTemp_C" | "driveModel" | "passive"> = {}): number {
+export function voltsPerRootWatt(driverIn: DriverInput, opts: Pick<SimulationOptions, "isobaric" | "drivers" | "wiring" | "rg" | "coilTemp_C" | "driveModel" | "passive" | "network"> = {}): number {
   const base = driverModel(driverIn);
   const cold = opts.isobaric ? isobaricPair(base, opts.isobaric.coils) : base;
   const n = opts.drivers ?? 1;
@@ -473,7 +489,7 @@ export function voltsPerRootWatt(driverIn: DriverInput, opts: Pick<SimulationOpt
   if (opts.driveModel !== "winisd") return Math.sqrt(bank(cold.re));
   const heat = coilHeatFactor(opts.coilTemp_C);
   const reVolts = bank((opts.isobaric?.coils === "series" ? base.re : cold.re) * heat);
-  const rg = passiveActive(opts.passive) ? 0 : (opts.rg ?? 0);
+  const rg = passiveActive(opts.passive) || opts.network ? 0 : (opts.rg ?? 0);
   const hotBank = bank(cold.re * heat);
   return Math.sqrt((reVolts * (hotBank + rg)) / hotBank);
 }
@@ -530,7 +546,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
   // A source resistance shared by N parallel drivers looks like N·Rg to each one (Rg/N in series).
   const rgTotal = opts.rg ?? 0;
   const rgDriver = wiring === "parallel" ? rgTotal * n : rgTotal / n;
-  const net = passiveActive(opts.passive) ? opts.passive : null;
+  const net: TwoPort | null = passiveActive(opts.passive) ? passiveTwoPort(opts.passive) : (opts.network ?? null);
   // WinISD folds Rg into the driver (see driveModel); the impedance curve keeps the real driver.
   // (Equivalent to keeping Rg in the circuit and driving it with √(P·(Re+Rg)): WinISD's watts go into coil and Rg.)
   // Only for watts: a set voltage, or passive parts in front of the coil, keep the real circuit.
@@ -571,7 +587,12 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
   }
   const single = box.kind === "bandpass" || box.kind === "line" ? null : box;
   // The port, PRs or (6th order) rear opening some way from the cone or front opening (m).
-  const ventDist = box.kind === "vented" || box.kind === "passive-radiator" || box.kind === "bandpass" ? Math.max(0, (box.ventDistance_cm ?? 0) / 100) : 0;
+  let ventDist = box.kind === "vented" || box.kind === "passive-radiator" || box.kind === "bandpass" ? Math.max(0, (box.ventDistance_cm ?? 0) / 100) : 0;
+  // PR groups at their own distances (#994): each group's flow heard at its own path; null when they all share one.
+  let groupDist: number[] | null = null;
+  // Their real spacing in pairs, when the box says (m).
+  const spacingIn = box.kind === "passive-radiator" ? box.groupSpacing_cm : undefined;
+  const groupSpacing = spacingIn ? (i: number, j: number) => { const x = spacingIn[i]?.[j] ?? spacingIn[j]?.[i]; return Number.isFinite(x) ? Math.max(0, x!) / 100 : undefined; } : undefined;
   const pathMode: PathMode = (opts.pathMode ?? opts.splFrom) === "power" ? "power" : "on-axis";
   const cab = single ? boxCompliance(single.vb_l, air) : 0;
   const ql = finiteOr(single?.ql, DEFAULT_LOSSES.ql);
@@ -627,6 +648,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
     if (portFlare(single.port).ends === 2) {
       velocityScale = ventArea / portMouthArea(single.port);
       summary.portVelocityAt = "ends";
+      summary.portThroatRatio = portMouthArea(single.port) / ventArea;
     } else summary.portVelocityAt = "throat";
     if (opts.portCompression) {
       // Equivalent resistance of a quadratic loss for a sine of peak volume velocity Q:
@@ -652,11 +674,32 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
       // Branch impedance of the whole group (count identical PRs in parallel).
       return { m, count: g.count, z: (w: number) => scale(cx(m.rmp / s2, (w * m.mmp - 1 / (w * m.cmp)) / s2), 1 / g.count) };
     });
+    const dists = groups.map((g) => Math.max(0, (g.ventDistance_cm ?? single.ventDistance_cm ?? 0) / 100));
+    // Groups at their own distances, or (radiated power) at known places apart: each group heard on its own.
+    if (dists.some((x) => x !== dists[0]) || (groupSpacing && pathMode === "power" && groups.length > 1)) {
+      groupDist = dists;
+      ventDist = Math.max(...dists);
+    } else ventDist = dists[0]!;
     ventCount = groups[0]!.count;
     ventArea = prModels[0]!.m.sd;
     prXmax = prModels[0]!.m.xmax;
     ventZ = (w) => parallel(...prModels!.map((g) => g.z(w)))!;
   }
+
+  /**
+   * The vent's flow as one part per PR group at its own distance: each group takes its share of
+   * the flow by admittance (all see the box pressure); a radiating leak goes with group 1.
+   */
+  const ventParts = (vent: Complex, w: number, zLeakNow: Complex | null): { u: Complex; d_m: number }[] => {
+    const ys = prModels!.map((g) => div(cx(1), g.z(w)));
+    let yTot = ys.reduce((a, y) => add(a, y), cx(0));
+    if (zLeakNow && !leakAbsorbed) yTot = add(yTot, div(cx(1), zLeakNow));
+    const parts = ys.map((y, k) => ({ u: mul(vent, div(y, yTot)), d_m: groupDist![k]! }));
+    let rest = vent;
+    for (let k = 1; k < parts.length; k++) rest = sub(rest, parts[k]!.u);
+    parts[0] = { u: rest, d_m: groupDist![0]! };
+    return parts;
+  };
 
   const wRef = 2 * Math.PI * fRef;
   // The loss Qs are WinISD's (measured 9 Nov 2026): each at the box's tuning, against the box's
@@ -726,7 +769,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
   const coneSide = (w: number) => {
     const zvc = voiceCoilImpedance(d, w);
     // Through a passive network the bank sees a Thévenin source: a voltage and an impedance per frequency.
-    const th = net ? passiveThevenin(net, w, rgTotal) : null;
+    const th = net ? net.thevenin(w, rgTotal) : null;
     const ze = add(zvc, th ? perDriverZ(th.z) : cx(rgCircuit));
     const zae = div(cx((d.bl * d.bl) / sd2), ze);
     const susp = suspensionImpedance(d, w);
@@ -758,6 +801,10 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
     : null;
   const programSpl = coilMode ? new Float64Array(N) : null;
   const coilAtMax = coilMode ? { tempC: new Float64Array(N), compressionDb: new Float64Array(N) } : null;
+  // The port limit's rule is Checks' (#1110, #1227): a port flared at both ends is judged at its
+  // mouths, and its throat (portThroatRatio × faster) may not pass FLARED_THROAT × the line, so the
+  // speed counted against the line is the mouths' times this.
+  const throatGrade = Math.max(1, (summary.portThroatRatio ?? 0) / FLARED_THROAT);
 
   for (let i = 0; i < N; i++) {
     const f = freq[i]!;
@@ -765,6 +812,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
 
     const { zvc, th, ze, zae, zas } = coneSide(w);
     let filter = opts.highPass ? highPassResponse(opts.highPass, f) : cx(1);
+    if (opts.lowPass) filter = mul(filter, lowPassResponse(opts.lowPass, f));
     if (opts.eq && opts.eq.length > 0) filter = mul(filter, eqResponse(opts.eq, f));
     const filterGain2 = filter.re * filter.re + filter.im * filter.im;
     const pg = div(mul(mul(filter, th ? th.v : cx(1)), cx((vDriver * d.bl) / d.sd)), ze);
@@ -806,7 +854,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
         // A pipe's air moves fastest at whichever end its standing wave puts the motion.
         const vF = Math.max(abs(mul(ud, flows.frontPortEach)), abs(mul(ud, flows.frontPortOutEach))) * Math.SQRT2 / bp.front.area;
         out.vport[i] = vF;
-        vport = vF;
+        vport = vF * throatGrade;
       }
       if (bp.rear && out.vport2) {
         const vR = Math.max(abs(mul(ud, flows.rearPortEach)), abs(mul(ud, flows.rearPortOutEach))) * Math.SQRT2 / bp.rear.area;
@@ -903,6 +951,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
     } else {
       const zAir = cx(rab, -1 / (w * cab));
       const zLeak = Number.isFinite(ral) ? cx(ral) : null;
+      const zLeakHere = zLeak;
       let zVent = ventZ ? ventZ(w) : null;
       const solve = () => {
         const zl = openRear ? cx(0) : parallel(zAir, zLeak, zVent)!;
@@ -963,7 +1012,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
         }
         // The port or PRs some way from the cone (0: side by side, exactly the sum).
         if (ventDist > 0) u0Side = add(cone, vent);
-        u0 = combineAtDistance(cone, vent, ventDist, w, air.c, pathMode);
+        u0 = groupDist ? combineParts(cone, ventParts(vent, w, zLeakHere), w, air.c, pathMode, groupSpacing) : combineAtDistance(cone, vent, ventDist, w, air.c, pathMode);
       }
 
       if (obFlat) {
@@ -998,7 +1047,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
             cone = scale(cone, pistonPowerFactor(n * d.sd, w2, air));
             if (ventTotal > 0) vent = scale(vent, pistonPowerFactor(ventTotal, w2, air));
           }
-          u2 = combineAtDistance(cone, vent, ventDist, w2, air.c, pathMode);
+          u2 = groupDist ? combineParts(cone, ventParts(vent, w2, zLeakHere), w2, air.c, pathMode, groupSpacing) : combineAtDistance(cone, vent, ventDist, w2, air.c, pathMode);
         }
         airHd2Now = abs(u0) > 0 ? (100 * 2 * abs(u2)) / (Math.SQRT2 * abs(u0)) : NaN;
         out.airC[i] = abs(s1);
@@ -1025,8 +1074,8 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
         if (out.vport) {
           // A pipe's air moves fastest at whichever end its standing wave puts the motion.
           const uMax = pipeOutEach ? Math.max(abs(uVentEach), abs(pipeOutEach)) : abs(uVentEach);
-          vport = ((Math.SQRT2 * uMax) / ventArea) * velocityScale;
-          out.vport[i] = vport;
+          out.vport[i] = ((Math.SQRT2 * uMax) / ventArea) * velocityScale;
+          vport = out.vport[i]! * throatGrade;
         }
       }
     }
@@ -1049,7 +1098,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
     const zDriver = fold ? add(voiceCoilImpedance(hot, w), div(cx((hot.bl * hot.bl) / sd2), zMech)) : add(zvc, div(cx((d.bl * d.bl) / sd2), zMech));
     const zBank = wiring === "parallel" ? scale(zDriver, 1 / n) : scale(zDriver, n);
     // What the amplifier sees: the bank, through the passive network if there is one.
-    const zIn = net ? passiveInputImpedance(net, w, zBank) : zBank;
+    const zIn = net ? net.inputImpedance(w, zBank) : zBank;
     out.zmag[i] = abs(zIn);
     out.zph[i] = (arg(zIn) * 180) / Math.PI;
 
@@ -1079,7 +1128,9 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
         // Sound power: the far-field intensity over the solid angle it radiates into (2π or 4π), as
         // a baffled piston of the radiating area (on-axis SPL overstates it once that's large).
         const ppf = opts.splFrom === "power" ? 1 : pistonPowerFactor(line?.mouthOnly ? line.exitArea : n * d.sd, w, air);
-        const acousticW = (space * Math.PI * r * r * abs(p) ** 2 * ppf * ppf) / (air.rho * air.c);
+        // At most what the driver takes in (#1229): with the fixed-mass cone load the radiated power
+        // isn't drawn from the circuit, so a very efficient driver in a lossless box went past 100 %.
+        const acousticW = Math.min(inW, (space * Math.PI * r * r * abs(p) ** 2 * ppf * ppf) / (air.rho * air.c));
         powerOut.inW[i] = inW;
         powerOut.coilW[i] = coilW;
         powerOut.eddyW[i] = eddyW;
@@ -1098,12 +1149,12 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
     if (d.pe !== null && !coilMode) {
       if (opts.thermalLimit === "real") {
         // Real power into the bank: |V_bank|² · Re(Z) / |Z|².
-        const vBank = net ? vAmpNow * abs(passiveBankGain(net, w, zBank, rgTotal)) : (vAmpNow * abs(zIn)) / abs(zAmpNow);
+        const vBank = net ? vAmpNow * abs(net.bankGain(w, zBank, rgTotal)) : (vAmpNow * abs(zIn)) / abs(zAmpNow);
         const pReal = (vBank * vBank * zBank.re) / (abs(zBank) * abs(zBank));
         limits.push(["thermal", pReal > 0 ? (pNow * d.pe * n) / pReal : Infinity]);
       } else {
         // Thermal: the filter (and any passive parts) reduce the voltage reaching the coil at this frequency.
-        const gNet = net ? abs(passiveBankGain(net, w, zBank, 0)) ** 2 : 1;
+        const gNet = net ? abs(net.bankGain(w, zBank, 0)) ** 2 : 1;
         limits.push(["thermal", (d.pe * n * thermalScale) / Math.max(filterGain2 * gNet, 1e-12)]);
       }
     }
@@ -1133,7 +1184,7 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
       const zAmpAt = (t: number) => {
         const zd = add(cx(reAt(cold.re, t)), zRest);
         const zb = wiring === "parallel" ? scale(zd, 1 / n) : scale(zd, n);
-        return add(net ? passiveInputImpedance(net, w, zb) : zb, cx(rgTotal));
+        return add(net ? net.inputImpedance(w, zb) : zb, cx(rgTotal));
       };
       type Lim = [LimitKind, number, AmpLimit | null];
       let fixedPeak: Lim = ["none", Infinity, null];
@@ -1246,12 +1297,14 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
     const a = Math.max(0, i - 1);
     const b = Math.min(N - 1, i + 1);
     const dw = 2 * Math.PI * (freq[b]! - freq[a]!);
-    out.gd[i] = (-(unwrapped[b]! - unwrapped[a]!) / dw) * 1000;
+    // One frequency only (or the same one twice): no slope to take, so no delay to report (not 0/0).
+    out.gd[i] = dw > 0 ? (-(unwrapped[b]! - unwrapped[a]!) / dw) * 1000 : 0;
   }
 
   // Passband reference: mass-controlled asymptote  p = ρ·N·V·Bl·Sd / (Re·Mms·k·π·r)
-  // Through a passive network: its resistive part (coils as wires, capacitors left out), as a plain resistance would.
-  const thRef = net ? passiveThevenin(net, 1, rgTotal, true) : null;
+  // Through a passive network: its resistive part (coils as wires, capacitors left out), as a plain resistance would;
+  // a high-pass or band-pass network (a coil across the driver): its own passband level into the bank's resistance.
+  const thRef = net ? net.thevenin(1, rgTotal, true, wiring === "parallel" ? d.re / n : d.re * n) : null;
   const vRef = thRef ? vDriver * thRef.v.re : vDriver;
   const rRef = thRef ? perDriverZ(thRef.z).re : rgCircuit;
   const pRef = (air.rho * n * vRef * d.bl * d.sd) / ((d.re + rRef) * mLow * space * Math.PI * r);
@@ -1296,6 +1349,9 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
   }
   summary.f3RefSpl = bp ? summary.bandPeakSpl! : summary.referenceSpl;
   if (boxIn.kind === "open-baffle") summary.ob = openBaffleFrequencies(boxIn, air, base.sd);
+  // An H- or U-frame's Fc (#1286 item 11, T-049): the impedance peak, where its air load leaves the
+  // cone's resonance (a flat board's Fc is the free-air one, above).
+  if (ob && ob.frame !== "flat") summary.fc = impedancePeak(freq, out.zmag, driverIn.fs) ?? undefined;
   if (opts.f3From === "peak" && !line && !bp) {
     // VituixCAD style: measure from the bass peak (not above 5 × the box's tuning, where the
     // cone's own roll-off or breakup would take over). Still rising at the cap = no bass peak,
@@ -1519,7 +1575,11 @@ function bandpassNetwork(
   const F = chamberOf(box.front, fFront);
   const R = chamberOf(box.rear, fRear);
   const frontVent = ventOf(box.front, fFront);
-  if (box.front.port) summary.portVelocityAt = portFlare(box.front.port).ends === 2 ? "ends" : "throat";
+  if (box.front.port) {
+    const ends = portFlare(box.front.port).ends === 2;
+    summary.portVelocityAt = ends ? "ends" : "throat";
+    if (ends) summary.portThroatRatio = portMouthArea(box.front.port) / portArea(box.front.port);
+  }
   const rearVent = rearOpen ? ventOf(box.rear, fRear, !series) : null;
 
   // Leakage between the chambers, referred to the driver like WinISD's Qiclfr:
@@ -1689,4 +1749,21 @@ export function lineProfile(driverIn: DriverInput, line: LineInput, f: number, o
     };
   });
   return { f, points: pts, length_cm: net.length_m * 100, excursion_mm: x * 1000 };
+}
+
+/** The impedance's peak near a resonance (fs/3 … 3·fs), Hz: the highest point, refined on a parabola in log f. */
+export function impedancePeak(freq: ArrayLike<number>, zmag: ArrayLike<number>, fs: number): number | null {
+  let k = -1;
+  for (let i = 1; i < freq.length - 1; i++) {
+    const f = freq[i]!;
+    if (f < fs / 3 || f > 3 * fs || !Number.isFinite(zmag[i]!)) continue;
+    if (k < 0 || zmag[i]! > zmag[k]!) k = i;
+  }
+  if (k < 1 || !(zmag[k]! >= zmag[k - 1]!) || !(zmag[k]! >= zmag[k + 1]!)) return null;
+  const x0 = Math.log(freq[k - 1]!), x1 = Math.log(freq[k]!), x2 = Math.log(freq[k + 1]!);
+  const y0 = zmag[k - 1]!, y1 = zmag[k]!, y2 = zmag[k + 1]!;
+  const den = (x0 - x1) * (x0 - x2) * (x1 - x2);
+  const a = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / den;
+  const b = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / den;
+  return a < 0 ? Math.exp(Math.min(x2, Math.max(x0, -b / (2 * a)))) : freq[k]!;
 }

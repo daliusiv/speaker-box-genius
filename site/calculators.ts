@@ -16,9 +16,9 @@ import { qtsOf } from "../packages/web/src/calculators/obCalcMath.ts";
 import { EXAMPLES, OB_CALC, obCalcRun, SEALED_CALC, SHAPED, SHAPED_START } from "./examples.ts";
 import { DEFAULT_STATE, newDesign, type VentedDesign } from "../packages/web/src/state.ts";
 import { airOf, limitsOf, PORT_LIMIT, runDesigns, solveDriver } from "../packages/web/src/sim.ts";
-import { PICK_KEYS, SIZES, subwooferPicks, type BoxKind } from "../packages/web/src/calculators/subwooferMath.ts";
+import { PICK_KEYS, SIZES, subwooferPicks } from "../packages/web/src/calculators/subwooferMath.ts";
 import { driverState, loadDb } from "./drivers.ts";
-import { PORTED_EX, portedBoxExample } from "./examples.ts";
+import { PORTED_EX, portedBoxExample, SUB_EXAMPLE, subwooferExampleState } from "./examples.ts";
 import { alignmentChips, portedBox, portWords } from "../packages/web/src/calculators/portedMath.ts";
 import { prTravel } from "../packages/schema/src/index.ts";
 import { ICON_PATHS } from "../packages/web/src/iconPaths.ts";
@@ -330,16 +330,6 @@ export function portedExampleValues(): Record<string, string> {
 
 // ---- Subwoofer box ----
 
-export const SUB_EXAMPLE = { driverId: "dayton-audio/rss315hf-4", power_w: 250 };
-
-/** The worked example's state: the example driver at its power, the box type's three picks as its designs. */
-export function subwooferExampleState(kind: BoxKind) {
-  const rec = loadDb().drivers.find((d) => d.id === SUB_EXAMPLE.driverId);
-  if (!rec) throw new Error(`calculators: ${SUB_EXAMPLE.driverId} isn't in the database`);
-  const s = { ...driverState(rec.data), drive: "watts" as const, power: SUB_EXAMPLE.power_w };
-  return { s, ...subwooferPicks(s, kind) };
-}
-
 /** The worked example: the three picks, ported and sealed, by key. */
 export function subwooferExample() {
   const ported = subwooferExampleState("ported");
@@ -580,7 +570,7 @@ const LINK_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
 
 /** A calculator's action row: Open in the simulator (the one primary) and Copy link (shown once the script runs). */
 export function calcActions(prefix: string, open = "Open this box in the simulator"): string {
-  return `<div class="calc-actions"><a id="${prefix}-open" class="button" href="/" hidden>${open}</a><button id="${prefix}-copy" class="ghost" type="button" hidden>${LINK_ICON}<span class="label">Copy link</span></button></div>`;
+  return `<div class="calc-actions"><a id="${prefix}-open" class="button" href="/app/" hidden>${open}</a><button id="${prefix}-copy" class="ghost" type="button" hidden>${LINK_ICON}<span class="label">Copy link</span></button></div>`;
 }
 
 export const CALC_STYLE = `
@@ -595,7 +585,26 @@ export const CALC_STYLE = `
 .calc-wide{grid-column:1/-1}
 .calc-in{display:flex;align-items:center;gap:.4rem}
 .calc-in em{font-style:normal;color:var(--muted);min-width:1.8rem}
-.calc input,.calc select{width:100%;padding:.5rem .6rem;border:1px solid var(--border);border-radius:.45rem;background:var(--bg);color:var(--fg);font:inherit;font-size:1rem}
+.calc input,.calc select,.calc-select-field{width:100%;padding:.5rem .6rem;border:1px solid var(--border);border-radius:.45rem;background:var(--bg);color:var(--fg);font:inherit;font-size:1rem}
+/* A dropdown as the app draws it (calcSelect.ts): the field, its list under it, or on a phone a window in the middle of the screen. */
+.calc-select{position:relative;display:block}
+.calc-select-field{display:flex;align-items:center;justify-content:space-between;gap:.25rem;padding-right:.45rem;text-align:left;cursor:pointer}
+.calc-select-field svg{flex:none;color:var(--muted)}
+.calc-select-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-select-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;padding:.25rem;border:1px solid #3a4252;border-radius:.75rem;background:#222936;box-shadow:0 12px 32px -4px rgb(0 0 0 / .55),0 2px 6px rgb(0 0 0 / .55)}
+.calc-select-list.up{top:auto;bottom:calc(100% + 4px)}
+.calc-select-item{display:grid;grid-template-columns:minmax(0,1fr) 18px;align-items:center;gap:.75rem;min-height:35px;padding:.4rem .75rem;border:0;border-radius:.4rem;background:none;color:var(--fg);font:inherit;font-size:.95rem;text-align:left;cursor:pointer}
+.calc-select-item:hover,.calc-select-item:focus-visible,.calc-select-item[aria-checked=true]{background:rgb(85 185 198 / .16);outline:none}
+.calc-select-check{display:inline-flex;color:var(--accent)}
+.calc-select-window{width:min(21.25rem,calc(100vw - 2rem));max-width:none;max-height:calc(100dvh - 12rem);padding:0;overflow:hidden;border:1px solid #3a4252;border-radius:.75rem;background:#222936;color:var(--fg);box-shadow:0 12px 32px -4px rgb(0 0 0 / .55),0 2px 6px rgb(0 0 0 / .55)}
+.calc-select-window[open]{display:flex;flex-direction:column}
+.calc-select-window::backdrop{background:#0e1117;opacity:.7}
+.calc-select-window header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;padding:0 .5rem 0 1rem;border-bottom:1px solid #3a4252}
+.calc-select-window h2{margin:0;font-size:1.05rem}
+.calc-select-close{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:.5rem;background:none;color:var(--fg);cursor:pointer}
+.calc-select-rows{display:flex;flex-direction:column;min-height:0;padding:.25rem;overflow-y:auto;overscroll-behavior:contain}
+.calc-select-rows>*{flex-shrink:0}
+@media (pointer:coarse){.calc-select-item{min-height:44px;font-size:1rem}.calc-select-close::after{content:"";position:absolute;inset:-2px}}
 .calc-combo{position:relative;display:block}
 .calc-combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:.25rem;list-style:none;max-height:320px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:.45rem;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .4)}
 .calc-combo-list.up{top:auto;bottom:calc(100% + 4px)}
@@ -682,6 +691,12 @@ export const CALC_STYLE = `
 .calc-done{padding:.6rem .8rem;border:1px solid var(--border);border-radius:.5rem;margin:.6rem 0 0;color:#d3d8e2}
 .calc-est{color:var(--draw);font-weight:600}
 @media (max-width:700px){.calc-units label{min-height:44px}.calc-size{grid-template-columns:1fr}.calc-shape{order:-1;flex-direction:row;justify-content:center}.calc-shape>span{max-width:7.5rem}.calc-shape figcaption{text-align:left;max-width:12rem}}
+/* App density by pointer: 32 px controls with a mouse, 40 px (44 px taps) on touch; numbers right-aligned in tabular figures. */
+.calc input:not([type=radio]):not([type=checkbox]),.calc select,.calc-select-field{height:32px;padding-block:0;font-size:.95rem}
+.calc input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.calc-chips span{min-height:32px;padding:0 .85rem}
+.calc-chips legend{line-height:32px}
+@media (pointer:coarse){.calc input:not([type=radio]):not([type=checkbox]),.calc select,.calc-select-field{height:40px;font-size:1rem}.calc-chips span{min-height:40px}.calc-chips legend{line-height:40px}.calc-chips label::after{content:"";position:absolute;inset:-2px 0}}
 `;
 
 // ---- Open baffle ----
@@ -772,6 +787,8 @@ export const liveChartCss = () => appChartCss(LIVE_CHART_MARKUP);
 export interface CalcPage {
   path: string;
   title: string;
+  /** The `<title>` for search results (≤ 60 characters, #1383); `title` stays the headline and share title. */
+  searchTitle: string;
   description: string;
   h1: string;
   lede: string;
@@ -789,6 +806,7 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/subwoofer-box/",
     title: "Subwoofer box calculator: compact, balanced and deep boxes for your sub",
+    searchTitle: "Subwoofer box calculator: compact, balanced and deep",
     description: "What box for my sub? Three boxes for your subwoofer and amplifier, compact to deep, sealed or ported, with box size in litres and ft³, port size and air speed.",
     h1: "Subwoofer box calculator",
     lede: "Pick your sub and your amplifier's power: three boxes that suit it, from compact to deep, sealed or ported, each worked out with the simulator's own engine.",
@@ -801,6 +819,7 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/port-length/",
     title: "Port length calculator: round and slot ports, with air speed",
+    searchTitle: "Port length calculator: round and slot ports",
     description: "Work out a speaker port's length for any box and tuning, round or slot, with flares, end corrections and the port's own volume. Then check its air speed with your driver.",
     h1: "Port length calculator",
     lede: "The length of a round or slot port for your box and tuning, worked out with the simulator's own port model. Pick your driver to see whether the port will chuff.",
@@ -813,6 +832,7 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/passive-radiator/",
     title: "Passive radiator calculator: added mass, tuning and PR travel",
+    searchTitle: "Passive radiator calculator: added mass and tuning",
     description: "Work out how much mass to add to a passive radiator for any box and tuning, from the PR database or your own values. Then check the PRs keep up with your driver.",
     h1: "Passive radiator calculator",
     lede: "The added mass that tunes your box, worked out with the simulator's own PR model. Pick your driver to see whether the PRs run out of travel before the cone does.",
@@ -825,6 +845,7 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/sealed-box/",
     title: "Sealed box calculator: box volume for any Qtc, with F3 and excursion",
+    searchTitle: "Sealed box calculator: box volume for any Qtc",
     description: "Work out a sealed speaker box's volume from your driver's T/S parameters and the Qtc you want, or the Qtc, F3 and cone excursion of the box you already have.",
     h1: "Sealed box calculator",
     lede: "The box volume for the Qtc you want, or the Qtc, F3 and cone excursion of the box you have, worked out with the simulator's own engine.",
@@ -837,6 +858,7 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/ported-box/",
     title: "Ported box calculator: QB3, C4 and BB4 boxes with port size",
+    searchTitle: "Ported box calculator: QB3, C4 and BB4 boxes",
     description: "Size a ported speaker box for your driver the way WinISD's wizard does (QB3, C4, BB4), with a port that fits, its air speed and the cone's excursion at your power.",
     h1: "Ported box calculator",
     lede: "A ported box for your driver, sized as WinISD's wizard sizes it, with a port that fits and its air speed, worked out with the simulator's own engine.",
@@ -849,9 +871,10 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/box-volume/",
     title: "Speaker box volume calculator: net litres for any shape, minus driver, port and bracing",
+    searchTitle: "Speaker box volume calculator: net litres, any shape",
     description: "Work out a speaker box's real net volume from its outside size and walls: box, car wedge, cylinder, sphere or tapered, minus driver, port, PR and bracing. Or the size for the litres you want.",
     h1: "Box volume calculator",
-    lede: "The real net volume of your box: outside size and walls in, minus the driver, ports, passive radiators and bracing, for a box, car wedge, cylinder, sphere or tapered box. Or the outside size for the net volume you want. The same sums as the simulator's Build tab.",
+    lede: "The real net volume of your box: outside size and walls in, minus the driver, ports, passive radiators and bracing, for a box, car wedge, cylinder, sphere or tapered box. Or the outside size for the net volume you want. The same sums as the simulator's Build.",
     crumb: "Box volume",
     md: "box-volume.md",
     values: () => boxVolumeExampleValues(),
@@ -861,6 +884,7 @@ export const CALC_PAGES: CalcPage[] = [
   {
     path: "/calculators/open-baffle/",
     title: "Open baffle calculator: dipole peak, bass loss and the EQ that wins it back",
+    searchTitle: "Open baffle calculator: dipole peak, bass loss and EQ",
     description: "Work out an open baffle's dipole peak and null, how much bass it loses against the same driver in a wall, and the EQ that wins it back. Or the board size for the peak you want.",
     h1: "Open baffle calculator",
     lede: "How a board or frame shapes the bass: where its dipole peak and first null fall, how much bass it loses against the same driver in a wall, and the EQ that wins it back. Or the board size for the peak you want. Worked out with the simulator's own open baffle model.",

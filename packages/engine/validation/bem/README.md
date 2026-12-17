@@ -183,3 +183,55 @@ The thick-board BEM curves and the run scripts are on the `ob-bem-data` branch.
 `frames/frame_thick.py` (with `thick.py` on the `ob-bem-data` branch) solves the same frames with 18 mm
 walls and board as one rigid solid; `frames/FT1.csv` (H), `frames/FT4.csv` (U) and `frames/FT5.csv` (U, 45 × 100 × 30 cm, cone 35 cm up) are its curves.
 
+
+## Closed box, any direction (`btm_box.py`, `bem_box.py`)
+
+For off-axis (#554): `btm_box.py` is `btm_thick.py` with the listener at infinity in any
+direction and no rear source (a closed box W × H × D, driver on the front). `bem_box.py` solves
+the same box by BEM (closed surface, Burton–Miller, so the box's interior modes don't spoil it),
+horizontal and vertical planes 0–180° in 10° steps, written to `box/<name>.csv`.
+
+Spot check, box 25 × 40 × 30 cm, cone a = 5 cm at (12.5, 28) cm, BEM h 4 cm / edges 1.5 cm
+(2245 unknowns):
+
+| f (Hz) | 0° BEM / BTM (dB) | 90° hor | 180° |
+|---|---|---|---|
+| 30 | +0.021 / +0.008 | −0.021 / −0.021 | −0.002 / +0.010 |
+| 300 | +3.595 / +3.595 | −0.047 / −0.047 | +0.744 / +0.760 |
+| 800 | +8.197 / +8.201 | +0.675 / +0.661 | −1.108 / −1.093 |
+
+Low-frequency limit: |F| = 1.00 ± 0.01 in every direction (a small box radiates as a free
+monopole) with 2 cm edge nodes; with 5 cm nodes, directions close to the front's plane (±80–100°)
+are off by up to ~0.25 dB. First order uses its own quadrature, split at each lit edge's apex
+point: near a shadow boundary the integrand peaks there (without it, 75° up on a box with the cone
+7 cm under the top read +2.6 dB at 20 Hz). Truncating the edge series above 1 kHz (tweeter on a 20 × 35 × 28 box, point source):
+orders ≤ 3 are within 0.04 dB of the full sum at 1.5 and 3 kHz, orders ≤ 2 within 0.13 dB at
+those angles (0.37 dB worst over 0–180° at 3 kHz), first order alone up to 2.3 dB off.
+
+`box-btm-reference.json` holds the Python model's values (all orders, point cone, 5 cm nodes, front
+edges at most D/6 apart; `python btm_box.py reference`) for two boxes, used by `test/cabinet-diffraction.test.ts` to check the engine port
+(`src/cabinetDiffraction.ts`) to 0.01 dB. The engine lights the edges from the cone's centre times
+the piston's grazing directivity 2·J₁(ka)/(ka) instead of averaging over the cone face: within
+0.1 dB of the BEM above for a 5 cm cone.
+
+Full reference runs (about 2–3 min per frequency on 2 cores, 3,000–7,000 unknowns):
+
+    python bem_box.py A-woofer  0.20 0.35 0.28 0.10 0.12 0.065 50 2000 6
+    python bem_box.py A-tweeter 0.20 0.35 0.28 0.10 0.28 0.013 50 2000 6
+    python bem_box.py B-wide    0.40 0.60 0.15 0.12 0.45 0.040 50 2000 6
+
+Results (`box/*.csv`, solved on a Proxmox LXC, 27 Nov 2026), engine against BEM, horizontal and
+vertical 0–180° in 10° steps, 50 Hz–2 kHz at 1/6 octave, levels below −20 dB left out:
+
+| Box | Mean | Worst ≤ 1.2 kHz | Worst 0–60° | Worst above 1.2 kHz |
+|---|---|---|---|---|
+| A-woofer 20 × 35 × 28, a 6.5 cm at (10, 12) | 0.07 dB | 0.34 dB | 0.35 dB | 1.30 dB (ver 170°, 2 kHz, BEM −15.8 dB) |
+| A-tweeter, a 1.3 cm at (10, 28) | 0.02 dB | 0.20 dB | 0.05 dB | 0.14 dB |
+| B-wide 40 × 60 × 15, a 4 cm at (12, 45) | 0.03 dB | 0.43 dB | 0.13 dB | 1.30 dB (hor 170°, 1.8 kHz, BEM −16.2 dB) |
+
+The larger errors above 1.2 kHz are all behind the box (110–170°) at −8 to −16 dB, where the BEM
+mesh is λ/6 at 2 kHz and the engine lights the edges from the cone's centre. With every edge node
+5 cm apart, B-wide was 3.4 dB off at 170° (ver, 566 Hz): the hop from a front edge to a rear edge
+across a 15 cm side face needs finer nodes (Python model, that point: h 5 / 2.5 / 1.25 cm gives
+−8.81 / −5.96 / −5.47 dB against BEM −5.64 dB). Front edges are now at most D/6 apart; refining the
+front or the rear edges does the same, and the front costs least.

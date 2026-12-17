@@ -25,7 +25,18 @@ test("product page: breadcrumb, parameters and mounting", () => {
   assert.equal(r.xmech_mm, 8); // 16 mm peak to peak
   assert.equal(r.pe_w, 700); // AES, not the continuous rating
   assert.equal(r.cutout_mm, 285);
-  assert.equal(r.depth_mm, 140.1);
+  // Celestion's "Overall depth" is front-most point to back: not the mounting depth.
+  assert.equal(r.depth_mm, undefined);
+  assert.equal(r.depth_overall_mm, 140.1);
+  assert.equal(r.frame_od_mm, 315);
+  assert.equal(r.bolt_holes, 8);
+  assert.equal(r.bolt_circle_mm, 297); // "294-300mm": slotted holes, the middle
+  assert.equal(r.flange_mm, 10.3);
+  assert.equal(r.weight_kg, 4.9);
+  assert.equal(r.vc_mm, 75); // not the "3in" in the summary line
+  assert.equal(r.cone_material, "Glass loaded cellulose");
+  assert.equal(r.surround_material, "Triple roll, cloth sealed");
+  assert.equal(r.frame_material, "Cast aluminium");
 });
 
 test("summary line above the list doesn't fool it; categories", () => {

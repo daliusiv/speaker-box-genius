@@ -9,6 +9,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { markSvg } from "./mark.ts";
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -68,7 +69,7 @@ ${rows}
 <g stroke="#282d37" stroke-width="2">${grid}</g>
 <g class="ax">${labels}</g>
 ${paths}
-<g transform="translate(60 568)"><rect width="40" height="40" rx="9" fill="#1a1e26"/><circle cx="20" cy="24" r="10" fill="none" stroke="#fb923c" stroke-width="4"/><circle cx="20" cy="9" r="3" fill="#8e96aa"/><text x="56" y="30" class="brand">Speaker Box Genius</text></g>
+<g transform="translate(60 568)">${markSvg(40)}<text x="56" y="30" class="brand">Speaker Box Genius</text></g>
 <text x="${CARD_W - 60}" y="598" text-anchor="end" class="sub" font-size="26">speakerboxgenius.com</text>
 </svg>`;
 }

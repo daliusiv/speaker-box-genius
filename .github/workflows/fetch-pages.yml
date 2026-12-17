@@ -1,0 +1,35 @@
+name: Fetch brand pages (scratch)
+# Temporary: reads manufacturer websites (with permission) on the self-hosted runner and
+# commits the pages to fetch-data/<branch>, for writing importers. Lives only on fetch/** branches.
+on:
+  push:
+    branches: ["fetch/**"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Datasheets
+        run: |
+          mkdir -p pages/raw
+          UA="SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with the manufacturer's permission)"
+          curl -sSL -A "$UA" "https://www.bishopsound.com/products.json?limit=250" -o pages/raw/products.json
+          curl -sSL -A "$UA" https://www.bishopsound.com/products/bsp12-bass-mid-range-driver -o pages/raw/bsp12.html
+          grep -o 'https://cdn.shopify.com/s/files/[^"]*/B[SDW]P[^"]*\.pdf[^"]*' pages/raw/bsp12.html | sort -u > pages/raw/pdfs.txt
+          while read u; do f=$(basename "${u%%\?*}"); sleep 1; curl -sSL -A "$UA" "$u" -o "pages/raw/$f"; done < pages/raw/pdfs.txt
+          ls -la pages/raw
+      - name: Commit pages to a data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan "fetch-data/${GITHUB_REF_NAME#fetch/}"
+          git rm -rq --cached .
+          git add -f pages
+          git commit -qm "Fetched pages"
+          git push -f origin "HEAD:refs/heads/fetch-data/${GITHUB_REF_NAME#fetch/}"

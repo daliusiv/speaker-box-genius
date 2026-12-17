@@ -17,8 +17,12 @@
 #    there, "## 1.1.0 (<date>)"), then the public commit's description; the public commit is
 #    tagged v<version> (scripts/changelog.ts). With no Unreleased entries: no new version, no tag.
 #
+#    If an earlier run released a version on dev main but its public push failed (no tag on public
+#    for CHANGELOG's newest release), the next run publishes and tags that version.
+#
 # Env: DRY_RUN=1 (no pushes), PUBLISH_ALLOWED=0 (skip step 2, e.g. dev checks not green),
-# SYNC_DATE (default: today, UTC). Writes key=value to $GITHUB_OUTPUT and Markdown to
+# CHECKED_SHA (the dev main commit whose checks were read: publishing waits if dev main has moved
+# since), SYNC_DATE (default: today, UTC). Writes key=value to $GITHUB_OUTPUT and Markdown to
 # $GITHUB_STEP_SUMMARY when those are set.
 set -euo pipefail
 # Name the failing command in the log (a failing $(…) would otherwise exit silently).
@@ -58,7 +62,8 @@ if [ -z "$base" ] && ! base=$(git merge-base "$dev" "$pub"); then
   # the newest public commit whose files equal some dev commit's files.
   dev_trees=$(git log --format=%T "$dev")
   base=""
-  for c in $(git rev-list --first-parent --max-count=500 "$pub"); do
+  mapfile -t pub_commits < <(git rev-list --first-parent --max-count=500 "$pub")
+  for c in "${pub_commits[@]}"; do
     if grep -qx "$(git rev-parse "$c^{tree}")" <<<"$dev_trees"; then base=$c; break; fi
   done
   if [ -z "$base" ]; then
@@ -72,6 +77,8 @@ say "### Sync with public"
 say "- dev main \`${dev:0:7}\`, public main \`${pub:0:7}\`, last sync point \`${base:0:7}\`"
 
 incoming=$(git rev-list --reverse --no-merges "$base..$pub")
+# The same commits as an array, for the loops (no word splitting on the hashes).
+mapfile -t incoming_commits < <(git rev-list --reverse --no-merges "$base..$pub")
 out incoming_count "$(echo -n "$incoming" | grep -c . || true)"
 
 # Are all public changes already in dev? (Merging them into dev changes nothing.)
@@ -85,7 +92,7 @@ fi
 if [ "$absorbed" = 0 ] && [ -n "$incoming" ]; then
   picked=$(git log --format=%B "$dev" | sed -n 's/^(cherry picked from commit \([0-9a-f]\{40\}\))$/\1/p')
   absorbed=1
-  for c in $incoming; do grep -qx "$c" <<<"$picked" || { absorbed=0; break; }; done
+  for c in "${incoming_commits[@]}"; do grep -qx "$c" <<<"$picked" || { absorbed=0; break; }; done
   [ "$absorbed" = 1 ] && say "- Public's commits were copied into dev by hand (cherry-pick -x): nothing more to bring in"
 fi
 
@@ -94,11 +101,11 @@ out incoming false
 if [ "$absorbed" = 0 ] && [ -n "$incoming" ]; then
   say "- Public has commits that dev main doesn't: copying them onto \`$INCOMING_BRANCH\`"
   git checkout -q -B "$INCOMING_BRANCH" "$dev"
-  for c in $incoming; do
+  for c in "${incoming_commits[@]}"; do
     say "  - \`${c:0:7}\` $(git log -1 --format='%s (%an)' "$c")"
     if ! git cherry-pick -x --allow-empty "$c" >/dev/null 2>&1; then
       if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
-        say "- **Conflict** copying \`${c:0:7}\`: resolve by hand (`git cherry-pick -x` it onto a branch from dev main, open a PR in dev; after it merges the next run sees it)."
+        say "- **Conflict** copying \`${c:0:7}\`: resolve by hand (\`git cherry-pick -x\` it onto a branch from dev main, open a PR in dev; after it merges the next run sees it)."
         git cherry-pick --abort
         out conflict true
         exit 3
@@ -122,6 +129,9 @@ elif [ "$absorbed" = 0 ]; then
   out published false
 elif [ "$PUBLISH_ALLOWED" != 1 ]; then
   say "- **Not publishing:** dev main's checks aren't all green."
+  out published false
+elif [ -n "${CHECKED_SHA:-}" ] && [ "$CHECKED_SHA" != "$dev" ]; then
+  say "- **Not publishing:** dev main moved to \`${dev:0:7}\` after its checks were read on \`${CHECKED_SHA:0:7}\`. Run again once its checks are green."
   out published false
 else
   # Changelog: turn CHANGELOG.md's Unreleased section into the next release ("## 1.1.0 (date)";
@@ -152,6 +162,15 @@ else
       dated=$(bot git commit-tree "$dev_tree" -p "$dev" -m "Changelog: $what")
       push "$DEV_REMOTE" "$dated:refs/heads/main"
       say "- Changelog: $([ -n "$version" ] && echo "Unreleased released as v${version}" || echo "empty Unreleased heading removed") on dev main (\`${dated:0:7}\`)$([ "$DRY_RUN" = 1 ] && echo ", not pushed: dry run")."
+    fi
+    # Nothing new, but the newest release has no tag on public: an earlier run released it on dev
+    # main and then failed to push to public. Publish it as that version now.
+    if [ -z "$version" ]; then
+      latest=$(sed -n 's/^## \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\) (.*/\1/p' "$tmp/new.md" | head -n1)
+      if [ -n "$latest" ] && ! git ls-remote --exit-code --tags "$PUBLIC_REMOTE" "refs/tags/v$latest" >/dev/null 2>&1; then
+        version=$latest
+        say "- v$latest is released on dev main but not tagged on public (an earlier public push failed): publishing it as v$latest."
+      fi
     fi
     if git cat-file -e "$pub:CHANGELOG.md" 2>/dev/null; then git show "$pub:CHANGELOG.md" > "$tmp/old.md"; else : > "$tmp/old.md"; fi
     notes=$(node --experimental-strip-types --disable-warning=ExperimentalWarning "$HERE/changelog.ts" notes "$tmp/new.md" "$tmp/old.md")

@@ -34,7 +34,7 @@ function readState(file: string): State | undefined {
 /** Paths that are new in `next` or whose content hash changed. Removed pages aren't sent. */
 export function changedPaths(prev: State, next: State): string[] {
   return Object.keys(next)
-    .filter((p) => prev[p]?.hash !== next[p].hash)
+    .filter((p) => prev[p]?.hash !== next[p]!.hash)
     .sort();
 }
 
@@ -65,13 +65,13 @@ async function submit(file: string): Promise<void> {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [cmd, a, b, out] = process.argv.slice(2);
-  if (cmd === "diff") {
+  if (cmd === "diff" && a && b && out) {
     const prev = readState(a);
     const next = readState(b);
     const paths = prev && next ? changedPaths(prev, next) : [];
     writeFileSync(out, paths.join("\n") + (paths.length ? "\n" : ""));
     console.log(prev ? `IndexNow: ${paths.length} new or changed pages` : "IndexNow: no previous sitemap state, sending nothing");
-  } else if (cmd === "submit") {
+  } else if (cmd === "submit" && a) {
     await submit(a);
   } else {
     console.error("usage: indexnow.ts diff <prev> <next> <out> | submit <urls.txt>");

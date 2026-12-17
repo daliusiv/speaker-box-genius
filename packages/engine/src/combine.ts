@@ -25,3 +25,45 @@ export function combineAtDistance(a: Complex, b: Complex, d_m: number, w: number
   const m = abs(sum);
   return m > 0 ? scale(sum, Math.sqrt(Math.max(pw, 0)) / m) : sum;
 }
+
+/**
+ * The cone `a` and several sources `parts` (PR groups, #994), each `d_m` from the cone: what the
+ * listener gets. "on-axis": each part arrives its own d/c later. "power": point sources, every
+ * pair's power summed with sinc(k·d) of their spacing: `spacing_m(i, j)` when the caller knows where
+ * the parts are, else |d1 − d2| (equal distances = side by side). With one part (or all at the same
+ * distance) it is exactly combineAtDistance of the cone and their sum.
+ */
+export function combineParts(a: Complex, parts: readonly { u: Complex; d_m: number }[], w: number, c: number, mode: PathMode, spacing_m?: (i: number, j: number) => number | undefined): Complex {
+  const live = parts.map((p, k) => ({ ...p, k })).filter((p) => p.u.re !== 0 || p.u.im !== 0);
+  if (live.length === 0) return a;
+  const d0 = live[0]!.d_m;
+  if (live.every((p) => p.d_m === d0) && (mode === "on-axis" || !spacing_m)) {
+    let b: Complex = cx(0);
+    for (const p of live) b = add(b, p.u);
+    return combineAtDistance(a, b, d0, w, c, mode);
+  }
+  if (mode === "on-axis") {
+    let out = a;
+    for (const p of live) out = add(out, p.d_m > 0 ? mul(p.u, cx(Math.cos((w * p.d_m) / c), -Math.sin((w * p.d_m) / c))) : p.u);
+    return out;
+  }
+  const src = [{ u: a, d_m: 0, k: -1 }, ...live];
+  // Two parts' spacing: as given (their real places), else the difference of their distances.
+  const apart = (x: { d_m: number; k: number }, y: { d_m: number; k: number }) => (x.k < 0 || y.k < 0 ? Math.abs(x.d_m - y.d_m) : (spacing_m?.(x.k, y.k) ?? Math.abs(x.d_m - y.d_m)));
+  const sinc = (d: number) => {
+    const kd = (w * d) / c;
+    return kd > 0 ? Math.sin(kd) / kd : 1;
+  };
+  let pw = 0;
+  let sum: Complex = cx(0);
+  for (let i = 0; i < src.length; i++) {
+    sum = add(sum, src[i]!.u);
+    pw += abs(src[i]!.u) ** 2;
+    for (let j = i + 1; j < src.length; j++) {
+      const x = src[i]!.u, y = src[j]!.u;
+      pw += 2 * (x.re * y.re + x.im * y.im) * sinc(apart(src[i]!, src[j]!));
+    }
+  }
+  const m = abs(sum);
+  return m > 0 ? scale(sum, Math.sqrt(Math.max(pw, 0)) / m) : sum;
+}

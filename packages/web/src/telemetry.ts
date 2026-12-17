@@ -18,14 +18,14 @@
  */
 import type { PostHog } from "posthog-js";
 import { isLocalHost } from "./errorScrub.ts";
-import { browserSaysNo, cleanEvent, type Context, type UsageEvent, type UsageProps } from "./telemetrySchema.ts";
+import { browserSaysNo, cleanEvent, internalBrowser, type Context, type UsageEvent, type UsageProps, pushCapped } from "./telemetrySchema.ts";
 
 const TOKEN: string | undefined = import.meta.env.VITE_POSTHOG_TOKEN;
 /** The browser sends Do Not Track or Global Privacy Control: nothing is sent at all (Settings shows the switch off). */
 export const browserAskedNotToTrack = browserSaysNo(navigator as Navigator & { globalPrivacyControl?: boolean }, window as Window & { doNotTrack?: string });
 const enabled = import.meta.env.PROD && !!TOKEN && !isLocalHost(location.hostname) && !browserAskedNotToTrack;
 
-/** Settings → Privacy → Help improve the app, kept in this browser only ("off" when switched off). */
+/** System → Settings → Privacy → Help improve the app, kept in this browser only ("off" when switched off). */
 const PREF = "sbg.usageStats";
 /** Usage stats on or off (crash reports aren't affected). On unless switched off in Settings. */
 let usage = (() => {
@@ -45,15 +45,18 @@ let ph: PostHog | null = null;
  */
 export const REPLAY = {
   maskAllInputs: true,
-  blockSelector: 'a[href*="#"], input[type="range"]',
+  // The curve tracer's picture and page thumbnails are the user's file (its name is in the alt text): never recorded.
+  blockSelector: 'a[href*="#"], input[type="range"], .trace-chart, .trace-pages, img[src^="data:"]',
   recordCrossOriginIframes: false,
   recordHeaders: false,
   recordBody: false,
 } as const;
+/** The SDK couldn't load (blocked, offline): nothing is kept for it from then on. */
+let gaveUp = false;
 const early: unknown[] = [];
 const pending: (() => void)[] = [];
-const onError = (e: ErrorEvent) => early.push(e.error ?? e.message);
-const onRejection = (e: PromiseRejectionEvent) => early.push(e.reason);
+const onError = (e: ErrorEvent) => pushCapped(early, e.error ?? e.message, 50);
+const onRejection = (e: PromiseRejectionEvent) => pushCapped(early, e.reason, 50);
 
 if (enabled) {
   addEventListener("error", onError);
@@ -64,9 +67,9 @@ if (enabled) {
 
 /** Run now if the SDK is ready, else once it is (dropped when reporting is off). */
 function whenReady(fn: () => void) {
-  if (!enabled) return;
+  if (!enabled || gaveUp) return;
   if (ph) fn();
-  else if (pending.length < 200) pending.push(fn);
+  else pushCapped(pending, fn, 200);
 }
 
 /** A named usage event (telemetrySchema.ts USAGE_EVENTS); properties outside the schema never leave. */
@@ -88,7 +91,7 @@ export function setContext(ctx: Context): void {
   whenReady(() => ph!.register(ctx as Record<string, unknown>));
 }
 
-/** Whether usage stats are on (Settings → Privacy); always false when the browser asked not to be tracked. */
+/** Whether usage stats are on (System → Settings → Privacy); always false when the browser asked not to be tracked. */
 export function usageStatsOn(): boolean {
   return usage && !browserAskedNotToTrack;
 }
@@ -106,6 +109,15 @@ export function setUsageStats(on: boolean): void {
     else localStorage.setItem(PREF, "off");
   } catch {
     // not remembered: back on next visit
+  }
+}
+
+/** This browser's storage, or null where it's blocked. */
+function safeStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
   }
 }
 
@@ -130,8 +142,12 @@ async function start() {
       rageclick: true,
       capture_dead_clicks: true,
       capture_heatmaps: true,
-      capture_performance: { web_vitals: true, network_timing: false },
-      // Replays only with usage stats on (Settings → Privacy); masked as REPLAY says.
+      // Layout shift, slow taps and the largest paint also name the element involved (a CSS selector
+      // and timings, no text; posthog-js keeps a fixed list of attribution keys), so a field CLS / INP
+      // number can be traced to the part of the page that moved or was slow (#490). The SDK's default is
+      // INP + LCP; CLS is added.
+      capture_performance: { web_vitals: true, web_vitals_attribution: ["CLS", "INP", "LCP"], network_timing: false },
+      // Replays only with usage stats on (System → Settings → Privacy); masked as REPLAY says.
       disable_session_recording: !usage,
       session_recording: REPLAY,
       enable_recording_console_log: false,
@@ -150,6 +166,7 @@ async function start() {
     posthog.register({
       app_version: import.meta.env.VITE_APP_VERSION || "unreleased",
       site: location.hostname === "speakerboxgenius.com" ? "live" : "preview",
+      ...(internalBrowser(location.search, safeStorage()) && { internal: "yes" }),
     });
     ph = posthog;
     removeEventListener("error", onError);
@@ -157,6 +174,11 @@ async function start() {
     for (const fn of pending.splice(0)) fn();
     for (const err of early.splice(0)) posthog.captureException(err);
   } catch {
-    // Blocked by the browser or offline: the app works the same without it.
+    // Blocked by the browser or offline: the app works the same without it. Nothing waits for it any more.
+    removeEventListener("error", onError);
+    removeEventListener("unhandledrejection", onRejection);
+    early.length = 0;
+    pending.length = 0;
+    gaveUp = true;
   }
 }

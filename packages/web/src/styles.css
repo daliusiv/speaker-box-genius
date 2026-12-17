@@ -1,25 +1,25 @@
 :root {
-  /* Dark only: navy-charcoal canvas, elevated cards, cyan for what you can act on. */
+  /* Dark only: graphite canvas, lighter cards, teal for what you can act on. */
   color-scheme: dark;
-  --bg: #11141a; /* app canvas */
-  --card: #1a1e26; /* elevation surface; groups UI without heavy borders */
-  --well: #11141a; /* inputs, segmented tracks */
-  --border: #282d37; /* sliders, inactive tab/pill bounds, unselected options */
-  --input-border: #343b4a; /* a little stronger, so fields stand out from the card */
-  --grid: #282d37;
-  --divider: #262b35; /* table rows */
-  --fg: #e6e9ef;
-  --muted: #8b93a3; /* secondary text, 5.3:1 on cards */
-  --inactive: #6b7280; /* inactive controls, axis ticks (3:1 non-text) */
-  --faint: #4b5266; /* disabled controls */
-  --accent: #4ed7e9; /* interactive only: active tabs, toggles, scrub, focus */
-  --accent-soft: rgb(78 215 233 / 0.15);
-  --hover: rgb(230 233 239 / 0.05); /* faint fg tint behind a hovered or pressed row */
-  --on-accent: #0b1220;
-  --accent-fg: #0b1220;
-  --draw: #fb923c; /* diagrams and sketches (the brand orange, as the logo) */
-  --over: #f87171;
-  --warn: #fbbf24;
+  --bg: #10141b; /* app canvas */
+  --card: #1b212b; --raised: #2a3441; --raised-border: #4a576a; --menu-border: #465264; --menu-head: #acb6c3; --menu-fg: #e0e5ed; --menu-muted: #acb6c3; --menu-hover: #344253; --menu-check: #55b9c6; --shadow: rgb(0 0 0 / 0.5); /* cards (group UI without heavy borders); open menus a step above, their edge and drop shadow; --menu-*: an open menu's own edge, text, row and tick (#1365) */
+  --well: #11161e; --well-half: #1f2631; /* inputs, segmented tracks; fold rows and their open bodies */
+  --chart: #151a23; --card-head: #242c38; --nest: #212935; /* chart cards; a card's header band; a way tab under the pointer */
+  --border: #35404e; --divider: #2f3947; --grid: #2a3442; /* inactive tab and track bounds; card edges and table rows; chart grid lines */
+  --input-border: #657184; --input-border-hover: #8c9aae; --scroll-thumb: #748297; /* edges of every field, dropdown, stepper and switch: just over 3:1 on cards, wells and fold rows (WCAG 1.4.11), no brighter; scrollbars */
+  --control-border: #465264; --control-hover: #323d4c; --control-border-hover: #657388; /* buttons, chips and pills: their edge; a button under the pointer */
+  --fg: #e0e5ed; --head: #edf0f5; --label: #b7c0cc; --muted: #acb6c3; /* text; titles and typed values; field labels and axis numbers; secondary text, 7.9:1 on cards */
+  --inactive: #7e8b9d; --faint: #596678; /* inactive controls (3:1 non-text); disabled controls */
+  --accent: #55b9c6; --accent-soft: rgb(85 185 198 / 0.16); --on-accent: #10141b; --accent-fg: #10141b; /* interactive (active tabs, toggles, scrub, focus) and a value that differs from the built one */
+  --tint: #1d3841; --tint-edge: #3f8d98; --tint-fg: #8fdce4; --info-fill: rgb(85 185 198 / 0.06); /* selected tabs, chips and switches: fill, edge, text; an info notice */
+  --primary: #1e6c78; --primary-border: #3f97a3; --on-primary: #f1f5f8; /* the main button */
+  --hover: rgb(224 229 237 / 0.05); /* faint fg tint behind a hovered or pressed row */
+  --track: #3a4656; /* a slider past its thumb */
+  --draw: #ea9444; /* diagrams and sketches (a calmer step of the logo's orange) */
+  --over: #e8877c; --over-edge: #a8625b; --over-fill: #2c2227; /* past a limit; the Checks button then */
+  --warn: #e2b25a;
+  --ok: #8fd9b0;
+  --ok-solid: #4eb07d; /* all-OK marks: a check, or a check on a circle (graphic, 3:1 on cards) */
   font-family: "Inter Variable", Inter, "SF Pro Text", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   background: var(--bg);
@@ -40,7 +40,7 @@ a {
 
 h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: var(--text-xl);
 }
 
 h2 {
@@ -53,12 +53,10 @@ h2 {
 
 h2 input[type="checkbox"] {
   margin-left: auto;
-  width: 1.1rem;
-  height: 1.1rem;
 }
 
 p {
-  margin: 0.25rem 0 0;
+  margin: var(--space-1) 0 0;
 }
 
 .muted,
@@ -67,22 +65,42 @@ p {
 }
 
 .hint {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 /* ---- layout ---- */
 
 .layout {
   display: grid;
-  grid-template-columns: 25rem 1fr;
+  grid-template-columns: 336px 1fr;
   grid-template-areas:
     "top top"
+    "speaker speaker"
     "panel charts";
   gap: 1rem;
   /* Wide screens: the charts column grows (two charts a row from ~1700 px); past 2400 px lines get too long to read. */
   max-width: 2400px;
   margin: 0 auto;
   padding: 1rem;
+}
+
+/* Tablets and small laptops (768–1099 px): the desktop layout with a narrower panel. */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+
+/* Wide screens: notes keep a readable line length; the drive slider doesn't stretch across the whole bar. */
+@media (min-width: 1440px) {
+  .link-note,
+  .charts > .ui-notice {
+    max-width: 72ch;
+  }
+
+  .drive-bar input[type="range"] {
+    max-width: 480px;
+  }
 }
 
 .top {
@@ -105,15 +123,9 @@ p {
   min-width: 0;
 }
 
-/* One height for the logo, undo/redo, Share and ☰, so the header lines up. */
+/* One height for the logo and the header's kit buttons, so the header lines up. */
 .top {
-  --head-h: 2.25rem;
-}
-
-@media (pointer: coarse) {
-  .top {
-    --head-h: 2.75rem;
-  }
+  --head-h: var(--size-control);
 }
 
 .top .logo {
@@ -127,11 +139,26 @@ p {
   white-space: nowrap;
 }
 
-.top .share > button,
-.top button.menu-button,
-.top .undo-redo button.icon {
-  height: var(--head-h);
-  min-height: 0;
+/* The logo and name open the start launcher; the name is the button, so keyboards reach it too. */
+.top > .title {
+  position: relative;
+  isolation: isolate;
+  cursor: pointer;
+}
+
+/* A 44px tap area though the logo is drawn at the header's control height. */
+.top > .title::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6px 0;
+}
+
+.top .brand {
+  color: inherit;
+  text-decoration: none;
+  white-space: inherit;
+  cursor: pointer;
 }
 
 .top-actions {
@@ -156,7 +183,7 @@ p {
   min-width: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .layout {
     grid-template-columns: 1fr;
     grid-template-areas:
@@ -171,9 +198,9 @@ p {
 .card,
 .summary,
 .chart {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-lg);
   background: var(--card);
 }
 
@@ -224,14 +251,6 @@ input.name {
   font-size: 0.8rem;
 }
 
-.power {
-  grid-template-columns: auto 10rem 4.5rem;
-}
-
-.power input {
-  padding: 0;
-}
-
 button {
   padding: 0.45rem 0.9rem;
   font: inherit;
@@ -257,7 +276,7 @@ table {
 
 th,
 td {
-  padding: 0.3rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   text-align: right;
   white-space: nowrap;
 }
@@ -265,7 +284,7 @@ td {
 thead th {
   color: var(--muted);
   font-weight: 500;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 tbody th {
@@ -274,34 +293,38 @@ tbody th {
 
 td.over {
   color: var(--over);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ---- charts ---- */
 
 .chart {
   margin: 0;
+  background: var(--chart);
 }
 
 .chart figcaption {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin-bottom: 0.3rem;
-  font-size: 0.85rem;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
 }
 
 .chart-title {
+  color: var(--head);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 
 .chart-readout {
   font-variant-numeric: tabular-nums;
 }
 
-.chart svg {
+/* The plot (not an icon in its caption, nor a legend row's line swatch or caret, #1016). */
+.chart svg:not(.icon-svg, .legend-swatch, .legend-caret) {
   display: block;
   width: 100%;
   height: auto;
@@ -315,12 +338,13 @@ td.over {
 
 /* Whole-step lines between the labelled frequencies, on charts wide enough for them. */
 .grid.minor {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
+/* A chart may scale its ticks with the drawing: --tick-size on its svg (the polar map). */
 .tick {
-  fill: var(--inactive);
-  font-size: 11px;
+  fill: var(--label);
+  font-size: var(--tick-size, 12px);
 }
 
 .unit-label {
@@ -336,7 +360,7 @@ td.over {
   font-weight: 600;
   /* A dark halo keeps the label readable over curves and gridlines. */
   paint-order: stroke;
-  stroke: var(--card);
+  stroke: var(--chart);
   stroke-width: 5px;
   stroke-linejoin: round;
 }
@@ -357,117 +381,21 @@ td.over {
 }
 
 .cursor-dot {
-  stroke: var(--card);
+  stroke: var(--chart);
 }
 
 footer {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
-/* Site footer: intro, three link columns, fine print. */
-.site-footer {
-  margin-top: 1.5rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid var(--border);
-}
-
-.site-footer a {
-  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  text-underline-offset: 2px;
-}
-
-.footer-nav {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 40rem;
-  gap: 1rem;
-  margin: 1.2rem 0;
-}
-
-.footer-nav h3 {
-  margin: 0 0 0.3rem;
-  color: var(--fg);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.footer-nav ul {
+/* Checkboxes (a pick of several, or a choice saved with a form): the kit's accent and icon size. */
+input[type="checkbox"] {
+  width: var(--size-icon);
+  height: var(--size-icon);
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Links spaced for fingers; plain until hovered. */
-.footer-nav a,
-.footer-nav button.link {
-  display: inline-block;
-  padding: 0.3rem 0;
-  color: var(--muted);
-  font-weight: 400;
-  text-align: left;
-  text-decoration: none;
-}
-
-.footer-nav a:hover,
-.footer-nav button.link:hover {
-  color: var(--accent);
-}
-
-.footer-fine {
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.75rem;
-}
-
-/* ---- library picker ---- */
-
-.picker {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.6rem;
-  font-size: 0.85rem;
-}
-
-select {
-  flex: 1;
-  min-width: 0;
-  padding: 0.35rem 0.45rem;
-  font: inherit;
-  border: 1px solid var(--input-border);
-  border-radius: 6px;
-  background: var(--well);
-  color: var(--fg);
-}
-
-button.browse {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  font-weight: 500;
-  text-align: left;
-}
-
-button.browse::before {
-  content: "⌕";
-  margin-right: 0.45rem;
-  color: var(--muted);
-}
-
-button.browse .count {
-  margin-left: auto;
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  background: var(--border);
-  color: var(--muted);
-  font-size: 0.75rem;
+  accent-color: var(--accent);
+  vertical-align: middle;
 }
 
 /* ---- database browser (modal) ---- */
@@ -479,7 +407,7 @@ dialog.library {
   max-height: none;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--card);
   color: var(--fg);
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
@@ -499,9 +427,9 @@ dialog.library.assistant::backdrop {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 1rem 1.1rem 0;
-  gap: 0.6rem;
-  font-size: 0.9rem;
+  padding: var(--space-4) var(--space-4) 0;
+  gap: var(--space-2);
+  font-size: var(--text-md);
 }
 
 .lib-inner header {
@@ -512,18 +440,14 @@ dialog.library.assistant::backdrop {
 
 .lib-inner h2 {
   margin: 0;
-}
-
-.lib-inner button.icon {
-  font-size: 1.3rem;
-  line-height: 1;
+  font-size: var(--text-lg);
 }
 
 .lib-table {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  margin: 0 -1.1rem;
+  margin: 0 calc(-1 * var(--space-4));
   border-top: 1px solid var(--border);
 }
 
@@ -542,25 +466,15 @@ dialog.library.assistant::backdrop {
   background: var(--card);
   border-bottom: 1px solid var(--border);
   text-align: left;
-  font-size: 0.8rem;
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
   white-space: nowrap;
-}
-
-.lib-table th button {
-  padding: 0.45rem 0.3rem;
-  background: none;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.lib-table th[aria-sort] button {
-  color: var(--fg);
 }
 
 .lib-table th .arrow {
   display: inline-block;
   width: 0.9em;
-  font-size: 0.65em;
+  font-size: var(--text-xs);
 }
 
 .lib-table th.num,
@@ -570,16 +484,16 @@ dialog.library.assistant::backdrop {
 
 .lib-table th:first-child,
 .lib-table td:first-child {
-  padding-left: 1.1rem;
+  padding-left: var(--space-4);
 }
 
 .lib-table th:last-child,
 .lib-table td:last-child {
-  padding-right: 1.1rem;
+  padding-right: var(--space-4);
 }
 
 .lib-table td {
-  padding: 0.45rem 0.3rem;
+  padding: var(--space-2) var(--space-1);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -597,11 +511,12 @@ dialog.library.assistant::backdrop {
 }
 
 .lib-empty {
-  padding: 1.5rem 1.1rem;
+  padding: var(--space-6) var(--space-4);
   color: var(--muted);
 }
 
-@media (max-width: 640px) {
+/* Phones and small tablets: full screen, like the kit Sheet (< 768 px). */
+@media (max-width: 767.98px) {
   dialog.library {
     width: 100vw;
     height: 100dvh;
@@ -612,21 +527,20 @@ dialog.library.assistant::backdrop {
     display: none;
   }
 
-  .lib-table td,
-  .lib-table th button {
-    padding-left: 0.2rem;
-    padding-right: 0.2rem;
-    font-size: 0.82rem;
+  .lib-table td {
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
+    font-size: var(--text-sm);
   }
 
   .lib-table th:first-child,
   .lib-table td:first-child {
-    padding-left: 0.8rem;
+    padding-left: var(--space-3);
   }
 
   .lib-table th:last-child,
   .lib-table td:last-child {
-    padding-right: 0.8rem;
+    padding-right: var(--space-3);
   }
 }
 
@@ -647,10 +561,6 @@ dialog.library.assistant::backdrop {
 
 .pr-card-head h3 {
   margin: 0;
-}
-
-.pr-card .finder-row-button {
-  margin: 0.5rem 0 0.6rem;
 }
 
 .pr-card .fields + .pr-specs {
@@ -721,17 +631,10 @@ output.fixed::before {
   color: var(--warn);
   font-size: 0.85rem;
 }
-.conflicts {
-  margin-top: 0.6rem;
-  padding: 0.5rem 0.7rem;
-  border-left: 3px solid #f59e0b;
-  background: color-mix(in srgb, #f59e0b 10%, transparent);
-  font-size: 0.85rem;
-}
-
-.conflicts ul {
-  margin: 0.3rem 0 0;
-  padding-left: 1.1rem;
+/* The T/S conflicts list inside its warning Notice. */
+.ui-notice ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
 }
 
 .row {
@@ -745,21 +648,6 @@ button.secondary {
   color: var(--fg);
   border: 1px solid var(--border);
   font-weight: 500;
-}
-
-button.link {
-  padding: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-.paste {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.6rem;
 }
 
 textarea {
@@ -800,7 +688,7 @@ input.bad {
 }
 
 label.conflict input {
-  border-color: #f59e0b;
+  border-color: var(--warn);
 }
 
 button.clear {
@@ -861,14 +749,6 @@ label.full {
 
 input.entered {
   padding-right: 1.3rem;
-}
-
-.tune {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.6rem;
 }
 
 /* ---- design cards ---- */
@@ -949,7 +829,7 @@ button.design-glance {
 }
 
 .design-glance .ok {
-  color: #86efac;
+  color: var(--ok);
 }
 
 .design.off .design-head {
@@ -1027,57 +907,6 @@ button:disabled {
 
 .share {
   position: relative;
-}
-
-.share-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  /* Above the phone status strip (30) and bottom bar (40); below toasts and help (50+). */
-  z-index: 45;
-  display: flex;
-  flex-direction: column;
-  min-width: 16rem;
-  padding: 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
-}
-
-.share-menu.menu-left {
-  right: auto;
-  left: 0;
-}
-
-.share-menu .menu-link {
-  display: block;
-  padding: 0.45rem 0.9rem;
-  border-radius: 6px;
-  color: var(--fg);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.share-menu .menu-link:hover {
-  background: var(--bg);
-}
-
-.share-menu button {
-  text-align: left;
-  background: none;
-  color: var(--fg);
-  font-weight: 500;
-  border-radius: 6px;
-}
-
-.share-menu button:hover {
-  background: var(--bg);
-}
-
-.share-menu .hint {
-  margin: 0.3rem 0.5rem 0.2rem;
-  max-width: 15rem;
 }
 
 .presets {
@@ -1201,35 +1030,6 @@ label.file-button {
   letter-spacing: 0.04em;
 }
 
-.saved-row {
-  display: flex;
-  align-items: center;
-}
-
-.saved-row button[role="menuitem"] {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.share-menu hr {
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 0.3rem 0;
-}
-
-a.button-link {
-  display: inline-block;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--fg);
-  font-weight: 500;
-  text-decoration: none;
-}
-
 .row {
   flex-wrap: wrap;
 }
@@ -1256,7 +1056,15 @@ a.button-link {
 /* ---- narrow screens ---- */
 
 .summary-scroll {
-  overflow-x: auto;
+  overflow: auto clip; /* clip: a one-row table's underlines showed a vertical scrollbar */
+}
+
+.summary-scroll th:first-child {
+  padding-right: var(--space-2);
+  max-width: 16rem; /* one line; a long name ends in "…" (full name on hover), as in the card's header */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .swipe-hint {
@@ -1271,11 +1079,7 @@ a.button-link {
     z-index: 1;
     background: var(--card);
     text-align: left;
-    /* One line, colour square beside the name; long names end in "…" (full name on hover). */
     max-width: 8.5rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .swipe-hint {
@@ -1288,60 +1092,6 @@ a.button-link {
   }
 }
 
-/* ---- first visit ---- */
-
-.welcome {
-  border-color: color-mix(in srgb, var(--draw) 45%, var(--border));
-}
-
-.welcome-head,
-.welcome-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.welcome-head h2 {
-  margin: 0;
-}
-
-.welcome ol {
-  margin: 0.6rem 0 0.8rem;
-  padding-left: 1.3rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.welcome li + li {
-  margin-top: 0.4rem;
-}
-
-.welcome-foot {
-  font-size: 0.85rem;
-}
-
-.link-note {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
-  font-size: 0.85rem;
-}
-
-footer button.link {
-  font-size: inherit;
-  font-weight: 400;
-}
-
-.summary-scroll th:first-child {
-  padding-right: 0.6rem;
-}
-
 /* ---- keyboard focus ---- */
 
 :focus-visible {
@@ -1349,8 +1099,7 @@ footer button.link {
   outline-offset: 2px;
 }
 
-input:focus-visible,
-select:focus-visible {
+input:focus-visible {
   outline-offset: 0;
 }
 
@@ -1358,8 +1107,7 @@ select:focus-visible {
   white-space: nowrap;
 }
 
-.readout-item .swatch,
-.summary-scroll th .swatch {
+.readout-item .swatch {
   display: inline-block;
   width: 0.65rem;
   height: 0.65rem;
@@ -1371,7 +1119,7 @@ select:focus-visible {
 /* Undo / redo */
 .undo-redo {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 button.icon {
@@ -1407,16 +1155,52 @@ button.icon:disabled {
   animation: toast-in 160ms ease-out;
 }
 
-.toast button.link {
+/* Kit buttons on the light toast: its text colour, a darker wash on hover. */
+.toast .ui-button[data-variant] {
+  flex: none;
   color: inherit;
   font-weight: 600;
-  text-decoration: underline;
+}
+
+.toast .ui-button[data-variant]:hover {
+  background: color-mix(in srgb, var(--bg) 12%, transparent);
+  color: inherit;
 }
 
 .toast .toast-close {
-  text-decoration: none;
-  font-size: 1.1rem;
   opacity: 0.7;
+}
+
+.toast-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Phones: above the bottom nav, full width; the message on its own lines, its buttons in a row under it. */
+@media (max-width: 767.98px) {
+  .toast {
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+    max-width: none;
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    animation-name: toast-in-phone;
+  }
+
+  .toast-actions {
+    justify-content: flex-end;
+  }
+}
+
+@keyframes toast-in-phone {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 @keyframes toast-in {
@@ -1451,16 +1235,16 @@ button.icon:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: var(--space-1);
   min-width: 0;
-  min-height: 44px;
-  padding: 0 0.5rem;
+  min-height: var(--size-tap);
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--inactive);
-  font-size: 0.9rem;
-  font-weight: 500;
+  color: var(--muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   transition: color 0.15s, box-shadow 0.15s;
 }
@@ -1479,22 +1263,13 @@ button.icon:disabled {
   display: none;
 }
 
-.panel-tabs .tab-icon.tab-gear {
-  display: inline-flex;
-}
-
-.panel-tabs .tab-icon.tab-gear .icon-svg {
-  width: 16px;
-  height: 16px;
-}
-
 .tab-badge {
   min-width: 1.15rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
   background: var(--bg);
   color: var(--fg);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   line-height: 1.15rem;
   text-align: center;
 }
@@ -1504,7 +1279,7 @@ button.icon:disabled {
   color: var(--accent);
 }
 
-@media (min-width: 861px) {
+@media (min-width: 768px) {
   .panel {
     position: sticky;
     top: 1rem;
@@ -1514,7 +1289,6 @@ button.icon:disabled {
     max-height: var(--panel-max, calc(100vh - 2rem));
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     /* room for focus rings and card shadows at the edges of the scroll box */
     padding: 0 4px 4px;
     margin: 0 -4px;
@@ -1531,7 +1305,7 @@ button.icon:disabled {
 /* Phones: charts one at a time under a tab row. One line that scrolls sideways (never wraps),
    fading at an edge that has more. */
 .chart-tabs {
-  margin-bottom: -0.5rem;
+  margin-bottom: calc(-1 * var(--space-2));
   flex-wrap: nowrap;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -1558,19 +1332,14 @@ button.icon:disabled {
 
 .chart-tabs [role="tab"] {
   flex: 0 0 auto;
-  min-height: 48px;
-  padding-inline: 0.8rem;
+  min-height: var(--size-tap);
+  padding-inline: var(--space-3);
   scroll-snap-align: start;
 }
 
 .tab-alert {
-  color: var(--over);
-  font-size: 0.7em;
-  line-height: 1;
-}
-
-.chart-tabs [role="tab"].on .tab-alert {
-  color: inherit;
+  display: inline-flex;
+  margin-inline-start: var(--space-1);
 }
 
 figure.chart[hidden] {
@@ -1583,8 +1352,9 @@ figure.chart[hidden] {
 .chart-cell {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
   min-width: 0;
+  order: var(--slot, 0);
 }
 
 .chart-grid.two {
@@ -1600,7 +1370,7 @@ figure.chart[hidden] {
 
 /* A chart's note (low drive, program signal, Za, impulse) inside its card, under the plot. */
 .chart-foot {
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
 }
 
 .chart-foot:empty {
@@ -1609,7 +1379,7 @@ figure.chart[hidden] {
 
 .chart-foot .hint {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .chart-cell[hidden] {
@@ -1620,22 +1390,17 @@ figure.chart[hidden] {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-bottom: -0.5rem;
-  font-size: 0.8rem;
-}
-
-.charts-per-row .unit-switch button {
-  display: inline-flex;
-  padding: 0.3rem 0.5rem;
+  gap: var(--space-2);
+  margin-bottom: calc(-1 * var(--space-2));
+  font-size: var(--text-xs);
 }
 
 /* Desktop chart title: a menu of charts, as quiet as the title it replaces. */
 .chart .chart-pick > .ui-button {
-  margin-left: -0.5rem;
-  padding-inline: 0.5rem;
+  margin-left: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
   color: var(--fg);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -1644,59 +1409,12 @@ figure.chart[hidden] {
 }
 
 /* Edit on the response chart: a borderless pencil + Edit, as tall as the scale switch beside it. */
-.chart-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: calc(0.25rem + 3px) 0.6rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--inactive);
-  font-size: 0.8rem;
-  font-weight: 500;
-  line-height: normal;
-}
-
-/* Not the chart's own SVG rule (.chart svg fills the width). */
-.chart-edit svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
-.chart-edit:hover {
-  color: var(--fg);
-}
-
-.chart-edit[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-/* Touch: as tall as the scale switch (40 px), with the tap reaching 44 px. */
-@media (pointer: coarse) {
-  .chart-edit {
-    position: relative;
-    flex: none;
-    min-height: 40px;
-    padding-block: 0;
-  }
-
-  .chart-edit::after {
-    position: absolute;
-    inset: -2px 0;
-    content: "";
-  }
-}
-
 /* ---- Phone and narrow tablet layout: one screen at a time, bottom tab bar ---- */
 .phone-nav {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .layout {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
@@ -1712,21 +1430,17 @@ figure.chart[hidden] {
   }
 
   .phone-nav {
-    display: block;
+    display: flex;
+    justify-content: center;
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 40;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--divider);
     background: color-mix(in srgb, var(--card) 94%, transparent);
     backdrop-filter: blur(10px);
-  }
-
-  .phone-tabs {
-    max-width: 40rem;
-    margin: 0 auto;
   }
 
   .phone-tabs.panel-tabs {
@@ -1736,10 +1450,10 @@ figure.chart[hidden] {
 
   .phone-tabs [role="tab"] {
     flex-direction: column;
-    min-height: 52px;
-    padding: 0.3rem 0.1rem;
-    font-size: 0.7rem;
-    gap: 0.2rem;
+    min-height: var(--size-row);
+    padding: var(--space-1) 0;
+    font-size: var(--text-xs);
+    gap: var(--space-1);
     position: relative;
   }
 
@@ -1748,8 +1462,7 @@ figure.chart[hidden] {
     box-shadow: none;
   }
 
-  .phone-tabs .tab-icon,
-  .phone-tabs .tab-icon.tab-gear {
+  .phone-tabs .tab-icon {
     display: inline-flex;
     margin: 0;
   }
@@ -1768,8 +1481,8 @@ figure.chart[hidden] {
 
   .phone-tabs .tab-badge {
     min-width: 1rem;
-    padding: 0 0.2rem;
-    font-size: 0.66rem;
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
     line-height: 1rem;
   }
 
@@ -1798,7 +1511,7 @@ figure.chart[hidden] {
   }
 
   .top h1 {
-    font-size: clamp(0.7rem, 10.2cqi, 1.3rem);
+    font-size: clamp(0.7rem, 10.2cqi, var(--text-lg));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: clip;
@@ -1807,7 +1520,6 @@ figure.chart[hidden] {
   .top > .title p {
     display: none;
   }
-
 
   .top-actions {
     display: contents;
@@ -1836,23 +1548,14 @@ figure.chart[hidden] {
     gap: 0.35rem;
   }
 
-  .top .share > button {
-    padding-inline: 0.65rem;
-  }
-
   .top .undo-redo {
     gap: 0;
   }
-
-  .top .undo-redo button.icon {
-    min-width: 2.1rem;
-    padding-inline: 0.3rem;
-  }
 }
 
-/* Phones: the name doesn't fit next to the buttons without being cut off, so the logo stands alone. */
+/* Small phones: beside the Offline badge the name doesn't fit, so the logo stands alone while it shows. */
 @media (max-width: 479px) {
-  .top h1 {
+  .top > .title > div:has(.offline-badge) h1 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1863,7 +1566,7 @@ figure.chart[hidden] {
 
 @media (max-width: 400px) {
   .phone-tabs [role="tab"] {
-    font-size: 0.74rem;
+    font-size: var(--text-xs);
   }
 
   /* Counts would crowd six tabs on the smallest phones. */
@@ -1887,93 +1590,11 @@ figure.chart[hidden] {
   opacity: 0.28;
 }
 
-/* Design checks as chips */
-.checks {
-  margin-top: 0.6rem;
-}
-
-.check-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-button.check-chip {
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-/* Problems stand out: a filled amber badge. */
-button.check-chip.warn {
-  border-color: color-mix(in srgb, var(--warn) 75%, transparent);
-  background: color-mix(in srgb, var(--warn) 22%, transparent);
-  color: #fde68a;
-}
-
-button.check-chip.open {
-  outline: 2px solid currentColor;
-  outline-offset: 1px;
-}
-
-.check-detail {
-  margin: 0.45rem 0 0;
-  font-size: 0.85rem;
-}
-
-.check-detail p {
-  margin: 0;
-}
-
-button.check-fix {
-  margin-top: 0.45rem;
-  padding: 0.35rem 0.8rem;
-  font-size: 0.85rem;
-}
-
 /* Drive level: watts or volts */
 .power {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.power b {
-  min-width: 4.2rem;
-  white-space: nowrap;
-}
-
-.unit-switch {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--well);
-}
-
-.unit-switch button {
-  padding: 0.25rem 0.6rem;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--inactive);
-  font-size: 0.8rem;
-  font-weight: 500;
-  transition: color 0.15s, background 0.15s;
-}
-
-.unit-switch button:hover {
-  color: var(--fg);
-}
-
-.unit-switch button[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+  gap: var(--space-2);
 }
 
 /* Settings: match a program's conventions in one tap. */
@@ -1989,12 +1610,6 @@ button.check-fix {
   font-weight: 600;
 }
 
-.compat .unit-switch button {
-  min-height: 2.25rem;
-  padding-inline: 0.75rem;
-  font-size: 0.85rem;
-}
-
 .compat-custom {
   flex-basis: 100%;
   margin: 0;
@@ -2005,10 +1620,10 @@ button.check-fix {
   position: sticky;
   top: 0;
   z-index: 29;
-  margin: 0 0 -0.4rem;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  margin: 0 0 calc(-1 * var(--space-1));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--card) 94%, transparent);
   backdrop-filter: blur(8px);
 }
@@ -2017,18 +1632,20 @@ button.check-fix {
   flex: 1 1 auto;
   width: auto;
   min-width: 6rem;
+  /* A vertical swipe over it scrolls the page; only a sideways drag moves it (tapGuard.ts). */
+  touch-action: pan-y;
 }
 
 .drive-bar > span:first-child {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .drive-bar {
     margin: 0;
-    padding: 0.4rem 0.7rem;
+    padding: var(--space-1) var(--space-3);
   }
 }
 
@@ -2074,22 +1691,22 @@ button.check-fix {
 }
 
 .chart-hint {
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .chart-tip {
   position: absolute;
   z-index: 2;
   display: grid;
-  gap: 0.15rem;
+  gap: var(--space-1);
   /* Wide enough for the legend's columns (Peak, Limited by…); a long note wraps before it overflows. */
   max-width: min(44rem, 94%);
-  padding: 0.5rem 0.7rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   pointer-events: none;
@@ -2142,7 +1759,7 @@ button.check-fix {
 
 .tip-table td.legend-val {
   position: relative;
-  padding-right: 1.1rem;
+  padding-right: var(--space-4);
 }
 
 .tip-table td.legend-val .lead {
@@ -2158,7 +1775,7 @@ button.check-fix {
 .tip-table td.tip-peak,
 .tip-table td.legend-note.num,
 .tip-table thead th.num {
-  padding-left: 0.9rem;
+  padding-left: var(--space-3);
 }
 
 .tip-table thead th.num {
@@ -2167,7 +1784,7 @@ button.check-fix {
 
 .tip-table thead th.legend-at {
   text-align: right;
-  padding-right: 1.1rem;
+  padding-right: var(--space-4);
 }
 
 .tip-table .tip-peak .muted {
@@ -2176,7 +1793,7 @@ button.check-fix {
 
 /* Desktop: the hover values box carries the legend's columns (Peak too), so the table under the
    chart goes, leaving the chart more height. Phones (no hover box) keep it; so do still images. */
-@media (min-width: 861px) {
+@media (min-width: 768px) {
   .legend-below {
     display: none;
   }
@@ -2213,7 +1830,7 @@ button.check-fix {
 }
 
 .guide-label {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .point-label {
@@ -2224,30 +1841,24 @@ button.check-fix {
   stroke-linejoin: round;
 }
 
-.chart figcaption .unit-switch {
-  margin-left: auto;
-}
-
 /* Passive radiator finder */
 dialog.library.finder {
   height: auto;
   max-height: min(820px, calc(100dvh - 2rem));
 }
 
+@media (max-width: 767.98px) {
+  dialog.library.finder {
+    height: 100dvh;
+    max-height: none;
+  }
+}
+
 dialog.finder .lib-inner {
+  height: auto;
   padding-bottom: 1rem;
 }
 
-.finder-mode {
-  align-self: flex-start;
-}
-
-.finder-mode button {
-  padding: 0.3rem 0.8rem;
-  font-size: 0.85rem;
-}
-
-.finder-target,
 .finder-note {
   margin: 0;
 }
@@ -2260,53 +1871,6 @@ dialog.finder .lib-inner {
   min-height: 0;
 }
 
-.finder-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.finder-main {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem 0.5rem;
-  min-width: 0;
-}
-
-.finder-facts,
-.finder-use {
-  flex-basis: 100%;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.finder-use {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.finder-use .meter {
-  flex: none;
-  width: 4rem;
-  height: 0.4rem;
-  border-radius: 999px;
-  background: var(--border);
-  overflow: hidden;
-}
-
-.finder-use .meter > span {
-  display: block;
-  height: 100%;
-  background: var(--draw);
-}
-
 .finder-best {
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
@@ -2314,30 +1878,6 @@ dialog.finder .lib-inner {
   color: var(--on-accent);
   font-size: 0.72rem;
   font-weight: 700;
-}
-
-.finder-why summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.finder-why ul {
-  margin: 0.4rem 0 0;
-  padding-left: 1.1rem;
-  font-size: 0.82rem;
-}
-
-.finder-why li + li {
-  margin-top: 0.2rem;
-}
-
-.finder-row-button {
-  margin: 0.75rem 0 0.9rem;
-}
-
-.finder-row-button + .pr-name {
-  margin-top: 0;
 }
 
 @media (max-width: 640px) {
@@ -2370,20 +1910,13 @@ dialog.finder .lib-inner {
   }
 }
 
-@media (max-width: 359px) {
-  .tune {
-    flex-wrap: wrap;
-    grid-template-columns: 1fr;
-  }
-}
-
 /* PR browser: drivers offered as passive radiators. */
 .lib-tag {
-  margin-left: 6px;
-  padding: 0 5px;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
   border: 1px solid var(--border, #8884);
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
   color: var(--muted);
   vertical-align: 1px;
 }
@@ -2406,98 +1939,20 @@ dialog.finder .lib-inner {
   color: var(--warn);
   text-decoration: underline dotted;
 }
-.lib-note {
-  margin: 4px 0 0;
-}
-
-/* PR finder: include drivers as PRs */
-.finder-drivers {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 10px;
-  font-size: 14px;
-  cursor: pointer;
-}
-.finder-drivers input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  flex: none;
-}
-
-/* Best tuning dialog */
-.tuning-goal {
-  margin: 0;
-}
-.tuning-target {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  grid-template-columns: none;
-}
-.tuning-target input {
-  width: 6rem;
-}
-.tuning-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-}
-.tuning-card > button {
-  align-self: flex-start;
-}
-.tuning-card .warn,
-.tuning-card .hint {
-  margin: 0;
-}
-.tuning-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 0.6rem 1rem;
-}
-.tuning-fact {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-.tuning-label {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.tuning-fact b {
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
-}
-.tuning-was {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.tuning-fix {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
 
 /* ---- Build sheet / cut list ---- */
 .build-summary {
-  margin: 0 0 0.4rem;
+  margin: 0 0 var(--space-2);
 }
 .cut-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.6rem 0;
-  font-size: 0.9rem;
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
 }
 .cut-table th,
 .cut-table td {
-  padding: 0.35rem 0.4rem;
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--border);
   text-align: left;
 }
@@ -2594,6 +2049,21 @@ dialog.finder .lib-inner {
   body.print-build #print-root .build-fold .fold-drawing {
     width: 5cm;
   }
+  /* The workshop pack's views and charts on paper: the app's colours, light. */
+  body.print-build #print-root .workshop-pack {
+    --bg: #fff;
+    --card: #fff; --chart: #fff;
+    --well: #f3f4f6;
+    --border: #c8ccd4;
+    --input-border: #c8ccd4;
+    --grid: #e5e7eb;
+    --divider: #dde1e6;
+    --fg: #111; --head: #111;
+    --muted: #555; --label: #555;
+    --faint: #888;
+    --inactive: #999;
+    color: #111;
+  }
 }
 
 .cut-name {
@@ -2601,7 +2071,7 @@ dialog.finder .lib-inner {
 }
 .cut-sub {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 /* Transmission line drawing */
@@ -2632,52 +2102,15 @@ dialog.finder .lib-inner {
 .line-driver {
   fill: var(--draw);
 }
+/* viewBox units: the drawings show at about 0.77 scale, so 16 draws ~12 px on screen. */
 .line-label {
-  font-size: 10px;
+  font-size: 16px;
   fill: var(--muted);
 }
 .line-driver.tap {
   fill: none;
   stroke: var(--draw);
   stroke-width: 1.5;
-}
-.line-section {
-  border-left: 3px solid color-mix(in srgb, var(--draw) 35%, transparent);
-  padding: 0.2rem 0 0.1rem 0.6rem;
-  margin: 0.5rem 0;
-}
-.line-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.85rem;
-}
-button.add-section {
-  margin: 0.2rem 0 0.6rem;
-}
-.line-best {
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.4rem 0;
-  flex-wrap: wrap;
-}
-.line-fold {
-  margin-top: 0.6rem;
-}
-.line-fold > summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 0.3rem 0;
-}
-.fold-row {
-  display: flex;
-  gap: 0.8rem;
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-.fold-row > div {
-  flex: 1 1 14rem;
-  min-width: 0;
 }
 .fold-drawing {
   width: 9rem;
@@ -2786,6 +2219,11 @@ button.add-section {
 .wedge-driver line {
   stroke: var(--fg);
 }
+/* An estimated part of the driver's outline (#839). */
+.wedge-driver polygon.est {
+  fill: none;
+  stroke-dasharray: 4 3;
+}
 .wedge-driver.on polygon,
 .wedge-driver.on line {
   stroke: var(--accent);
@@ -2814,26 +2252,6 @@ button.chip.on {
   border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   color: var(--accent);
 }
-.line-compare {
-  overflow-x: auto;
-  margin: 0.3rem 0 0.6rem;
-}
-.line-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem;
-  margin-top: 0.15rem;
-}
-.line-tags .tag {
-  font-size: 0.7rem;
-  padding: 0 0.35rem;
-  border-radius: 0.6rem;
-  background: color-mix(in srgb, var(--draw) 15%, transparent);
-  color: var(--fg);
-}
-.line-tags .tag.bad {
-  background: color-mix(in srgb, var(--over) 18%, transparent);
-}
 .build-fold {
   display: flex;
   gap: 0.8rem;
@@ -2842,19 +2260,6 @@ button.chip.on {
 }
 .build-fold .fold-drawing {
   width: 8rem;
-}
-.line-hornresp .unit-switch {
-  margin: 0.3rem 0 0.4rem;
-}
-textarea.hornresp-text {
-  width: 100%;
-  box-sizing: border-box;
-  font: 0.8rem ui-monospace, monospace;
-  background: var(--card);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.4rem;
 }
 label.check {
   display: flex;
@@ -2868,53 +2273,42 @@ label.check {
    label's box and name apart (the assistant's brand list). */
 label.check > input[type="checkbox"] {
   flex: none;
-  width: auto;
+  width: var(--size-icon);
 }
 .measured-row {
   border-top: 1px solid var(--border);
-  padding: 0.4rem 0 0.2rem;
+  padding-top: var(--space-2);
 }
 .measured-head {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-}
-input.measured-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  background: transparent;
-  color: var(--fg);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 0.15rem 0.3rem;
-  font: inherit;
-  font-weight: 600;
-}
-input.measured-name:focus {
-  border-color: var(--border);
-}
-.swatch.dashed {
-  display: inline-block;
-  width: 18px;
-  height: 0;
-  border-top: 3px dashed;
-}
-label.file-button.disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
-.measured-head > input[type="checkbox"] {
-  flex: 0 0 auto;
-  width: auto;
-  margin: 0;
+  gap: var(--space-2);
 }
 .measured-head > .swatch.dashed {
   flex: 0 0 22px;
   width: 22px;
 }
-.measured-head > .hint {
-  flex: 0 0 auto;
-  font-size: 0.8rem;
+.measured-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+}
+.measured-kind {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.swatch.dashed {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 3px dashed var(--swatch-color, currentcolor);
+}
+label.file-button.disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 .measured-head > input.measured-name {
   width: auto;
@@ -2926,29 +2320,6 @@ label.file-button.disabled {
 body.print-build #print-root .fold-chamber {
   fill: #ddd;
   opacity: 1;
-}
-
-/* Pressure and air speed along a line */
-.profile-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0.3rem 0;
-}
-.profile-freq {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  font-size: 0.9rem;
-}
-.profile-freq input[type="range"] {
-  width: 100%;
-}
-.profile-res {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
 }
 .profile-frame {
   fill: none;
@@ -2979,42 +2350,17 @@ body.print-build #print-root .fold-chamber {
 }
 .profile-v {
   fill: none;
-  stroke: #3b82f6;
+  stroke: #5aa2ec;
   stroke-width: 2;
-}
-
-button.browse.chosen {
-  gap: 0.4rem;
-  min-height: 2.6rem;
-  font-weight: 600;
-}
-button.browse.chosen::before {
-  content: none;
-}
-button.browse.chosen .chosen-name {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-button.browse.chosen .caret {
-  margin-left: auto;
-  color: var(--muted);
 }
 .summary-vs {
   opacity: 0.6;
   font-size: 0.9em;
 }
-.summary-vs th span:last-child {
-  padding-left: 0.4rem;
-}
-.dot-vs,
-.swatch-vs {
-  background: transparent !important;
-  border: 2px dashed;
-  box-sizing: border-box;
+/* Desktop summary: the dot centred on the box's name, a gap after it (the phone table uses flex). */
+.summary-scroll tbody th > .ui-dot {
+  margin-right: var(--space-1);
+  vertical-align: middle;
 }
 .preset-tag {
   flex: none;
@@ -3035,70 +2381,11 @@ button.browse.chosen .caret {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .chart-tip,
   .chart-hint {
     display: none;
   }
-}
-
-.dot {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 1.05rem;
-  height: 1.05rem;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 0.62rem;
-  font-weight: 800;
-  line-height: 1;
-  vertical-align: middle;
-}
-
-/* Summary on phones: four columns, details on tap */
-.summary-compact {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.summary-compact th,
-.summary-compact td {
-  padding: 0.4rem 0.3rem;
-  text-align: right;
-  white-space: nowrap;
-}
-.summary-compact th:first-child {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  text-align: left;
-  font-weight: 600;
-  min-width: 0;
-}
-.summary-compact th:first-child span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.summary-compact thead th {
-  color: var(--muted);
-  font-weight: 500;
-  font-size: 0.85rem;
-}
-.summary-row {
-  cursor: pointer;
-  border-top: 1px solid var(--border);
-}
-.summary-compact td.over {
-  color: var(--over);
-  font-weight: 600;
-}
-.summary-more td {
-  padding-top: 0;
-  text-align: left;
-  white-space: normal;
-  color: var(--muted);
-  font-size: 0.85rem;
 }
 
 /* PR finder: progress while it tries every candidate, with a stop button */
@@ -3141,55 +2428,36 @@ button.as-text {
   text-align: left;
   cursor: pointer;
 }
-.summary-fold {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.15rem 0;
-  border: 0;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-  font-size: 0.92rem;
-  text-align: left;
-}
-.summary-fold .caret {
-  margin-left: auto;
-}
 .summary-fold .over {
   color: var(--over);
   font-weight: 600;
 }
 .summary-dots {
   display: inline-flex;
-  gap: 2px;
-}
-.summary-dots .dot {
-  width: 0.65rem;
-  height: 0.65rem;
+  gap: 0;
 }
 .summary:not(.folded) .summary-fold {
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-1);
 }
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .layout {
-    padding-inline: 0.5rem;
+    padding-inline: var(--space-2);
   }
   .layout > .charts {
     gap: 0.6rem;
   }
-  .summary.folded {
-    padding: 0.55rem 0.8rem;
+  .summary:has(> .summary-line) {
+    padding: var(--space-2) var(--space-3);
   }
   .chart {
-    padding: 0.6rem 0.35rem 0.5rem;
+    --bleed-y: var(--space-2);
+    --bleed-x: var(--space-1);
+    padding: var(--space-2) var(--space-1) var(--space-2);
   }
   .chart figcaption {
     flex-wrap: nowrap;
     align-items: center;
-    gap: 0.5rem;
-    padding-inline: 0.4rem;
+    gap: var(--space-2);
   }
   .chart figcaption .chart-title {
     min-width: 0;
@@ -3207,24 +2475,17 @@ button.as-text {
   .chart figcaption .chart-title[aria-expanded="true"] {
     flex-basis: 100%;
   }
-  .chart figcaption .unit-switch {
-    flex: none;
-  }
-  .chart figcaption .unit-switch button {
-    white-space: nowrap;
-  }
-  .chart figcaption .unit-switch button,
   .chart figcaption > button:not(.chart-title) {
-    padding: 0.2rem 0.5rem;
-    font-size: 0.8rem;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-xs);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .chart figcaption .chip {
     flex: none;
-    padding: 0.2rem 0.55rem;
-    font-size: 0.8rem;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
 }
@@ -3289,27 +2550,11 @@ label.full.long {
   letter-spacing: 0.04em;
 }
 
-details.more {
-  margin-top: 0.5rem;
-}
-
-details.more summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-size: 0.88rem;
-  padding: 0.35rem 0;
-}
-
 /* Touch screens: these "more" links are full-height tap targets. */
 @media (pointer: coarse) {
-  details.why > summary,
-  details.more summary {
+  details.why > summary {
     padding-block: max(0px, calc((var(--size-tap) - 1lh) / 2));
   }
-}
-
-details.more .hint {
-  margin-top: 0.2rem;
 }
 
 /* ---- Touch screens: thumb-sized targets ---- */
@@ -3318,29 +2563,12 @@ details.more .hint {
   margin-left: 0.75rem;
 }
 
-/* Undo/redo when there's nothing to undo: dimmed, but still easy to find. */
-.undo-redo button.icon:disabled {
-  opacity: 0.55;
-  color: var(--muted);
-}
-
-.undo-redo button.icon:not(:disabled) {
-  color: var(--fg);
-}
-
 @media (pointer: coarse) {
-  .unit-switch button {
-    min-width: 2.6rem;
-    min-height: 2.5rem;
-    font-size: 0.9rem;
-  }
 
-  .undo-redo button.icon,
   .design-head button.icon {
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
-
 
   .presets {
     gap: 0.5rem;
@@ -3357,58 +2585,23 @@ details.more .hint {
   }
 }
 
-/* The drive readout: looks like text, tap it to type a value. */
-/* Fixed width for the longest value, so the slider beside it doesn't resize while dragging. */
-.power button.drive-value {
+/* The drive's typed value beside its slider: a fixed width, so the slider doesn't move while typing. */
+.power .drive-value {
+  display: inline-flex;
   flex: none;
-  min-width: calc(8.5ch + 0.4rem);
-  text-align: right;
-  padding: 0.35rem 0.2rem;
-  background: none;
-  color: var(--fg);
-  font-weight: 700;
-  border-bottom: 1px dashed var(--muted);
-  border-radius: 0;
-}
-
-.power input.drive-value {
-  width: 4.6rem;
-  font-weight: 700;
+  width: calc(var(--size-col-control) * 0.7);
 }
 
 /* ---- Jumping to a limit ---- */
 .summary-line {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .summary-line .summary-fold {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-button.summary-jump {
-  flex: none;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--over) 60%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--over) 15%, transparent);
-  color: var(--over);
-  font-size: 0.8rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-button.over-link {
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--over);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
 }
 
 /* The chart a jump lands on (and a box just added) flashes once. */
@@ -3433,10 +2626,10 @@ figure.chart.flash {
   top: 0;
   z-index: 30;
   display: flex;
-  gap: 0.4rem;
+  gap: var(--space-1);
   overflow-x: auto;
-  margin: 0 -0.5rem 0.6rem;
-  padding: 0.45rem 0.5rem;
+  margin: 0 calc(-1 * var(--space-2)) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
@@ -3447,36 +2640,14 @@ figure.chart.flash {
   display: none;
 }
 
-button.strip-box {
+/* The strip's boxes are kit chips; they keep to one line and never shrink. */
+.strip-box {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 2.5rem;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--fg);
-  font-size: 0.82rem;
-  font-weight: 600;
   white-space: nowrap;
 }
 
-button.strip-box.is-over {
-  border-color: color-mix(in srgb, var(--over) 55%, transparent);
-}
-
-button.strip-box.strip-power {
-  gap: 0.25rem;
+.strip-box.strip-power {
   color: var(--muted);
-  font-weight: 500;
-}
-
-.strip-box .dot {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
 }
 
 .strip-box .strip-f3 {
@@ -3489,15 +2660,13 @@ button.strip-box.strip-power {
 }
 
 .strip-box .deep,
-.summary-compact td.deep,
 .deep-note,
-button.over-link.deep,
 .summary-jump.deep {
   color: var(--warn);
 }
 
 .strip-box .ok {
-  color: #86efac;
+  color: var(--ok);
   font-weight: 500;
 }
 
@@ -3553,8 +2722,8 @@ button.over-link.deep,
 /* Edit mode: the dragged handle's value, on a line of its own above the plot (never over it).
    The line keeps its height while empty and never wraps: a long name is cut short, the value never. */
 .handle-readout {
-  margin: 0.35rem 0 0.1rem;
-  font-size: 0.85rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
   line-height: 1.35;
   min-height: 1.35em;
   overflow: hidden;
@@ -3590,9 +2759,9 @@ button.over-link.deep,
 
 /* Edit mode: caption, plot, limits strip and the filter controls in one tinted, outlined zone inside the card. */
 .edit-zone {
-  margin: -0.4rem -0.5rem 0.6rem;
-  padding: 0.6rem;
-  border-radius: 12px;
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--card) 50%, var(--well));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
@@ -3601,15 +2770,10 @@ button.over-link.deep,
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.6rem;
-  margin: 0.6rem 0 0;
-  font-size: 0.85rem;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
   color: var(--muted);
-}
-
-.edit-bar button {
-  padding: 0.3rem 0.7rem;
-  font-size: 0.85rem;
 }
 
 /* Cancel / Done: right-aligned, last on phones (thumb reach), at the end of the chips row on desktop. */
@@ -3617,89 +2781,26 @@ button.over-link.deep,
   order: 9;
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 /* One line, muted: what the Limits strip says. */
 .edit-limits {
-  margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
-/* One chip per filter: scrolls sideways rather than wrapping. */
+/* One chip per filter, each on one line (#1557): the row scrolls sideways rather than wrapping. */
 .edit-chips {
   order: 1;
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0.4rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  max-width: 100%;
-  padding-bottom: 0.15rem;
-}
-
-.edit-chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fg);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.edit-chip[aria-pressed="true"],
-.edit-chip.on {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.edit-chip.off {
-  color: var(--muted);
-}
-
-.edit-chip.add {
-  border-style: dashed;
-  color: var(--muted);
-}
-
-.edit-chip .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-
-/* The filter types, inline under the chips (not a popover). */
-.edit-add {
-  order: 2;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.4rem;
-  color: var(--fg);
-}
-
-.edit-add > b {
-  font-weight: 600;
-}
-
-.edit-add button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.1rem;
-  text-align: left;
-}
-
-.edit-add button .muted {
-  font-size: 0.75rem;
-  color: var(--muted);
+  gap: var(--space-1);
+  overflow-x: auto;
+  max-width: 100%;
+  padding-block: max(var(--space-1), calc((var(--size-tap) - var(--size-control)) / 2));
+  margin-block: calc(var(--space-1) - max(var(--space-1), calc((var(--size-tap) - var(--size-control)) / 2)));
 }
 
 /* The picked filter's panel: type and delete / keep / cancel on top, one row of fields, the fit. */
@@ -3707,10 +2808,10 @@ button.over-link.deep,
   order: 3;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.35rem 0.5rem 0.5rem;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--well);
   color: var(--fg);
 }
@@ -3719,40 +2820,24 @@ button.over-link.deep,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: var(--space-1);
 }
 
 .edit-point-head .hd-left,
 .edit-point-head .hd-right {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .edit-point-head .hd-right {
   gap: 0;
 }
 
-.edit-point-head select {
-  font-weight: 600;
-}
-
-.edit-point-head button.ib {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--muted);
-}
-
-/* Two classes: .chart svg (full width) must not stretch the icons. */
-.edit-point-head button.ib svg {
-  width: 20px;
-  height: 20px;
+/* The filter's type: as wide as its name (it sits beside buttons, not in a field column). */
+.edit-point-head .ui-button.ui-menu-field {
+  width: auto;
+  min-width: var(--size-col-field);
 }
 
 /* The −3 / −6 dB labels sit at the plot's right end, where curves pass: lift them off the lines. */
@@ -3762,44 +2847,11 @@ button.over-link.deep,
   stroke-width: 3px;
 }
 
-.edit-point-head button.ib.ok {
-  color: var(--accent);
-}
-
+/* The picked filter's fields: kit rows, two columns where the chart is wide enough. */
 .edit-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.4rem 0.75rem;
-}
-
-.edit-point .edit-fields label {
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  gap: 0.2rem 0.4rem;
-  width: auto;
-  margin: 0;
-}
-
-.edit-point .edit-fields label > span:first-child {
-  grid-column: 1 / -1;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-.edit-point .edit-fields input {
-  width: 4.6rem;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.edit-point .edit-fields select {
-  width: auto;
-}
-
-.edit-point .edit-fields .unit:empty {
-  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 var(--space-6);
 }
 
 /* The picked filter pushes a box past a limit: why, and the button that cuts it back. */
@@ -3808,28 +2860,18 @@ button.over-link.deep,
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 6px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--over) 15%, transparent);
   color: var(--fg);
-}
-/* Solid, so it reads as a button on the red tint. */
-.edit-fit button.edit-fix {
-  background: var(--card);
-  border: 1px solid var(--faint);
-  color: var(--fg);
-  font-weight: 600;
-  padding: 0.3rem 0.8rem;
-  min-height: 2.15rem;
 }
 .edit-hint {
   margin: 0;
 }
 @media (max-width: 767.98px) {
-  .edit-fit button.edit-fix {
+  .edit-fit .edit-fix {
     width: 100%;
-    min-height: 44px;
   }
   .edit-hint {
     display: none;
@@ -3850,41 +2892,14 @@ button.over-link.deep,
     grid-column: 2;
     grid-row: 1;
   }
-  .edit-add,
   .edit-point {
     grid-column: 1 / -1;
-  }
-  .edit-add {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .edit-add > b {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 767px) {
-  .edit-bar button,
-  .edit-chip,
-  .edit-point-head select {
-    min-height: 44px;
-  }
-  .edit-point-head button.ib {
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .edit-point .edit-fields input {
-    min-height: 44px;
-  }
-  .edit-point .edit-fields select {
-    min-height: 44px;
   }
 }
 
 /* A design's stuffing: below its box fields, set apart a little. */
 .stuffing {
-  margin-top: 0.75rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
 }
 .stuffing p {
   margin: 0.4rem 0 0;
@@ -3895,149 +2910,11 @@ button.over-link.deep,
   flex-wrap: wrap;
 }
 
-/* ---- ☰ menu: a dropdown on wide screens, a panel from the right on phones ---- */
-
-.app-menu {
-  position: relative;
-}
-
-/* The same box as the Share button beside it, on every screen. */
-button.menu-button {
-  min-width: 2.6rem;
-  min-height: 2.4rem;
-  padding: 0 0.7rem;
-  border: 1px solid var(--input-border);
-  border-radius: 8px;
-  background: var(--card);
-  color: var(--fg);
-  font-size: 1.15rem;
-  line-height: 1;
-}
-
-button.menu-button[aria-expanded="true"] {
-  border-color: var(--accent);
-}
-
-.app-menu-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  /* Above the phone status strip (30) and bottom bar (40); below toasts and help (50+). */
-  z-index: 46;
-  display: flex;
-  flex-direction: column;
-  width: 18rem;
-  max-height: calc(100dvh - 6rem);
-  overflow-y: auto;
-  padding: 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-}
-
-.app-menu-backdrop {
-  display: none;
-}
-
-.app-menu-head {
-  display: none;
-}
-
-.app-menu-panel > button,
-.app-menu-panel .saved-row button[role="menuitem"],
-.app-menu-panel .menu-link {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.45rem 0.9rem;
-  border-radius: 6px;
-  text-align: left;
-  background: none;
-  color: var(--fg);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.app-menu-panel > button:hover,
-.app-menu-panel .saved-row button[role="menuitem"]:hover,
-.app-menu-panel .menu-link:hover,
-.app-menu-panel [role="menuitem"]:focus-visible {
-  background: var(--bg);
-}
-
-.app-menu-panel .menu-more {
-  color: var(--accent);
-}
-
 .menu-note {
   margin-left: auto;
   font-size: 0.75rem;
   font-weight: 400;
   color: var(--muted);
-}
-
-.app-menu-panel hr {
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--border);
-  margin: 0.3rem 0;
-}
-
-.app-menu-panel .hint {
-  margin: 0.3rem 0.5rem 0.2rem;
-}
-
-@media (max-width: 860px) {
-  .app-menu-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 45;
-    background: rgb(0 0 0 / 0.5);
-  }
-
-  .app-menu-panel {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: min(20rem, 88vw);
-    max-height: none;
-    border-radius: 0;
-    border-width: 0 0 0 1px;
-    padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem calc(1rem + env(safe-area-inset-bottom));
-    animation: menu-in 0.18s ease-out;
-  }
-
-  .app-menu-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.3rem 0.5rem 0.5rem 0.9rem;
-  }
-
-  .app-menu-panel > button,
-  .app-menu-panel .saved-row button[role="menuitem"],
-  .app-menu-panel .menu-link {
-    min-height: 2.75rem;
-    align-items: center;
-  }
-}
-
-@keyframes menu-in {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-menu-panel {
-    animation: none;
-  }
 }
 
 /* ---- Design assistant ---- */
@@ -4046,316 +2923,11 @@ dialog.library.assistant {
   height: min(820px, calc(100dvh - 2rem));
 }
 
-.assistant .lib-inner {
-  padding-bottom: 0.8rem;
-}
-
-.assist-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.85rem;
-}
-
-.assist-steps button.link {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.assist-steps button[aria-current] {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.assist-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.7rem;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.assist-body > p {
-  margin: 0;
-}
-
-.assist-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 0.6rem;
-}
-
-button.assist-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--fg);
-  text-align: left;
-}
-
-button.assist-tile span {
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 400;
-}
-
-button.assist-tile.on {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-
-/* The launcher: three ways to start, one tap each. The demo is set apart as the third choice. */
-.assist-launch {
-  display: grid;
-  gap: 0.6rem;
-}
-
-@media (min-width: 760px) {
-  .assist-launch {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-button.assist-tile.assist-demo {
-  border-style: dashed;
-  background: transparent;
-}
-
-.assist-sort-field {
-  margin-top: -0.2rem;
-}
-
-.assist-checks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 1rem;
-}
-
-.assist-checks > span {
-  color: var(--muted);
-}
-
-.assist-checks label {
-  white-space: nowrap;
-}
-
-.assist-brand-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0.2rem 0.8rem;
-  margin: 0.4rem 0;
-}
-
-.assist-nav {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--border);
-}
-
-.assist-nav:empty {
-  display: none;
-}
-
-.assist-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.assist-priority,
-.assist-only {
-  align-self: flex-start;
-}
-
-.assist-priority button,
-.assist-only button {
-  padding: 0.3rem 0.7rem;
-  font-size: 0.82rem;
-}
-
-.assist-results {
-  overflow: visible;
-}
-
-.assist-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-}
-
-.assist-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem 0.5rem;
-}
-
-.assist-card-body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-}
-
-.assist-nums {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 1rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.assist-nums b {
-  color: var(--fg);
-  font-size: 1rem;
-}
-
-.assist-sketch {
-  flex: none;
-  width: 7.5rem;
-  height: 2.5rem;
-}
-
-.assist-sketch path {
-  fill: none;
-  stroke: var(--draw);
-  stroke-width: 1.6;
-}
-
-.kind-dot {
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.3rem;
-  border-radius: 50%;
-  vertical-align: 0.05rem;
-}
-
-.assist-sketch-ref {
-  stroke: var(--faint);
-  stroke-dasharray: 2 3;
-}
-
-.assist-facts,
-.assist-note,
-.assist-over {
-  margin: 0;
-  font-size: 0.82rem;
-}
-
-.assist-deep {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--warn);
-}
-
-.assist-safe {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #86efac;
-}
-
-.assist-facts {
-  color: var(--muted);
-}
-
-.assist-card-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.welcome-assist {
-  margin: 0 0 0.6rem;
-}
-
-/* The results scroll with the rest of the assistant's body, not on their own. */
-.finder-results.assist-results {
-  flex: none;
-  overflow: visible;
-  min-height: auto;
-}
-
-/* The body scrolls; nothing in it may shrink to fit (the sort switch hides its overflow). */
-.assist-body > * {
-  flex-shrink: 0;
-}
-
-.assist-card-actions {
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Assistant header: the logo and name, as in the app's own header. */
-.assist-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-width: 0;
-}
-
-.assist-brand .logo {
-  flex: none;
-  height: 2.6rem;
-  width: auto;
-  aspect-ratio: 240 / 344;
-}
-
-.assist-brand b {
-  display: block;
-  font-size: 1.15rem;
-  line-height: 1.2;
-}
-
-.assist-brand h2 {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-/* Use tiles: an icon beside the label. */
-button.assist-tile:has(.use-icon) {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.85rem;
-}
-
 .use-icon {
   flex: none;
   width: 2.2rem;
   height: 2.2rem;
   color: var(--accent);
-}
-
-.assist-tile-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-button.assist-tile .assist-tile-text b {
-  color: var(--fg);
-  font-size: inherit;
-}
-
-dialog.assistant .lib-inner:focus {
-  outline: none;
 }
 
 /* Wide screens: as tall as what's in it (step 1 is short), up to the window; phones keep the full screen. */
@@ -4374,188 +2946,10 @@ dialog.assistant .lib-inner:focus {
   }
 }
 
-/* Wide screens show the dialog over the app, whose header already has the logo and name:
-   just the title there. Phones (the dialog fills the screen) keep the logo and name. */
-@media (min-width: 641px) {
-  .assist-brand .logo,
-  .assist-brand b {
-    display: none;
-  }
-
-  .assist-brand h2 {
-    color: var(--fg);
-    font-size: 1.25rem;
-    font-weight: 700;
-  }
-}
-
-.finder-progress .assist-pending {
-  grid-column: 1 / -1;
-  justify-self: start;
-  font-size: 0.85rem;
-}
-
 .room-f3 {
   color: var(--muted);
   font-size: 0.85em;
   white-space: nowrap;
-}
-
-.assist-share {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.assist-share .hint {
-  font-size: 0.8rem;
-}
-
-/* Small, expected disagreement in a database driver's published values. */
-.datasheet-note {
-  margin-top: 0.6rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.datasheet-note summary {
-  cursor: pointer;
-}
-.datasheet-note ul {
-  margin: 0.3rem 0 0;
-  padding-left: 1.1rem;
-}
-
-/* Assistant Limits: two columns on phones, three on wide screens; every label above its input. */
-.assist-limits {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 0.8rem;
-  align-items: end;
-}
-
-@media (min-width: 760px) {
-  .assist-limits {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 40rem;
-  }
-}
-
-.assist-limits > label,
-.assist-limits > label.full,
-.assist-limits > label.full.long {
-  grid-column: auto;
-  grid-template-columns: minmax(0, 1fr) auto;
-  row-gap: 0.2rem;
-}
-
-.assist-limits > label > span:first-child {
-  grid-column: 1 / -1;
-}
-
-.assist-limits > label > select {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.assist-limits input {
-  min-width: 0;
-}
-
-/* Advanced & brand filters: folded, with what's set on its summary line. */
-.assist-advanced > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.assist-pill {
-  padding: 0.05rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 400;
-}
-
-.assist-advanced[open] > summary {
-  margin-bottom: 0.5rem;
-}
-
-.assist-sub {
-  margin: 0.6rem 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-/* Results: what they're for on one line, with a way back to the limits. */
-.assist-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.8rem;
-  font-size: 0.9rem;
-}
-
-.assist-summary > span {
-  color: var(--fg);
-}
-
-.assist-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-button.assist-share-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-left: auto;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.85rem;
-}
-
-.share-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-/* Wide screens: two result cards side by side. */
-@media (min-width: 900px) {
-  .assist-results {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 0.7rem;
-    align-items: start;
-  }
-
-  .assist-results > :not(.assist-card) {
-    grid-column: 1 / -1;
-  }
-}
-
-/* The box's hardware (port, passive radiators, chambers) stands out from the notes around it. */
-.assist-spec {
-  color: var(--fg);
-  font-weight: 500;
-}
-
-/* "Loudest at [30] Hz" on one short line beside the sort bar. */
-.assist-sort-field {
-  display: block;
-}
-
-.assist-sort-field > label,
-.fields.assist-sort-field > label:not(.full) {
-  grid-template-columns: auto 5.5rem auto;
-  justify-content: start;
-}
-
-.assist-sort-field > label > span:first-child {
-  grid-column: auto;
 }
 
 /* Header: New project, one tap away. Phones show just the +. */
@@ -4568,47 +2962,30 @@ button.assist-share-btn {
   order: 1;
 }
 
-button.new-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-button.new-btn > span:first-child {
-  font-size: 1.15em;
-  line-height: 1;
-}
-
-@media (max-width: 860px) {
+/* Phones: Undo · Redo · Menu. New project and Share are in the Menu. */
+@media (max-width: 767.98px) {
   .top {
-    grid-template-columns: 1fr auto auto auto auto;
-    grid-template-areas: "title history new share menu";
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: "title history menu";
   }
 
-  .top-actions > .new-btn {
-    grid-area: new;
-  }
-
-  .new-label {
+  .top-actions > .new-btn,
+  .top .share-button {
     display: none;
   }
+
+  /* Keeps its window (a top-layer dialog) but takes no grid track. */
+  .top-actions > .share {
+    position: absolute;
+  }
 }
 
-/* Settings: set apart from the Driver → Boxes → Signal → Build workflow. */
-.desktop-tabs .tab-settings {
-  margin-left: auto;
-}
-
-.desktop-tabs .tab-gear {
-  margin-right: 0.15rem;
-}
-
-/* The phone summary line: the driver's name gives way (ellipsis) before the boxes and F3. */
+/* The phone summary line: the driver's name gives way (ellipsis) before the boxes and F3 (speaker.css: before the box in the speaker). */
 .summary-driver {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  min-width: 0;
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
@@ -4631,7 +3008,7 @@ button.new-btn > span:first-child {
   margin-bottom: 1rem;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   #measure-panel {
     scroll-margin-top: 4.25rem;
   }
@@ -4642,7 +3019,7 @@ section.design {
   scroll-margin-top: 0.75rem;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   section.design {
     scroll-margin-top: 4.25rem;
   }
@@ -4660,19 +3037,14 @@ svg.sparkle {
 
 /* In the accent colour on plain buttons and links (on filled buttons it takes the text colour). */
 button.secondary svg.sparkle,
-button.link svg.sparkle,
 [role="menuitem"] svg.sparkle {
   color: var(--accent);
-}
-
-button.link svg.sparkle {
-  margin-right: 0.25em;
 }
 
 /* Quick drive choices next to the W / V switch: 1 W (like WinISD and Hornresp) and the driver's rating. */
 .drive-quick {
   display: flex;
-  gap: 0.35rem;
+  gap: var(--space-1);
 }
 
 .drive-bar {
@@ -4690,15 +3062,8 @@ button.link svg.sparkle {
   }
 }
 
-.drive-quick button.chip {
-  min-height: 2rem;
+.drive-quick .ui-chip {
   white-space: nowrap;
-}
-
-.drive-quick button.chip[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-  color: var(--accent);
 }
 
 /* Air distortion chart: each box's peak, under the title. */
@@ -4722,445 +3087,14 @@ button.link svg.sparkle {
   vertical-align: -0.2em;
 }
 
-dialog.sheet {
-  width: min(560px, calc(100vw - 2rem));
-  max-width: none;
-  max-height: min(760px, calc(100dvh - 2rem));
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--fg);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.4);
-  overflow: hidden;
-}
-
-dialog.sheet[open] {
-  display: flex;
-}
-
-dialog.sheet::backdrop {
-  background: rgb(0 0 0 / 0.55);
-}
-
-.sheet-inner {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-height: 0;
-}
-
-.sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.8rem 0.8rem 0.6rem 1.1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.sheet-head h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.sheet-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 1rem 1.1rem;
-}
-
-.sheet-foot {
-  padding: 0.7rem 1.1rem;
-  border-top: 1px solid var(--border);
-  background: var(--well);
-}
-
-.sheet-section + .sheet-section {
-  margin-top: 1.1rem;
-}
-
-.sheet .menu-label {
+.ui-sheet .menu-label {
   margin: 0 0 0.4rem;
 }
 
-@media (max-width: 640px) {
-  /* Full screen on phones: no gaps at the edges, the page doesn't show behind. */
-  dialog.sheet,
-  dialog.sheet.export-window {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    max-height: 100%;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    animation: sheet-up 0.2s ease-out;
-  }
-
-  .sheet-inner {
-    height: 100%;
-    padding-top: env(safe-area-inset-top);
-  }
-
-  .sheet-foot {
-    padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
-  }
-}
-
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  dialog.sheet {
-    animation: none;
-  }
-}
-
-/* ---- Save & Export (ExportWindow.tsx) ---- */
-
-dialog.sheet.export-window {
-  width: min(760px, calc(100vw - 2rem));
-}
-
-.export-grid {
-  display: grid;
-  grid-template-columns: 17rem 1fr;
-  gap: 1.2rem;
-}
-
-.format-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  padding-right: 1.2rem;
-  border-right: 1px solid var(--border);
-}
-
-.format-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-button.format-item {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: none;
-  color: var(--fg);
-  font-weight: 500;
-  text-align: left;
-}
-
-button.format-item:hover {
-  background: var(--bg);
-}
-
-button.format-item.on {
-  border-color: var(--accent);
-  background: rgb(251 146 60 / 0.08);
-}
-
-button.format-item .icon-svg {
-  color: var(--muted);
-}
-
-.format-name {
-  white-space: nowrap;
-}
-
-button.format-item.on .icon-svg {
-  color: var(--accent);
-}
-
-.format-ext {
-  margin-left: auto;
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.format-pane h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin: 0;
-  font-size: 1.05rem;
-  color: var(--fg);
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.format-pane > .hint {
-  margin-top: 0.3rem;
-}
-
-.format-pane h3 .format-ext {
-  margin-left: 0;
-}
-
-.box-pick {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 1rem 0 0;
-  padding: 0;
-  border: 0;
-}
-
-/* Not the field-row grid every other label uses: checkbox, name, reason, left to right. */
-.box-pick label {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.25rem 0;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.box-pick input[type="checkbox"] {
-  flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-.box-pick legend {
-  padding: 0;
-}
-
-.box-pick .menu-note {
-  margin-left: auto;
-  text-align: right;
-}
-
-.box-pick label.disabled {
-  color: var(--faint);
-}
-
-.export-field {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  margin-top: 1rem;
-  text-align: left;
-}
-
-.export-field select,
-.export-field input {
-  flex: none;
-  width: 100%;
-  max-width: 22rem;
-}
-
-.export-field .hint {
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-.export-field .menu-label {
-  margin: 0;
-}
-
-.export-error {
-  margin-top: 1rem;
-  color: var(--over);
-}
-
-.drop-zone .open-error {
-  margin-top: 0.3rem;
-  color: var(--over);
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-button.sheet-action {
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.65rem 1rem;
-}
-
-@media (max-width: 640px) {
-  /* After the wide-screen width above, so phones stay full screen. */
-  dialog.sheet.export-window {
-    width: 100%;
-  }
-
-  .export-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .export-field select,
-  .export-field input {
-    max-width: none;
-  }
-
-  /* The format list becomes a row of pills above the settings. */
-  .format-rail {
-    flex-direction: row;
-    gap: 0.4rem;
-    margin: 0 -1.1rem;
-    padding: 0 1.1rem 0.4rem;
-    border-right: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .format-group {
-    display: contents;
-  }
-
-  .format-group .menu-label {
-    display: none;
-  }
-
-  button.format-item {
-    flex: none;
-    width: auto;
-    border-color: var(--border);
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-
-  button.format-item .format-ext {
-    display: none;
-  }
-}
-
-/* ---- Share (Share.tsx) ---- */
-
-.top .share > button.share-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-@media (max-width: 440px) {
-  .share-button .share-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
-.link-row {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.link-row input {
-  flex: 1;
-  min-width: 0;
-  color: var(--muted);
-}
-
-.link-row button,
-.share-grid button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  white-space: nowrap;
-}
-
-.share-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.6rem;
-}
-
-.share-grid button.secondary {
-  border-color: var(--input-border);
-}
-
-button.copied,
-button.secondary.copied {
-  border-color: #4ade80;
-  color: #4ade80;
-}
-
-button.copied:not(.secondary) {
-  background: #4ade80;
-  color: var(--on-accent);
-}
-
-.share-preview {
-  display: grid;
-  place-items: center;
-  min-height: 8rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--well);
-  overflow: hidden;
-}
-
-.share-preview .finder-progress {
-  width: min(20rem, 90%);
-}
-
-.share-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-button.share-native {
-  margin-bottom: 1.1rem;
-}
-
-.share-foot {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-  text-align: center;
-}
-
-@media (max-width: 640px) {
-  .share-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .share-grid button {
-    white-space: normal;
-  }
-}
-
-/* 3D take-apart view in the volume calculator */
+/* 3D take-apart view (Build › Views). min-width 0: the px-sized canvas must not hold the card wide when it narrows (a fold). */
 .box3d {
-  width: 100%;
-  margin: 0.4rem 0;
-}
-.wedge-view.is-3d > .box3d {
-  flex: 1 1 18rem;
   min-width: 0;
+  margin: 0.4rem 0;
 }
 .box3d-stage {
   width: 100%;
@@ -5187,141 +3121,18 @@ button.share-native {
   font-size: 0.85rem;
   color: var(--muted);
 }
+/* 3D controls: kit rows, two columns where the card is wide enough; Reset at the end. */
 .box3d-controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0 var(--space-6);
   align-items: center;
-  gap: 0.4rem 0.9rem;
-}
-.box3d-slider {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.box3d-slider input {
-  width: 9rem;
-  accent-color: var(--accent);
 }
 
-/* ---- Open / Import (OpenWindow.tsx) ---- */
-
-.saved-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.saved-list li {
+.box3d-reset {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding-right: 0.4rem;
-}
-
-.saved-list li + li {
-  border-top: 1px solid var(--border);
-}
-
-button.saved-open {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: baseline;
-  gap: 0.6rem;
-  padding: 0.6rem 0.8rem;
-  background: none;
-  color: var(--fg);
-  font-weight: 500;
-  text-align: left;
-}
-
-button.saved-open:hover {
-  color: var(--accent);
-}
-
-.saved-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-button.saved-more {
-  margin-top: 0.5rem;
-}
-
-.drop-zone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 1.4rem 1rem;
-  border: 1.5px dashed var(--input-border);
-  border-radius: 10px;
-  text-align: center;
-  color: var(--muted);
-}
-
-.drop-zone p {
-  margin: 0;
-  color: var(--fg);
-}
-
-.drop-zone .hint {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.drop-zone .choose-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-/* Touch screens: no dragging, so the zone is just a big button and the file types. */
-@media (pointer: coarse) {
-  .drop-only {
-    display: none;
-  }
-
-  .drop-zone {
-    border: none;
-    padding: 0.2rem 0;
-  }
-
-  .drop-zone .choose-file {
-    width: 100%;
-    justify-content: center;
-    min-height: 3rem;
-  }
-}
-
-.drop-zone.over {
-  border-color: var(--accent);
-  background: rgb(251 146 60 / 0.06);
-}
-
-.use-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-button.use-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  padding: 0.7rem 0.9rem;
-  border-color: var(--input-border);
-  text-align: left;
-}
-
-button.use-item:hover {
-  border-color: var(--accent);
+  justify-content: flex-end;
 }
 
 .drop-overlay {
@@ -5339,133 +3150,19 @@ button.use-item:hover {
   pointer-events: none;
 }
 
-/* ---- ☰ menu: icons and the about footer ---- */
-
-.app-menu-panel > button,
-.app-menu-panel .menu-link {
-  align-items: center;
-}
-
-.app-menu-panel > button .icon-svg,
-.app-menu-panel .menu-link .icon-svg {
-  color: var(--muted);
-}
-
-.menu-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 0;
-  padding: 0.2rem 0.5rem 0.3rem;
-  font-size: 0.8rem;
-}
-
-.menu-footer a {
-  padding: 0.2rem 0.4rem;
-  border-radius: 4px;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.menu-footer a:hover,
-.menu-footer a:focus-visible {
-  color: var(--fg);
-  background: var(--bg);
-}
-
-/* Offline and not saved on this device: greyed out, with a crossed Wi-Fi icon. */
-.app-menu-panel a.is-offline,
-.app-menu-panel a.is-offline:hover,
-.menu-footer a.is-offline:hover {
-  color: var(--muted);
-  opacity: 0.6;
-  background: none;
-  cursor: not-allowed;
-}
-
-.menu-footer a.is-offline {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-button.menu-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-@media (pointer: coarse) {
-  .menu-note.kbd {
-    display: none;
-  }
-}
-
 /* ---- (i) popover beside a chart title: notes and caveats instead of text under the chart ---- */
-/* The popover hangs from the caption's left edge, so it never runs off a phone's screen. */
-.chart figcaption {
-  position: relative;
+/* The popover hangs from the caption's left edge (.chart figcaption is position: relative), so it never runs off a phone's screen. */
+.chart figcaption .ui-tooltip {
+  position: static;
 }
 
-.info {
-  display: inline-flex;
-}
-
-.info-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-}
-
-.info-button:hover,
-.info-button[aria-expanded="true"] {
-  background: var(--border);
-  color: var(--fg);
-}
-
-.info-pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 20;
+.chart figcaption .ui-tooltip-pop {
   width: min(24rem, 100%);
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #222731;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
-  color: #c4cad6;
-  font-size: 0.85rem;
-  font-weight: 400;
-  line-height: 1.5;
-  white-space: normal;
 }
 
-.info-pop p {
-  margin: 0;
-}
-
-.info-pop p + p {
-  margin-top: 0.5rem;
-}
-
-.info-pop .info-title {
+.ui-tooltip-pop .info-title {
   color: var(--fg);
   font-weight: 600;
-}
-
-@media (max-width: 860px) {
-  .info-button {
-    width: 44px;
-    height: 44px;
-    margin: -8px -6px;
-  }
 }
 
 /* Chart caption: title and (i) first; its switches to the right (desktop) or on a row of their own (phones). */
@@ -5473,15 +3170,11 @@ button.menu-button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
-.chart-actions .unit-switch {
-  margin-left: 0;
-}
-
-@media (max-width: 860px) {
+@media (max-width: 767.98px) {
   .chart figcaption {
     flex-wrap: wrap;
   }
@@ -5493,54 +3186,31 @@ button.menu-button {
     flex-wrap: nowrap;
     margin-left: auto;
   }
-
-  .chart figcaption .chart-actions .unit-switch {
-    flex: none;
-  }
-
-  .chart figcaption .chart-actions .unit-switch button {
-    position: relative;
-    flex: none;
-    min-height: 34px;
-    padding-block: 0;
-  }
-
-  .chart figcaption .chart-actions .unit-switch button::after {
-    position: absolute;
-    inset: -5px 0;
-    content: "";
-  }
 }
 
 .chart-head {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   min-width: 0;
-}
-
-.chart .info-button svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
 }
 
 /* ---- Legend table under every chart ---- */
 .legend-wrap {
-  margin-top: 0.4rem;
+  margin-top: var(--space-1);
 }
 
 .legend {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .legend th,
 .legend td {
-  padding: 0.35rem 0.5rem 0.35rem 0;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
   text-align: left;
   vertical-align: middle;
   overflow: hidden;
@@ -5549,7 +3219,7 @@ button.menu-button {
 
 .legend thead th {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -5575,7 +3245,7 @@ button.menu-button {
 .legend-name {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   max-width: 100%;
   min-height: 2.75rem;
   padding: 0;
@@ -5604,8 +3274,8 @@ button.menu-button {
   flex: none;
   width: 10px;
   height: 10px;
-  margin-right: 0.35rem;
-  border-radius: 2px;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-sm);
   vertical-align: -1px;
 }
 
@@ -5616,7 +3286,7 @@ button.menu-button {
 .legend-swatch.line {
   width: 16px;
   height: 8px;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
 }
 
 /* Two classes: .chart svg (full width) must not stretch it. */
@@ -5646,14 +3316,14 @@ button.menu-button {
 }
 
 .legend-sub {
-  color: var(--inactive);
-  font-size: 0.68rem;
+  color: var(--muted);
+  font-size: var(--text-xs);
   font-weight: 400;
 }
 
 .legend-note {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .legend .over,
@@ -5669,30 +3339,38 @@ button.menu-button {
 }
 
 .legend tr.part th {
-  padding-left: 1.2rem;
+  padding-left: var(--space-4);
 }
 
 .legend tr.part th,
 .legend tr.part td {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 
 .legend tr.faint {
   opacity: 0.55;
 }
 
-@media (max-width: 860px) {
+/* Faded rows dim by opacity, so their grey text uses --fg to stay at ≥ 4.5:1 (#489). */
+.legend tr.faint .legend-sub,
+.legend tr.faint .lead,
+.legend tr.faint.part th,
+.legend tr.faint.part td {
+  color: var(--fg);
+}
+
+@media (max-width: 767.98px) {
   .legend-wrap {
-    padding-inline: 0.4rem;
+    padding-inline: var(--space-1);
   }
 
   .legend {
-    font-size: 0.82rem;
+    font-size: var(--text-xs);
   }
 
   .legend-note {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
 
   /* More than four columns: the table scrolls sideways inside the card, names stay put. */
@@ -5714,7 +3392,7 @@ button.menu-button {
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--card);
+    background: var(--chart);
   }
 }
 
@@ -5726,7 +3404,7 @@ button.menu-button {
 
   .legend tbody th,
   .legend tbody td {
-    padding-block: 0.3rem;
+    padding-block: var(--space-1);
     line-height: 1.2;
   }
 
@@ -5743,19 +3421,9 @@ button.menu-button {
   }
 }
 
-/* Phones: Settings selects meet the 44 px touch target. */
+/* Phones: fields in the old two-column grid meet the 44 px touch target. */
 @media (max-width: 767px) {
-  .compat .unit-switch {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    width: 100%;
-  }
 
-  .compat .unit-switch button {
-    min-height: 44px;
-  }
-
-  .fields select,
   .fields input:not([type="checkbox"]):not([type="radio"]) {
     min-height: 44px;
   }
@@ -5763,22 +3431,10 @@ button.menu-button {
 
 /* ---- Phones (< 768 px): one-row drive bar; the value opens a bottom sheet ---- */
 /* Fixed width for the longest value ("1234.5 W"), so the slider beside it doesn't resize while dragging. */
-.drive-bar button.drive-chip {
+.drive-bar .drive-chip {
   flex: none;
   width: calc(8.5ch + 1.4rem + 2px);
-  text-align: center;
-  min-height: 44px;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--well);
-  color: var(--fg);
   font-weight: 700;
-  white-space: nowrap;
-}
-
-.drive-bar button.drive-chip:hover {
-  border-color: var(--accent);
 }
 
 @media (max-width: 767px) {
@@ -5796,98 +3452,32 @@ button.menu-button {
     min-height: 44px;
   }
 
-  /* A bottom sheet, not full screen: the charts stay in view above it. */
-  dialog.sheet.drive-sheet {
-    inset: auto 0 0 0;
-    height: auto;
-    max-height: calc(100dvh - 4rem);
-    border-top: 1px solid var(--border);
-    border-radius: 14px 14px 0 0;
-  }
-
-  dialog.sheet.drive-sheet .sheet-inner {
-    height: auto;
-    padding-top: 0;
-  }
 }
 
-.drive-sheet-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.drive-sheet-value {
-  display: flex;
-  flex: 1 1 8rem;
-  align-items: center;
-  gap: 0.4rem;
-  font-weight: 700;
-}
-
-.drive-sheet-value input {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 44px;
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-.drive-sheet .unit-switch button {
-  min-width: 4.5rem;
-  min-height: 40px;
-}
-
-.drive-sheet .hint {
-  margin: 0.6rem 0 0;
-}
-
-.drive-sheet-quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.9rem;
-}
-
-.drive-sheet-quick button.chip {
-  min-height: 44px;
-  padding-inline: 1rem;
-}
-
-.drive-sheet-quick button.chip[aria-pressed="true"] {
-  background: var(--accent-soft);
-}
-
-.drive-sheet-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.6rem;
-}
-
-.drive-sheet-actions button {
-  min-height: 44px;
-  min-width: 6rem;
-}
-
-/* PR finder: box switch and the Order select on one row (wraps on phones). */
-.finder-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.finder-order {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.finder-order .ui-select {
-  width: auto;
+/* System: what its charts show (#791), first in the drive bar. At 2.83 V the drive's controls are
+   hidden and this note takes their place. */
+.charts-at {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: var(--space-2);
 }
+
+.charts-at > span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.drive-ref-note {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.drive-ref-note b {
+  color: var(--fg);
+}
+

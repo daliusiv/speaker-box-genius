@@ -1,0 +1,33 @@
+{
+  "brand": "GLADEN",
+  "model": "GAMMA GW165 SLIM",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 6.5,
+  "ts": {
+    "fs": 82.4,
+    "qms": 6.06,
+    "qes": 0.86,
+    "vas_l": 8.3,
+    "re": 2.7,
+    "sd_cm2": 137,
+    "qts": 0.75,
+    "bl": 4.37,
+    "mms_g": 11.8,
+    "pe_w": 80
+  },
+  "physical": {
+    "depth_mm": 41,
+    "frame_od_mm": 166,
+    "vc_mm": 25.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-gamma-lautsprecher/gladen-gamma-gw165-slim",
+      "retrieved": "2026-12-08",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

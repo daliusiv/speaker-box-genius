@@ -27,6 +27,14 @@ test("product page: T/S table, specifications and mounting", () => {
   assert.equal(r.pe_w, 250);
   assert.equal(r.cutout_mm, 253); // front mount
   assert.equal(r.depth_mm, 111.5); // below the front flange
+  assert.equal(r.depth_overall_mm, 121); // "121mm total depth"
+  assert.equal(r.cutout_rear_mm, 245);
+  assert.equal(r.frame_od_mm, 285);
+  assert.equal(r.bolt_circle_mm, 268);
+  assert.equal(r.bolt_holes, 4); // "4 M5"
+  assert.equal(r.weight_kg, 8.65);
+  assert.equal(r.vc_mm, 75);
+  assert.equal(r.frame_material, "Painted Diecast Aluminium");
   assert.match(toCsv([r]), /^Model,URL,Type,/);
 });
 

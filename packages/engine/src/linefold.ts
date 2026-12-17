@@ -87,6 +87,9 @@ const areaAt = (seg: LineSegment, t: number) => {
   return s1 + (s2 - s1) * t;
 };
 
+/** A driver frame's lip beyond its cutout (mm): the frame must stay on the front panel. */
+const DRIVER_LIP = 25;
+
 /** Area (mm²) at a distance x (mm) from the closed end. */
 export function lineAreaAt(segments: LineSegment[], x: number): number {
   let pos = 0;
@@ -240,9 +243,15 @@ export function foldLine(i: FoldInput): Fold {
     // Run 1 goes down from the closed end at the top.
     driverFromTop = i.wall + i.driverAt_mm;
     if (i.driverCutout && i.driverCutout > 0) {
+      // Nearer the closed end than half its cutout (plus a frame's lip) the driver can't be built:
+      // it's drawn and cut where it first fits, and the warning says what to simulate.
+      const nearest = i.driverCutout / 2 + Math.max(i.wall, DRIVER_LIP);
+      if (driverFromTop < nearest) {
+        driverFromTop = nearest;
+        warnings.push(`The driver can't sit right at the closed end: it's drawn and cut with its centre ${Math.round((nearest - i.wall) / 10)} cm along the line. Set the driver ${Math.round((nearest - i.wall) / 10)} cm along the line to simulate what you'll build.`);
+      }
       holes.push({ name: "Driver cutout", qty: 1, diameter: i.driverCutout, where: `Front, centre ${Math.round(driverFromTop)} mm from the top` });
       if (i.driverCutout > W) warnings.push(`The driver cutout (${Math.round(i.driverCutout)} mm) is wider than the line (${Math.round(W)} mm): widen the line.`);
-      if (driverFromTop - i.driverCutout / 2 < i.wall) warnings.push("The driver is too close to the closed end to fit: move it a little along the line.");
     }
     if (runs[0]!.depth < 40) warnings.push("Run 1 is very shallow behind the driver: the magnet may not fit.");
   } else {
@@ -258,8 +267,6 @@ export function foldLine(i: FoldInput): Fold {
     ...box,
     panels: [...box.panels, ...dividers],
     holes,
-    // Dividers already brace the long panels.
-    braces: [],
     area_m2: box.panels.reduce((a, p) => a + p.qty * p.a * p.b, 0) / 1e6 + dividers.reduce((a, d) => a + d.a * d.b, 0) / 1e6,
     warnings: [...warnings],
   };

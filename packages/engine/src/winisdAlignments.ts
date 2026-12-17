@@ -66,6 +66,8 @@ export interface WinisdAlignmentDriver {
   vas_l: number;
   /** DC resistance of one driver's coil (as wired), Ω. */
   re?: number;
+  /** Source resistance in series with one driver's coil (Ω); omitted: WinISD's own 0.1 Ω (#1580). */
+  rg?: number;
 }
 
 /** Qts as WinISD's wizard sees it: Qes raised by the amplifier resistance Rg in series with Re. */
@@ -148,7 +150,7 @@ function peakDb(h: number, alpha: number, q: number, ql: number): number {
 }
 
 function lookUp(c: Curve, d: WinisdAlignmentDriver, drivers: number) {
-  const q = winisdQts(d);
+  const q = winisdQts(d, d.rg ?? WINISD_RG);
   if (!(q >= c.lo - 1e-9 && q <= c.hi + 1e-9)) return null;
   const vb = c.vb(q) * d.vas_l * drivers;
   return vb > 0 ? { q, vb_l: vb, h: c.h(q) } : null;

@@ -7,7 +7,8 @@
  * Links matching `follow` (same host) are read up to `depth` clicks from a start page;
  * links matching `pdf` are saved too (not followed). robots.txt is honoured, one request a
  * second per site. Writes <out>/<name>/NNNN.html (or .pdf) and <out>/<name>/index.json
- * ([{ url, file, status, from }]).
+ * ([{ url, file, status, from }]). An importer's target may add `expand` to find addresses
+ * that aren't in an href (it can't be given in targets.json).
  */
 import https from "node:https";
 import http from "node:http";
@@ -17,16 +18,25 @@ import { disallowed } from "./seas.ts";
 
 const UA = "SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with the manufacturer's permission)";
 
-export interface Target { name: string; start: string[]; follow: string; pdf?: string; depth?: number; max?: number }
+export interface Target {
+  name: string;
+  start: string[];
+  follow: string;
+  pdf?: string;
+  depth?: number;
+  max?: number;
+  /** More addresses to try from a page's raw HTML or XML (a sitemap's <loc>s, addresses built from image names); same rules as links. */
+  expand?: (html: string, url: string) => string[];
+}
 
-function get(url: string, hops = 0): Promise<{ status: number; body: Buffer; url: string; type: string }> {
+export function get(url: string, hops = 0, ua = UA): Promise<{ status: number; body: Buffer; url: string; type: string }> {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith("https:") ? https : http;
-    const req = lib.get(url, { headers: { "User-Agent": UA, Accept: "text/html,application/pdf;q=0.9,*/*;q=0.8" }, timeout: 60000 }, (res) => {
+    const req = lib.get(url, { headers: { "User-Agent": ua, Accept: "text/html,application/pdf;q=0.9,*/*;q=0.8" }, timeout: 60000 }, (res) => {
       const loc = res.headers.location;
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && loc && hops < 5) {
         res.resume();
-        resolve(get(new URL(loc, url).href, hops + 1));
+        resolve(get(new URL(loc, url).href, hops + 1, ua));
         return;
       }
       const chunks: Buffer[] = [];
@@ -102,7 +112,7 @@ export async function crawl(t: Target, out: string) {
       index.push({ url: r.url, file, status: r.status, ...(item.from ? { from: item.from } : {}) });
       if (isPdf || r.status !== 200) continue;
       const html = r.body.toString("utf8");
-      for (const l of links(html, r.url)) {
+      for (const l of new Set([...links(html, r.url), ...(t.expand?.(html, r.url) ?? [])])) {
         if (seen.has(l)) continue;
         if (pdf?.test(l)) queue.push({ url: l, depth: item.depth + 1, from: r.url, isPdf: true });
         else if (item.depth < (t.depth ?? 1) && follow.test(l)) queue.push({ url: l, depth: item.depth + 1, from: r.url });

@@ -122,3 +122,12 @@ test("brand or model without letters or digits", () => {
   const r = checkRecord(buildRecord({ ...EDGE, brand: "!!!", model: "" }, web()));
   assert.deepEqual(fields(r).slice(0, 2), ["brand", "model"]);
 });
+
+test("mechanical sizes from the form go into the record and are checked against each other", () => {
+  const ok = buildRecord({ ...EDGE, physical: { cutout_mm: 355, depth_mm: 180, frame_od_mm: 388, flange_mm: 9, bolt_circle_mm: 370, bolt_holes: 8, weight_kg: 12.5 } }, web());
+  assert.deepEqual((ok.record as { physical: unknown }).physical, { cutout_mm: 355, depth_mm: 180, frame_od_mm: 388, flange_mm: 9, bolt_circle_mm: 370, bolt_holes: 8, weight_kg: 12.5 });
+  assert.deepEqual(validateDriver(ok.record), []);
+  // A frame smaller than its cutout is caught before it's sent.
+  const bad = buildRecord({ ...EDGE, physical: { cutout_mm: 355, frame_od_mm: 300 } }, web());
+  assert.match(validateDriver(bad.record).join("\n"), /cutout_mm: 355 mm must be smaller than the frame/);
+});

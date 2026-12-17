@@ -24,7 +24,7 @@ Read the report (written to `<brand>-import-report.md`), fix anything with `--ma
 | `--url TEMPLATE` | Product page for rows without a URL column. `{model}`, `{slug}` and `{Any column header}` (that row's cell) are filled in, e.g. `https://www.example.com/products/{slug}` or, for B&C, `https://www.bcspeakers.com/en/products/lf-driver/{inches}/{Nominal Impedance (Ω)}/{model}`. |
 | `--sheet NAME` | Worksheet to read (default: the first). |
 | `--header-row N` | The row with the column names, if it isn't found automatically. |
-| `--map "Header=field[:unit]"` | Name a column the importer doesn't recognise, e.g. `--map "Resonanzfrequenz=fs"` or `--map "Hub=xmax:mm"`. Fields: `model url kind size impedance fs qts qes qms vas cms re le bl mms sd xmax xmech pe cutout depth displacement added_mass coils wiring`. |
+| `--map "Header=field[:unit]"` | Name a column the importer doesn't recognise, e.g. `--map "Resonanzfrequenz=fs"` or `--map "Hub=xmax:mm"`. Fields: `model url kind size impedance fs qts qes qms vas cms re le bl mms sd xmax xmech pe cutout depth displacement added_mass coils wiring`, and the mechanical ones below. |
 | `--kind passive-radiator` | The whole sheet is passive radiators (otherwise rows are sorted by a type column). |
 | `--type car-audio` | Force the driver type, e.g. for a car-audio brand. |
 | `--dvc-wiring series\|parallel` | How dual voice coil values were measured, when the sheet doesn't say. Without it, DVC rows are skipped. |
@@ -33,6 +33,8 @@ Read the report (written to `<brand>-import-report.md`), fix anything with `--ma
 | `--website URL --country CC` | For a brand that's new to the database. |
 
 What it understands without help: common column names in English (Fs, Qts, Vas, Re, Le, BL/BxL/force factor, Mms, Sd/effective area, Xmax, AES power, cutout, depth, nominal impedance and diameter); units in brackets, in a units row under the headers, or in the cells (L, ft³, cm², in², m², mm, in, g, kg, mH, µH, mm/N); title rows above the table; program/peak power and Vd columns, which it ignores.
+
+**Mechanical columns** (all optional; they fill the driver's `physical` block): `cutout_rear` (rear-mount cutout), `cutout_w` and `cutout_h` (rectangular cutout), `depth` (mounting depth: back of the flange to the rearmost point), `depth_overall` (front-most point to rearmost point: "overall depth", "total depth"), `frame_od` (frame diameter: "overall diameter", "outside diameter"), `frame_w` and `frame_h`, `flange` (flange thickness), `magnet_od` and `magnet_h`, `bolt_circle` (PCD), `bolt_holes` (number of holes), `bolt_hole` (hole diameter), `dome`, `vc` (voice-coil diameter), `weight` (net weight; kg, lb, oz or g in the header or cell, a bare number is kg; gross, shipping and magnet weights are ignored), `vented_pole` (yes/no), and the text columns `cone_material`, `surround_material`, `frame_material` (read into the schema's material lists, "other" when it isn't one of them). A plain "Depth" column stays the mounting depth. Values in inches without a unit are converted; a value that contradicts the others (a cutout wider than the frame, a magnet taller than the driver is deep) is left out, and the entry's `notes` say which.
 
 ## What the importer checks
 

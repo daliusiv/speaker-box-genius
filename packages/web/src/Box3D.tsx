@@ -1,30 +1,42 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { IssueLine } from "./Checks.tsx";
+import { isLayoutWarning } from "./layoutWarnings.ts";
+import { reportedIssues } from "./checks.ts";
 import { useUnits } from "./units.ts";
 import type { AppState } from "./state.ts";
 import { explodeForInside, meshForState, partLabel, sceneSummary, type PreviewMesh } from "./preview3d.ts";
+import { withDrivers } from "./driver3d.ts";
+import { trackOnce } from "./telemetry.ts";
+import { useMechanics } from "./driverMechanics.ts";
+import { allWays, canonical } from "./speaker.ts";
 import { HOME, INSIDE_FROM, PRESETS, clampView, frame, pick, prepareScene, type DrawItem, type Preset, type View } from "./render3d.ts";
+import { Button, FieldRow, Notice, Segmented, Slider, Switch } from "./ui/index.ts";
 
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * 3D take-apart preview of the volume calculator's box: drag to turn it (two fingers or the
- * wheel to zoom), the slider takes it apart, hover or tap a piece for its name and cut size.
+ * Ctrl or Cmd + wheel to zoom), the slider takes it apart, hover or tap a piece for its name and cut size.
  * Drawn on a canvas by render3d.ts; loaded only when opened (see Preview3D).
  */
 export default function Box3D(props: { state: AppState }) {
   const s = props.state;
   const { fmt, system } = useUnits();
   const mm = (x: number) => fmt(x, "mm", system === "imperial" ? 2 : 0);
+  // Each way's driver sizes (database or estimated), drawn in its hole (#836).
+  const origins = allWays(canonical(s)).map((w) => w.driverOrigin);
+  const mech = useMechanics(origins);
   const built = useMemo((): { mesh: PreviewMesh } | { error: string } => {
     try {
-      return { mesh: meshForState(s) };
+      return { mesh: withDrivers(meshForState(s), s, mech) };
     } catch (e) {
       return { error: (e as Error).message };
     }
     // Only what the drawing depends on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.volume, s.drivers, s.ts.sd_cm2, s.designs]);
+  }, [s.volume, s.drivers, s.ts.sd_cm2, s.designs, s.speaker, mech]);
   const scene = useMemo(() => ("mesh" in built ? prepareScene(built.mesh) : null), [built]);
+  // Is the 3D view used (#837 / decision 13): opened, and turned by hand, once each per session.
+  useEffect(() => trackOnce("view_3d:opened", "view_3d", { action: "opened" }), []);
 
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -54,6 +66,8 @@ export default function Box3D(props: { state: AppState }) {
     if (c.width !== W || c.height !== H) {
       c.width = W;
       c.height = H;
+      c.style.width = `${size.w}px`;
+      c.style.height = `${size.h}px`;
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
@@ -83,6 +97,9 @@ export default function Box3D(props: { state: AppState }) {
   useEffect(() => () => {
     cancelAnimationFrame(raf.current);
     cancelAnimationFrame(anim.current);
+    // Cleared too, or a remount (React's dev double-run) finds a frame "pending" and never draws.
+    raf.current = 0;
+    anim.current = 0;
   }, []);
   // A new shape: nothing is picked any more.
   useEffect(() => {
@@ -124,19 +141,25 @@ export default function Box3D(props: { state: AppState }) {
     };
     anim.current = requestAnimationFrame(step);
   };
-  const preset = (p: Preset) => goTo({ yaw: PRESETS[p].yaw, pitch: PRESETS[p].pitch, zoom: view.current.zoom });
+  const [angle, setAngle] = useState<Preset>("front");
+  const preset = (p: Preset) => {
+    setAngle(p);
+    goTo({ yaw: PRESETS[p].yaw, pitch: PRESETS[p].pitch, zoom: view.current.zoom });
+  };
 
-  // Wheel zoom (a listener of our own: React's wheel handler can't stop the page scrolling).
+  // Wheel zoom with Ctrl / Cmd held (a trackpad pinch arrives as Ctrl + wheel); a plain wheel
+  // scrolls the page, so the cut list below stays in reach (#1114). A listener of our own: React's
+  // wheel handler can't stop the page scrolling.
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
     const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       setView({ ...view.current, zoom: view.current.zoom * Math.exp(-e.deltaY * 0.0015) });
     };
     c.addEventListener("wheel", onWheel, { passive: false });
     return () => c.removeEventListener("wheel", onWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!scene]);
 
   // Pointers: one drags to turn, two pinch to zoom; a tap (no drag) picks a piece.
@@ -152,6 +175,7 @@ export default function Box3D(props: { state: AppState }) {
   };
   const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
+    trackOnce("view_3d:rotated", "view_3d", { action: "rotated" });
     pointers.current.set(e.pointerId, local(e));
     if (pointers.current.size === 1) gesture.current = { moved: 0, pinch: 0 };
     else gesture.current.pinch = spread();
@@ -208,9 +232,12 @@ export default function Box3D(props: { state: AppState }) {
   };
 
   if (!scene || "error" in built) {
-    return <p className="warn">Can't draw this shape in 3D: {"error" in built ? built.error : ""}</p>;
+    return <Notice tone="warn">Can't draw this shape in 3D: {"error" in built ? built.error : ""}</Notice>;
   }
   const parts = scene.parts.map((p) => p.source);
+  // App gives these to Checks (#900); a note the cut list also gives is counted there, so its line is the cut list's.
+  // The cut list's layout warnings already show under the Views card's drawings: one line each, not two.
+  const notes3d = built.mesh.notes.flatMap((t) => [...reportedIssues("box_3d", [t], ""), ...(isLayoutWarning(t) ? [] : reportedIssues("cut_list", [t], ""))]);
   const shown = active >= 0 ? parts[active] : undefined;
   return (
     <div className="box3d">
@@ -218,7 +245,6 @@ export default function Box3D(props: { state: AppState }) {
         <canvas
           ref={canvas}
           className="box3d-canvas"
-          style={{ width: size.w, height: size.h }}
           role="img"
           tabIndex={0}
           aria-label={`${sceneSummary(s.volume.shape, parts)} Drag or use the arrow keys to turn it, plus and minus to zoom, Home to reset.`}
@@ -230,41 +256,54 @@ export default function Box3D(props: { state: AppState }) {
           onKeyDown={onKey}
         />
       </div>
-      {"mesh" in built && built.mesh.notes.map((n) => (
-        <p key={n} className="warn">
-          {n}
-        </p>
+      {notes3d.map((i) => (
+        <IssueLine key={i.id} id={i.id} />
       ))}
+      {built.mesh.decided.length > 0 && (
+        <Notice tone="info">
+          <ul className="box3d-decided">
+            {built.mesh.decided.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </Notice>
+      )}
       <p className="box3d-label" aria-live="polite">
         {shown ? partLabel(shown, mm) : "Hover or tap a piece for its size."}
       </p>
       <div className="box3d-controls">
-        <label className="box3d-slider">
-          <span>Take apart</span>
-          <input type="range" min={0} max={1} step={0.01} value={explode} onChange={(e) => setExplode(Number(e.currentTarget.value))} aria-valuetext={`${Math.round(explode * 100)}%`} />
-        </label>
-        <div className="unit-switch" role="group" aria-label="View">
-          {(Object.keys(PRESETS) as Preset[]).map((p) => (
-            <button key={p} type="button" onClick={() => preset(p)}>
-              {PRESETS[p].label}
-            </button>
-          ))}
-          <button type="button" onClick={() => goTo(HOME)} title="Back to the starting view and zoom">
-            Reset
-          </button>
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={ghost}
-            onChange={(e) => {
-              const on = e.currentTarget.checked;
-              setGhost(on);
-              setExplode(explodeForInside(on, explode));
+        <FieldRow label="Angle">
+          {(id) => <Segmented id={id} label="Angle" value={angle} options={(Object.keys(PRESETS) as Preset[]).map((p) => ({ value: p, label: PRESETS[p].label }))} onChange={preset} />}
+        </FieldRow>
+        <FieldRow label="Take apart">
+          {(id) => (
+            <Slider id={id} min={0} max={1} step={0.01} value={explode} onChange={(e) => setExplode(Number(e.currentTarget.value))} aria-valuetext={`${Math.round(explode * 100)}%`} />
+          )}
+        </FieldRow>
+        <FieldRow label="Show the inside" hint={ghost && explode <= INSIDE_FROM ? "The walls are see-through." : undefined}>
+          {(id) => (
+            <Switch
+              id={id}
+              checked={ghost}
+              onChange={(on) => {
+                setGhost(on);
+                setExplode(explodeForInside(on, explode));
+              }}
+            />
+          )}
+        </FieldRow>
+        <div className="box3d-reset">
+          <Button
+            size="sm"
+            title="Back to the starting view and zoom"
+            onClick={() => {
+              setAngle("front");
+              goTo(HOME);
             }}
-          />{" "}
-          Show the inside{ghost && explode <= INSIDE_FROM ? <span className="hint"> (take it apart to see it)</span> : null}
-        </label>
+          >
+            Reset view
+          </Button>
+        </div>
       </div>
     </div>
   );

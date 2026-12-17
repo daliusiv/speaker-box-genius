@@ -1,0 +1,96 @@
+ BISHOPSOUND PROFESSIONAL LOUDSPEAKER
+
+
+
+                       BSP8
+  8“ - 250 W - 92 DB - 8 OHM
+
+
+THIELE-SMALL PARAMETERS                                    NOMINAL SPECIFICATIONS                              MOUNTING
+
+
+                                                      Nominal Impedance            8 Ohms
+         Fs                        107Hz                                                         Overall Diameter (mm)    210
+
+
+
+                                                      DC Resistance (Re)         6.023 Ohms
+                                                                                                 Baffle Cutout Diameter
+                                                                                                                          176
+        Qes                         0.773                                                                 (mm)
+                                                      AES Power Handling            250W
+
+
+
+                                                                                                 Mounting Depth (mm)      110
+        Qms                        15.236            Peak Power Handling            500W
+
+
+
+                                                      Sensitivity (1W/1m)           92dB            Flange & Gasket
+                                                                                                                          0.5
+                                                                                                    Thickness (mm)
+        Qts                         0.736
+
+                                                    Usable Frequency Range     150Hz - 2,200Hz
+
+                                                                                                    Net Weight (Kg)        3
+        Vas                         6.44L
+                                                    Voice Coil Diameter (mm)         50
+
+
+
+                                                       Voice Coil Former         Fiber Glass         Terminal Type        Push
+        Cms                     0.095mm/N
+
+                                                         Magnet Type             Ferrite Ring
+                                                                                                  Bolt Circle Diameter
+                                                                                                                          200
+        Rms                      1.024Kg/s                                                                (mm)
+                                                        Basket Material             Steel
+
+
+
+
+        Mms                        23.06g
+
+
+
+
+         Bl                      11.026Tm
+
+
+
+
+         Le                       1.807mH
+
+
+
+
+         Sd                       219cm^2
+
+
+
+
+       Xmax                        3.5mm
+
+
+
+
+         n0                           1%
+
+
+
+
+        EBP                          138
+
+
+
+
+                        Notes:
+  TS parameters measured after a 2 hour break in.
+  Sensitivity measured at 1W at 1m in anechoic
+  conditions.
+  AES power rating determined using AES2
+  Peak power is rated at 3dB above the AES.
+

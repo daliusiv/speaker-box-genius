@@ -15,73 +15,38 @@
   margin-left: auto;
 }
 
+/* Size all › To a tuning…: the Fb to size every ported and PR box for, under the top row. */
+.bx-tune-all {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.bx-tune-all-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 .bx-list {
   display: grid;
   gap: var(--space-3);
 }
 
-/* + Box: the kinds, each with the colour its new box gets. */
+/* + Box: the kinds, each with the colour its new box gets (the wrapper only carries the colour). */
+.bx-add-icon {
+  display: contents;
+}
+
 .bx-add .ui-menu-item svg {
   color: var(--bx-color);
 }
 
-.bx-add .ui-menu-list {
-  z-index: var(--z-menu);
-}
-
 .bx-card {
   overflow: visible;
-}
-
-.bx-card[data-off] > .bx-head {
-  opacity: 0.6;
-}
-
-.bx-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-row);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-}
-
-.bx-head .ui-button[data-variant="ghost"][aria-pressed="true"],
-.bx-head .bx-fold[aria-expanded="true"] {
-  background: transparent;
-}
-
-.bx-head .bx-eye[aria-pressed="true"] {
-  color: var(--accent);
-}
-
-.bx-fold svg {
-  transition: transform var(--motion-fast) var(--motion-ease);
-}
-
-.bx-fold[aria-expanded="false"] svg {
-  transform: rotate(-90deg);
-}
-
-.bx-swatch {
-  flex: none;
-  width: var(--space-3);
-  height: var(--space-3);
-  border-radius: var(--radius-pill);
-}
-
-.bx-name {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.bx-sub {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: var(--font-numeric);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .bx-ok {
@@ -92,10 +57,15 @@
   color: var(--over);
 }
 
-/* Key rows, and the rows inside each section. */
+/* Key rows, and the rows inside each section; top = bottom under the head's divider. */
 .bx-body {
   display: grid;
-  padding: 0 var(--space-4) var(--space-2);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* Room under the last row before the first fold's divider. */
+.bx-body:has(+ .ui-section) {
+  padding-bottom: var(--space-3);
 }
 
 .bx-card .ui-section-body {
@@ -191,20 +161,40 @@
   font-weight: var(--weight-medium);
 }
 
-/* Port checks: chips under the port's rows. */
-.bx-card .check-chips {
-  padding: var(--space-1) 0 var(--space-2);
-}
-
-/* A transmission line keeps its own layout: its "Tune to" row stacks the field over its button. */
-.bx-card .tune {
+/* A transmission line's Compare types and Find best line: two full-width buttons under Fb (#1345 item 56). */
+.line-tools {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
-.bx-card .tune > button {
-  justify-self: end;
+.line-tools > .ui-menu {
+  display: grid;
+}
+
+/* Stuffing › Fit to a measured impedance sweep: the fold's body has no gap or top padding of its own. */
+.fit-stack {
+  padding-top: var(--space-2);
+}
+
+/* Fit and Load side by side, the same size; Remove (×) at the end. */
+.fit-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.fit-tools[data-cols="3"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.fit-tools[data-cols="3"] > [data-icon-only] {
+  grid-column: 3;
+}
+
+/* "Load .zma" beside Fit is a pixel or two wider than its column on a 390 px phone: one line, into the button's own padding. */
+.fit-tools > .ui-button {
+  white-space: nowrap;
 }
 
 /* Size all's report: a notice without an icon, so its lists use the full width. */
@@ -216,4 +206,44 @@
 .bx-report ul {
   margin: 0 0 var(--space-2);
   padding-left: var(--space-5);
+}
+
+/* A driver loaded over boxes sized for another one: one line with Size all, until they're sized or edited. */
+.ui-notice.bx-report.bx-stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* ---- Transmission line (LineBody.tsx) ---- */
+.line-section {
+  padding-left: var(--space-3);
+  border-left: var(--border-accent) solid color-mix(in srgb, var(--draw) 35%, transparent);
+}
+
+.fold-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.fold-row > .ui-stack {
+  flex: 1 1 calc(var(--size-col-control) * 1.5);
+  min-width: 0;
+}
+
+/* Hornresp's values to type in: the notes wrap (tables don't wrap by default), so the table fits the card. */
+.hr-values td:last-child {
+  white-space: normal;
+}
+
+/* Compare types window: a type's name and its chips on one line, wrapping. */
+.compare-types-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }

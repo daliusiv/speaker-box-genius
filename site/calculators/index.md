@@ -6,7 +6,7 @@
 - **You're building an open baffle or a dipole frame:** the [open baffle calculator](/calculators/open-baffle/) gives its dipole peak and null, the bass it loses against a wall and the EQ that wins it back, or the board for the peak you want.
 - **You know the box you'll build, or the litres you need:** the [box volume calculator](/calculators/box-volume/) gives the net volume after the walls, driver, port and bracing, for any shape, or the size for a net volume.
 - **You have a box and want to tune it:** the [port length](/calculators/port-length/) or [passive radiator](/calculators/passive-radiator/) calculator.
-- **You want the whole picture** (response, cone excursion, port speed, maximum SPL, group delay): [open the simulator](/).
+- **You want the whole picture** (response, cone excursion, port speed, maximum SPL, group delay): [open the simulator](/app/).
 
 ## Related guides
 

@@ -13,7 +13,8 @@
 import { RHO, C, TS_PARAMS, estimateDriverDisplacement, evaluatePrCandidates, rankPrResults, type PrCandidate, type TsParam, type TsValues } from "../packages/engine/src/index.ts";
 import { loadDatabase, type Entry } from "../packages/db-tools/src/load.ts";
 import { doubtsXmax, type Flag } from "../packages/db-tools/src/plausibility.ts";
-import { prTravel, type Driver, type PassiveRadiator } from "../packages/schema/src/index.ts";
+import { prTravel, type Driver, type PassiveRadiator, type Physical } from "../packages/schema/src/index.ts";
+import { unpackCurve } from "../packages/engine/src/curveCodec.ts";
 import { DEFAULT_STATE, encodeStateShort, newDesign, type AppState, type DesignState } from "../packages/web/src/state.ts";
 import { bestVentedPort, flatTuning, SEALED_MAX_VAS, sealedQtc, sizeAllForDriver, withPreset } from "../packages/web/src/presets.ts";
 import { stuffFactor } from "../packages/web/src/stuffing.ts";
@@ -26,11 +27,20 @@ type Pr = Extract<DesignState, { kind: "pr" }>;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-/** Database records, as loaded by db-tools (the same loader CI validates with). */
+let dbOnce: ReturnType<typeof loadDatabase> | undefined;
+
+/**
+ * Database records, as loaded by db-tools (the same loader CI validates with). Read once per
+ * process: the pages, calculators and examples each ask for it (some once per record they look
+ * up), and a load reads ~2,200 files and re-checks every traced curve. Nothing changes what it returns.
+ */
 export function loadDb() {
-  const db = loadDatabase();
-  if (db.errors.length) throw new Error(`Driver database has errors:\n${db.errors.join("\n")}`);
-  return db;
+  if (!dbOnce) {
+    const db = loadDatabase();
+    if (db.errors.length) throw new Error(`Driver database has errors:\n${db.errors.join("\n")}`);
+    dbOnce = db;
+  }
+  return dbOnce;
 }
 
 /**
@@ -38,6 +48,17 @@ export function loadDb() {
  * driven at its power rating (the app's 1 W when it has none): the page's links open where the
  * limits mean something, and Size all boxes judges ports there too.
  */
+/**
+ * The drive a page shows a driver at: its rating in watts, or for a rating under 1 W (the
+ * watts drive starts at 1 W, and rounded it would be 0 W) the volts that give it, √(Pe·Z).
+ */
+export function ratedDrive(rec: Pick<Driver, "nominal_ohms" | "ts">): Partial<Pick<AppState, "drive" | "power" | "volts">> {
+  const pe = rec.ts.pe_w;
+  if (pe === undefined || !(pe > 0)) return {};
+  if (pe >= 1) return { drive: "watts", power: Math.min(10000, Math.round(pe)) };
+  return { drive: "volts", volts: Number(Math.sqrt(pe * rec.nominal_ohms).toPrecision(3)) };
+}
+
 export function driverState(rec: Driver, base: AppState = DEFAULT_STATE): AppState {
   const ts: TsValues = {};
   for (const k of Object.keys(TS_PARAMS) as TsParam[]) {
@@ -45,7 +66,8 @@ export function driverState(rec: Driver, base: AppState = DEFAULT_STATE): AppSta
     if (typeof v === "number") ts[k] = v;
   }
   const p = rec.physical;
-  const disp = p?.displacement_l ?? (p?.cutout_mm !== undefined && p.depth_mm !== undefined ? Math.round(estimateDriverDisplacement(p.cutout_mm, p.depth_mm) * 100) / 100 : undefined);
+  const depth = p?.depth_mm ?? p?.depth_overall_mm;
+  const disp = p?.displacement_l ?? (p?.cutout_mm !== undefined && depth !== undefined ? Math.round(estimateDriverDisplacement(p.cutout_mm, depth) * 100) / 100 : undefined);
   const dvc = rec.voice_coils === 2 ? (rec.ts_wiring ?? "parallel") : undefined;
   return {
     ...base,
@@ -58,7 +80,7 @@ export function driverState(rec: Driver, base: AppState = DEFAULT_STATE): AppSta
     r2_ohm: rec.ts.r2_ohm ?? 0,
     xmax_mm: rec.ts.xmax_mm ?? base.xmax_mm,
     pe_w: rec.ts.pe_w ?? base.pe_w,
-    ...(rec.ts.pe_w !== undefined && rec.ts.pe_w > 0 ? { drive: "watts" as const, power: Math.min(10000, Math.round(rec.ts.pe_w)) } : {}),
+    ...ratedDrive(rec),
     volume: { ...base.volume, ...(disp !== undefined ? { driverDisp_l: disp } : {}), driverCutout_mm: p?.cutout_mm ?? 0 },
     dvc: dvc ? { on: true, entered: dvc, wired: dvc } : { ...base.dvc, on: false },
   };
@@ -163,6 +185,20 @@ export function mergeNotes(notes: string[]): string[] {
   return out;
 }
 
+let allPagesOnce: { db: ReturnType<typeof loadDb>; pages: DriverPage[] } | null = null;
+/**
+ * The database and every driver page, designed once per process: designing all drivers takes
+ * about a minute, and the build and its tests (site/build.test.ts) both need them.
+ */
+export function allDriverPages() {
+  if (!allPagesOnce) {
+    const db = loadDb();
+    const prs = db.passiveRadiators.map(prCandidate);
+    allPagesOnce = { db, pages: db.drivers.map((e) => designDriver(e, prs)).filter((p): p is DriverPage => p !== null) };
+  }
+  return allPagesOnce;
+}
+
 /**
  * Suggested designs for one driver, or null if it gets no page (incomplete parameters, a
  * tweeter-like Fs, or no box type that suits it).
@@ -236,8 +272,9 @@ export function designDriver(e: Entry<Driver>, prs: ReturnType<typeof prCandidat
   return { id: e.id, brand: rec.brand, brandSlug, model: rec.model, rec, state, designs, notes, pr, ...(deep ? { deep } : {}), ...(prOthers?.length ? { prOthers } : {}), flags: e.flags };
 }
 
-export async function shareLink(site: string, s: AppState) {
-  return `${site}/#${await encodeStateShort(s)}`;
+/** A link opening `s` in the app; `ref` tags where it was made (the app counts it, then drops it: telemetrySchema.ts linkRef). */
+export async function shareLink(site: string, s: AppState, ref?: "substitutes") {
+  return `${site}/app/${ref ? `?ref=${ref}` : ""}#${await encodeStateShort(s)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -456,6 +493,15 @@ export interface PageLd {
   list?: { name: string; path: string }[];
 }
 
+/** Brand names as people search for them, for the page's search title only (#1383). */
+const SEARCH_BRAND: Record<string, string> = { "B&C Speakers": "B&C" };
+
+/** A driver page's `<title>` (#1383): the driver first, then what the page gives, in about 60 characters (a long name leaves out "parameters"). */
+export function driverSearchTitle(brand: string, model: string): string {
+  const t = `${SEARCH_BRAND[brand] ?? brand} ${model} box size and T/S`;
+  return t.length + " parameters".length > 60 ? t : `${t} parameters`;
+}
+
 /**
  * A driver page's title: what people search for a driver's box. "Port tuning" only when a
  * ported box is suggested, "tuning" for a passive radiator box alone.
@@ -477,14 +523,78 @@ const signed = (v: number, digits = 1) => {
   return `${r > 0 ? "+" : r < 0 ? "−" : "±"}${Math.abs(r).toFixed(digits)}`;
 };
 
+/**
+ * The driver's published sizes (#838): frame, cutouts, depths, flange, magnet, bolts, voice coil,
+ * weight, materials. Only what the datasheet gives; the app estimates the rest when it draws the driver.
+ */
+/** Off-axis curve colours on the driver page, by order (on-axis is the accent). */
+const OFF_COLORS = ["#f97316", "#a78bfa", "#22c55e", "#ec4899"];
+const ON_AXIS = "#4ED7E9";
+
+/**
+ * The driver's traced datasheet curves (#1085): response (with its off-axis angles) and impedance,
+ * as read off the maker's datasheet charts. Empty when the entry has none.
+ */
+export function tracedSection(rec: Driver, chart: typeof import("./chart.ts").chart): string {
+  const t = rec.traced;
+  if (!t || (!t.frd && !t.zma)) return "";
+  const pts = (packed: string): [number, number][] => {
+    const c = unpackCurve(packed).curve;
+    return c.f.map((f, i) => [f, c.v[i]!] as [number, number]);
+  };
+  const name = `${rec.brand} ${rec.model}`;
+  const size = { width: 340, height: 220 };
+  const off = t.off ?? [];
+  const ref = t.ref === "1W/1m" ? "1 W / 1 m" : "2.83 V / 1 m";
+  const on = t.measured_on === "iec-baffle" ? ", IEC baffle" : t.measured_on === "half-space" ? ", half space" : t.measured_on === "test-box" ? ", test box" : "";
+  const response = t.frd
+    ? chart({ label: "Response", unit: "dB", aria: `Response of the ${name}${off.length ? " on axis and off axis" : ""}, traced from its datasheet`, series: [{ points: pts(t.frd), style: "line", color: ON_AXIS }, ...off.map((o, i) => ({ points: pts(o.frd), style: "line" as const, color: OFF_COLORS[i % OFF_COLORS.length] }))], ...size })
+    : "";
+  const impedance = t.zma ? chart({ label: "Impedance", unit: "Ω", aria: `Impedance of the ${name}, traced from its datasheet`, yMin: 0, series: [{ points: pts(t.zma), style: "line", color: ON_AXIS }], markers: [{ x: rec.ts.fs, label: `Fs ${f1(rec.ts.fs)} Hz` }], ...size }) : "";
+  const key = off.length ? `<p class="key"><span style="--c:${ON_AXIS}">On axis</span>${off.map((o, i) => `<span style="--c:${OFF_COLORS[i % OFF_COLORS.length]}">${o.deg}°${o.plane === "ver" ? " vertical" : ""}</span>`).join("")}</p>` : "";
+  return `<h2 id="curves">Response and impedance</h2>
+${key}<div class="charts">${response ? `<figure>${response}<figcaption>Response at ${ref}${on}</figcaption></figure>` : ""}${impedance ? `<figure>${impedance}<figcaption>Impedance, free air</figcaption></figure>` : ""}</div>
+<p class="muted">Traced from the <a href="${esc(t.url)}" rel="nofollow">${esc(rec.brand)} datasheet</a> (page ${t.page}), so it is approximate: the phase is worked out from the level. In the app these curves load with the driver; the maker's files or your own measurements replace them.</p>
+`;
+}
+
+export function mechanicalSection(p: Physical | undefined): string {
+  if (!p) return "";
+  const num = (v: number) => String(Math.round(v * 100) / 100);
+  const mm = (v: number | undefined) => (v === undefined ? undefined : `${num(v)} mm`);
+  const rows: [string, string | undefined][] = [
+    ["Frame", p.frame_od_mm !== undefined ? `⌀ ${mm(p.frame_od_mm)}` : p.frame_w_mm !== undefined && p.frame_h_mm !== undefined ? `${num(p.frame_w_mm)} × ${mm(p.frame_h_mm)}` : undefined],
+    ["Cutout (front mount)", p.cutout_mm !== undefined ? `⌀ ${mm(p.cutout_mm)}` : p.cutout_w_mm !== undefined && p.cutout_h_mm !== undefined ? `${num(p.cutout_w_mm)} × ${mm(p.cutout_h_mm)}` : undefined],
+    ["Cutout (rear mount)", p.cutout_rear_mm !== undefined ? `⌀ ${mm(p.cutout_rear_mm)}` : undefined],
+    ["Mounting depth", mm(p.depth_mm)],
+    ["Overall depth", mm(p.depth_overall_mm)],
+    ["Flange", mm(p.flange_mm)],
+    ["Magnet", p.magnet_od_mm !== undefined ? `⌀ ${mm(p.magnet_od_mm)}${p.magnet_h_mm !== undefined ? ` × ${mm(p.magnet_h_mm)}` : ""}` : p.magnet_h_mm !== undefined ? `${mm(p.magnet_h_mm)} high` : undefined],
+    ["Mounting holes", p.bolt_holes !== undefined ? `${p.bolt_holes}${p.bolt_hole_mm !== undefined ? ` × ⌀ ${mm(p.bolt_hole_mm)}` : ""}${p.bolt_circle_mm !== undefined ? ` on ⌀ ${mm(p.bolt_circle_mm)}` : ""}` : p.bolt_circle_mm !== undefined ? `on ⌀ ${mm(p.bolt_circle_mm)}` : undefined],
+    ["Dome", p.dome_mm !== undefined ? `⌀ ${mm(p.dome_mm)}` : undefined],
+    ["Voice coil", p.vc_mm !== undefined ? `⌀ ${mm(p.vc_mm)}` : undefined],
+    ["Displacement", p.displacement_l !== undefined ? `${num(p.displacement_l)} l` : undefined],
+    ["Weight", p.weight_kg !== undefined ? `${num(p.weight_kg)} kg` : undefined],
+    ["Vented pole", p.vented_pole ? "Yes" : undefined],
+    ["Cone", p.materials?.cone],
+    ["Surround", p.materials?.surround],
+    ["Frame material", p.materials?.frame === "cast" ? "cast" : p.materials?.frame === "stamped" ? "stamped steel" : p.materials?.frame],
+  ];
+  const shown = rows.filter((r): r is [string, string] => r[1] !== undefined);
+  if (!shown.length) return "";
+  return `<h2 id="mechanical">Mechanical</h2>
+<div class="table"><table class="cmp ts"><tbody>${shown.map(([k, v]) => `<tr><td>${k}</td><td class="n">${esc(v)}</td></tr>`).join("")}</tbody></table></div>
+<p class="muted">From the datasheet and its dimension drawing. Check a cutout against the driver before cutting.</p>`;
+}
+
 /** A substitute's fit line: cutout, depth and amplifier load against the page's driver. */
 export function fitText(t: Driver, c: Driver, sub: Pick<Substitute, "fit">): string {
   const tc = t.physical?.cutout_mm;
   const cc = c.physical?.cutout_mm;
   const cut =
     sub.fit.cutout === "drop-in" ? "Drop-in" : sub.fit.cutout === "enlarge" ? `Cutout ${Math.round(cc! - tc!)} mm larger` : sub.fit.cutout === "ring" ? `Cutout ${Math.round(tc! - cc!)} mm smaller (adapter ring)` : "Cutout not published";
-  const td = t.physical?.depth_mm;
-  const cd = c.physical?.depth_mm;
+  const td = t.physical?.depth_mm ?? t.physical?.depth_overall_mm;
+  const cd = c.physical?.depth_mm ?? c.physical?.depth_overall_mm;
   const dd = td !== undefined && cd !== undefined ? Math.round(cd - td) : null;
   const depth = dd === null ? "depth not published" : dd > 5 ? `${dd} mm deeper` : dd < -5 ? `${-dd} mm shallower` : "same depth";
   const coil = c.voice_coils === 2 ? (c.ts_wiring ?? "parallel") === "parallel" ? c.nominal_ohms * 2 : c.nominal_ohms / 2 : undefined;
@@ -554,7 +664,7 @@ function otherPrs(p: DriverPage, links: PageLinks): string {
   return `<br><span class="pr-alt">Other PRs that work here: ${items.join(", ")}</span>`;
 }
 
-export function driverContent(p: DriverPage, links: PageLinks, chart: typeof import("./chart.ts").chart): { title: string; description: string; content: string; ld: PageLd } {
+export function driverContent(p: DriverPage, links: PageLinks, chart: typeof import("./chart.ts").chart): { title: string; searchTitle: string; description: string; content: string; ld: PageLd } {
   const name = `${p.brand} ${p.model}`;
   const solved = solveDriver(p.state).values;
   const kinds = p.designs.map((d) => d.design.kind as BoxKind);
@@ -562,7 +672,8 @@ export function driverContent(p: DriverPage, links: PageLinks, chart: typeof imp
   const title = driverTitle(name, kinds);
 
   const fRef = refFreq(p);
-  const hasMax = p.designs.some((d) => Number.isFinite(at(d.result.freq, d.result.maxSpl, fRef)));
+  // A missing Xmax or power rating is filled in with the app's default (driverState), so a Max SPL from it isn't the driver's.
+  const hasMax = p.rec.ts.xmax_mm !== undefined && !!p.rec.ts.pe_w && p.designs.some((d) => Number.isFinite(at(d.result.freq, d.result.maxSpl, fRef)));
 
   const rows = p.designs
     .map((d) => {
@@ -577,8 +688,10 @@ export function driverContent(p: DriverPage, links: PageLinks, chart: typeof imp
     .join("") + (p.deep ? `<tr class="main deep"><td>Deep ported</td><td class="n">${litres(p.deep.vb_l)}</td><td class="n">${f1(p.deep.fb)} Hz<br><small>Fb</small></td><td class="n">${f1(p.deep.f3)} Hz</td>${hasMax ? `<td class="n">${links.deep ? `<a href="${esc(links.deep)}">Open →</a>` : ""}</td>` : ""}</tr><tr class="how deep"><td colspan="${hasMax ? 5 : 4}">QB3: lower bass in a bigger box${!hasMax && links.deep ? ` (<a href="${esc(links.deep)}">open it</a>)` : ""}. Not in the charts.</td></tr>` : "");
 
   const series = (y: (d: Design) => ArrayLike<number>) => p.designs.map((d) => ({ points: pts(d.result.freq, y(d)), style: "line" as const, color: d.color }));
-  const response = chart({ label: "Response", unit: "dB", aria: `Response of each box for the ${name}`, yMin: -30, yMax: 6, markers: [{ x: solved.fs!, label: `Fs ${f1(solved.fs!)} Hz` }], series: series((d) => Array.from(d.result.spl, (v) => v - d.result.summary.referenceSpl)) });
-  const maxSpl = hasMax ? chart({ label: "Maximum SPL", unit: "dB", aria: `Maximum SPL of each box for the ${name}`, series: series((d) => d.result.maxSpl) }) : "";
+  // Two-up on wide screens, one per row on phones: drawn at about the width they show at (~340 px), so the text stays 12–13 px.
+  const size = { width: 340, height: 220 };
+  const response = chart({ label: "Response", unit: "dB", aria: `Response of each box for the ${name}`, yMin: -30, yMax: 6, markers: [{ x: solved.fs!, label: `Fs ${f1(solved.fs!)} Hz` }], series: series((d) => Array.from(d.result.spl, (v) => v - d.result.summary.referenceSpl)), ...size });
+  const maxSpl = hasMax ? chart({ label: "Maximum SPL", unit: "dB", aria: `Maximum SPL of each box for the ${name}`, series: series((d) => d.result.maxSpl), ...size }) : "";
   const key = `<p class="key">${p.designs.map((d) => `<span style="--c:${d.color}">${KIND_NAME[d.design.kind as BoxKind]}</span>`).join("")}</p>`;
 
   // T/S table: the published values, and the derived ones the app works out.
@@ -617,7 +730,7 @@ export function driverContent(p: DriverPage, links: PageLinks, chart: typeof imp
   // Values that look wrong for this driver: say so where the numbers depend on them.
   const doubt = doubtsXmax(p.flags.map((f) => f.code));
   const flagNote = p.flags.length
-    ? `<p class="note flag">⚠ ${p.flags.map((f) => esc(f.message)).join(" ")} ${doubt ? "The cone excursion and maximum SPL below depend on it." : ""} <a href="${esc(report)}" rel="nofollow">Report the right value</a>.</p>`
+    ? `<p class="note flag">⚠ ${p.flags.map((f) => esc(f.message)).join(" ")} ${doubt && hasMax ? "The cone excursion and maximum SPL below depend on it." : ""} <a href="${esc(report)}" rel="nofollow">Report the right value</a>.</p>`
     : "";
 
   const notes = p.notes.length ? `<p class="muted">Not shown: ${p.notes.map(esc).join("; ")}.</p>` : "";
@@ -638,7 +751,7 @@ export function driverContent(p: DriverPage, links: PageLinks, chart: typeof imp
 <p class="lede">${ledeText(p.rec, kindList, links.variants, p.id, links.sizeHub)}</p>
 ${variantChips(links.variants, p.id)}
 <p class="cta"><a class="button" href="${esc(links.all)}">Open these designs in the app →</a></p>
-${p.rec.ts.pe_w ? `<p class="muted">They open at its ${Math.round(p.rec.ts.pe_w)} W power rating; the app's 1 W button (as WinISD and Hornresp start) is next to it.</p>` : ""}
+${p.rec.ts.pe_w ? `<p class="muted">They open at its ${p.rec.ts.pe_w >= 1 ? Math.round(p.rec.ts.pe_w) : p.rec.ts.pe_w} W power rating${p.state.drive === "volts" ? ` (${p.state.volts} V)` : ""}; the app's 1 W button (as WinISD and Hornresp start) is next to it.</p>` : ""}
 ${flagNote}
 <h2 id="boxes">Suggested boxes</h2>
 <p>${suitability(solved.fs!, solved.qes!, solved.qts!)} The boxes use the flattest standard alignments (the ported ones as WinISD sizes them)${kinds.includes("vented") && p.designs.some((d) => d.design.preset === COMPACT) ? `; its flat ported box would be over twice Vas, so the ported${p.pr ? " and passive radiator boxes use" : " box uses"} twice Vas, tuned for the flattest response${p.deep ? ", and the bigger one is listed as Deep ported" : ""}` : ""}; a smaller box trades some bass extension for size, which you can try in the app. Volumes are net: add the space taken by the driver, port${p.pr ? ", passive radiators" : ""} and bracing (the app's volume calculator does this).</p>
@@ -647,12 +760,13 @@ ${openBaffleLine(p.id, solved.fs!, solved.qts!, t.xmax_mm)}
 ${kinds.includes("sealed") && kinds.some((k) => k === "vented" || k === "pr") ? `<p class="muted">A sealed box can't go below the driver's Fs (${f1(solved.fs!)} Hz); ported and passive radiator boxes can.</p>` : ""}
 ${notes}
 ${key}
-<div class="charts"><figure>${response}<figcaption>Response (relative)</figcaption></figure>${maxSpl ? `<figure>${maxSpl}<figcaption>Maximum SPL at 1 m, half space, no high-pass filter</figcaption></figure>` : ""}</div>
-<p class="muted">Maximum SPL is the loudest each box can play before the cone reaches Xmax${p.pr ? ", the passive radiators reach theirs" : ""}, the port gets noisy (17 m/s) or the driver's rated power is reached. Below the tuning a ported or passive radiator box needs a <a href="/guides/subsonic-filter/">subsonic filter</a>. These are starting points from small-signal simulation: check the box in the app, with your amplifier, filter and room, before you build.</p>
+<div class="charts${maxSpl ? "" : " one"}"><figure>${response}<figcaption>Response (relative)</figcaption></figure>${maxSpl ? `<figure>${maxSpl}<figcaption>Maximum SPL at 1 m, half space, no high-pass filter</figcaption></figure>` : ""}</div>
+<p class="muted">${hasMax ? `Maximum SPL is the loudest each box can play before the cone reaches Xmax${p.pr ? ", the passive radiators reach theirs" : ""}, the port gets noisy (17 m/s) or the driver's rated power is reached. ` : ""}Below the tuning a ported or passive radiator box needs a <a href="/guides/subsonic-filter/">subsonic filter</a>. These are starting points from small-signal simulation: check the box in the app, with your amplifier, filter and room, before you build.</p>
 
 <h2 id="parameters">Parameters</h2>
 <div class="table"><table class="cmp ts"><tbody>${tsRows}</tbody></table></div>
 <p class="muted">${credit}${ownTerms}${checked} <a href="${esc(report)}" rel="nofollow">Report a mistake</a>.</p>
+${tracedSection(p.rec, chart)}${mechanicalSection(p.rec.physical)}
 ${subs}
 ${related}`;
 
@@ -667,7 +781,7 @@ ${related}`;
     about: { "@type": "Thing", name, description: `${describe(p.rec)} by ${p.brand}` },
     crumbs: [{ name: "Drivers", path: "/drivers/" }, { name: p.brand, path: brandPath(p.brandSlug) }, { name: p.model }],
   };
-  return { title, description: `Box designs for the ${name}: ${desc}. Charts, parameters and live designs to open and change.`, content, ld };
+  return { title, searchTitle: driverSearchTitle(p.brand, p.model), description: `Box designs for the ${name}: ${desc}. Charts, parameters and live designs to open and change.`, content, ld };
 }
 
 /** What a driver's share card shows (site/og.ts draws it). */
@@ -685,6 +799,7 @@ export function cardData(p: DriverPage) {
 }
 
 export const DRIVERS_STYLE = `
+.charts.one{grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))}
 .crumbs{margin:.5rem 0 -.4rem;color:var(--muted);font-size:.92rem}
 .crumbs a{color:var(--muted)}
 .alt,.muted{color:var(--muted)}
@@ -804,7 +919,7 @@ export function driversIndexContent(byBrand: { slug: string; name: string; pages
   return `<h1>Box designs for ${total.toLocaleString("en-GB")} drivers</h1>
 <p class="lede">Pick a driver to see the sealed, ported and passive radiator boxes that suit it, with their response and maximum output, and open any of them in Speaker Box Genius to change it.</p>
 ${sizes.length ? `<h2 id="sizes">By size</h2><ul class="chips sizes">${sizes.map((z) => `<li><a href="${sizePath(z.inches)}">${sizeLabel(z.inches)} <small>${z.count}</small></a></li>`).join("")}</ul>\n` : ""}<h2 id="brands">By brand</h2><ul class="brands">${byBrand.map((b) => `<li><a href="${brandPath(b.slug)}">${esc(b.name)}</a><small>${b.pages.length} drivers</small></li>`).join("")}</ul>
-<p class="muted">The parameters come from the <a href="${REPO}/tree/main/drivers">open driver database</a> in the project's repository. Missing a driver? Enter its parameters in the <a href="/">app</a> and choose <b>Edit T/S → ⋯ → Submit to database…</b>: no GitHub account needed. (Or use the <a href="${REPO}/issues/new?template=new-driver.yml" rel="nofollow">GitHub form</a>.)</p>`;
+<p class="muted">The parameters come from the <a href="${REPO}/tree/main/drivers">open driver database</a> in the project's repository. Missing a driver? Enter its parameters in the <a href="/app/">app</a> and choose <b>Edit T/S → ⋯ → Submit to database…</b>: no GitHub account needed. (Or use the <a href="${REPO}/issues/new?template=new-driver.yml" rel="nofollow">GitHub form</a>.)</p>`;
 }
 
 if (process.argv[1] && import.meta.filename === process.argv[1]) {

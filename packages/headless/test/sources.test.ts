@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
-import { buildIndex, buildShards } from "../../db-tools/src/bundleData.ts";
+import { buildIndex, buildShards, DB_FORMAT } from "../../db-tools/src/bundleData.ts";
 import { loadDatabase } from "../../db-tools/src/load.ts";
-import { defaultCacheDir, siteDatabase, treeDatabase, type DbIndex } from "../src/index.ts";
+import { defaultCacheDir, driverRecord, siteDatabase, treeDatabase, type DbIndex } from "../src/index.ts";
 
 const EXAMPLES = resolve(import.meta.dirname, "../../../docs/examples");
 const tmp: string[] = [];
@@ -136,6 +136,47 @@ test("siteDatabase: nothing cached and no network gives the clear error", async 
   }
 });
 
+test("siteDatabase: a brand file that can't be read is never a missing driver; an earlier cached copy is used", async () => {
+  const db0 = loadDatabase(EXAMPLES);
+  const index = buildIndex(db0, "new");
+  const shard = buildShards(db0).get("example-audio")!;
+  const id = "example-audio/ex10-4";
+  const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
+  const serving = (brand: () => Promise<Response>) => (async (url: string) => (String(url).includes("index.json") ? json(index) : brand())) as unknown as typeof fetch;
+  const fresh = (brand: () => Promise<Response>, cacheDir = tempDir()) => siteDatabase({ cacheDir, fetch: serving(brand), maxAgeMs: 0 });
+  const down = async (): Promise<Response> => {
+    throw new TypeError("fetch failed");
+  };
+
+  // Nothing cached: each failure says what happened, never "isn't in the database".
+  await assert.rejects(driverRecord(fresh(down), id), /Can't reach .* to fetch brand "example-audio"/);
+  await assert.rejects(driverRecord(fresh(async () => new Response("oops", { status: 503 })), id), /answered 503/);
+  await assert.rejects(driverRecord(fresh(async () => new Response("<html>Sign in to Wi-Fi</html>", { status: 200 })), id), /isn't the driver database/);
+  await assert.rejects(driverRecord(fresh(async () => json({ entries: [] })), id), /isn't in a form this version reads/);
+  // A brand the database doesn't have (404) is still a plain "not found".
+  assert.equal(await driverRecord(fresh(async () => new Response("", { status: 404 })), "no-brand/x"), null);
+
+  // The brand was cached under an earlier index: used when the new one can't be fetched.
+  const cacheDir = tempDir();
+  writeFileSync(join(cacheDir, "example-audio.json"), JSON.stringify({ generated: "old", shard }));
+  let online = false;
+  const flaky = fresh(async () => (online ? json(shard) : down()), cacheDir);
+  assert.ok(await driverRecord(flaky, id));
+  // Not kept for the session: once the network is back, the current brand file is fetched and cached.
+  online = true;
+  assert.ok(await driverRecord(flaky, id));
+  assert.match(readFileSync(join(cacheDir, "example-audio.json"), "utf8"), /"generated":"new"/);
+
+  // An index.json this version can't read: the cached one is used, or the error says to update.
+  const newer = (async () => json({ v: 9, data: {} })) as unknown as typeof fetch;
+  await assert.rejects(siteDatabase({ cacheDir: tempDir(), fetch: newer }).index(), /isn't in a form this version reads.*speaker-box-genius@latest/);
+  const withCache = tempDir();
+  writeFileSync(join(withCache, "index.json"), JSON.stringify({ index }));
+  const old = new Date(Date.now() - 3_600_000);
+  utimesSync(join(withCache, "index.json"), old, old);
+  assert.equal((await siteDatabase({ cacheDir: withCache, fetch: newer, maxAgeMs: 1 }).index()).generated, "new");
+});
+
 test("siteDatabase: offline reads the cache only and never fetches", async () => {
   const never = (() => {
     throw new Error("fetch called");
@@ -156,4 +197,96 @@ test("siteDatabase: offline reads the cache only and never fetches", async () =>
   } finally {
     await site.close();
   }
+});
+
+test("siteDatabase: the index's format number; missing reads as 1, a newer one is refused (#1204)", async () => {
+  const db0 = loadDatabase(EXAMPLES);
+  const index = buildIndex(db0, "new") as unknown as DbIndex & Record<string, unknown>;
+  assert.equal(index.format, DB_FORMAT);
+  assert.equal(DB_FORMAT, 1);
+  const { format: _, ...noFormat } = index;
+  const serve = (v: unknown) => (async () => new Response(JSON.stringify(v), { status: 200 })) as unknown as typeof fetch;
+
+  // Format 1, and an index written before the field existed (today's live /db/), both read.
+  assert.equal((await siteDatabase({ cacheDir: tempDir(), fetch: serve(index) }).index()).generated, "new");
+  assert.equal((await siteDatabase({ cacheDir: tempDir(), fetch: serve(noFormat) }).index()).generated, "new");
+
+  // Format 2: refused with the update message, even though its fields look readable.
+  const newer = serve({ ...index, format: 2, generated: "newer" });
+  await assert.rejects(siteDatabase({ cacheDir: tempDir(), fetch: newer }).index(), /isn't in a form this version reads.*npx -y speaker-box-genius@latest/);
+  for (const bad of [0, 1.5, "1"]) {
+    await assert.rejects(siteDatabase({ cacheDir: tempDir(), fetch: serve({ ...index, format: bad }) }).index(), /isn't in a form this version reads/, String(bad));
+  }
+
+  // ... and a readable cached copy (with or without the field) is used instead.
+  const old = new Date(Date.now() - 3_600_000);
+  for (const cachedIndex of [index, noFormat]) {
+    const withCache = tempDir();
+    writeFileSync(join(withCache, "index.json"), JSON.stringify({ index: cachedIndex }));
+    utimesSync(join(withCache, "index.json"), old, old);
+    assert.equal((await siteDatabase({ cacheDir: withCache, fetch: newer, maxAgeMs: 1 }).index()).generated, "new");
+  }
+
+  // A cached index of a higher format counts as no cache: fetched again, or the clear error offline.
+  const newerCache = tempDir();
+  writeFileSync(join(newerCache, "index.json"), JSON.stringify({ index: { ...index, format: 2, generated: "cached-newer" } }));
+  assert.equal((await siteDatabase({ cacheDir: newerCache, fetch: serve(index) }).index()).generated, "new");
+  const offlineNewer = tempDir();
+  writeFileSync(join(offlineNewer, "index.json"), JSON.stringify({ index: { ...index, format: 2 } }));
+  await assert.rejects(siteDatabase({ cacheDir: offlineNewer, offline: true }).index(), /isn't in a form this version reads/);
+});
+
+test("treeDatabase: a checkout's index carries this version's format", async () => {
+  assert.equal((await treeDatabase(EXAMPLES).index()).format, DB_FORMAT);
+});
+
+test("#1323: a cache folder that can't be written still answers with what was downloaded", async () => {
+  const db0 = loadDatabase(EXAMPLES);
+  const index = buildIndex(db0, "new");
+  const shard = buildShards(db0).get("example-audio")!;
+  const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
+  const fetchOk = (async (url: string) => json(String(url).includes("index.json") ? index : shard)) as unknown as typeof fetch;
+  // A file where the cache folder should be: mkdir fails (EEXIST / ENOTDIR), as in a read-only home.
+  const blocked = join(tempDir(), "cache");
+  writeFileSync(blocked, "not a folder");
+  const db = siteDatabase({ cacheDir: blocked, fetch: fetchOk, maxAgeMs: 0 });
+  assert.equal((await db.index()).generated, "new", "the index, not \"can't reach\"");
+  assert.ok(await driverRecord(db, "example-audio/ex10-4"), "the brand file, not a raw mkdir error");
+  assert.equal(readFileSync(blocked, "utf8"), "not a folder", "nothing written");
+});
+
+test("#1260 B16: only brands the index lists are fetched or read from the cache", async () => {
+  const db0 = loadDatabase(EXAMPLES);
+  const index = buildIndex(db0, "new");
+  const shard = buildShards(db0).get("example-audio")!;
+  const urls: string[] = [];
+  const fetchAll = (async (url: string) => {
+    urls.push(String(url));
+    return new Response(JSON.stringify(String(url).includes("index.json") ? index : shard), { status: 200 });
+  }) as unknown as typeof fetch;
+  const cacheDir = tempDir();
+  // A brand file in the cache that the index doesn't list is not used either.
+  writeFileSync(join(cacheDir, "planted.json"), JSON.stringify({ generated: "new", shard }));
+  const db = siteDatabase({ cacheDir, fetch: fetchAll });
+
+  // Listed: fetched as before.
+  assert.ok(await driverRecord(db, "example-audio/ex10-4"));
+  assert.equal(urls.filter((u) => !u.includes("index.json")).length, 1);
+
+  // Not listed (well-formed slugs a site would answer, or one that's only in the cache): not found, no request.
+  for (const id of ["no-such-brand/x", "planted/x", "index/x", "a-1/b"]) {
+    assert.equal(await driverRecord(db, id), null, id);
+    await assert.rejects(db.shard(id.split("/")[0]!), /No brand/, id);
+  }
+  assert.deepEqual(urls.filter((u) => !u.includes("index.json")).map((u) => new URL(u).pathname), ["/db/example-audio.json"]);
+
+  // Offline too: a listed brand from the cache, an unlisted one not found.
+  const off = siteDatabase({ cacheDir, offline: true });
+  assert.ok(await driverRecord(off, "example-audio/ex10-4"));
+  assert.equal(await driverRecord(off, "planted/x"), null);
+
+  // A brand listed only through its PRs or a files-only tweeter counts as listed.
+  const prOnly = { ...index, drivers: [], filesOnly: [], passiveRadiators: index.passiveRadiators };
+  const viaPr = siteDatabase({ cacheDir: tempDir(), fetch: (async (u: string) => new Response(JSON.stringify(String(u).includes("index.json") ? prOnly : shard), { status: 200 })) as unknown as typeof fetch });
+  assert.ok((await viaPr.shard("example-audio")).passiveRadiators["example-audio/ex10-pr"]);
 });

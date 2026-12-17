@@ -67,6 +67,10 @@ test("content hash: share-link fragments at the site root are ignored, other fra
   // Another site's fragment is content.
   assert.notEqual(contentHash(a("https://github.com/#a"), "https://example.com"), contentHash(a("https://github.com/#b"), "https://example.com"));
   assert.equal(contentHash(a("/#z=A")), contentHash(a("/#z=B")));
+  // The app at /app/: its links count without their state too.
+  assert.equal(contentHash(a("/app/#z=A")), contentHash(a("/app/#z=B")));
+  assert.equal(contentHash(a("https://example.com/app/#z=AAA"), "https://example.com"), contentHash(a("https://example.com/app/#z=BBB"), "https://example.com"));
+  assert.notEqual(contentHash(a("/app/#z=A")), contentHash(a("/#z=A")));
   assert.notEqual(contentHash(a("/guides/x/#a")), contentHash(a("/guides/x/#b")));
 });
 
@@ -100,9 +104,9 @@ test("sitemap files: one per non-empty group, brands apart, index in order with 
     e("/", "pages", "2026-11-04"),
   ]);
   assert.deepEqual(Object.keys(files).sort(), ["sitemap-drivers-a.xml", "sitemap-drivers-b.xml", "sitemap-drivers.xml", "sitemap-pages.xml", "sitemap.xml"]);
-  assert.equal((files["sitemap-drivers-a.xml"].match(/<url>/g) ?? []).length, 2);
-  assert.doesNotMatch(files["sitemap-drivers.xml"], /\/drivers\/a\//);
-  const locs = [...files["sitemap.xml"].matchAll(/sitemap-([\w-]+)\.xml<\/loc><lastmod>([\d-]+)</g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.equal((files["sitemap-drivers-a.xml"]!.match(/<url>/g) ?? []).length, 2);
+  assert.doesNotMatch(files["sitemap-drivers.xml"]!, /\/drivers\/a\//);
+  const locs = [...files["sitemap.xml"]!.matchAll(/sitemap-([\w-]+)\.xml<\/loc><lastmod>([\d-]+)</g)].map((m) => `${m[1]} ${m[2]}`);
   assert.deepEqual(locs, ["pages 2026-11-04", "drivers 2026-11-02", "drivers-a 2026-11-05", "drivers-b 2026-11-03"]);
 });
 

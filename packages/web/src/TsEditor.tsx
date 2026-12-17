@@ -1,7 +1,6 @@
 import { boxSuits } from "./boxType.ts";
 import { useEffect, useState } from "react";
 import { Sparkle } from "./Logo.tsx";
-import { Chip } from "./ui/Chip.tsx";
 import {
   fixConflict,
   readDatasheet,
@@ -15,6 +14,7 @@ import {
 } from "@sbg/engine";
 import { DATASHEET_TOLERANCE, splitConflicts } from "./datasheetCheck.ts";
 import { NUDGE_KEYS, nudgeKey } from "./ui/nudge.ts";
+import { ActionRow, Button, CompactField, Disclosure, Hint, Notice, TextArea, ValueRow, HelpText } from "./ui/index.ts";
 
 const QUANTITY: Record<TsParam, Quantity> = {
   fs: "plain",
@@ -102,6 +102,8 @@ export function TsEditor(props: {
     const { values: parsed, unread } = readDatasheet(pasteText);
     const ts: TsValues = {};
     for (const p of ORDER) if (parsed[p] !== undefined) ts[p] = parsed[p];
+    // A Vas converted from ft³ or in³ comes out with long decimals ("59.465 L"): 4 figures, as a datasheet gives it (T-023).
+    if (ts.vas_l !== undefined) ts.vas_l = Number(ts.vas_l.toPrecision(4));
     const n = Object.keys(ts).length;
     // A number whose unit couldn't be read is left out (never taken as litres, cm², g…): say which.
     const skipped = unread.length > 0 ? ` Couldn't read the unit in: ${unread.map((u) => `“${u.text}”`).join(", ")}. Enter ${unread.length > 1 ? "those" : "that one"} by hand.` : "";
@@ -140,13 +142,13 @@ export function TsEditor(props: {
       ))}
 
       {solved.missing.length > 0 && (
-        <p className="warn">
+        <Notice tone="warn">
           Still needed to simulate: {solved.missing.map((p) => TS_PARAMS[p].label).join(", ")} (or enough other
           parameters to work them out).
-        </p>
+        </Notice>
       )}
       {warn.length > 0 && (
-        <div className="conflicts">
+        <Notice tone="warn">
           <p>
             {fromDatasheet ? (
               <>
@@ -166,33 +168,30 @@ export function TsEditor(props: {
               return (
                 <li key={c.relation + c.param}>
                   {fromDatasheet ? c.message.replace("you entered", "published") : c.message}{" "}
-                  <button className="link" onClick={() => props.onChange(fix.entered)}>
+                  <Button variant="ghost" size="sm" onClick={() => props.onChange(fix.entered)}>
                     <Sparkle />
                     {fix.kind === "clear" ? "Use calculated" : `Use ${fix.entered[c.param]}`}
-                  </button>
+                  </Button>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </Notice>
       )}
       {rounding.length > 0 && warn.length === 0 && (
-        <details className="datasheet-note">
-          <summary>
-            The manufacturer's published values differ by up to {(worst * 100).toFixed(1)}%, which is normal for
-            datasheets (they round their figures). The simulation uses Fs, Qms, Qes, Vas, Re and Sd.
-          </summary>
-          <ul>
+        <Disclosure title="Published values differ a little" value={`up to ${(worst * 100).toFixed(1)}%`}>
+          <Hint>Normal for datasheets: they round their figures. The simulation uses Fs, Qms, Qes, Vas, Re and Sd.</Hint>
+          <ul className="datasheet-note">
             {rounding.map((c) => (
               <li key={c.relation + c.param}>{c.message.replace("you entered", "published")}</li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       )}
 
       {pasting && (
         <div className="paste">
-          <textarea
+          <TextArea
             rows={7}
             autoFocus
             aria-label="Datasheet text"
@@ -200,32 +199,31 @@ export function TsEditor(props: {
             onChange={(e) => setPasteText(e.currentTarget.value)}
             placeholder={"Paste the spec table from a datasheet or shop page, e.g.\nFs 25.6 Hz\nVas 1.9 ft³\nSd 356.3 cm²\nXmax 12.3 mm"}
           />
-          <div className="row">
-            <button onClick={applyPaste}>Use these values</button>
-            <button className="secondary" onClick={() => setPasting(false)}>
+          <ActionRow>
+            <Button size="sm" onClick={applyPaste}>
+              Use these values
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setPasting(false)}>
               Cancel
-            </button>
-          </div>
-          {pasteMsg && <p className="warn">{pasteMsg}</p>}
+            </Button>
+          </ActionRow>
+          {pasteMsg && <Notice tone="warn">{pasteMsg}</Notice>}
         </div>
       )}
       {(() => {
         // Which box the driver suits by the usual rules of thumb (EBP and Qts), before simulating.
         const v = solved.values;
-        const b = v.fs && v.qes && v.qms ? boxSuits(v.fs, v.qes, v.qms) : null;
+        const b = v.fs && v.qes && v.qms ? boxSuits(v.fs, v.qes, v.qms, v.qts) : null;
         return b ? (
-          <p className="ts-chips box-suits">
-            <Chip>Box: {b.text}</Chip>
-            <Chip>
-              EBP {b.ebp.toFixed(0)} · Qts {b.qts.toFixed(2)}
-            </Chip>
-            <a href="/guides/sealed-vs-ported/" target="_blank" rel="noopener">
-              Sealed, ported or PR?
-            </a>
-          </p>
+          <>
+            <ValueRow label="Box fit">
+              EBP {b.ebp.toFixed(0)} · {b.text}
+            </ValueRow>
+            <HelpText label="Box fit" text="" link={{ href: "/guides/sealed-vs-ported/", text: "Sealed, ported or PR?" }} />
+          </>
         ) : null;
       })()}
-      <p className="hint ts-hint">Type any values from the datasheet in any order; the rest are calculated (dashed boxes). Units like “1.9 ft³” convert; Mmd works in place of Mms.</p>
+      <HelpText text="Type any values from the datasheet in any order; the rest are calculated (dashed boxes). Units like “1.9 ft³” convert; Mmd works in place of Mms." />
     </div>
   );
 }
@@ -248,63 +246,42 @@ function TsField(props: {
       setText(props.entered !== undefined ? String(props.entered) : "");
       setBad(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.entered]);
 
   return (
-    <label
-      className={["ts-cell", props.entered !== undefined ? "typed" : "calculated", props.conflict ? "conflict" : "", bad ? "bad" : ""].filter(Boolean).join(" ")}
-      data-help={`${TS_HELP[props.param]} Type any values from the datasheet in any order; the rest are calculated (dashed).`}
-      data-help-title={meta.label}
-    >
-      <span className="ts-cell-label">{meta.label}</span>
-      <input
-        inputMode="decimal"
-        value={text}
-        placeholder={props.derived !== undefined ? fmt(props.derived) : "–"}
-        aria-keyshortcuts={props.entered !== undefined ? NUDGE_KEYS : undefined}
-        onKeyDown={(e) => {
-          // ↑/↓ nudge a typed value (it stays typed, the grey ones recalculate); calculated cells ignore it.
-          if (props.entered === undefined || bad) return;
-          const n = nudgeKey(e, props.entered);
-          if (n === null) return;
-          e.preventDefault();
-          if (n > 0 && n !== props.entered) {
-            setText(String(n));
-            props.onChange(n);
-          }
-        }}
-        onChange={(e) => {
-          const t = e.currentTarget.value;
-          setText(t);
-          if (t.trim() === "") {
-            setBad(false);
-            props.onChange(undefined);
-            return;
-          }
-          const v = parseQuantity(t, QUANTITY[props.param]);
-          const ok = v !== null && v > 0;
-          setBad(!ok);
-          if (ok) props.onChange(v);
-        }}
-      />
-      {props.entered !== undefined && (
-        <button
-          className="clear"
-          title={`Clear ${meta.label} (let it be calculated)`}
-          aria-label={`Clear ${meta.label}`}
-          // Mouse convenience: keyboard users can simply delete the text, so keep it out of the tab order.
-          tabIndex={-1}
-          // Keep focus in the field: on phones the button only shows while the field has focus,
-          // and moving focus away would hide it before the tap lands.
-          onMouseDown={(e) => e.preventDefault()}
-          onPointerDown={(e) => e.preventDefault()}
-          onClick={() => props.onChange(undefined)}
-        >
-          ×
-        </button>
-      )}
-      <span className="ts-cell-unit">{meta.unit}</span>
-    </label>
+    <CompactField
+      label={meta.label}
+      value={text}
+      placeholder={props.derived !== undefined ? fmt(props.derived) : "–"}
+      unit={meta.unit}
+      state={props.entered !== undefined ? "typed" : "calculated"}
+      problem={props.conflict || bad}
+      help={`${TS_HELP[props.param]} Type any values from the datasheet in any order; the rest are calculated (dashed).`}
+      keyShortcuts={props.entered !== undefined ? NUDGE_KEYS : undefined}
+      onKeyDown={(e) => {
+        // ↑/↓ nudge a typed value (it stays typed, the grey ones recalculate); calculated cells ignore it.
+        if (props.entered === undefined || bad) return;
+        const n = nudgeKey(e, props.entered);
+        if (n === null) return;
+        e.preventDefault();
+        if (n > 0 && n !== props.entered) {
+          setText(String(n));
+          props.onChange(n);
+        }
+      }}
+      onChange={(t) => {
+        setText(t);
+        if (t.trim() === "") {
+          setBad(false);
+          props.onChange(undefined);
+          return;
+        }
+        const v = parseQuantity(t, QUANTITY[props.param]);
+        const ok = v !== null && v > 0;
+        setBad(!ok);
+        if (ok) props.onChange(v);
+      }}
+      onClear={props.entered !== undefined ? () => props.onChange(undefined) : undefined}
+    />
   );
 }

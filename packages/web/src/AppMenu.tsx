@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { REPO } from "./components.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
+import { Button, Hint, MenuItemButton } from "./ui/index.ts";
+import "./app-menu.css";
 
 /** "Ctrl+S" or "⌘S", for the menu's shortcut hints. */
 export const shortcut = (key: string) =>
@@ -15,7 +17,8 @@ const isStandalone = () =>
   (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 
 /** The site pages the menu links to (the service worker saves these with the app). */
-const SITE_LINKS = ["/drivers/", "/guides/", "/validation/", "/about/", "/privacy/"];
+/** "/" is the landing page (the app is at /app/). */
+const SITE_LINKS = ["/", "/drivers/", "/guides/", "/validation/", "/about/", "/privacy/"];
 
 /**
  * Offline: which of the menu's site pages are saved on this device (they still open).
@@ -66,6 +69,8 @@ export function AppMenu(props: {
   onExport: () => void;
   /** Open the Open / Import window. */
   onImport: () => void;
+  /** Open the Share window (phones have no Share in the header). */
+  onShare: () => void;
   /** False while offline: links that can't open are greyed out. */
   online: boolean;
 }) {
@@ -109,7 +114,6 @@ export function AppMenu(props: {
       removeEventListener("pointerdown", outside);
       removeEventListener("keydown", onKey);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const saved = useSavedPages(props.online, open);
@@ -118,12 +122,12 @@ export function AppMenu(props: {
   /** A menu row linking to a site page (or out). */
   const link = (href: string, icon: IconName, label: string, external = false) =>
     off(href) ? (
-      <a role="menuitem" {...offlineProps} className="menu-link is-offline" href={href}>
+      <a role="menuitem" {...offlineProps} className="ui-menu-item is-offline" href={href}>
         <Icon name="wifiOff" />
         {label}
       </a>
     ) : (
-      <a role="menuitem" className="menu-link" href={href} {...(external ? { target: "_blank", rel: "noopener", onClick: () => close(false) } : {})}>
+      <a role="menuitem" className="ui-menu-item" href={href} {...(external ? { target: "_blank", rel: "noopener", onClick: () => close(false) } : {})}>
         <Icon name={icon} />
         {label}
       </a>
@@ -146,75 +150,75 @@ export function AppMenu(props: {
 
   return (
     <div className="app-menu" ref={root}>
-      <button
+      <Button
         ref={button}
-        type="button"
-        className="secondary icon menu-button"
-        aria-label="Menu"
+        className="menu-button"
+        icon="menu"
+        label="Menu"
         aria-haspopup="menu"
         aria-expanded={open}
         title="Projects, install, guides and more"
         onClick={() => (open ? close() : setOpen(true))}
-      >
-        <Icon name="menu" size={20} />
-      </button>
+      />
       {open && (
         <>
           <div className="app-menu-backdrop" aria-hidden="true" onClick={() => close(false)} />
           <div className="app-menu-panel" role="menu" aria-label="Menu" ref={panel}>
             <div className="app-menu-head">
               <b>Speaker Box Genius</b>
-              <button type="button" className="icon" aria-label="Close menu" onClick={() => close()}>
-                ✕
-              </button>
+              <Button variant="ghost" icon="close" label="Close menu" onClick={() => close()} />
             </div>
 
-            <p className="menu-label">Project</p>
-            {/* A new project starts in the design assistant: in this tab while the example is untouched, else a new tab. */}
-            <button role="menuitem" onClick={act(props.onAssistant)}>
+            <p className="ui-menu-head">Project</p>
+            {/* A new project starts in the launcher (Start a new project): in this tab while the example is untouched, else a new tab. */}
+            <MenuItemButton onClick={act(props.onAssistant)}>
               <Icon name="plus" />
-              New project… <span className="menu-note">assistant</span>
-            </button>
-            <button role="menuitem" onClick={act(props.onImport)}>
+              New project…
+            </MenuItemButton>
+            <MenuItemButton onClick={act(props.onImport)}>
               <Icon name="open" />
-              Open / Import… <span className="menu-note kbd">{shortcut("O")}</span>
-            </button>
-            <button role="menuitem" onClick={act(props.onExport)}>
+              Open / Import… <span className="app-menu-note kbd">{shortcut("O")}</span>
+            </MenuItemButton>
+            <MenuItemButton onClick={act(props.onExport)}>
               <Icon name="save" />
-              Save / Export… <span className="menu-note kbd">{shortcut("S")}</span>
-            </button>
+              Save &amp; Export… <span className="app-menu-note kbd">{shortcut("S")}</span>
+            </MenuItemButton>
+            <MenuItemButton onClick={act(props.onShare)}>
+              <Icon name="share" />
+              Share… <span className="app-menu-note">link, forum post, image</span>
+            </MenuItemButton>
 
-            <hr />
-            <p className="menu-label">Explore</p>
+            <hr className="ui-menu-sep" />
+            <p className="ui-menu-head">Explore</p>
             {link("/drivers/", "speaker", "Drivers database")}
             {link("/guides/", "book", "Guides")}
             {link("/validation/", "verified", "Validation")}
 
-            <hr />
-            <p className="menu-label">App</p>
+            <hr className="ui-menu-sep" />
+            <p className="ui-menu-head">App</p>
             {canInstall && (
-              <button role="menuitem" onClick={act(() => void props.install?.())}>
+              <MenuItemButton onClick={act(() => void props.install?.())}>
                 <Icon name="install" />
-                Install app <span className="menu-note">works offline</span>
-              </button>
+                Install app <span className="app-menu-note">works offline</span>
+              </MenuItemButton>
             )}
             {iosInstall && (
-              <button role="menuitem" aria-expanded={iosHelp} onClick={() => setIosHelp(!iosHelp)}>
+              <MenuItemButton aria-expanded={iosHelp} onClick={() => setIosHelp(!iosHelp)}>
                 <Icon name="install" />
-                Install app <span className="menu-note">how</span>
-              </button>
+                Install app <span className="app-menu-note">how</span>
+              </MenuItemButton>
             )}
-            {iosHelp && <p className="hint">In Safari, tap Share (the square with an arrow), then “Add to Home Screen”. It then opens like an app and works offline.</p>}
-            <button role="menuitem" onClick={act(props.showTips)}>
+            {iosHelp && <Hint className="app-menu-hint">In Safari, tap Share (the square with an arrow), then “Add to Home Screen”. It then opens like an app and works offline.</Hint>}
+            <MenuItemButton onClick={act(props.showTips)}>
               <Icon name="tip" />
               Getting started tips
-            </button>
+            </MenuItemButton>
             {link(props.reportUrl(), "bug", "Report a problem", true)}
 
-            <hr />
+            <hr className="ui-menu-sep" />
             <nav className="menu-footer" aria-label="About">
+              {foot("/", "Home", false)}
               {foot(REPO, "GitHub")}
-              {foot(`${REPO}#whats-next`, "Roadmap")}
               {foot("/about/", "About", false)}
               {foot("/privacy/", "Privacy", false)}
               {foot(`${REPO}/blob/main/LICENSE`, "Licence")}

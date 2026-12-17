@@ -161,7 +161,8 @@ export function freecadMacro(set: PanelSet, opts: FreecadOptions = {}): string {
   for (const p of set.panels) {
     L.push(comment(`${p.id}: ${p.name}, ${+p.thickness.toFixed(2)} mm thick`));
     L.push(...prismLines(p.profile, p.z0, p.z1));
-    L.push("pieces += shape.Volume");
+    // A chamber's walls sit inside the cavity: they don't count towards the outer shell's check.
+    if (!p.inside) L.push("pieces += shape.Volume");
     for (const h of p.holes ?? []) L.push(...holeLines(h, p.thickness));
     L.push(`add(${pyStr(pyIdent(p.id))}, ${pyStr(p.name)}, shape)`, "");
   }
@@ -292,11 +293,30 @@ export function baffleHolesOf(c: CutList): { holes: MacroHole[]; skipped: string
   const skipped: string[] = [];
   for (const h of c.holes) {
     const kind: MacroHole["kind"] = /^passive/i.test(h.name) ? "pr" : /^port/i.test(h.name) ? "port" : "driver";
-    if (h.diameter === undefined) skipped.push(`${h.qty} x ${h.name.toLowerCase()} (rectangular): not cut in the model`);
-    else if (/^back/i.test(h.where)) skipped.push(`${h.qty} x ${h.name.toLowerCase()}: on the back or sides, not cut in the model`);
+    if (h.diameter === 0) skipped.push(`${h.qty} x ${h.name.toLowerCase()}: no size yet, not cut in the model`);
+    else if (h.diameter === undefined) skipped.push(`${h.qty} x ${h.name.toLowerCase()} (rectangular): not cut in the model`);
+    else if (/^back/i.test(h.where)) skipped.push(`${h.qty} x ${h.name.toLowerCase()}: on the back, not cut in the model`);
+    else if (h.wall === "left" || h.wall === "right") continue; // cut by sideHoleCuts
     else for (let k = 0; k < h.qty; k++) holes.push({ kind, diameter: h.diameter });
   }
   return { holes, skipped };
+}
+
+/**
+ * The cut list's holes on the sides as panel holes, for a box's panel table (either joinery: the
+ * frame is the same, x = depth from the back, y = height, z = across). `left` and `right` say
+ * which side panel each goes on.
+ */
+export function sideHoleCuts(c: CutList, box: { width: number; height: number; depth: number }): { side: "left" | "right"; hole: PanelHole }[] {
+  const out: { side: "left" | "right"; hole: PanelHole }[] = [];
+  for (const h of c.holes) {
+    if ((h.wall !== "left" && h.wall !== "right") || !h.diameter) continue;
+    const kind: PanelHole["kind"] = /^passive/i.test(h.name) ? "pr" : "port";
+    for (const a of h.at ?? []) {
+      out.push({ side: h.wall, hole: { kind, diameter: h.diameter, center: [box.depth - a.x, box.height - a.y, h.wall === "left" ? 0 : box.width], normal: [0, 0, h.wall === "left" ? -1 : 1] } });
+    }
+  }
+  return out;
 }
 
 /**

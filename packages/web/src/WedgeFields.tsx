@@ -1,10 +1,12 @@
 import { useState, type FocusEvent } from "react";
 import { topDepthForAngle, wedgeAngles, wedgeDriverClearance, wedgeGeometry, wedgeIssues, type WedgeIssue } from "@sbg/engine";
 import { Fixed, Num } from "./components.tsx";
+import { MAX_SIZE_CM, maxWall_mm } from "./cabinetLimits.ts";
 import { cutoutFromSd, wedgeDimsOf } from "./sim.ts";
 import { WedgeDiagram, type WedgeDim } from "./WedgeDiagram.tsx";
+import { shapeSections } from "@sbg/engine";
+import { mountOf, shapeOfWay, useMechanics } from "./driverMechanics.ts";
 import type { AppState } from "./state.ts";
-import { Preview3D } from "./Preview3D.tsx";
 import { Chip, Disclosure, FieldRow, Section, Segmented, Switch } from "./ui/index.ts";
 
 /** Field label → the dimension it lights up on the drawing. */
@@ -46,14 +48,12 @@ const deg = (x: number) => `${x.toFixed(1)}°`;
 
 /**
  * The car wedge's rows in Outside size: outside size, the sloped panel, which panel slopes and
- * how the corners are cut, the side-view drawing (or the 3D take-apart view), the angles and
+ * how the corners are cut, the side-view drawing, the angles and
  * inside sizes, and the checks (with Swap and Use Box).
  */
 export function WedgeSize(props: {
   state: AppState;
   onChange: (v: AppState["volume"]) => void;
-  show3d: boolean;
-  onShow3d: (on: boolean) => void;
   focus: WedgeDim | null;
   onFocus: (dim: WedgeDim | null) => void;
 }) {
@@ -62,6 +62,10 @@ export function WedgeSize(props: {
   const set = <K extends keyof AppState["volume"]>(k: K, val: AppState["volume"][K]) => props.onChange({ ...v, [k]: val });
   const [byAngle, setByAngle] = useState(false);
   const { d, cutout, issues, mount } = wedgeOf(s);
+  // The driver's own outline in the side view (#839), measured from the sloped panel's inside face like the mount check.
+  const mech = useMechanics([s.driverOrigin]);
+  const wall = v.slopeWall_mm ?? v.wall_mm;
+  const sections = shapeSections(shapeOfWay(s, s.driverOrigin ? mech.get(s.driverOrigin) : null), mountOf(s, wall)).map((x) => ({ ...x, z0: x.z0 - wall, z1: x.z1 - wall }));
   const g = wedgeGeometry(d);
   const a = wedgeAngles(d);
   const Tb = v.slopeWall_mm ?? v.wall_mm;
@@ -77,10 +81,10 @@ export function WedgeSize(props: {
   return (
     <>
       <div className="bd-rows" {...focusProps}>
-        <Num help="Outside width, side to side (across the car)." label="Width" q="len" value={v.width_cm} onChange={(x) => set("width_cm", x)} />
-        <Num help="Outside height, at the back (the upright panel)." label="Height" q="len" value={v.height_cm} onChange={(x) => set("height_cm", x)} />
-        <Num help="Outside depth along the bottom, back to the foot of the slope: the long one." label="Bottom depth" q="len" value={v.depth_cm} onChange={(x) => set("depth_cm", x)} />
-        <Num help="Height of the upright part of the sloped face, below the slope. 0 = sloped all the way down (the usual car wedge)." label="Lip height" q="len" value={v.lip_cm} min={0} onChange={(x) => set("lip_cm", x)} />
+        <Num help="Outside width, side to side (across the car)." label="Width" q="len" max={MAX_SIZE_CM} value={v.width_cm} onChange={(x) => set("width_cm", x)} />
+        <Num help="Outside height, at the back (the upright panel)." label="Height" q="len" max={MAX_SIZE_CM} value={v.height_cm} onChange={(x) => set("height_cm", x)} />
+        <Num help="Outside depth along the bottom, back to the foot of the slope: the long one." label="Bottom depth" q="len" max={MAX_SIZE_CM} value={v.depth_cm} onChange={(x) => props.onChange({ ...v, depth_cm: x, topDepth_cm: Math.min(v.topDepth_cm, x) })} />
+        <Num help="Height of the upright part of the sloped face, below the slope. 0 = sloped all the way down (the usual car wedge)." label="Lip height" q="len" value={v.lip_cm} min={0} max={v.height_cm} onChange={(x) => set("lip_cm", x)} />
         <FieldRow label="Enter top as" help="Enter the top depth, or the slope angle (the top depth follows from it).">
           {(id) => (
             <Segmented<"depth" | "angle">
@@ -104,10 +108,10 @@ export function WedgeSize(props: {
             onChange={(x) => x > 0 && x <= 90 && set("topDepth_cm", topDepthForAngle(v.depth_cm * 10, v.height_cm * 10, x, v.lip_cm * 10) / 10)}
           />
         ) : (
-          <Num help="Outside depth along the top: the short one." label="Top depth" q="len" value={v.topDepth_cm} min={0} onChange={(x) => set("topDepth_cm", x)} />
+          <Num help="Outside depth along the top: the short one." label="Top depth" q="len" value={v.topDepth_cm} min={0} max={v.depth_cm} onChange={(x) => set("topDepth_cm", x)} />
         )}
-        <Num help="Wall thickness (e.g. 18 mm MDF). Taken off every side to get the inside volume." label="Walls" q="mm" value={v.wall_mm} min={0} onChange={(x) => set("wall_mm", x)} />
-        <Num help="Thickness of the sloped panel, square to its face: the walls' unless you change it (two layers for a double baffle)." label="Sloped panel" q="mm" value={Tb} min={0} onChange={(x) => set("slopeWall_mm", x)} />
+        <Num help="Wall thickness (e.g. 18 mm MDF). Taken off every side to get the inside volume." label="Walls" q="mm" value={v.wall_mm} min={0} max={maxWall_mm(v)} onChange={(x) => set("wall_mm", x)} />
+        <Num help="Thickness of the sloped panel, square to its face: the walls' unless you change it (two layers for a double baffle)." label="Sloped panel" q="mm" value={Tb} min={0} max={maxWall_mm(v)} onChange={(x) => set("slopeWall_mm", x)} />
         <FieldRow label="Double baffle" help="The sloped panel twice the wall (two layers glued together).">
           {(id) => (
             <span className="bd-switch">
@@ -143,23 +147,9 @@ export function WedgeSize(props: {
             />
           )}
         </FieldRow>
-        <FieldRow label="Drawing" help="The side view with its sizes, or the 3D view: turn the box round and take it apart, piece by piece.">
-          {(id) => (
-            <Segmented<"side" | "3d">
-              id={id}
-              label="Drawing"
-              value={props.show3d ? "3d" : "side"}
-              options={[
-                { value: "side", label: "Side" },
-                { value: "3d", label: "3D" },
-              ]}
-              onChange={(x) => props.onShow3d(x === "3d")}
-            />
-          )}
-        </FieldRow>
       </div>
-      <div className={`bd-drawing${props.show3d ? " is-3d" : ""}`}>
-        {props.show3d ? <Preview3D state={s} /> : <WedgeDiagram d={d} slope={v.slope} joinery={v.joinery} focus={props.focus} mount={mount} cutout={cutout} />}
+      <div className="bd-drawing">
+        <WedgeDiagram d={d} slope={v.slope} joinery={v.joinery} focus={props.focus} mount={mount} cutout={cutout} sections={sections} />
       </div>
       <Disclosure title="Angles and inside" value={`θ ${deg(g.theta)} · inside ${g.volume_l.toFixed(1)} L`}>
         <Fixed help="Slope from horizontal." label="θ" value={deg(g.theta)} />
@@ -200,13 +190,16 @@ export function WedgeFit(props: { state: AppState; onChange: (v: AppState["volum
   const s = props.state;
   const v = s.volume;
   const set = <K extends keyof AppState["volume"]>(k: K, val: AppState["volume"][K]) => props.onChange({ ...v, [k]: val });
-  const { cutout, mount } = wedgeOf(s);
+  const { cutout, mount, d, issues } = wedgeOf(s);
   const value = !cutout || !(v.driverDepth_mm > 0) || !mount ? "Check" : mount.ok ? "Fits" : "Hits a wall";
+  // Driver at: the cutout stays on the baffle's inside face (from half the cutout up, to half the cutout short of the far end).
+  const face = !issues.some((x) => x.level === "error") ? (v.slope === "front" ? wedgeGeometry(d).insideSlant : wedgeGeometry(d).insideHeight) : 0;
+  const atRange = cutout > 0 && face > cutout ? { min: Math.ceil(cutout / 2), max: Math.floor(face - cutout / 2) } : null;
   return (
     <Section icon="fit" title="Driver fit" value={value}>
       <div className="bd-rows" onFocusCapture={(e) => props.onFocus(wedgeDimOf(e))} onBlurCapture={() => props.onFocus(null)}>
         <Num help="Mounting depth, from the baffle to the back of the motor (datasheet). Filled in from the database when known." label="Driver depth" q="mm" value={v.driverDepth_mm} min={0} zeroText="Unknown" onChange={(x) => set("driverDepth_mm", x)} />
-        <Num help="Where the driver's centre sits, along the baffle's inside face from its bottom edge. Blank = the middle." label="Driver at" q="mm" value={v.driverAt_mm ?? 0} min={0} zeroText="Middle" onChange={(x) => set("driverAt_mm", x > 0 ? x : null)} />
+        <Num help="Where the driver's centre sits, along the baffle's inside face from its bottom edge. Blank = the middle." label="Driver at" q="mm" value={v.driverAt_mm ?? 0} min={atRange?.min ?? 0} max={atRange?.max} zeroText="Middle" onChange={(x) => set("driverAt_mm", x > 0 ? x : null)} />
       </div>
       {!cutout ? (
         <p className="hint">Enter the driver cutout (Cut list → Holes) to check the driver fits.</p>

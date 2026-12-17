@@ -3,13 +3,14 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** An impedance sweep of a finished box (the engine's REW cross-check). */
 const ZMA = fileURLToPath(new URL("../../engine/test/fixtures/crosscheck/xsim/system.zma", import.meta.url));
+const FRD = fileURLToPath(new URL("../../engine/test/fixtures/crosscheck/xsim/system.frd", import.meta.url));
 
 /** The demo project's charts at this window size, the start dialog closed. */
 async function demo(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  await page.goto("/");
+  await page.goto("/app/");
   await page.evaluate(() => localStorage.clear());
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByText("Explore the live demo project").click();
   await page.locator('figure[data-chart="response"] svg[role=img]').waitFor();
 }
@@ -31,17 +32,17 @@ test.describe("desktop charts", () => {
   test.skip(({ isMobile }) => isMobile, "desktop layouts");
 
   for (const [w, h, drawn] of [
-    [1280, 900, [828, 378]],
-    [1366, 768, [914, 323]],
-    [1440, 900, [988, 378]],
+    [1280, 900, [865, 378]],
+    [1366, 768, [951, 323]],
+    [1440, 900, [1025, 378]],
   ] as const) {
     test(`${w} × ${h}: one per row, chart menus, no tab row or per-row switch`, async ({ page }) => {
       await demo(page, w, h);
       const charts = await onScreen(page);
       expect(charts.map((c) => c.id)).toEqual(["response", "excursion", "maxspl"]);
-      expect(charts.every((c) => c.w === drawn[0] && c.h >= drawn[1])).toBe(true);
+      expect(charts.map((c) => [c.w, c.h >= drawn[1]!])).toEqual(charts.map(() => [drawn[0], true]));
       await expect(page.getByRole("tablist", { name: "More charts" })).toHaveCount(0);
-      await expect(page.getByRole("group", { name: "Charts per row" })).toHaveCount(0);
+      await expect(page.getByRole("radiogroup", { name: "Charts per row" })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Chart: Max SPL" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
@@ -58,7 +59,7 @@ test.describe("desktop charts", () => {
     await page.getByRole("menuitemradio", { name: /Impedance/ }).click();
     charts = await onScreen(page);
     expect(charts.map((c) => c.id)).toEqual(["response", "excursion", "impedance", "maxspl"]);
-    await page.getByRole("button", { name: "One chart per row" }).click();
+    await page.getByRole("radio", { name: "One chart per row" }).click();
     charts = await onScreen(page);
     expect(charts.map((c) => c.id)).toEqual(["response", "excursion", "impedance"]);
     await page.reload();
@@ -105,7 +106,7 @@ test.describe("desktop charts", () => {
     const charts = await onScreen(page);
     expect(charts).toHaveLength(4);
     // 480 tall plots (a limits strip under Max SPL adds to its picture).
-    expect(charts.every((c) => c.w === 951 && c.h >= 480)).toBe(true);
+    expect(charts.map((c) => [c.w, c.h >= 480])).toEqual(charts.map(() => [968, true]));
     const app = await page.locator(".layout").boundingBox();
     expect(Math.round(app!.width)).toBe(2400);
   });
@@ -113,30 +114,138 @@ test.describe("desktop charts", () => {
   test("a chart's title keeps its menu name in every view; the view shows in the plot's note", async ({ page }) => {
     await demo(page, 1280, 900);
     const response = page.locator('figure[data-chart="response"]');
-    await response.getByRole("button", { name: "dB SPL" }).click();
+    await response.getByRole("radio", { name: "dB SPL" }).click();
     await expect(response.getByRole("button", { name: "Chart: Response" })).toBeVisible();
     await expect(response.locator(".chart-detail")).toContainText("dB SPL");
     const excursion = page.locator('figure[data-chart="excursion"]');
-    await excursion.getByRole("radio", { name: /^Velocity/ }).click();
+    // "mm ▾" pill picker (#1345 item 15).
+    await excursion.getByRole("button", { name: /^Show: / }).click();
+    await page.getByRole("menuitemradio", { name: /^m\/s/ }).click();
     await expect(excursion.getByRole("button", { name: "Chart: Cone excursion" })).toBeVisible();
     await expect(excursion.locator(".chart-detail")).toContainText("velocity");
   });
 
-  test("Edit is a borderless pencil + Edit as tall as the scale switch", async ({ page }) => {
+  test("Edit is a toggle chip as tall as the scale pill", async ({ page }) => {
     await demo(page, 1280, 900);
     const response = page.locator('figure[data-chart="response"]');
     const edit = await response.getByRole("button", { name: "Edit" }).boundingBox();
-    const scale = await response.getByRole("group", { name: "SPL scale" }).boundingBox();
+    const scale = await response.getByRole("radiogroup", { name: "SPL scale" }).boundingBox();
     expect(Math.round(edit!.height)).toBe(Math.round(scale!.height));
   });
 });
 
 test("phone: tabs stay, titles are names (no chart menus)", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone layout");
-  await page.goto("/");
+  await page.goto("/app/");
   await page.getByText("Explore the live demo project").click();
   await page.locator('figure[data-chart="response"] svg[role=img]').waitFor();
   await expect(page.getByRole("tablist", { name: "Charts" })).toBeVisible();
   await expect(page.locator(".chart-pick")).toHaveCount(0);
   await expect(page.locator("figure.chart .chart-hint")).toHaveCount(0);
+});
+
+test("Measured: kit controls and Add menu; on a phone every control takes taps across 44 px and no text is under 12 px (#263)", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch: the kit's 44 px tap areas");
+  // Added at desktop width (phones add measurements from Open), then checked at 390 px.
+  await demo(page, 1280, 900);
+  await page.getByRole("button", { name: "Chart: Response" }).click();
+  let chooser = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: /Add a measured/ }).click();
+  await (await chooser).setFiles(FRD);
+  const card = page.locator("section.ui-card").filter({ has: page.getByRole("heading", { name: "Measured" }) });
+  await card.getByRole("button", { name: "Add a measurement" }).click();
+  chooser = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "Impedance (.zma)" }).click();
+  await (await chooser).setFiles(ZMA);
+  await expect(card.locator(".measured-row")).toHaveCount(2);
+  // Only the response row has a level and a match.
+  await expect(card.getByLabel("Level")).toHaveCount(1);
+  const eye = card.getByRole("button", { name: "Show system on the charts" }).first();
+  await eye.click();
+  await expect(eye).toHaveAttribute("aria-pressed", "false");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const charts = page.locator(".phone-tabs").getByRole("tab", { name: /Charts/ });
+  if (await charts.isVisible()) await charts.click();
+  await card.scrollIntoViewIfNeeded();
+  const report = await card.evaluate((c) => {
+    const misses: string[] = [];
+    for (const el of c.querySelectorAll<HTMLElement>(".ui-card-head .ui-button, .measured-row .ui-button, .measured-row input:not(.ui-inline-text), .measured-row select")) {
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect();
+      for (const dy of [-21, 21]) {
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy);
+        // Two controls 8 px apart on touch share a few px of their 44 px tap areas: a hit on the neighbour there counts if 18 px still reaches this one.
+        const shared = !!hit && !el.contains(hit) && !!hit.closest("button, a, label, input, select, summary") && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + Math.sign(dy) * 18));
+        if (!hit || (!el.contains(hit) && !shared)) misses.push(`${el.getAttribute("aria-label") ?? el.className} ${dy}`);
+      }
+    }
+    const small = [...c.querySelectorAll<HTMLElement>("*")]
+      .filter((e) => e.checkVisibility() && !e.closest(".sr-only") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))
+      .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12)
+      .map((e) => e.textContent!.trim().slice(0, 20));
+    // The name is an inline text with its kind under it (as box names in Boxes): 40 px visible, no overhang.
+    for (const el of c.querySelectorAll<HTMLElement>(".measured-row .ui-inline-text")) if (el.getBoundingClientRect().height < 34) misses.push(`name ${el.getBoundingClientRect().height} px`);
+    return { misses, small, overflow: document.documentElement.scrollWidth > innerWidth };
+  });
+  expect(report).toEqual({ misses: [], small: [], overflow: false });
+});
+
+/** The demo's chart on a phone: its tab in the chart tabs. */
+async function phoneChart(page: Page, tab: RegExp, id: string) {
+  await page.getByRole("tablist", { name: "Charts" }).getByRole("tab", { name: tab }).click();
+  const fig = page.locator(`figure[data-chart="${id}"]`);
+  await fig.locator("svg[role=img]").waitFor();
+  return fig;
+}
+
+test("chart-header pickers on a phone open as a window titled with their name", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  await page.goto("/app/");
+  await page.getByText("Explore the live demo project").click();
+  await page.locator('figure[data-chart="response"] svg[role=img]').waitFor();
+  const show = page.locator('dialog[aria-label="Show"]');
+  // Cone excursion › Show.
+  const x = await phoneChart(page, /Excursion/, "excursion");
+  await x.getByRole("button", { name: "Show: mm" }).click();
+  await expect(show).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `shots/msa-12-${info.project.name}.png` });
+  await show.getByRole("menuitemradio", { name: /^%/ }).click();
+  await expect(show).toHaveCount(0);
+  await expect(x.getByRole("button", { name: "Show: %" })).toHaveText("%");
+  // Max SPL › Show; Show and the Program picker stay on one header row.
+  const m = await phoneChart(page, /Max SPL/, "maxspl");
+  const pill = m.getByRole("button", { name: "Show: SPL" });
+  const program = m.locator(".program-button");
+  expect(Math.round((await pill.boundingBox())!.y)).toBe(Math.round((await program.boundingBox())!.y));
+  await pill.click();
+  await show.getByRole("menuitemradio", { name: /^Volts/ }).click();
+  await expect(m.getByRole("button", { name: "Show: Volts" })).toHaveText("Volts");
+  // Power › Show (a pill under 768 px only): each row its name and unit; then the split view's Box shown.
+  const p = await phoneChart(page, /Power/, "power");
+  await p.getByRole("button", { name: /^Show: / }).click();
+  await expect(show.getByRole("menuitemradio", { name: /^Efficiency/ }).locator(".ui-menu-item-detail")).toHaveText("%");
+  await show.getByRole("menuitemradio", { name: /^Where the power goes/ }).click();
+  await p.getByRole("button", { name: /^Box shown: / }).click();
+  const boxShown = page.locator('dialog[aria-label="Box shown"]');
+  await expect(boxShown).toBeVisible();
+  expect(await boxShown.getByRole("menuitemradio").count()).toBeGreaterThan(1);
+});
+
+test("chart-header pickers from 768 px: Show opens its list at the pill, no window", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "desktop layout");
+  await demo(page, 1280, 900);
+  for (const [chart, name] of [
+    ["excursion", "Show: mm"],
+    ["maxspl", "Show: SPL"],
+  ] as const) {
+    const pill = page.locator(`figure[data-chart="${chart}"]`).getByRole("button", { name });
+    await pill.click();
+    const menu = page.getByRole("menu", { name });
+    await expect(menu).toBeVisible();
+    // The list hangs from the pill (it flips above when there's no room below, as every list does).
+    await expect(menu.locator("xpath=ancestor::div[contains(@class,'ui-menu')][1]").getByRole("button", { name })).toBeVisible();
+    await expect(page.locator("dialog.ui-select-window")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
 });

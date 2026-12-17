@@ -1,0 +1,142 @@
+name: Datasheet curves
+
+# Traces response, impedance and off-axis curves from the makers' datasheet charts (#1085, #1100):
+# downloads the datasheets of drivers that don't have curves yet, drafts a recipe for each
+# (traces-propose.ts: pdf.js + tesseract.js, by the brand's profile in traces/brands.json),
+# traces them, keeps only the curves that pass the quality gate, and opens a data-only pull
+# request. Run by hand, and weekly (Sunday) after the brand imports have added new models.
+on:
+  workflow_dispatch:
+    inputs:
+      brands:
+        description: "Brands (comma-separated slugs); empty = every brand in traces/brands.json"
+        required: false
+  schedule:
+    # Late evening (UTC), so the runners are free for the PM's night runs and its 00:51 run reviews the result.
+    - cron: "41 21 * * 0"
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  trace:
+    # Private dev repo only: the public mirror has this file too, and its schedule would run there.
+    if: ${{ github.event.repository.private == true }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Keep the pnpm store on the runner
+        if: ${{ github.event.repository.private }}
+        run: echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Brands
+        id: brands
+        env:
+          # Passed through the environment, never written into the script.
+          BRANDS: ${{ github.event.inputs.brands }}
+        run: |
+          b="$BRANDS"
+          [ -n "$b" ] || b=$(node -e 'console.log(Object.keys(require("./packages/db-tools/traces/brands.json")).join(","))')
+          if ! printf '%s' "$b" | grep -Eq '^[a-z0-9-]+(,[a-z0-9-]+)*$'; then echo "::error::brands: comma-separated slugs, e.g. dayton-audio,sb-acoustics"; exit 1; fi
+          echo "list=$b" >> "$GITHUB_OUTPUT"
+
+      # seas.no serves its certificate without the intermediate; complete the chain from the
+      # certificate's own CA Issuers link (verification stays on).
+      - name: Complete seas.no's certificate chain
+        run: |
+          echo | openssl s_client -connect www.seas.no:443 -servername www.seas.no 2>/dev/null | openssl x509 > "$RUNNER_TEMP/seas-leaf.pem" || exit 0
+          url=$(openssl x509 -in "$RUNNER_TEMP/seas-leaf.pem" -noout -ext authorityInfoAccess | grep -o 'CA Issuers - URI:.*' | sed 's/CA Issuers - URI://')
+          [ -n "$url" ] || exit 0
+          curl -fsSL "$url" -o "$RUNNER_TEMP/seas-inter.crt" || exit 0
+          (openssl x509 -inform DER -in "$RUNNER_TEMP/seas-inter.crt" 2>/dev/null || openssl x509 -in "$RUNNER_TEMP/seas-inter.crt") > "$RUNNER_TEMP/seas-intermediate.pem"
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/seas-intermediate.pem" >> "$GITHUB_ENV"
+
+      - name: Download datasheets (drivers without curves)
+        run: pnpm db:fetch-sheets --brands "${{ steps.brands.outputs.list }}" --out sheets
+
+      # A brand whose drafting or tracing fails doesn't stop the others, but it's never silent: it's
+      # named at the top of the report (the pull request body, which GitHub cuts at 64 KB) and as a
+      # warning on the run, with the error's last line.
+      - name: Draft recipes and trace
+        env:
+          BRANDS: ${{ steps.brands.outputs.list }}
+        run: |
+          r=datasheet-curves-report.md
+          body="$RUNNER_TEMP/report-body.md"
+          : > "$body"
+          failed=""
+          for b in $(echo "$BRANDS" | tr ',' ' '); do
+            echo "" >> "$body"
+            echo "### $b" >> "$body"
+            s=0
+            pnpm -s db:traces-propose --brand "$b" --sheets sheets > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || s=$?
+            grep -v '^Estimating' "$RUNNER_TEMP/out.txt" >> "$body" || true
+            if [ "$s" != 0 ]; then
+              why=$(tail -n 1 "$RUNNER_TEMP/err.txt")
+              failed="$failed\n- $b: drafting recipes failed (exit $s): $why"
+              echo "::warning::$b: drafting recipes failed (exit $s): $why"
+            fi
+            s=0
+            pnpm -s db:traces --brand "$b" --sheets sheets > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/err.txt" || s=$?
+            cat "$RUNNER_TEMP/out.txt" >> "$body"
+            if [ "$s" != 0 ]; then
+              # traces.ts lists each driver that failed ("<model>: failed: …"); else the error's last line.
+              why=$(grep -m1 ': failed: ' "$RUNNER_TEMP/out.txt" | sed 's/^ *- //' || true)
+              [ -n "$why" ] || why=$(tail -n 1 "$RUNNER_TEMP/err.txt")
+              failed="$failed\n- $b: tracing had failures (exit $s): $why"
+              echo "::warning::$b: tracing had failures (exit $s): $why"
+            fi
+          done
+          {
+            echo "Datasheet curves traced from the makers' datasheets (#1085). Only curves that pass the quality gate are written."
+            if [ -n "$failed" ]; then
+              echo ""
+              echo "**Failed (the rest of each brand still ran):**"
+              printf '%b\n' "$failed"
+            fi
+            cat "$body"
+          } > "$r"
+
+      - name: Keep only real changes (put back files whose only change is a retrieved date)
+        run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/dropDateOnly.ts
+
+      - name: Check the database
+        run: pnpm validate:db
+
+      - name: Open or update the pull request
+        id: cpr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: db/datasheet-curves
+          add-paths: |
+            drivers/**
+            packages/db-tools/traces/*.json
+          commit-message: "Database: traced datasheet curves"
+          title: "Database: traced datasheet curves"
+          labels: database
+          body-path: datasheet-curves-report.md
+
+      # A pull request opened or updated with the workflow token starts no CI. A dispatched run
+      # does (the one event that token may start), and its `check` lands on the branch head the
+      # pull request shows, which is what the merge gate reads.
+      - name: Start CI on the pull request
+        if: github.event.repository.private && (steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.cpr.outputs.pull-request-branch }}
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" \
+            -d "{\"ref\":\"$BRANCH\"}"

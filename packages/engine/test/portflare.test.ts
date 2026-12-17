@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { portEffectiveLength, portLengthForFb, portLossCoefficient, portMouthArea, portArea, portPipeResonance, ventedFb } from "../src/model.ts";
-import { simulate } from "../src/simulate.ts";
+import { FLARED_THROAT, simulate } from "../src/simulate.ts";
 
 const DRV = { fs: 22, qms: 4.5, qes: 0.42, vas_l: 90, re: 3.3, sd_cm2: 330, bl: 12, mms_g: 120, xmax_mm: 13, pe_w: 400 };
 const straight = { shape: "round" as const, diameter_cm: 10, length_cm: 30 };
@@ -110,4 +110,30 @@ test("for the same box and tuning, a smaller port area tunes with a shorter port
   assert.ok(len(10) < len(20) && len(20) < len(30), `${len(10)} ${len(20)} ${len(30)}`);
   assert.ok(Math.abs(len(30) - 81.2) < 0.5, `${len(30)}`);
   assert.ok(len(30, 60) < len(30));
+});
+
+test("Max SPL's port limit uses Checks' rule: a flared throat may not pass FLARED_THROAT × the line (#1227)", () => {
+  // Flared at both ends with a mouth ÷ throat of 2.35 (the default box's port): the throat sets the limit.
+  const port = { shape: "round" as const, diameter_cm: 7.5, flare_cm: 2, length_cm: 0 };
+  const box = { kind: "vented" as const, vb_l: 60, port: { ...port, length_cm: portLengthForFb(60, port, 28) } };
+  const r = simulate(DRV, box, { power: 100 });
+  const ratio = r.summary.portThroatRatio!;
+  assert.ok(ratio > FLARED_THROAT, `throat ratio ${ratio}`);
+  const vLimit = 17;
+  let checked = 0;
+  r.freq.forEach((f, i) => {
+    if (r.limitedBy[i] !== "port") return;
+    // At the limit, the throat runs at exactly FLARED_THROAT × the line (the mouths slower).
+    const vMouthAtMax = r.portVelocity![i]! * Math.sqrt(r.maxPowerW[i]! / 100);
+    assert.ok(Math.abs(vMouthAtMax * ratio - FLARED_THROAT * vLimit) < 1e-6 * vLimit, `${f} Hz: throat ${vMouthAtMax * ratio}`);
+    checked++;
+  });
+  assert.ok(checked > 0, "the port sets the limit somewhere");
+  // Flared at one end: judged at the throat as before, against the line itself.
+  const one = { ...port, flareEnds: 1 as const };
+  const r1 = simulate(DRV, { kind: "vented", vb_l: 60, port: { ...one, length_cm: portLengthForFb(60, one, 28) } }, { power: 100 });
+  assert.equal(r1.summary.portThroatRatio, undefined);
+  r1.freq.forEach((_, i) => {
+    if (r1.limitedBy[i] === "port") assert.ok(Math.abs(r1.portVelocity![i]! * Math.sqrt(r1.maxPowerW[i]! / 100) - vLimit) < 1e-6 * vLimit);
+  });
 });

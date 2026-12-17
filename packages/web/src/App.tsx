@@ -1,9 +1,13 @@
+import { boxForMultiWay } from "./cabinetLimits.ts";
+import { NO_BOX_ROLES } from "./wayStyle.ts";
+import { setPrMount, setWayVolume } from "./prMounting.ts";
 import { compareWith, compareMessage } from "./compareDriver.ts";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { tapGuard } from "./tapGuard.ts";
+import { DriveSlider } from "./DriveSlider.tsx";
+import { POWER_STEP, powerAt, powerKeyStep } from "./driveStep.ts";
+import { Suspense, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
   impedanceMagnitude,
-  insideLongest_cm,
-  lowestMode_hz,
   parseOwdr,
   parseOwpr,
   parseWdr,
@@ -20,14 +24,42 @@ import { ChartEmphasis, ChartTitleMenu, CrosshairProvider, LogChart, shortName, 
 import { TimeChart } from "./TimeChart.tsx";
 import { addFilterAt, applyFit, changeFilterType, combineLanes, draggableEq, eqOnlyDb, eqQ, excursionLane, fitToLimits, moveEq, moveHighPass, retune, tunable, worstLimit, type AddType, type Fit, type SealedRef } from "./chartEdit.ts";
 import { useUndoable } from "./useUndoable.ts";
+import { addSpeakerFile, addWay, allWays, usedFiles, wayHasBox, type WaySource, belowCm, canonical, changedWays, MAX_WAYS, ROLE_NAME, roleOfType, setRole, setBelow, setSolve, setCrossover, setListening, setWayDesign, setWaysXo, setWayXo, speakerDesign, viewOf, wayCount, wayName, WAY_ROLES, type WayRole } from "./speaker.ts";
+import { newWayFields } from "./newWayFields.ts";
+import { addWayStep } from "./addWayStep.ts";
+import { refitPort, portContext } from "./portContext.ts";
+import { checkIssuesOf, checkWaysOf, frontChecksOf } from "./checksAll.ts";
+import { AddWaySheet, WayBadge, type NewWay } from "./AddWaySheet.tsx";
+import { boxInSpeakerText, InSpeakerRows } from "./InSpeakerCard.tsx";
+import { BUILD, SpeakerBar, SYSTEM, WaySwitcher, wayBoxText } from "./SpeakerBar.tsx";
+import { BoardCutList, IbCard, IbFront, IbSide, ObCard, ObFront, ObSide, TlCard, TlFront, TlSide } from "./BuildOther.tsx";
+import { buildKind, builtSizeText, ibCutOf, obCutOf } from "./buildKind.ts";
+import { type MountApi, FrontPlaces, BandpassFront, bandpassOfProject, BuildFront, BuildSplit, MoveDrivers, MovingNote, SideDrivers, SideSection, sideCaption } from "./SpeakerBuild.tsx";
+import { mechanicsNow, useMechanics } from "./driverMechanics.ts";
+import { estimatedLe } from "./leEstimate.ts";
+import { zobel } from "./crossoverPreset.ts";
+import type { LoadedFile } from "./WaySourceSheet.tsx";
+import { DirectivityCard } from "./DirectivityCard.tsx";
+import { useFields } from "./directivityRun.ts";
+import { cabinetDepthCm, directivityFrom, fieldJob } from "./speakerDirectivity.ts";
+import { baffleShelf, setBaffleShelf } from "./baffleShelf.ts";
+import { InputCard, ListeningCard, SYSTEM_TABS, type SystemTab } from "./SystemCards.tsx";
+import { PartsTab } from "./PartsTab.tsx";
+import { defaultSpliceHz, parseCurve, type Curve } from "@sbg/engine";
+import { SYSTEM_VOLTS, simulateSpeaker, wayExcursions } from "./speakerSim.ts";
+import { sumShift } from "./shareNotes.ts";
+import { unpackCurve } from "./curveCodec.ts";
 import { setContext, track, trackOnce } from "./telemetry.ts";
-import { bestVentedPort, sizeAllForDriver, sizeBandpassDesign } from "./presets.ts";
+import { bestVentedPort, sizeBandpassDesign } from "./presets.ts";
+import { isExamplePr, SIZE_GOALS, sizeAllForGoal, TO_A_TUNING, type SizeGoal } from "./sizeGoals.ts";
 import { loadCandidates, type FinderContext } from "./PrFinder.tsx";
 import { sizeForNewDriver } from "./quickStart.ts";
-import { initialPanel, PanelTabs, rememberPanel, TabRow, type PanelId } from "./PanelTabs.tsx";
+import { initialPanel, PANELS, PanelTabs, rememberPanel, TabRow, type PanelId } from "./PanelTabs.tsx";
 import {
+  buildQty,
   DEFAULT_STATE,
   decodeStateAny,
+  hasProjectLink,
   encodeState,
   encodeStateShort,
   MAX_DESIGNS,
@@ -40,15 +72,16 @@ import {
   type DesignState,
   type EqItem,
   type Settings,
-  qText,
   MAX_MEASURED,
+  CONVERTED,
 } from "./state.ts";
 import { applyOwpr, withOpenisdDriver } from "./owprImport.ts";
 import { applyWpr } from "./wprImport.ts";
-import { flagText, loadDriver, loadIndex, type DbIndex, type LoadedDriver } from "./library.ts";
-import { changedText, modification, resetDriver, sourceFor, type LoadedDrivers } from "./driverOrigin.ts";
-import { Card, DriveValue, KitFields, Num, REPO, Select, useNarrow } from "./components.tsx";
-import { SettingsPanel } from "./SettingsPanel.tsx";
+import { addWayRowsFor, flagText, loadCurves, loadDriver, loadIndex, type DbIndex, type LoadedDriver } from "./library.ts";
+import { changedText, modification, otherDriver, resetDriver, sourceFor, type LoadedDrivers } from "./driverOrigin.ts";
+import { Choose, DriveValue, Num, REPO, useNarrow } from "./components.tsx";
+import { EditSlider } from "./EditSlider.tsx";
+import { Preview3D } from "./Preview3D.tsx";
 import { ProgramControl } from "./ProgramControl.tsx";
 import { fmtCrest, signalLabel, simStateOf } from "./programSignal.ts";
 import { DriverBrowser } from "./Library.tsx";
@@ -56,43 +89,69 @@ import { PwaStatus, usePwa } from "./Pwa.tsx";
 import { GettingStarted, LinkNote, useWelcome } from "./Welcome.tsx";
 import { TsEditor } from "./TsEditor.tsx";
 import { DriverCard } from "./DriverCard.tsx";
-import { Button, Card as KitCard, Menu, Notice, Segmented, type MenuItem } from "./ui/index.ts";
-import { CHART_GROUPS, defaultSlots, parseSlots, pickSlot, resolveSlots, SLOT_COUNT, slotPlace, type ChartKey } from "./chartSlots.ts";
+import { Button, Card as KitCard, Chip, Dot, Hint, IconCount, OkMark, Qty, SrOnly, Stack, Stats, SPLIT_AT, useWiderThan, FilePicker, FoldRow, Menu, MenuSelect, Notice, Segmented, TextButton, ValueRow, type FilePickerHandle, type MenuItem, HelpText, HelpSheet } from "./ui/index.ts";
+import { plotHeight, viewHeight } from "./chartSize.ts";
+import { CHART_GROUPS, defaultSlots, parseSlots, pickSlot, resolveSlots, SLOT_COUNT, slotPlace, systemLoadingSlots, type ChartKey, type SystemChartKey } from "./chartSlots.ts";
 
 /** What Size all does: its button's tooltip and help. */
 const SIZE_ALL_HELP =
-  "Sizes every box for this driver: sealed Qtc 0.707 (for a Qts near 0.707, where that box runs away, twice Vas and a higher Qtc); ported and PR the flat vented preset (QB3); both sized like WinISD unless Settings says textbook; ported with the simplest port that fits and stays quiet at the driver's rating; bandpass the lowest flat band in its volume. Undo takes it back.";
-import { VolumePanel } from "./VolumePanel.tsx";
-import { BuildSheet } from "./BuildSheet.tsx";
+  "Sizes every box for this driver, for a goal. Balanced: sealed Qtc 0.707 (for a Qts near 0.707, where that box runs away, twice Vas and a higher Qtc); ported and PR the flat vented preset (QB3); both sized like WinISD unless Settings says textbook; ported with the simplest port that fits and stays quiet at the driver's rating; bandpass the lowest flat band in its volume. Compact and Deep are the subwoofer calculator's other picks (bandpass boxes are left as they are); To a tuning sizes each ported and PR box for a flat response at the Fb you type. Undo takes it back.";
+import { SpeakersRow, VolumePanel } from "./VolumePanel.tsx";
+import { type ChamberView } from "./ChamberUI.tsx";
+import { chambersOf, type Chamber } from "./chamber.ts";
+import { NotifyContext, tooSoon } from "./notify.ts";
+import { accept, badgeOf, isDriveIssue, lowerDrive, unaccept, withAccepted, type CheckAction, type CheckedIssue, type Issue, type IssueAction } from "./checks.ts";
+import { journeyOf, overFor } from "./journey.ts";
+import { JourneyLine, useJourneyHidden } from "./JourneyLine.tsx";
+import { ChecksBadge, ChecksContext, ChecksPanel, IssueLine, IssueMark, useBoxIssueId, type ChecksFrom } from "./Checks.tsx";
+import { useFixRuns, useOtherWays } from "./checksRun.ts";
+import { boxF3Of, forgetWishedParts, matchedSnapshot, passageIssuesOf, subscribeMatched, systemIssues } from "./checksSystem.ts";
+import { checksSimFrom, keptSimFor, useSpeakerChecks, type KeptSpeakerSim } from "./speakerChecks.ts";
+import { at283V, fillCurves, pendingCurves, userFileIds, usesDbCurves, wantsDbCurves, withDbCurves, type CurvesNote } from "./dbCurves.ts";
+import { cleanScaleOf, fixCardOf, hpLossDb, otherOverCount, pickFixInput, planFix, type FixCardAction, type FixInput } from "./checksFix.ts";
+import { WaysCard } from "./WaysCard.tsx";
+import { cabinetPlan, mainSpaceOff } from "./sections.ts";
+import { cabinetStep, removeWayAt, setBuiltAs, changeExtraMode, resizeCabinet, setChamber, setSpeakerVb, type ExtraSpace, type LastResize } from "./cabinet.ts";
+import { withVent } from "./ventPlace.ts";
+import { BuildBack, HolePlaces } from "./VentViews.tsx";
+import { asBuilt, buildFindingsOf, defaultBuildWhat, shownInBuild } from "./buildCut.ts";
+import { buildTabOf } from "./layoutWarnings.ts";
 import { DriveSheet } from "./DriveSheet.tsx";
-import { OB_FRAME,
+import {
+  OB_FRAME,
   airOf,
-  shapeOf,
   endCorrectionOf,
   amplifierLoad,
   baffleDbFor,
   lowDrive,
   ratedPowerOf,
+  subOnly,
+  ratedScaleOf,
   alignmentDriver,
   colorOf,
   dvcFactors,
   prGroupLabels,
   prXmaxes,
   dimensionsFor,
-  coilLabel, driveLabel,
+  coilLabel,
+  driveLabel,
+  driveMathText,
+  systemVoltsOf,
   driverInputOf,
   simOptionsOf,
   roomGainOf,
   lowEdge,
   minus3Points,
-  transientsOf,
   compareShort,
   solveDriver,
+  runDesigns,
   vbOf,
   switchDrive,
   builtVbOf,
+  shownVbOf,
   backDepthOf,
   limitsOf,
+  subsonicCandidates,
   checkFromHz,
   portLimitOf,
   presetPreview,
@@ -110,33 +169,103 @@ import { OB_FRAME,
   onlyOpenBaffles,
 } from "./sim.ts";
 import { useDesigns } from "./designRunner.ts";
+import { useTransients } from "./transientRunner.ts";
 import { PowerChart, POWER_VIEWS, type PowerView } from "./PowerChart.tsx";
-import { eta0Of } from "./sim.ts";
+import { eta0Of, hasAirDistortion, hasBoxAir, linkCabinet, linkedDesign, linkVolume } from "./sim.ts";
 import { candidateInput, similarBoxes, similarJob, targetInput } from "./similarApp.ts";
 import { startSearch } from "./search.ts";
 import { RoomGainSection } from "./RoomGain.tsx";
 import { dipoleEq } from "./dipoleEq.ts";
-import { BaffleSection } from "./BafflePanel.tsx";
 import { BaffleFrdSheet, loadFrd } from "./BaffleFrd.tsx";
 import type { FrdFile } from "./baffleFrd.ts";
 import { HighPassSection } from "./HighPass.tsx";
 import { AirChart } from "./AirChart.tsx";
 import { AddBoxMenu, DesignCard } from "./Designs.tsx";
 import { useFolded } from "./fold.ts";
-import { usePanelFit } from "./panelFit.ts";
+import { KeepClosedOnError, lazyChunk, loadChunk } from "./lazyChunk.ts";
+import { ViewFallback } from "./ViewFallback.tsx";
+import type { BuildExportId } from "./BuildSheet.tsx";
+
+// Views that aren't on the first screen load after it, so a first visit on a slow phone or tablet starts
+// sooner (the startup script was ~1.45 MB). App prefetches them once it has drawn (prefetchViews).
+/** System's issues by group (checksSystem.ts) and the chart their Show goes to. */
+const SYSTEM_CHART_OF: Partial<Record<string, SystemChartKey>> = { impedance: "impedance", response: "response" };
+const loadSystemView = () => import("./SystemView.tsx");
+const loadBuild = () => Promise.all([import("./BuildSheet.tsx"), import("./WorkshopPack.tsx")]);
+const loadSettings = () => import("./SettingsPanel.tsx");
+const SystemCharts = lazyChunk(() => loadSystemView().then((m) => ({ default: m.SystemCharts })), "SystemCharts");
+/**
+ * System's chart cards while its charts' code loads (#1128): each shown slot's frame with the driver
+ * picker's loading bar, in place of a blank page under the drive bar.
+ */
+/** A chart card's left + right inset, and its height past the plot (title row, axis labels, insets), at 1280 px. */
+const CARD_INSET_X = 32;
+const CHART_CARD_EXTRA = 63;
+function SystemChartsLoading(props: { perRow: 1 | 2 }) {
+  const slots = (() => {
+    try {
+      return systemLoadingSlots(localStorage.getItem("sbg.systemSlots"));
+    } catch {
+      return systemLoadingSlots(null);
+    }
+  })();
+  // As tall as the charts they stand in for (#490): 84 px cards let the column collapse and jump back.
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    const cell = el?.querySelector(".system-cell");
+    if (!el || !cell) return;
+    el.style.setProperty("--system-loading-h", `${plotHeight(cell.getBoundingClientRect().width - CARD_INSET_X, viewHeight()) + CHART_CARD_EXTRA}px`);
+  }, []);
+  return (
+    <div className="system-charts system-loading">
+      <div ref={grid} className={`system-grid${props.perRow === 2 ? " two" : ""}`}>
+        {slots.map(({ key, slot }) => (
+          <div key={key} className="system-cell" style={{ "--slot": slot } as CSSProperties}>
+            <KitCard flush>
+              <progress className="lib-loading" aria-label="Working out the speaker" />
+              <Hint className="directivity-note">Working out the speaker (a few seconds)…</Hint>
+            </KitCard>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+const SystemPanel = lazyChunk(() => loadSystemView().then((m) => ({ default: m.SystemPanel })), "SystemPanel");
+const BuildSheet = lazyChunk(() => import("./BuildSheet.tsx").then((m) => ({ default: m.BuildSheet })), "BuildSheet");
+const WorkshopPack = lazyChunk(() => import("./WorkshopPack.tsx").then((m) => ({ default: m.WorkshopPack })), "WorkshopPack");
+const SettingsPanel = lazyChunk(() => loadSettings().then((m) => ({ default: m.SettingsPanel })), "SettingsPanel");
+// The export window (every file format) and the way-source window open on a tap; they load in the background.
+const ExportWindow = lazyChunk(() => import("./ExportWindow.tsx").then((m) => ({ default: m.ExportWindow })), "ExportWindow");
+// The submit form (and the database's record checks it runs) loads when it opens (#1043: startup bundle).
+const SubmitDialog = lazyChunk(() => import("./SubmitDialog.tsx").then((m) => ({ default: m.SubmitDialog })), "SubmitDialog");
+const WaySourceSheet = lazyChunk(() => import("./WaySourceSheet.tsx").then((m) => ({ default: m.WaySourceSheet })), "WaySourceSheet");
+
+/** Fetch the on-demand views while the app is idle, so opening them later (or offline) has no wait. */
+function prefetchViews() {
+  const run = () => void Promise.all([loadSystemView(), loadBuild(), loadSettings()]).catch(() => {});
+  if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 5000 });
+  else setTimeout(run, 2000);
+}
+import { usePanelFit, useSpeakerBarHeight } from "./panelFit.ts";
 import { addMeasured, MeasuredCard, measuredSeries } from "./Measured.tsx";
 import { reportUrl, ShareButton } from "./Share.tsx";
+import { AppFooter } from "./AppFooter.tsx";
 import { DspExportPanel } from "./DspExport.tsx";
-import { EqSection } from "./Eq.tsx";
-import { PassiveSection } from "./Passive.tsx";
+import { EqSection, TYPE_LABEL as EQ_TYPE_LABEL } from "./Eq.tsx";
 import { measurementOf, MeasurePanel, type Measurement } from "./Measure.tsx";
 import { fmtQ, UnitsContext } from "./units.ts";
 import { AppMenu } from "./AppMenu.tsx";
-import { ExportWindow } from "./ExportWindow.tsx";
 import { OpenWindow } from "./OpenWindow.tsx";
-import { importKind, type ImportUse } from "./formats/imports.ts";
-import { applyHornresp } from "./hornrespBox.ts";
-import { readProjectFile } from "./formats/project.ts";
+import { XsimImportSheet, type XsimPending } from "./XsimImportSheet.tsx";
+import { ago, importKind, type ImportUse } from "./formats/imports.ts";
+import { clearPrefs } from "./prefs.ts";
+import { canKeepDrafts, draftName, draftOnHide, lastOpenAt, newDraft, putDraft, seeDraft, tabId, takeDraftId, type Draft, type RecentItem } from "./drafts.ts";
+import { followSavedAs, forgetSavedAs, markSavedAs, openSavedState, projectSteps, readProjectFile, SAVE_BLOCKED } from "./formats/project.ts";
+import { fileId, getFiles, knownFiles, putFiles } from "./fileStore.ts";
+import { tidyFileStore } from "./fileTidy.ts";
+import { useKeptMemo, useKeptWhile } from "./useKeptMemo.ts";
 import { driverExtras, type ImportReport } from "./importReport.ts";
 import { ImportNotice } from "./ImportNotice.tsx";
 import { openResults, withDriver } from "./assistant.ts";
@@ -146,13 +275,14 @@ import { DesignAssistant } from "./DesignAssistant.tsx";
 import { Logo, Sparkle } from "./Logo.tsx";
 import { SUBMIT_ENDPOINT, submitDriverUrl, TURNSTILE_SITE_KEY } from "./submit.ts";
 import { dbLookup, prSubmitFields, sendSubmission, submitFields } from "./submitForm.ts";
-import { SubmitDialog, SubmitPrContext, type SubmitStatus } from "./SubmitDialog.tsx";
+import { applyHornresp } from "./hornrespBox.ts";
+import { SubmitPrContext, type SubmitStatus } from "./submitContext.ts";
 import type { SubmissionFields } from "../../db-tools/src/submission.ts";
 import { fromDatabase, nameAfterTsEdit, nameKind } from "./driverName.ts";
 import { measuredTs } from "./measuredTs.ts";
 import { EQ_HANDLE, GUIDE, GUIDE_DIM, LIMIT } from "./palette.ts";
 import { designProgram, headroomCell, sideLimitText } from "./chartProps.ts";
-import { delayChart, excursionChart, impedanceChart, maxSplChart, MAX_MODES, MAX_MODE_INFO, type MaxMode, portChart, prChart, pressureChart, relRefOf, responseChart, valueAt, zaChart, type ChartInput, excursionText, XVIEWS, XVIEW_ORDER, xviewUnit, type XView } from "./chartProps.ts";
+import { delayChart, excursionChart, impedanceChart, maxSplChart, MAX_MODES, MAX_MODE_INFO, type MaxMode, portChart, prChart, pressureChart, relRefOf, responseChart, valueAt, zaChart, type ChartInput, excursionOfText, excursionText, XVIEWS, XVIEW_ORDER, xviewUnit, type XView } from "./chartProps.ts";
 
 const LIMIT_RED = LIMIT.xmax;
 
@@ -185,9 +315,10 @@ function useOpened(open: boolean, fn: () => void) {
   useEffect(() => {
     if (open && !was.current) fn();
     was.current = open;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 }
+
+const NO_EXCURSIONS: ReturnType<typeof wayExcursions> = [];
 
 export type ChartId = "excursion" | "pr" | "port" | "maxspl" | "power" | "impedance" | "za" | "delay" | "transient" | "pressure" | "air";
 
@@ -203,20 +334,314 @@ function chosenOf(
   return { model: row.model, meta: [row.brand, ohms, row.size_in ? `${row.size_in}″` : null].filter(Boolean).join(" · ") };
 }
 
-export function App(props: { initial: AppState | null }) {
-  const { state, setState, undo, redo, canUndo, canRedo } = useUndoable<AppState>(() => props.initial ?? DEFAULT_STATE);
+/** Said when the address carries a project that can't be read: as the app opens, or pasted into an open tab. */
+const BAD_LINK = "This link couldn't be opened. It may be damaged or from a newer version.";
+
+export function App(props: { initial: AppState | null; resumed?: Draft | null; /** The address carried a project that couldn't be read. */ badLink?: boolean }) {
+  // The project as stored (way 0 on top, other ways in `speaker`) with undo; screens see the selected way's view.
+  const { state: stored, setState: setStored, undo: undoStored, redo: redoStored, canUndo, canRedo } = useUndoable<AppState>(() => (props.initial ? boxForMultiWay(props.initial) : DEFAULT_STATE), cabinetStep);
+  useEffect(prefetchViews, []);
+  /** The selected way (speaker.ts): navigation, so outside undo and links. 0 for one-way projects. */
+  // /crossover/#… (and ?view=system) opens a multi-way speaker on its System view.
+  const [selNow, setSel] = useState(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("view") === "system" && props.initial?.speaker ? SYSTEM : 0));
+  // The Speaker bar shows a switch at once; the screens follow on a deferred copy, so the tap paints
+  // before a way's charts or System's sums are worked out (#739: switches took 0.5–1.3 s on phones).
+  const selShown = useDeferredValue(selNow);
+  // A way an undo took away while it showed (Add a way, then Undo): the first way, until the effect below resets the pick.
+  const sel = selShown >= wayCount(stored) ? 0 : selShown;
+  /** The way whose screens show: the selected one, or the woofer behind the System view. */
+  const wayIdx = Math.max(sel, 0);
+  const state = useMemo(() => viewOf(stored, wayIdx), [stored, wayIdx]);
+  /** Every change goes through the view: an updater gets the selected way's view, and what comes back is stored canonical. */
+  const setState = useCallback(
+    (v: AppState | ((s: AppState) => AppState), opts?: { step?: boolean; start?: boolean; hold?: boolean }) =>
+      setStored((s) => canonical(typeof v === "function" ? v(viewOf(s, wayIdx)) : v), opts),
+    [setStored, wayIdx],
+  );
   /** A discrete action (load, import, delete…): its own undo step, never merged with typing around it. */
   const setStep = (v: AppState | ((s: AppState) => AppState)) => setState(v, { step: true });
+  /**
+   * A whole project opened (link, file, saved): back to its first way. It goes into its own draft
+   * (`draft`: carry on in that one), so the project it replaces stays in Recent as it was.
+   */
+  const openProject = (s: AppState, opts?: { draft?: string; keepOpen?: boolean }) => {
+    setSel(0);
+    forgetWishedParts();
+    projectOpened.current = true;
+    openedCount.current++;
+    if (opts?.draft) takeDraftId(opts.draft);
+    else newDraft();
+    draftWait.current = true;
+    setSizedFor(null);
+    setSizeReport(null);
+    setSysPhase(false);
+    setSysNulls(false);
+    setSysZPhase(false);
+    // keepOpen: the start sheet's first way joins this step (`hold`), so one undo goes back to the project in use, not the example.
+    setStored(boxForMultiWay(canonical(s)), opts?.keepOpen ? { start: true } : { step: true });
+  };
+  /** Add a way just changed the project: the cabinet toast (below) also names a front that grew for it (#1132). */
+  const wayAdded = useRef(false);
+  /** Add a way's own toast says what it changed (built as a box, #1493; its box at the least it can be built at, #1311): the cabinet toast stays quiet. */
+  const boxedByAdd = useRef(false);
+  /** A project was just opened: the cabinet toast (below) starts over from it, as on mount (#1121). */
+  const projectOpened = useRef(false);
+  /** Projects opened so far: Checks works the speaker out for a new one before showing a count (#1301 item 5). */
+  const openedCount = useRef(0);
+  /** The launcher just swapped in the example to start from: the start sheet's change joins that step. */
+  const freshStart = useRef(false);
+  /** The first way from the start sheet: one undo step with the launcher's fresh start, if there was one. */
+  const setStartStep = (v: AppState) => {
+    if (freshStart.current && untouched(latest.current)) setState(v, { hold: true });
+    else setStep(v);
+    freshStart.current = false;
+  };
+  /** The next address is the project as it was opened: not a change to keep yet. */
+  const draftWait = useRef(true);
   // A short message with an Undo button after changes that replace or remove work.
-  const [toast, setToast] = useState<{ text: string; id: number; action?: { label: string; run: () => void } } | null>(null);
-  const notify = (text: string, action?: { label: string; run: () => void }) => setToast({ text, id: Date.now(), action });
+  // `changed`: the action the toast reports changed the project (#1301 item 3: Undo shows only then);
+  // worked out after the change lands, from the project as it was when the toast was asked for (`before`).
+  const [toast, setToast] = useState<{ text: string; id: number; action?: { label: string; run: () => void; plain?: boolean }; noUndo?: boolean; before?: AppState; changed?: boolean } | null>(() =>
+    props.badLink ? { text: BAD_LINK, id: Date.now() } : null,
+  );
+  /** A toast; `changed`: set by callers that report a change already made (an effect after it), else worked out. */
+  const notify = (text: string, action?: { label: string; run: () => void; plain?: boolean }, opts?: { changed?: boolean }) =>
+    setToast({ text, id: Date.now(), action, ...(opts?.changed !== undefined ? { changed: opts.changed } : { before: storedRef.current }) });
+  // Undo/redo of a change in another way shows that way (and says so).
+  const storedRef = useRef(stored);
+  storedRef.current = stored;
+  const undoFrom = useRef<AppState | null>(null);
+  const undo = useCallback(() => {
+    undoFrom.current = storedRef.current;
+    undoStored();
+  }, [undoStored]);
+  const redo = useCallback(() => {
+    undoFrom.current = storedRef.current;
+    redoStored();
+  }, [redoStored]);
+  useEffect(() => {
+    const n = wayCount(stored);
+    if (selNow >= n) setSel(0);
+    const before = undoFrom.current;
+    undoFrom.current = null;
+    // Undo or redo of an import: its report goes with it (#1254).
+    if (before && before !== stored && otherDriver(viewOf(before, wayIdx), viewOf(stored, wayIdx))) setImportReport(null);
+    if (!before || n < 2 || before === stored) return;
+    const ways = changedWays(before, stored);
+    if (sel >= 0 && ways.length === 1 && ways[0] !== sel && ways[0]! < n) {
+      setSel(ways[0]!);
+      const role = stored.speaker.ways[ways[0]!]!.role;
+      setToast({ text: `Undo changed the ${ROLE_NAME[role].toLowerCase()}: showing it.`, id: Date.now(), changed: true });
+    }
+  }, [stored]);
+  // Undo or redo past the opening of a project: what shows isn't the save the tab's project was (#1152).
+  const steps = useRef<ReturnType<typeof projectSteps> | null>(null);
+  useEffect(() => {
+    if ((steps.current ??= projectSteps())(stored, tabId())) forgetSavedAs();
+  }, [stored]);
+  // Measurement files no draft or saved project has used for a month leave the file store (#1326).
+  useEffect(() => {
+    const t = setTimeout(() => void tidyFileStore().catch(() => 0), 20_000);
+    return () => clearTimeout(t);
+  }, []);
+  // A multi-way speaker's files: their original text from this browser's file store; any it hasn't
+  // got (a link from someone else, or storage the browser cleared) run on the link's packed copies.
+  // Database curves are left out: their packed copy is the original (#1118).
+  const fileKey = userFileIds(canonical(stored).speaker.files).sort().join(",");
+  const [packedOnly, setPackedOnly] = useState<string[]>([]);
+  useEffect(() => {
+    const ids = fileKey ? fileKey.split(",") : [];
+    let live = true;
+    void getFiles(ids).then((have) => live && setPackedOnly(ids.filter((id) => !have.has(id))));
+    return () => {
+      live = false;
+    };
+  }, [fileKey]);
+  // System: every way and the sum (only while it's open).
+  const systemOpen = sel === SYSTEM;
+  // Build: the whole speaker's cabinet (the woofer's box, whose front is the baffle).
+  const buildOpen = sel === BUILD;
+  // One way (#1251): Build shows the cabinet built for the box in the speaker; opening it stores
+  // nothing, and an edit made in Build starts from what it shows, so that is when the link is stored.
+  const inBuild = (s: AppState) => (buildOpen ? shownInBuild(s) : s);
+  const bStored = useMemo(() => (buildOpen ? shownInBuild(stored) : stored), [buildOpen, stored]);
+  const bState = useMemo(() => viewOf(bStored, wayIdx), [bStored, wayIdx]);
+  /** An edit made in Build: an updater gets the project as Build shows it. */
+  const setBuilt: typeof setStored = (v, opts) => setStored(typeof v === "function" ? (s) => v(inBuild(s)) : v, opts);
+  // One cabinet (#1052): an edit made outside Build that changes the worked-out side says so (D9);
+  // an old project joined to the one cabinet says so once (D3). Undo takes either back.
+  const cabinetSeen = useRef<{ s: AppState; side: number | null; joined: boolean }>({ s: stored, side: null, joined: !!canonical(stored).speaker.cabinet?.solve });
+  useEffect(() => {
+    const prev = cabinetSeen.current;
+    if (prev.s === stored) return;
+    const plan = cabinetPlan(stored);
+    const side = plan ? (plan.solved === "height" ? stored.volume.height_cm : plan.solved === "depth" ? stored.volume.depth_cm : null) : null;
+    const joined = !!canonical(stored).speaker.cabinet?.solve;
+    cabinetSeen.current = { s: stored, side, joined };
+    // Another project opened (Recent, Open, a link, New, the demo): not an edit, nothing to say (#1121).
+    const opened = projectOpened.current;
+    projectOpened.current = false;
+    const added = wayAdded.current;
+    wayAdded.current = false;
+    const boxedNow = boxedByAdd.current;
+    boxedByAdd.current = false;
+    if (!plan || undoFrom.current || opened || boxedNow) return;
+    if (!prev.joined && joined && wayCount(stored) > 1 && wayCount(prev.s) > 1) {
+      notify(`Every way is now built in the one cabinet, each box at its own volume: depth ${stored.volume.depth_cm} cm.`, { label: "Undo", run: undo }, { changed: true });
+      return;
+    }
+    // The front Add a way grew (#1132): its height and width, before the worked-out side.
+    const was = prev.s.volume;
+    const grown = added ? (["height", "width"] as const).filter((k) => k !== plan.solved && Math.abs(stored.volume[`${k}_cm`] - was[`${k}_cm`]) >= 0.1) : [];
+    // A project's second way: the one-way box had no worked-out side, so the depth it had.
+    const from = prev.side ?? (grown.length > 0 && plan.solved === "depth" ? was.depth_cm : null);
+    const sideMoved = from !== null && side !== null && Math.abs(from - side) >= 0.1;
+    if (!buildOpen && (sideMoved || grown.length > 0)) {
+      const parts = [...grown.map((k) => `${k} ${was[`${k}_cm`]} → ${stored.volume[`${k}_cm`]} cm`), ...(sideMoved ? [`${plan.solved} ${from} → ${side} cm`] : [])];
+      const text = `Cabinet ${parts.join(", ")}.`;
+      // A main space left bigger than its box (Checks: cabinet_spare): Show opens that row; Undo stays (#1120).
+      const main = plan.spaces[0];
+      if (main && mainSpaceOff(main) === "spare") notifyIssue(text, `cabinet_spare:${canonical(stored).speaker.ways[main.way]?.id ?? String(main.way)}`, { changed: true });
+      else notify(text, { label: "Undo", run: undo }, { changed: true });
+    }
+  }, [stored]);
+  useEffect(() => {
+    const raw = props.initial;
+    if (raw && wayCount(raw) > 1 && !canonical(raw).speaker.cabinet?.solve && cabinetPlan(stored)) notify(`Every way is now built in the one cabinet, each box at its own volume: depth ${stored.volume.depth_cm} cm.`);
+  }, []);
+  const [extraMode, setExtraMode] = useState<ExtraSpace>("below");
+  // The note on the last cabinet resize, shown only while the project is still what it made (undo or any other edit retires it).
+  const [buildNote, setBuildNote] = useState<{ text: string; for: AppState } | null>(null);
+  /** The last cabinet resize (state before it, its size patch, the state it made): a new "When the size changes" choice redoes it. */
+  const lastResize = useRef<LastResize | null>(null);
+  const packRef = useRef<HTMLDivElement>(null);
+  const [buildPick, setPick] = useState(() => Math.max(0, wayCount(stored) - 1));
+  // Build › Ways: the way row open (one at a time); picking a driver in the views opens its row.
+  const [openWay, setOpenWay] = useState<number | null>(null);
+  const setBuildPick = (i: number) => {
+    setPick(i);
+    if (i < wayCount(storedRef.current)) setOpenWay(i);
+  };
+  const [buildScreen, setBuildScreen] = useState<"views" | "cut">("views");
+  // A way's response data (its FRD/ZMA, or a traced curve): the new files and the way's source in one undo step.
+  const applySource = (i: number, source: WaySource, added: LoadedFile[]) => {
+    let next = storedRef.current;
+    for (const a of added) {
+      const r = addSpeakerFile(next, a.id, a);
+      if (typeof r === "string") return notify(r);
+      next = r;
+    }
+    setStored(setWayXo(next, i, { source }), { step: true });
+    track("tool_opened", { tool: "way_source" });
+  };
+  // The response-data sheet opened from a way's In the speaker card.
+  const [sourceReq, setSourceReq] = useState<{ way: number; trace: boolean } | null>(null);
+  // Checks' "Cross at …" on a crossover gap: System crosses that way at the gap's edge (#1345 item 4).
+  const [crossAtReq, setCrossAtReq] = useState<{ way: string; n: number } | null>(null);
+  const [systemShow, setSystemShow] = useState<{ chart: SystemChartKey; n: number } | null>(null);
+  // A multi-way speaker's ways have no Build of their own: the whole speaker's is on the Speaker bar.
+  // A multi-way speaker's way: Driver, and Boxes when it has a box. Signal and Settings are on System &
+  // crossover, the cabinet on the speaker's Build.
+  // Every way (one or more): Driver, and Boxes when it has a box. Signal, Build and Settings are on System and Build.
+  const wayBoxed = sel >= 0 ? wayHasBox(viewOf(stored, Math.max(sel, 0))) : true;
+  const wayPanels = PANELS.filter((p) => p.id === "driver" || (p.id === "boxes" && wayBoxed));
+  const [silent, setSilent] = useState<Set<string>>(() => new Set());
+  const [systemTab, setSystemTab] = useState<SystemTab>("ways");
+  // One cabinet: the chambers in this way's box, or the box this way is built in.
+  const chambers = useMemo(() => chambersOf(stored), [stored]);
+  const chamberView = (c: Chamber): ChamberView => ({ c, name: wayName(stored, c.way), host: wayName(stored, c.host) });
+  const hostedChambers = chambers.filter((c) => c.host === wayIdx).map(chamberView);
+  const [anglesOn, setAnglesOn] = useState(false);
+  const [targetsOn, setTargetsOn] = useState(false);
+  // System's Phase, Reverse nulls and impedance Phase switches: kept while System is closed, off for a new or opened project (#1122).
+  const [sysPhase, setSysPhase] = useState(false);
+  const [sysNulls, setSysNulls] = useState(false);
+  const [sysZPhase, setSysZPhase] = useState(false);
+  const curveCache = useRef(new Map<string, Curve>());
+  const fileCurve = useCallback(
+    (id: string): Curve | null => {
+      const f = canonical(storedRef.current).speaker.files?.[id];
+      if (!f) return null;
+      const text = knownFiles([id])[id];
+      // A database curve not fetched yet (a link just opened): nothing to draw until it arrives.
+      if (!text && !f.packed) return null;
+      const key = `${id}:${text ? "full" : "packed"}`;
+      const hit = curveCache.current.get(key);
+      if (hit) return hit;
+      let c: Curve | null = null;
+      try {
+        c = text ? parseCurve(text, f.kind === "frd" ? "spl" : "impedance", 10, { phase: true }) : unpackCurve(f.packed).curve;
+      } catch {
+        c = unpackCurve(f.packed).curve;
+      }
+      curveCache.current.set(key, c);
+      return c;
+    },
+    [],
+  );
+  // The sums run on a deferred copy, so typing and dragging stay smooth on slow phones (the charts catch up).
+  const simStored = useDeferredValue(stored);
+  /** Reverse-null check: this way's polarity flipped in the System sums only (not saved). */
+  const [nullWay, setNullWay] = useState<string | null>(null);
+  const checkState = useKeptMemo(() => {
+    const c = canonical(simStored);
+    const i = c.speaker.ways.findIndex((w) => w.id === nullWay) ?? -1;
+    return i >= 0 ? setWayXo(c, i, { invert: !c.speaker.ways[i]!.invert }) : simStored;
+  }, [simStored, nullWay]);
+  const angleList = anglesOn ? [15, -15, 30, -30] : [];
+  // The deferred copy can still be the project before an open or import: wait for it to have ways.
+  const simReady = systemOpen;
+  // Checks' worker sums the speaker on the other tabs (#1182): System's first open shows that result
+  // when it is this project's, instead of running every way on the page (#1304). That result is one
+  // object shared by Checks and System: read it, never mutate it.
+  const checksKept = useRef<KeptSpeakerSim | null>(null);
+  const systemSim = useKeptWhile(simReady, () => keptSimFor(checksKept.current, checkState, silent, fileCurve, angleList)?.result ?? simulateSpeaker(checkState, { file: fileCurve, silent, angles: angleList }), [checkState, silent, fileCurve, packedOnly, anglesOn]);
+  // The speaker's result can lag the project by a render (checkState is deferred): one drawn for a way
+  // just removed would index a way that's gone, so System waits for the result that matches.
+  const system = systemSim && systemSim.ways.length === canonical(stored).speaker.ways.length ? systemSim : null;
+  // Save & Export's Build items (#1128): run in Build's cut list, a hidden one when Build isn't open.
+  const [buildExport, setBuildExport] = useState<{ what: BuildExportId; n: number } | null>(null);
+  // Build's workshop pack: the speaker's sum for its crossover and response pages (every way heard, on axis).
+  const packSim = useKeptWhile(sel === BUILD || buildExport?.what === "workshop-pack", () => simulateSpeaker(checkState, { file: fileCurve, silent: new Set<string>(), angles: [] }), [checkState, fileCurve, packedOnly]);
+  const overlayId = typeof canonical(simStored).speaker.crossover.systemOverlay === "string" ? (canonical(simStored).speaker.crossover.systemOverlay as string) : null;
+  const overlay = useMemo(() => (systemOpen && overlayId ? fileCurve(overlayId) : null), [systemOpen, overlayId, fileCurve, packedOnly]);
+  // Kept while System is closed, so reopening it with the project unchanged doesn't run every way again (#1360).
+  const excursion = useKeptWhile(simReady, () => (checksKept.current?.s === simStored ? checksKept.current.sim.excursion : wayExcursions(simStored)), [simStored]) ?? NO_EXCURSIONS;
+  // System's findings for Checks on every tab (#1182): from System's own sim while it's open (and
+  // not flipping a way for a reverse null), else from the same sim run in a worker.
+  const checksFrom = checksSimFrom(simStored, systemOpen && nullWay === null && !!system);
+  const checksFromSystem = checksFrom === "system" && system ? { result: system, excursion } : null;
+  // The opened project's count once the sims have caught up with it (simStored is deferred).
+  const checksOpened = useRef(0);
+  if (simStored === stored) checksOpened.current = openedCount.current;
+  const checksSim = useSpeakerChecks(checksFrom === "worker", simStored, silent, fileCurve, checksOpened.current, undefined, checksKept);
+  const matchedV = useSyncExternalStore(subscribeMatched, matchedSnapshot);
+  // Directivity: the drivers' fields on the cabinet come from a worker (seconds); the sums are quick.
+  const dirJob = useMemo(() => (system ? fieldJob(checkState, system) : null), [system, checkState]);
+  const dirFields = useFields(dirJob);
+  const directivity = useMemo(() => (system && dirFields.fields && dirFields.job ? directivityFrom(system, dirFields.job, dirFields.fields, { s: checkState, file: fileCurve }) : null), [system, dirFields.fields, dirFields.job, checkState, fileCurve, packedOnly]);
+  useEffect(() => {
+    if (systemOpen) track("tool_opened", { tool: "crossover" });
+  }, [systemOpen]);
+  // The funnel's later steps: the parts list and the layout opened.
+  useEffect(() => {
+    if (systemOpen && systemTab === "parts") track("tool_opened", { tool: "crossover_parts" });
+  }, [systemOpen, systemTab]);
   // Handlers that run later (a toast's button) read the state as it is then.
   const latest = useRef(state);
   const panelRef = useRef<HTMLElement>(null);
   usePanelFit(panelRef);
+  // Under 768 px (where the bottom bar shows): no Speaker bar; the view switcher is the bottom bar's first slot.
+  const phoneBar = useNarrow();
+  useSpeakerBarHeight(phoneBar);
   latest.current = state;
   // Resize every box for the current driver with its card's preset (sealed Qtc 0.707, ported/PR QB3).
-  const [sizeReport, setSizeReport] = useState<{ changed: string[]; skipped: string[] } | null>(null);
+  // Tagged with the way and the boxes it describes: shown only while they're still those boxes (another
+  // project, an undo or another way never shows a summary made for something else).
+  const [sizeReport, setSizeReport] = useState<{ changed: string[]; skipped: string[]; way: number; boxes: string } | null>(null);
+  const boxesKey = (designs: AppState["designs"]) => JSON.stringify(designs);
+  /** A driver was loaded over boxes sized for another one (its name; this way): shown on Boxes until they're sized or edited. A view, not saved. */
+  const [sizedFor, setSizedFor] = useState<{ way: number; from: string } | null>(null);
   /** One bandpass design re-sized for the driver within its present volume (undoable). */
   const sizeOneBandpass = (d: BandpassDesign) => {
     const r = sizeBandpassDesign(latest.current, d);
@@ -224,12 +649,24 @@ export function App(props: { initial: AppState | null }) {
     setStep((s) => ({ ...s, designs: s.designs.map((x) => (x.id === d.id ? r.design : x)) }));
     notify(`Sized “${d.name}”: ${r.text}.`);
   };
-  const sizeBoxes = () => {
-    const r = sizeAllForDriver(latest.current);
+  /** Size every box for the driver, for a goal (Balanced: the presets, as the driver-load toast does). */
+  const sizeBoxes = async (goal: SizeGoal = "balanced") => {
+    // A PR box still holding the example PR gets a real one from the database (#774): load them first.
+    const needPrs = latest.current.designs.some((d) => d.kind === "pr" && isExamplePr(d));
+    const prs = needPrs && db ? await loadCandidates(db).catch(() => null) : null;
+    const r = sizeAllForGoal(latest.current, goal, prs);
     if (r.changed.length > 0) setStep(r.state);
-    setSizeReport({ changed: r.changed, skipped: r.skipped });
-    notify(r.changed.length > 0 ? `Sized ${r.changed.length} box${r.changed.length > 1 ? "es" : ""} for this driver.` : "No box could take its preset with this driver.");
+    setSizeReport({ changed: [...r.changed, ...r.notes], skipped: r.skipped, way: wayIdx, boxes: boxesKey((r.changed.length > 0 ? r.state : latest.current).designs) });
+    setSizedFor(null);
+    const what = typeof goal === "object" ? ` tuned to ${goal.fb} Hz` : goal === "balanced" ? " for this driver" : ` (${SIZE_GOALS.find((g) => g.key === goal)!.label})`;
+    notify(r.changed.length > 0 ? `Sized ${r.changed.length} box${r.changed.length > 1 ? "es" : ""}${what}.` : "No box could take this size with this driver.");
+    track("size_all", { goal: typeof goal === "object" ? "tuning" : goal });
   };
+  // Still the driver it was loaded over (an undo brings the old one back), on the way it was loaded on.
+  const staleSizing =
+    sizedFor && sizedFor.way === (state.speaker?.viewWay ?? 0) && state.driverName !== sizedFor.from && state.designs.some((d) => d.on) ? sizedFor.from || "the previous driver" : null;
+  // Size all › To a tuning…: the tuning being typed (null: the row is closed).
+  const [tuneAll, setTuneAll] = useState<number | null>(null);
   /**
    * Open the volume calculator for a design. Linking starts from dimensions that give the
    * design's current volume (same proportions), so the simulation doesn't jump.
@@ -250,7 +687,18 @@ export function App(props: { initial: AppState | null }) {
   };
 
   /** After a new driver arrives: offer to size the boxes for it. */
-  const offerSizing = (name: string) => notify(`Loaded “${name}”.`, { label: "Size boxes for it", run: sizeBoxes });
+  const offerSizing = (name: string) => {
+    // The boxes keep the previous driver's sizes until they're sized or edited: the Boxes panel says so (#777).
+    const cur = latest.current;
+    if (cur.designs.some((d) => d.on)) setSizedFor({ way: cur.speaker?.viewWay ?? 0, from: cur.driverName });
+    notify(`Loaded “${name}”.`, { label: "Size boxes for it", run: () => void sizeBoxes() });
+  };
+  // Did the action change the project? Known once its change has landed (the same render as the toast).
+  useEffect(() => {
+    if (!toast || toast.changed !== undefined) return;
+    const changed = toast.before !== undefined && storedRef.current !== toast.before;
+    setToast((t) => (t && t.id === toast.id ? { ...t, changed } : t));
+  }, [toast]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 7000);
@@ -294,10 +742,78 @@ export function App(props: { initial: AppState | null }) {
    * The assistant starts projects: in this tab while it's still the untouched example, else in
    * a new tab with a fresh project (so the one in use stays as it is).
    */
-  const launchAssistant = () => {
-    if (untouched(latest.current)) setAssistant(true);
-    else window.open(`${location.pathname}${ASSISTANT_HASH}`, "_blank", "noopener");
+  /** How the launcher came up, for usage stats: by itself on a first visit, from New project, or from the header logo. */
+  const launchedBy = useRef<"first_visit" | "new" | "logo">(location.hash === ASSISTANT_HASH ? "new" : "first_visit");
+  const openLauncher = (from: "new" | "logo") => {
+    launchedBy.current = from;
+    // The project in use is kept in Recent, so the launcher opens here; where nothing can be
+    // kept (storage blocked or full), a new tab, so the project in use stays as it is. The draft
+    // itself is the test: a full store still takes a rewrite of what it holds (#1318). A project
+    // still as it was opened (link, file, Recent) gets no draft here: only the storage test, as before.
+    const cur = latest.current;
+    const asOpened = draftWait.current || (link.current?.state === cur && link.current.hash === draftBase.current);
+    if (asOpened ? untouched(cur) || canKeepDrafts() : keepInUse(inUse())) setAssistant(true);
+    else launcherInNewTab();
   };
+  /** Keeps the project in use as this tab's draft before the launcher replaces it; false when it couldn't be written. The result is the autosave's too (#1319 reads draftKept). */
+  const keepInUse = (d: { id: string; hash: string; name: string } | null): boolean => {
+    if (!d) return true;
+    const ok = canKeepDrafts(d);
+    draftKept.current = ok;
+    return ok;
+  };
+  const launcherInNewTab = () => window.open(`${location.pathname}${ASSISTANT_HASH}`, "_blank", "noopener");
+  /** The project in use as this tab's draft (the short link when it has one, else the long form at once); null when there's nothing to keep. */
+  const inUse = (): { id: string; hash: string; name: string } | null => {
+    const cur = latest.current;
+    if (untouched(cur)) return null;
+    clearTimeout(draftTimer.current);
+    pendingDraft.current = null;
+    return { id: tabId(), hash: link.current?.state === cur ? link.current.hash : encodeState(cur), name: draftName(cur) };
+  };
+  const launchAssistant = () => openLauncher("new");
+
+  /**
+   * A launcher tile picked over a project in use: keep that project in Recent (as it is now),
+   * then start from the example, as a new tab used to.
+   */
+  const freshFromLauncher = () => {
+    const d = inUse();
+    // The untouched example, maybe saved under a name: what starts from it is a new project (#1152).
+    if (!d) return forgetSavedAs();
+    // Not written (storage full or blocked): the project in use stays here, the launcher opens in a new tab.
+    if (!keepInUse(d)) {
+      setAssistant(false);
+      launcherInNewTab();
+      return;
+    }
+    const name = d.name;
+    openProject(DEFAULT_STATE, { keepOpen: true });
+    freshStart.current = true;
+    notify(`“${name}” is in Recent if you need it.`);
+  };
+  /** The launcher's Recent row: a draft carries on in place; a named save opens as itself. */
+  const openRecent = async (r: RecentItem) => {
+    const s = r.kind === "draft" ? await decodeStateAny(r.draft.hash).catch(() => null) : openSavedState(r.saved);
+    const name = r.kind === "draft" ? r.draft.name : r.saved.name;
+    if (!s) return notify(`“${name}” couldn't be read.`);
+    setAssistant(false);
+    if ((r.kind !== "draft" || r.draft.id !== tabId()) && !keepInUse(inUse())) {
+      // The project in use couldn't be kept (storage full or blocked): it stays here, the pick opens in a new tab.
+      window.open(`${location.pathname}#${r.kind === "draft" ? r.draft.hash : encodeState(s)}`, "_blank", "noopener");
+      return;
+    }
+    openProject(s, { draft: r.kind === "draft" ? r.draft.id : undefined });
+    // Opened from a save: saving it again under its name is no replacement (#1152).
+    if (r.kind === "saved") markSavedAs(r.saved.name);
+    notify(`Opened “${name}”.`);
+  };
+  // The plain address opened the last project kept here (main.tsx): say so, with a way out.
+  useEffect(() => {
+    const r = props.resumed;
+    // Opened in place of a damaged link: its toast stays (#1301 item 4).
+    if (r && !props.badLink) notify(`Opened your last project, “${r.name}” (${ago(lastOpenAt(r))}).`, { label: "New project", run: launchAssistant });
+  }, []);
   /**
    * Database drivers in this project (main and comparison), fetched by their stored id: their
    * published values, specs link and name. A reload or an opened link fetches them again.
@@ -305,6 +821,179 @@ export function App(props: { initial: AppState | null }) {
   const [dbDrivers, setDbDrivers] = useState<LoadedDrivers>({});
   const rememberDriver = (d: LoadedDriver) => {
     if (d.id) setDbDrivers((m) => ({ ...m, [d.id!]: d }));
+  };
+  const ways = wayCount(stored);
+  const canAddWay = ways < MAX_WAYS && WAY_ROLES.some((r) => typeof addWay(stored, r) !== "string");
+  const [addingWay, setAddingWay] = useState<WayRole | null>(null);
+  /** Start with a driver (the launcher): the Add a way sheet for the speaker's first way. */
+  const [starting, setStarting] = useState(false);
+  // Files-only tweeters (the maker's FRD/ZMA, no complete T/S) are offered for new ways only.
+  const addRows = useMemo(() => (db ? (role: WayRole) => addWayRowsFor(db, role, starting) : undefined), [db, starting]);
+  // Traced datasheet curves (#1085): which drivers have them, by database id.
+  const curvesNotes = useMemo(() => {
+    const m = new Map<string, { note: CurvesNote; model: string; ohms: number }>();
+    for (const r of [...(db?.drivers ?? []), ...(db?.filesOnly ?? [])]) if (r.curves) m.set(r.id, { note: r.curves, model: r.model, ohms: r.ohms });
+    return m;
+  }, [db]);
+  const curvesOf = useCallback((id: string) => curvesNotes.get(id)?.note, [curvesNotes]);
+  /** Way i with its driver's traced curves (fetched), as one change; `step` (the user asked) makes it its own undo step. */
+  const curvesTried = useRef(new Set<string>());
+  const giveCurves = (i: number, driverId: string, step: boolean) => {
+    const c = curvesNotes.get(driverId);
+    if (!c) return;
+    loadCurves(driverId, c.note.hash).then(
+      (file) => {
+        // Two quick changes can both ask: only the first gives them (a later "Use the new curves" always does).
+        const takes = (s: AppState) => viewOf(canonical(s), i).driverOrigin === driverId && (step || wantsDbCurves(s, i, driverId, c.note));
+        if (!takes(storedRef.current)) return;
+        // From the state as it is when this runs: several ways' curves can arrive before the next
+        // render, and each must add to the one before (#1716).
+        // Given by the app (not asked for): part of the step that made the way want them, so undo
+        // takes both back and never stops on the state that asks for them again.
+        setStored((s) => (takes(s) ? withDbCurves(s, i, driverId, c.model, c.note.hash, at283V(file, c.ohms)) : s), step ? { step: true } : { amend: true });
+        track("import_done", { kind: "database-curves", use: "way-source" });
+      },
+      // Offline or not deployed yet: the way stays simulated, as before.
+      () => undefined,
+    );
+  };
+  // From two ways up (the crossover), a way whose driver has traced curves gets them once: never over
+  // files of the user's own, and not again after the user swapped them out (source.db remembers).
+  useEffect(() => {
+    if (!curvesNotes.size) return;
+    const c = canonical(stored);
+    if (c.speaker.ways.length < 2) return;
+    c.speaker.ways.forEach((_, i) => {
+      const id = viewOf(c, i).driverOrigin;
+      if (id && wantsDbCurves(c, i, id, curvesNotes.get(id)?.note)) giveCurves(i, id, false);
+    });
+  }, [stored, curvesNotes]);
+  // A link names database curves by reference: fetch them once it's open, and once the index is in
+  // (its nominal impedance puts a 1 W / 1 m trace at 2.83 V, #1315).
+  useEffect(() => {
+    if (!db) return;
+    for (const [id, hash] of pendingCurves(stored)) {
+      // One ask, and no second after a failed one: offline, the link's ways stay without those curves rather than asking again on every change.
+      if (curvesTried.current.has(`${id}#${hash}`)) continue;
+      curvesTried.current.add(`${id}#${hash}`);
+      loadCurves(id, hash).then(
+        // Not a change of the person's: no undo step (else the link note closed on open).
+        // Into the state as it is then: several drivers' curves can arrive before the next render (#1716).
+        (file) => {
+          // Loaded: another project opened later in this tab may name them too.
+          curvesTried.current.delete(`${id}#${hash}`);
+          setStored((s) => fillCurves(s, id, hash, at283V(file, curvesNotes.get(id)?.ohms)), { amend: true });
+        },
+        () => undefined,
+      );
+    }
+  }, [db, stored]);
+  const openAddWay = (role: WayRole) => {
+    // (The first way is counted by the launcher's start_choice, not as adding a way.)
+    track("tool_opened", { tool: "add_way" });
+    setStarting(false);
+    setAddingWay(role);
+  };
+  /** A database driver's type, for naming its way. */
+  const typeOf = (id: string | undefined) => (id ? db?.drivers.find((r) => r.id === id)?.type : undefined);
+  // A link or file from before v2 opened as one way (a woofer): once the database is in, its way is
+  // named by the driver's type (a full-range driver becomes Full-range). Drivers of your own stay Woofer.
+  const namedFrom = useRef<AppState | null>(null);
+  useEffect(() => {
+    if (!db || !CONVERTED.has(stored) || namedFrom.current === stored || !stored.driverOrigin) return;
+    namedFrom.current = stored;
+    const role = roleOfType(typeOf(stored.driverOrigin));
+    if (role === stored.speaker.ways[0]!.role) return;
+    const n = setRole(stored, 0, role);
+    if (typeof n !== "string") setStored(n, { amend: true });
+  }, [db, stored]);
+  /** The speaker's first way from the start sheet: the driver, its boxes, what it does. */
+  const startFrom = async (w: NewWay) => {
+    let d: LoadedDriver;
+    try {
+      d = await loadDriver(w.id);
+    } catch {
+      notify("Couldn't load that driver.");
+      return;
+    }
+    track("driver_set", { source: "database", slot: "main" });
+    rememberDriver(d);
+    const base = latest.current;
+    let next: AppState;
+    let sized: { changed: string[]; skipped: string[] } | null = null;
+    if (w.box === "compare") {
+      // Today's starting boxes: sealed, ported and PR, each sized for the driver (with a PR to suit).
+      const cands = db ? await loadCandidates(db).catch(() => null) : null;
+      const r = sizeForNewDriver({ ...withDriver(base, d), drivers: w.drivers }, cands);
+      next = r.state;
+      sized = { changed: r.changed, skipped: r.skipped };
+    } else {
+      next = { ...base, ...newWayFields(base, d, w.box, w.drivers) };
+    }
+    const named = setRole(next, 0, w.role);
+    const startState = typeof named === "string" ? next : named;
+    setStartStep(startState);
+    setSizeReport(sized && { ...sized, way: 0, boxes: boxesKey(viewOf(canonical(startState), 0).designs) });
+    const missing = driverExtras(d, { le: false }).assumed;
+    if (missing.length > 0) report(`Loaded “${d.name}”. Its database entry doesn't have every value.`, missing);
+    else notify(`Started with the ${d.name}.`);
+    setStarting(false);
+    setAddingWay(null);
+    choosePanel(w.box === "compare" ? "boxes" : "driver");
+    setPhoneView("charts");
+    window.scrollTo({ top: 0 });
+  };
+  /** The start sheet's "Type the T/S instead": the role set, then the Driver tab's T/S editor. */
+  const startTyping = (role: WayRole) => {
+    const named = setRole(latest.current, 0, role);
+    if (typeof named !== "string") setStartStep(named);
+    setStarting(false);
+    setAddingWay(null);
+    choosePanel("driver");
+    setPhoneView("panel");
+    setTsOpen(true);
+    window.scrollTo({ top: 0 });
+  };
+  /** The new way: its driver from the database, its box (sized), its driver count; selected once added. */
+  const addWayFrom = async (w: NewWay) => {
+    let d: LoadedDriver;
+    try {
+      d = await loadDriver(w.id);
+    } catch {
+      notify("Couldn't load that driver.");
+      return;
+    }
+    rememberDriver(d);
+    // Its sizes first (#1301 item 1): the one cabinet makes its box deep enough for the driver.
+    await mechanicsNow(w.id);
+    // A second woofer copies the main one; a front too small grows in the same step, so one undo takes both back (#1132).
+    const r = addWayStep(storedRef.current, w, d);
+    if (typeof r === "string") {
+      notify(r);
+      return;
+    }
+    // One cabinet (#1052): every boxed way gets its space in it; the cabinet step sizes it.
+    wayAdded.current = true;
+    // Its box at the least its space in the cabinet can be (#1311): a step of its own, so Undo keeps the way.
+    const name = ROLE_NAME[w.role].toLowerCase();
+    const leastText = r.least ? `The ${name}'s box is ${r.least.least_l.toFixed(1)} L, not ${r.least.vb_l.toFixed(1)} L: the least it can be built at in the cabinet.` : "";
+    boxedByAdd.current = r.boxed || r.least !== null;
+    if (!r.boxed || !r.least) setStored(r.state, { step: true });
+    if (r.least) setStored(r.least.state, { step: true });
+    setSel(r.index);
+    setAddingWay(null);
+    if (r.boxed) notify(`Built as a box: multi-way speakers are built as boxes.${r.least ? ` ${leastText}` : ""}`, { label: "Undo", run: undo }, { changed: true });
+    else if (r.least) notify(`Added the ${name}: ${d.name}. ${leastText}`, { label: "Undo", run: undo }, { changed: true });
+    else notify(`Added the ${name}: ${d.name}. Pick a way above to switch.`);
+  };
+  const removeWayAtIndex = (i: number) => {
+    if (!canonical(storedRef.current).speaker.ways[i]) return;
+    const name = wayName(storedRef.current, i).toLowerCase();
+    const next = removeWayAt(storedRef.current, i);
+    setStored(next, { step: true });
+    // Removed from System: stay on System while there's still a crossover to see; else the first way.
+    setSel((cur) => (cur === SYSTEM && wayCount(next) > 1 ? SYSTEM : 0));
+    notify(`Removed the ${name}.`, { label: "Undo", run: undo });
   };
   useEffect(() => {
     for (const id of [state.driverOrigin, state.compare?.driverOrigin]) {
@@ -322,19 +1011,78 @@ export function App(props: { initial: AppState | null }) {
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
   const report = (text: string, assumed: Assumed[] = [], error = false) => setImportReport({ text, assumed, ...(error ? { error } : {}) });
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
-  const wdrInput = useRef<HTMLInputElement>(null);
+  const wdrInput = useRef<FilePickerHandle>(null);
   const [pasting, setPasting] = useState(false);
   const [measureOpen, setMeasureOpen] = useState(false);
   // Driver card: Edit T/S and which setting rows are open (for the session).
   const [tsOpen, setTsOpen] = useState<boolean | null>(null);
+  // Starts "Find similar drivers" (the Driver card's ⋯ item; the search lives in its DriverBrowser).
+  const similarStart = useRef<(() => void) | null>(null);
   const [openSections, setOpenSections] = useState<ReadonlySet<string>>(() => new Set());
   /** Save & Export window: null closed, "" the last format, else the format to show. */
   const [exportFor, setExportFor] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  // Share: how far a link's smoothed file copies move the sum (only while Share is open with measured files).
+  const packedCurve = useCallback((id: string): Curve | null => {
+    const f = canonical(storedRef.current).speaker.files?.[id];
+    return f?.packed ? unpackCurve(f.packed).curve : null;
+  }, []);
+  const linkShift = useKeptWhile(
+    simReady && shareOpen && wayCount(checkState) > 1 && Object.keys(usedFiles(canonical(checkState).speaker)).length > 0,
+    () => {
+      const full = simulateSpeaker(checkState, { file: fileCurve, silent: new Set<string>(), angles: [] });
+      return sumShift(full.f, full.sum, simulateSpeaker(checkState, { file: packedCurve, silent: new Set<string>(), angles: [] }).sum);
+    },
+    [checkState, fileCurve, packedCurve, packedOnly],
+  );
+  // A one-way speaker's forum image is its boxes' charts (#777): opened on System or Build, Share
+  // shows the way's charts behind the window while it's open and puts the screen back after.
+  // A multi-way speaker's is the whole speaker: opened on a way or Build, Share shows System behind it.
+  const shareFrom = useRef<number | null>(null);
+  useEffect(() => {
+    // selNow: the tab just tapped, even if the screens haven't caught up with it yet.
+    const target = wayCount(stored) < 2 ? (selNow < 0 ? 0 : null) : selNow !== SYSTEM ? SYSTEM : null;
+    if (shareOpen && target !== null) {
+      shareFrom.current = selNow;
+      setSel(target);
+    } else if (!shareOpen && shareFrom.current !== null) {
+      setSel(shareFrom.current);
+      shareFrom.current = null;
+    }
+    // Only on opening and closing the window.
+  }, [shareOpen]);
+  // A multi-way image waits for Power & DI (seconds, in a worker), up to 20 s; then it uses Filter.
+  const [shareWaited, setShareWaited] = useState(false);
+  useEffect(() => {
+    setShareWaited(false);
+    if (!shareOpen) return;
+    const t = setTimeout(() => setShareWaited(true), 20_000);
+    return () => clearTimeout(t);
+  }, [shareOpen]);
+  const [buildView, setBuildView] = useState<"front" | "side" | "back" | "3d">("front");
+  // A wide Views card's left drawing: the front, or the back as seen from behind (#1065).
+  const [buildFace, setBuildFace] = useState<"front" | "back">("front");
+  // Only a box has a front and side drawn: other shapes (sphere, cylinder, wedge…) show the 3D view alone.
+  // What Build builds (#874): the calculator's box, or the woofer's folded line.
+  const built = buildKind(stored);
+  const boxFront = state.volume.shape === "box" || built.kind !== "box";
+  const shownView = boxFront ? buildView : "3d";
+  /** Build › Views › Front: dragging the drivers is locked until Move drivers is on (phones scroll over the drawing; no moves by accident). Locks again on leaving the front. */
+  const [moveDrivers, setMoveDrivers] = useState(false);
+  /** Build › Views: Front | Side side by side once the card's body is this wide (D1). */
+  const [viewsRef, viewsWide] = useWiderThan<HTMLDivElement>(SPLIT_AT.even);
+  /** The cut list's layout warnings (fit, room, divider…): shown in Views, their issue ids. */
+  const [viewWarnings, setViewWarnings] = useState<{ issues: string[]; notes: string[] }>({ issues: [], notes: [] });
+  useEffect(() => {
+    if (!buildOpen || shownView !== "front") setMoveDrivers(false);
+  }, [buildOpen, shownView]);
   /** Open / Import window, and a measurement file waiting for "use as…". */
   const [openWin, setOpenWin] = useState(false);
   /** A file Open / Import couldn't read: shown in the window (a toast would be behind it). */
   const [openError, setOpenError] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  /** An XSim design read from a file, shown before it replaces the project. */
+  const [xsim, setXsim] = useState<XsimPending | null>(null);
   const [dropping, setDropping] = useState(false);
   // SPL chart scale: relative to each design's passband (default) or absolute dB SPL. A view
   // preference of this browser, not part of the design.
@@ -345,7 +1093,7 @@ export function App(props: { initial: AppState | null }) {
       return "relative";
     }
   });
-  // Watts counted WinISD's way (Settings → Watts): said beside the Max SPL chart and the amplifier fields.
+  // Watts counted WinISD's way (System → Settings → Watts): said beside the Max SPL chart and the amplifier fields.
   const winisdWatts = state.settings.driveModel === "winisd" && state.drive === "watts";
   // Excursion charts (cone and PR): excursion, or the velocity, acceleration or force that goes with it. One choice for both, kept per browser.
   const [xView, setXView] = useState<XView>(() => {
@@ -358,6 +1106,7 @@ export function App(props: { initial: AppState | null }) {
   });
   const chooseXView = (v: XView) => {
     setXView(v);
+    track("chart_option", { chart: "excursion", option: v });
     try {
       localStorage.setItem("sbg.xview", v);
     } catch {
@@ -426,6 +1175,7 @@ export function App(props: { initial: AppState | null }) {
   };
   const chooseMaxMode = (m: MaxMode) => {
     setMaxMode(m);
+    track("chart_option", { chart: "maxspl", option: m });
     try {
       localStorage.setItem("sbg.max", m);
     } catch {
@@ -455,9 +1205,13 @@ export function App(props: { initial: AppState | null }) {
   const [picked, setPicked] = useState<string | null>(null);
   // Where the user tapped on the plot: the frequency a new filter goes at.
   const [editAt, setEditAt] = useState<number | null>(null);
+  // Opening the editor picks its first handle (a box's tuning, else the high-pass or an EQ point)
+  // once the handles are there, so its sliders show without a tap (#1548).
+  const pickFirst = useRef(false);
   const openEditor = () => {
     setEditFrom({ designs: latest.current.designs, eq: latest.current.eq, highPass: latest.current.highPass });
     setPicked(null);
+    pickFirst.current = true;
     setEditingRaw(true);
   };
   // Editing works on the relative view: the scale it was on comes back when the editor closes.
@@ -469,7 +1223,6 @@ export function App(props: { initial: AppState | null }) {
     setEditFrom(null);
     setPicked(null);
     setEditAt(null);
-    setAddOpen(false);
   };
   const chooseSplMode = (m: "relative" | "absolute") => {
     if (m === "absolute") closeEditor();
@@ -485,9 +1238,11 @@ export function App(props: { initial: AppState | null }) {
   // Phones (< 768 px): the drive bar is one row, the value opens a sheet with W / V and the quick choices.
   const phone = useNarrow("(max-width: 767px)");
   const [driveSheet, setDriveSheet] = useState(false);
+  /** System's charts at the 2.83 V reference instead of the drive (#791): a view, never saved. */
+  const [refView, setRefView] = useState(false);
   const [transientView, setTransientView] = useState<"impulse" | "step">("impulse");
   const [chartPick, setChartPick] = useState<ChartId>(() => {
-    const first: ChartId = window.matchMedia?.("(max-width: 860px)").matches ? "excursion" : "maxspl";
+    const first: ChartId = window.matchMedia?.("(max-width: 767.98px)").matches ? "excursion" : "maxspl";
     try {
       return (localStorage.getItem("sbg.chart") as ChartId | null) ?? first;
     } catch {
@@ -513,7 +1268,7 @@ export function App(props: { initial: AppState | null }) {
     }
   });
   // A measured response or impedance, picked from a chart's menu.
-  const measuredInput = useRef<HTMLInputElement>(null);
+  const measuredInput = useRef<FilePickerHandle>(null);
   const measuredUse = useRef<"overlay-response" | "overlay-impedance">("overlay-response");
   // What the slots show this render (for jumps to a chart from the summary and notes).
   const shownRef = useRef<ChartKey[]>([]);
@@ -544,29 +1299,112 @@ export function App(props: { initial: AppState | null }) {
     }
   };
   const perRow: 1 | 2 = twoFit ? perRowPick : 1;
+  // One choice for the way's charts and System's: the switch shows over both.
+  const perRowSwitch = twoFit && !narrow && (
+    <div className="charts-per-row">
+      <span className="muted">Charts per row</span>
+      <Segmented
+        label="Charts per row"
+        value={perRow === 1 ? "1" : "2"}
+        options={[
+          { value: "1", label: "", icon: "rows1", title: "One chart per row" },
+          { value: "2", label: "", icon: "rows2", title: "Two charts per row" },
+        ]}
+        onChange={(v) => choosePerRow(v === "1" ? 1 : 2)}
+      />
+    </div>
+  );
   // Which group of controls the left column shows.
-  const [panel, setPanel] = useState<PanelId>(initialPanel);
+  const [panelRaw, setPanel] = useState<PanelId>(initialPanel);
+  // A multi-way speaker's ways have no Build: the speaker's Build is on the Speaker bar.
+  const panel: PanelId = wayPanels.some((p) => p.id === panelRaw) ? panelRaw : wayBoxed ? "boxes" : "driver";
   const choosePanel = (p: PanelId) => {
     if (p !== panel) track("tab_viewed", { tab: p });
     setPanel(p);
     rememberPanel(p);
   };
-  // What crash reports say is open: box types, tab, chart and where the driver came from (never the design).
+  // The side panel is one scroller for every view (way panels, System's tabs, Build): a new view
+  // starts at its top, not at the last one's offset (#904). Jumps to a row (revealBox, Checks'
+  // "Show…") scroll after this, in a later frame.
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [sel, panel, systemTab]);
+  // onWay's step for a way that is switching: the screens follow on a deferred render (#739), so it
+  // waits for the way's own screens to commit, not a fixed two frames. Earlier it could find the old
+  // way's card (boxes of different ways may share an id) and the new way's scroll reset undid the
+  // jump (#1359).
+  const afterWay = useRef<{ k: number; then: () => void } | null>(null);
+  useEffect(() => {
+    const p = afterWay.current;
+    if (!p) return;
+    // The user went elsewhere before way k showed: drop the step, so it doesn't fire on a later visit.
+    if (p.k !== selNow) afterWay.current = null;
+    if (p.k !== sel) return;
+    afterWay.current = null;
+    requestAnimationFrame(() => requestAnimationFrame(p.then));
+  }, [sel, selNow]);
+  // Build's "Built for": the lowest way's box, then every other way that has two or more boxes of
+  // its own, a mid's chamber included (#913). Text here: the box is picked on the way's Boxes tab
+  // (or System's way card); the link opens that tab.
+  const builtForRows = (
+    <>
+      {allWays(stored).map((view, i) => {
+        const x = canonical(stored).speaker.ways[i]!;
+        if (i > 0 && (x.sharesBoxWith || !wayHasBox(view) || view.designs.filter((d) => d.on).length < 2)) return null;
+        const label = i === 0 ? "Built for" : `${wayName(stored, i)}: built for`;
+        return (
+          <ValueRow key={x.id} label={label}>
+            <Button
+              variant="ghost"
+              size="sm"
+              title={`Pick the box on the ${wayName(stored, i).toLowerCase()}'s Boxes tab`}
+              onClick={() => {
+                setSel(i);
+                showOnPhone("panel", "boxes");
+              }}
+            >
+              {boxInSpeakerText(stored, i)} ›
+            </Button>
+          </ValueRow>
+        );
+      })}
+    </>
+  );
+  // What crash reports say is open: box types, how many ways, tab, chart and where the driver came from (never the design).
   const boxTypes = [...new Set(state.designs.map((d) => d.kind))].sort().join();
   const driverFrom = fromDatabase(state.driverName, driverSource) ? "database" : "custom";
   useEffect(() => {
-    setContext({ box_types: boxTypes ? (boxTypes.split(",") as DesignKind[]) : [], design_count: state.designs.length, driver_source: driverFrom, panel, chart: chartPick });
-  }, [boxTypes, state.designs.length, driverFrom, panel, chartPick]);
+    setContext({ box_types: boxTypes ? (boxTypes.split(",") as DesignKind[]) : [], design_count: state.designs.length, ways, driver_source: driverFrom, panel, chart: chartPick });
+  }, [boxTypes, state.designs.length, ways, driverFrom, panel, chartPick]);
   // Phones show one screen at a time: the charts, or one panel of controls (bottom tab bar).
   const [phoneView, setPhoneView] = useState<"charts" | "panel">("charts");
-  /** Set by the launcher's "I have a speaker driver": the driver picked next is shown on the charts. */
-  const pickToCharts = useRef(false);
   const showOnPhone = (v: "charts" | "panel", p?: PanelId) => {
-    // Moving on by hand ends the launcher's errand.
-    pickToCharts.current = false;
     if (p) choosePanel(p);
     setPhoneView(v);
     window.scrollTo({ top: 0 });
+  };
+  // Settings as a place of its own on phones: System's Settings tab with its panel showing.
+  const settingsOpen = selNow === SYSTEM && systemTab === "settings" && phoneView === "panel";
+  const openSettings = () => {
+    setSel(SYSTEM);
+    setSystemTab("settings");
+    setPhoneView("panel");
+    window.scrollTo({ top: 0 });
+  };
+  /** System means System's own screen, not Settings again (the tab it remembers from the last visit; #1472). */
+  const leaveSystemSettings = () => {
+    if (systemTab === "settings") {
+      setSystemTab("ways");
+      setPhoneView("charts");
+    }
+  };
+  /** The bottom bar's switcher: a way, System or Build. */
+  const pickView = (i: number) => {
+    if (i === selNow && !settingsOpen) return; // the open view: nothing to do
+    if (i === SYSTEM) leaveSystemSettings();
+    // Between two ways the page keeps its scroll position (the same chart, the other way); every other switch starts at the top.
+    if (i < 0 || selNow < 0) window.scrollTo({ top: 0 });
+    setSel(i);
   };
   /**
    * Shows the chart for a limit (cone, PR or port), scrolls to it and flashes it, with the
@@ -598,15 +1436,46 @@ export function App(props: { initial: AppState | null }) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => document.getElementById("measure-panel")?.scrollIntoView({ behavior: "smooth", block: "start" })),
     );
-  const welcome = useWelcome();
+  const welcome = useWelcome(canUndo);
   const folds = useFolded();
   const pwa = usePwa();
 
+  // The driver database's index (offline too: the service worker keeps a copy). Asked again whenever
+  // the connection comes back while it's missing, so a dropped connection as the app opened doesn't
+  // leave the library empty for the whole visit.
+  const hasDb = db !== null;
   useEffect(() => {
-    loadIndex().then(setDb, () => setDb(null));
-  }, []);
+    if (hasDb) return;
+    let live = true;
+    loadIndex().then(
+      (ix) => live && setDb(ix),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [hasDb, pwa.online]);
 
-  // Keep the URL in sync so the address bar is always a shareable (short) link.
+  // Keep the URL in sync so the address bar is always a shareable (short) link, and keep the
+  // project in this tab's draft (drafts.ts) a moment after each change.
+  const draftBase = useRef<string | null>(null);
+  const pendingDraft = useRef<{ hash: string; name: string } | null>(null);
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Whether the last draft write went in (false: storage full or blocked); #1319 tells the user. */
+  const draftKept = useRef(true);
+  /** The autosave's failure was said in this visit: once is enough (#1319). */
+  const draftFailSaid = useRef(false);
+  const flushDraft = useCallback(() => {
+    clearTimeout(draftTimer.current);
+    const p = pendingDraft.current;
+    pendingDraft.current = null;
+    if (p) draftKept.current = putDraft({ id: tabId(), ...p });
+    if (!draftKept.current && !draftFailSaid.current) {
+      draftFailSaid.current = true;
+      setToast({ text: SAVE_BLOCKED, id: Date.now(), changed: false });
+    }
+    return draftKept.current;
+  }, []);
   useEffect(() => {
     let live = true;
     const id = setTimeout(() => {
@@ -614,29 +1483,72 @@ export function App(props: { initial: AppState | null }) {
         if (!live) return;
         link.current = { state, hash };
         history.replaceState(null, "", "#" + hash);
+        followSavedAs(hash);
+        if (draftWait.current) {
+          draftWait.current = false;
+          draftBase.current = hash;
+          return;
+        }
+        // The untouched example, or a project back as it was opened, has nothing to keep.
+        if (hash === draftBase.current || untouched(state)) return;
+        pendingDraft.current = { hash, name: draftName(state) };
+        clearTimeout(draftTimer.current);
+        draftTimer.current = setTimeout(flushDraft, 1000);
       });
     }, 150);
     return () => {
       live = false;
       clearTimeout(id);
     };
-  }, [state]);
+  }, [state, flushDraft]);
+  // Leaving or hiding the page keeps the last change at once, an edit too new to have its short link included.
+  useEffect(() => {
+    // …and when it was last open, for the resume toast's age (T-087).
+    const keep = () => {
+      const cur = latest.current;
+      pendingDraft.current = draftOnHide({ state: cur, linked: link.current, pending: pendingDraft.current, waiting: draftWait.current, untouched: untouched(cur) });
+      flushDraft();
+      seeDraft(tabId());
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") keep();
+    };
+    addEventListener("pagehide", keep);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      removeEventListener("pagehide", keep);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+  }, [flushDraft]);
 
   useEffect(() => {
-    const onHash = () => {
-      // Our own replaceState doesn't fire hashchange; this is a pasted or edited link.
-      decodeStateAny(location.hash).then((s) => {
-        if (s) {
-          setStep(s);
-          notify("Opened the design from the link.");
-        }
-      });
+    const onHash = (e: HashChangeEvent) => {
+      // Our own replaceState doesn't fire hashchange; this is a pasted or edited link. Its hash is
+      // read from the event: by the time it runs, our own write of the project's link may have
+      // replaced the address, which would open the project in use as "the link" (#1316).
+      const hash = new URL(e.newURL).hash;
+      decodeStateAny(hash).then(
+        (s) => {
+          if (s) {
+            openProject(s);
+            notify("Opened the design from the link.");
+          } else if (hasProjectLink(hash)) notify(BAD_LINK); // the project in the tab stays as it is
+        },
+        () => notify(BAD_LINK),
+      );
     };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
   }, []);
 
-  const solved = useMemo(() => solveDriver(state), [state.ts, state.settings.air]); // eslint-disable-line react-hooks/exhaustive-deps
+  const solved = useMemo(() => solveDriver(state), [state.ts, state.settings.air]);
+  // What the amplifier sees, for its volts and amps hint (System → Settings → Amplifier): one way, its bank;
+  // more, the speaker's lowest nominal impedance (its lowest Re for the resistive floor).
+  const speakerLoad = useMemo(() => {
+    if (ways === 1) return amplifierLoad(state, solved);
+    const loads = allWays(stored).map((v) => amplifierLoad(v, solveDriver(v))).filter((l): l is { re: number; nominal: number } => l !== null);
+    return loads.length ? { re: Math.min(...loads.map((l) => l.re)), nominal: Math.min(...loads.map((l) => l.nominal)) } : null;
+  }, [ways, state, solved, stored]);
   // A change to the program signal alone needs no new simulation (Max SPL on a program comes from the stored ceilings).
   const simRef = useRef<AppState | null>(null);
   const simState = simStateOf(simRef.current, state);
@@ -646,7 +1558,36 @@ export function App(props: { initial: AppState | null }) {
   const freq = designs[0]?.result.freq ?? new Float64Array();
 
   const set = <K extends keyof AppState>(k: K, v: AppState[K]) => setState((s) => ({ ...s, [k]: v }));
-  // The Driver curve window (Signal → Baffle step, Save & Export, Open / Import): its curve stays for the session, never in links.
+  /**
+   * System › Settings › General ⋯ › Reset settings: the project's settings back to default (kept in
+   * the address and this tab's draft at once), the browser's remembered choices cleared (prefs.ts),
+   * then a reload so every view starts from its default.
+   */
+  const resetSettings = () => {
+    const next: AppState = { ...latest.current, settings: DEFAULT_STATE.settings };
+    track("setting_changed", { key: "reset" });
+    void encodeStateShort(next).then((hash) => {
+      // What the page keeps as it unloads (the hide handler above) is this project, not the one before the reset.
+      latest.current = next;
+      link.current = { state: next, hash };
+      clearTimeout(draftTimer.current);
+      pendingDraft.current = null;
+      history.replaceState(null, "", "#" + hash);
+      followSavedAs(hash);
+      if (!untouched(next)) putDraft({ id: tabId(), hash, name: draftName(next) });
+      clearPrefs();
+      location.reload();
+    });
+  };
+  // The drive slider follows a finger only once it drags: a tap on its track while scrolling a phone changed nothing (#830).
+  const driveGuard = useRef(tapGuard()).current;
+  const guardProps = {
+    onPointerDown: (e: ReactPointerEvent) => driveGuard.down(e.pointerType, e.clientX),
+    onPointerMove: (e: ReactPointerEvent) => driveGuard.move(e.clientX),
+    onPointerUp: () => driveGuard.up(),
+    onPointerCancel: () => driveGuard.up(),
+  };
+  // The Driver curve window (a way's Baffle FRD… in System, Save & Export, Open / Import): its curve stays for the session, never in links.
   const [frdOpen, setFrdOpen] = useState(false);
   const [frdFile, setFrdFile] = useState<FrdFile | null>(null);
   const [frdError, setFrdError] = useState<string | null>(null);
@@ -683,8 +1624,320 @@ export function App(props: { initial: AppState | null }) {
       const l = limitsOf(d.result, state.xmax_mm, state.highPass.on, portLimitOf(state), airLimitOf(state));
       for (const k of l.over) trackOnce(`warn:${d.design.id}:${k}`, "warning_shown", { warning: k, box_type: d.design.kind });
       if (l.deep) trackOnce(`warn:${d.design.id}:deep`, "warning_shown", { warning: "xmax_deep", box_type: d.design.kind });
+      if (l.below) trackOnce(`warn:${d.design.id}:below`, "warning_shown", { warning: "xmax_below", box_type: d.design.kind });
     }
   }, [mainDesigns, state]);
+  // Checks (#798): every issue in the project, this way's from the charts' run, the others' from their own.
+  const otherWays = useOtherWays(stored, wayIdx);
+  // Drivers' frames that touch or run past the front's edge (#836), from their database sizes or estimates.
+  const wayMech = useMechanics(allWays(stored).map((w) => w.driverOrigin));
+  // A bandpass box's front (#840): the driver is on the divider inside, so Build's front shows its openings.
+  const bandpassFront = useMemo(() => bandpassOfProject(bStored, wayMech), [bStored, wayMech]);
+  // Driver cutouts off the front (#874), frames that clash (#836) and the room behind each motor (#837).
+  const front = useMemo(() => frontChecksOf(stored, built.kind, wayMech), [stored, built.kind, wayMech]);
+  const { offFront, frameClashes, motorRoom } = front;
+  // Build's findings (#900): the cut list and the 3D view's notes, worked out from the project, so the
+  // Checks count is the same on every screen (not only while Build, or its 3D view, is on the page).
+  // Build builds way 0's cabinet; App keeps what it builds (the box or a line) so both read one cut list.
+  const buildState = useMemo(() => viewOf(simStored, 0), [simStored]);
+  const [buildWhatPicked, setBuildWhat] = useState<string | null>(null);
+  const buildWhat = buildWhatPicked ?? defaultBuildWhat(buildState);
+  const buildSd = useMemo(() => {
+    const r = solveDriver(buildState);
+    return r.missing.length ? undefined : r.values.sd_cm2;
+  }, [buildState]);
+  // A Build export asked for on another way's screens: the woofer's boxes, as Build has them.
+  const exportDesigns = useMemo(() => (buildExport && !buildOpen && wayIdx !== 0 ? runDesigns(buildState, solveDriver(buildState)) : null), [buildExport, buildOpen, wayIdx, buildState]);
+  const buildFindings = useMemo(() => {
+    if (built.kind === "ib" || built.kind === "ob") return [];
+    return buildFindingsOf(asBuilt(buildState), buildWhat, wayMech, buildSd);
+  }, [buildState, buildWhat, wayMech, buildSd, built.kind]);
+  // Findings only a mounted screen works out (pasted values, System's sums), by source.
+  const [reported, setReported] = useState<Record<string, Issue[]>>({});
+  const reportIssues = useCallback((source: string, issues: Issue[]) => setReported((r) => (issues.length === 0 && !r[source] ? r : { ...r, [source]: issues })), []);
+  // Each way's boxes as Checks sees them: which one counts (the box picked for the speaker, or
+  // none while they're compared), and whether the way is silent (no crossover yet: it would be
+  // checked full range, so Checks asks for the crossover instead).
+  const checkWays = useMemo(() => {
+    const runs = [...(solved.missing.length ? [] : [{ k: wayIdx, view: state, designs: mainDesigns }]), ...otherWays.map((r) => ({ k: r.wayIdx, view: r.view, designs: r.designs }))];
+    return checkWaysOf(stored, runs);
+  }, [stored, wayIdx, state, mainDesigns, otherWays, solved]);
+  const systemFindings = useMemo(() => {
+    const sim = checksFromSystem ?? checksSim;
+    if (!sim) return [];
+    const project = canonical(simStored);
+    // The cabinet's passages tuned inside a way's band (#1191): Build · Cabinet rows, with the bands from the sum.
+    return [...systemIssues({ project, result: sim.result, excursion: sim.excursion, level: { ref: refView, driveText: driveLabel(state) } }), ...passageIssuesOf(project, sim.result, (k) => boxF3Of(checkWays, project, k))];
+    // matchedV: the levels matched or their finding dismissed (no project change).
+  }, [checksFromSystem, checksSim, simStored, refView, state, matchedV, checkWays]);
+  const checkIssues = useMemo(
+    () => checkIssuesOf({ stored, ways: checkWays, front, buildFindings, curvesOf, systemFindings, reported: Object.values(reported).flat() }),
+    [checkWays, stored, front, reported, buildFindings, curvesOf, systemFindings],
+  );
+  // The fix card (#845): one plan for what the drive causes, on the boxes that count.
+  const fixBase = useMemo(() => {
+    const boxes = checkWays
+      .filter((w) => !w.silent)
+      .flatMap((w) =>
+        w.designs
+          .filter((d) => w.scope.mode === "comparing" || d.design.id === w.scope.id)
+          .map((d) => {
+            const key = `${w.id}:${d.design.id}`;
+            // Accepted limits don't hold the drive down.
+            const ignore = new Set<string>(checkIssues.filter((i) => i.state === "accepted" && (i.id === `${i.kind}:${key}` || i.id === `xmax_below:${w.id}`)).map((i) => i.kind));
+            return { w, d, key, ignore, now: limitsOf(d.result, w.view.xmax_mm, w.view.highPass.on, portLimitOf(w.view), airLimitOf(w.view)) };
+          }),
+      );
+    const over = boxes.some((b) => cleanScaleOf(b.now, b.w.view.xmax_mm, b.ignore) < 1);
+    // The high-passes to try (#914): the subsonic ones when there's none, the higher ones when it's on but low.
+    const cands = boxes.length && over ? subsonicCandidates(boxes.map((b) => b.d.result)) : [];
+    const hps = !state.highPass.on ? cands : cands.filter((c) => state.highPass.freq < c - 0.5);
+    const asks = checkWays.map((w) => ({ wayIdx: w.k, wayId: w.id, ids: boxes.filter((b) => b.w === w).map((b) => b.d.design.id) })).filter((a) => a.ids.length > 0);
+    return { boxes, hps, asks, comparing: checkWays.some((w) => !w.silent && w.scope.mode === "comparing" && w.designs.length > 1) };
+  }, [checkWays, checkIssues, state.highPass]);
+  const fixRuns = useFixRuns(stored, fixBase.asks, fixBase.hps);
+  const fixCard = useMemo(() => {
+    const { boxes, hps } = fixBase;
+    if (!boxes.length) return null;
+    const inputOf = (hp_hz: number | null): FixInput => ({
+      hp_hz,
+      ready: fixRuns.ready,
+      boxes: boxes.map((b) => {
+        const run = hp_hz === null ? undefined : fixRuns.runs.get(`${hp_hz}|${b.key}`);
+        return {
+          key: b.key,
+          name: shortName(b.d.label),
+          color: b.d.color,
+          xmax_mm: b.w.view.xmax_mm,
+          now: b.now,
+          hp: run ? limitsOf(run, b.w.view.xmax_mm, true, portLimitOf(b.w.view), airLimitOf(b.w.view)) : null,
+          hpLoss_db: run ? hpLossDb(b.d.result.freq, b.d.result.spl, run.spl, b.d.result.summary.f3) : 0,
+          ignore: b.ignore,
+        };
+      }),
+    });
+    // The candidate that gives up least (a higher filter may keep the whole drive).
+    const input = pickFixInput(hps.map(inputOf)) ?? inputOf(null);
+    const hp_hz = input.hp_hz;
+    const plan = planFix(input);
+    const open = checkIssues.filter((i) => i.state !== "accepted" && !i.alt && i.tone === "over" && isDriveIssue(i));
+    const worstIssue = plan?.worst ? open.filter((i) => i.group.id === plan.worst!.key).sort((a, b) => (b.value?.now ?? 0) - (a.value?.now ?? 0))[0] : undefined;
+    const design = worstIssue?.actions.find((a) => a.id === "pr_box" || a.id === "show_box");
+    const lowest = boxes[0]!;
+    const card = fixCardOf({
+      input,
+      comparing: fixBase.comparing,
+      drive: (scale) => (scale < 1 ? driveAt(lowerDrive(state, scale), 1) : driveAt(state, scale)),
+      driveNow: driveAt(state, 1),
+      hpOn: state.highPass.on,
+      f3: [lowest.d.result.summary.f3, hp_hz === null ? undefined : fixRuns.runs.get(`${hp_hz}|${lowest.key}`)?.summary.f3],
+      overCount: new Set(open.map((i) => i.mergeKey ?? i.id)).size,
+      otherOver: otherOverCount(checkIssues),
+      ...(worstIssue ? { worst: { title: worstIssue.title, where: worstIssue.where, fix: design?.label ?? "Show the box" } } : {}),
+      ways: checkWays.filter((w) => !w.silent).length,
+      passive: stored.speaker.ways.length > 1,
+      ...(ratedScaleOf(state) !== undefined ? { ratedScale: ratedScaleOf(state) } : {}),
+    });
+    return card && { card, worstIssue };
+  }, [fixBase, fixRuns, checkIssues, checkWays, state, stored.speaker.ways.length]);
+  const [checks, setChecks] = useState<{ open: boolean; focus: string | null; back?: CheckAction }>({ open: false, focus: null });
+  const openChecks = useCallback((id: string | null, from: ChecksFrom, back?: CheckAction) => {
+    track("checks_opened", { from });
+    setChecks(back ? { open: true, focus: id, back } : { open: true, focus: id });
+  }, []);
+  const checksApi = useMemo(
+    () => ({ issues: checkIssues, wayId: stored.speaker.ways[wayIdx]?.id ?? "0", wayIds: stored.speaker.ways.map((w) => w.id), open: openChecks, report: reportIssues }),
+    [checkIssues, stored, wayIdx, openChecks, reportIssues],
+  );
+  /** A short message that leaves a problem behind: its toast's Show opens Checks on it. */
+  const notifyIssue = (text: string, id: string, opts?: { changed?: boolean }) => notify(text, { label: "Show", run: () => openChecks(id, "toast") }, opts);
+  void notifyIssue;
+  /** The way an issue is about (its id's second part), or the one on screen. */
+  const wayOfIssue = (i: CheckedIssue) => {
+    const k = stored.speaker.ways.findIndex((w) => w.id === i.id.split(":")[1]);
+    return k >= 0 ? k : wayIdx;
+  };
+  // The next-step line (#915): on the lowest way's view, from the project and this visit.
+  const journeyHidden = useJourneyHidden();
+  const [buildSeen, setBuildSeen] = useState(false);
+  useEffect(() => {
+    if (buildOpen) setBuildSeen(true);
+  }, [buildOpen]);
+  const journey =
+    sel === 0 && !starting
+      ? journeyOf({
+          boxes: designs.filter((d) => !d.compare).length,
+          lowDriveRated: lowDrive(state)?.rated ?? null,
+          over: overFor(checkIssues.filter(isDriveIssue), designs.filter((d) => !d.compare).map((d) => d.design.id), stored.speaker.ways[0]?.inSpeaker ?? null),
+          picked: stored.speaker.ways[0]?.inSpeaker != null,
+          buildSeen,
+          hidden: journeyHidden,
+        })
+      : null;
+  const journeyGo = () => {
+    if (!journey) return;
+    track("journey_step", { step: String(journey.step) as "2" | "3" | "4" | "5" | "6" });
+    if (journey.step === 2) useRatedPower();
+    else if (journey.step === 3) openChecks(null, "journey");
+    else if (journey.step === 6) setShareOpen(true);
+    // Choosing the box: on the woofer's Boxes tab, where its boxes are compared (each card puts its box in the speaker).
+    else if (journey.step === 4) showOnPhone("panel", "boxes");
+    else setSel(BUILD);
+  };
+  const journeyLine = journey ? <JourneyLine next={journey} onGo={journeyGo} /> : null;
+  /** Do `then` on way k's screens (switching to them first, after they've drawn). */
+  const onWay = (k: number, then: () => void) => {
+    if (sel === k) return then();
+    afterWay.current = { k, then };
+    setSel(k);
+  };
+  /** A box's card on the Boxes panel, scrolled to and flashed. */
+  const revealBox = (id: string | undefined) => {
+    if (narrow) showOnPhone("panel", "boxes");
+    else choosePanel("boxes");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = id ? document.querySelector<HTMLElement>(`[data-design="${CSS.escape(id)}"]`) : null;
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.classList.remove("flash");
+        void el.offsetWidth;
+        el.classList.add("flash");
+      }),
+    );
+  };
+  const onFixAction = (a: FixCardAction) => {
+    const worst = fixCard?.worstIssue;
+    track("check_action", { kind: worst?.kind ?? "xmax", action: a.id });
+    if (a.id === "fix_design") {
+      if (worst) onCheckAction(worst, worst.actions.find((x) => x.id === "pr_box" || x.id === "show_box") ?? { id: "show_box", label: "" }, false);
+      return;
+    }
+    const o = a.option;
+    if (!o) return;
+    // The high-pass and the drive together: one step back undoes both.
+    const apply = (s: AppState) => {
+      const hp = o.steps.includes("highpass") && o.hp_hz !== null ? { ...s, highPass: { on: true, type: "butterworth" as const, order: 4, freq: o.hp_hz } } : s;
+      return o.steps.includes("drive") && o.scale < 1 ? lowerDrive(hp, o.scale) : hp;
+    };
+    const said = [o.steps.includes("highpass") && o.hp_hz !== null ? `High-pass at ${o.hp_hz} Hz` : "", o.steps.includes("drive") && o.scale < 1 ? `${o.steps.length > 1 ? "drive" : "Drive"} ${driveAt(lowerDrive(state, o.scale), 1)}` : ""].filter(Boolean).join(", ");
+    setStep(apply);
+    // The toast's own Undo button takes it back.
+    notify(said);
+  };
+  const onCheckAction = (i: CheckedIssue, a: IssueAction, count = true) => {
+    if (count) track("check_action", { kind: i.kind, action: a.id });
+    if (a.id === "use_box") {
+      const k = wayOfIssue(i);
+      const id = i.designIds?.[0];
+      if (id) setStored(setWayXo(storedRef.current, k, { inSpeaker: id }), { step: true });
+      return;
+    }
+    // The one cabinet's fixes (#1052).
+    if (a.id === "use_vb" && a.data) {
+      const k = wayOfIssue(i);
+      setStored(setSpeakerVb(storedRef.current, k, a.data), { step: true });
+      return;
+    }
+    if (a.id === "solve_depth") {
+      setStored(setSolve(storedRef.current, "depth"), { step: true });
+      return;
+    }
+    if (a.id === "set_height" && a.data) {
+      setStored((s) => ({ ...s, volume: { ...s.volume, height_cm: a.data! } }), { step: true });
+      return;
+    }
+    if (a.id === "move_way" && a.data) {
+      setStored(setWayXo(storedRef.current, wayOfIssue(i), { y_cm: a.data }), { step: true });
+      return;
+    }
+    if (a.id === "make_section") {
+      setStored(setBuiltAs(storedRef.current, wayOfIssue(i), "section"), { step: true });
+      return;
+    }
+    if (a.id === "highpass" && a.data) {
+      setStep((s) => ({ ...s, highPass: { on: true, type: "butterworth", order: 4, freq: a.data! } }));
+      return;
+    }
+    if (a.id === "fit_port") {
+      const k = wayOfIssue(i);
+      const d = (k === wayIdx ? mainDesigns : (otherWays.find((r) => r.wayIdx === k)?.designs ?? [])).find((x) => x.design.id === i.designIds?.[0]);
+      const fields = d && refitPort(k === wayIdx ? state : (otherWays.find((r) => r.wayIdx === k)?.view ?? state), d);
+      // Way k's box through the stored project: a step queued on onWay would carry the view of the way open now (#1380).
+      if (d && fields) {
+        setStored((s) => setWayDesign(s, k, d.design.id, fields), { step: true });
+        onWay(k, () => {});
+      }
+      return;
+    }
+    if (a.id === "drive" && a.data) {
+      setStep((s) => lowerDrive(s, a.data!));
+      return;
+    }
+    if (a.id === "invert" && a.data !== undefined) {
+      const w = canonical(storedRef.current).speaker.ways[a.data];
+      if (w) setStored(setWayXo(storedRef.current, a.data, { invert: !w.invert }), { step: true });
+      return;
+    }
+    if (a.id === "rated_drive" && a.data) {
+      setStep((s) => ({ ...s, drive: "watts", power: a.data! }));
+      return;
+    }
+    // Showing something elsewhere: the phone's sheet gets out of the way.
+    if (narrow) setChecks((c) => ({ ...c, open: false }));
+    const k = wayOfIssue(i);
+    if (a.id === "chart") onWay(k, () => jumpTo(i.chart ?? null, i.designIds ?? []));
+    if (a.id === "show_maxspl") onWay(k, () => showChart("maxspl", i.designIds ?? []));
+    if (a.id === "pr_box" || a.id === "show_box") onWay(k, () => revealBox(i.designIds?.[0]));
+    if (a.id === "show_driver")
+      onWay(k, () => {
+        if (narrow) showOnPhone("panel", "driver");
+        else choosePanel("driver");
+      });
+    // On a phone, System means its own screen, as the switcher's pick does.
+    const toSystem = () => {
+      if (narrow) leaveSystemSettings();
+      setSel(SYSTEM);
+    };
+    if (a.id === "show_system") {
+      toSystem();
+      // An issue about one of System's charts (its group): that chart, scrolled to.
+      const chart = i.group.kind === "crossover" ? SYSTEM_CHART_OF[i.group.id] : undefined;
+      if (chart) {
+        if (narrow) setPhoneView("charts");
+        setSystemShow((r) => ({ chart, n: (r?.n ?? 0) + 1 }));
+      }
+    }
+    if (a.id === "cross_at") {
+      toSystem();
+      setCrossAtReq((r) => ({ way: i.id.split(":")[1] ?? "", n: (r?.n ?? 0) + 1 }));
+    }
+    if (a.id === "way_files" || a.id === "way_trace") setSourceReq({ way: k, trace: a.id === "way_trace" });
+    if (a.id === "use_curves") {
+      const id = viewOf(canonical(storedRef.current), k).driverOrigin;
+      if (id) giveCurves(k, id, true);
+    }
+    if (a.id === "show_build") {
+      setSel(BUILD);
+      // A phone opens the tab that shows the problem (D17): Views for layout warnings and the 3D view's, Cut list for the cut list's own, Cabinet for a field.
+      if (narrow) {
+        const tab = buildTabOf(i);
+        if (tab === "cabinet") setPhoneView("panel");
+        else {
+          setBuildScreen(tab);
+          setPhoneView("charts");
+        }
+      }
+    }
+  };
+  const onCheckAccept = (i: CheckedIssue) => {
+    track("check_accepted", { kind: i.kind, undo: "no" });
+    setStep((s) => withAccepted(s, accept(s.speaker.accepted, i)));
+  };
+  const onCheckUnaccept = (i: CheckedIssue) => {
+    track("check_accepted", { kind: i.kind, undo: "yes" });
+    setStep((s) => withAccepted(s, unaccept(s.speaker.accepted, i.id)));
+  };
   const series = (pick: (r: SimulationResult) => Float64Array | null): Series[] =>
     designs.map((d) => ({ label: d.label, color: d.color, dash: d.dash, y: pick(d.result) }));
 
@@ -807,13 +2060,31 @@ export function App(props: { initial: AppState | null }) {
         return notify(`${f.name} isn't a Speaker Box Genius project file.`);
       }
       track("import_done", { kind: "project" });
-      setStep(opened.state);
+      // A multi-way project's original files go to this browser's file store first, so it opens at full resolution.
+      if (Object.keys(opened.files).length) await putFiles(opened.files);
+      openProject(opened.state);
       if (opened.dropped > 0) {
         const n = opened.dropped;
         report(`Opened “${opened.state.driverName}”. ${n} box${n > 1 ? "es" : ""} of a type this version doesn't know ${n > 1 ? "weren't" : "wasn't"} opened.`);
         return notify(`Opened “${opened.state.driverName}” without ${n} box${n > 1 ? "es" : ""}.`, { label: "Details", run: () => showOnPhone("panel", "driver") });
       }
       return notify(`Opened “${opened.state.driverName}”.`);
+    }
+    if (kind === "xsim") {
+      let mod: typeof import("./formats/xsim.ts") | null = null;
+      try {
+        // Loaded when an XSim file is opened, not with the app (#1043: startup bundle).
+        mod = await loadChunk(() => import("./formats/xsim.ts"));
+        const { parseDxo, xsimWays } = mod;
+        const dxo = parseDxo(new TextDecoder("latin1").decode(await f.arrayBuffer()));
+        const result = xsimWays(dxo);
+        if ("reason" in result) track("import_failed", { kind: "xsim", reason: result.reason.replace("-", "_") as "subckt" });
+        setXsim({ fileName: f.name, dxo, result });
+      } catch (e) {
+        track("import_failed", { kind: "xsim", reason: "unreadable" });
+        notify(`${f.name}: ${mod && e instanceof mod.DxoError ? e.message : "couldn't be read as an XSim design."}`);
+      }
+      return;
     }
     if (kind === "hornresp") {
       const r = applyHornresp(state, await f.text(), f.name);
@@ -919,8 +2190,24 @@ export function App(props: { initial: AppState | null }) {
 
   const hp = state.highPass;
 
-  const updateDesign = (d: DesignState) =>
+  const updateDesign = (d: DesignState) => {
+    const next = { ...state, designs: state.designs.map((x) => (x.id === d.id ? d : x)) };
     setState((s) => ({ ...s, designs: s.designs.map((x) => (x.id === d.id ? d : x)) }));
+    // The Size all summary describes the boxes as it sized them: a hand edit makes it stale.
+    setSizeReport(null);
+    setSizedFor(null);
+    // Hiding the box in the speaker puts the first box still showing there (and showing it
+    // again takes it back): say so, since System, Build and the exports follow it.
+    if (state.designs.find((x) => x.id === d.id)?.on === d.on) return;
+    const inSpeaker = canonical(stored).speaker.ways[wayIdx]?.inSpeaker;
+    const before = speakerDesign(state, inSpeaker);
+    const after = speakerDesign(next, inSpeaker);
+    if (!before || !after || before.id === after.id) return;
+    notify(
+      // The toast's own Undo button takes the change back.
+      d.on ? `${after.name} is showing again, so the speaker uses it again.` : `${before.name} is hidden, so the speaker now uses ${after.name}.`,
+    );
+  };
   // A box just added from the menu: scrolled to (and flashed) once it's on the page.
   const scrollToNew = useRef<string | null>(null);
   const addDesign = (kind: DesignState["kind"]) => {
@@ -966,8 +2253,8 @@ export function App(props: { initial: AppState | null }) {
   // The charts under the tab row: one at a time, the choice remembered; unavailable ones are left out.
   const hasPr = prDesigns.length > 0;
   const hasPort = designs.some((d) => d.result.portVelocity || d.result.rearPortVelocity);
-  const hasBoxPressure = designs.some((d) => d.result.boxPressurePa && !(d.design.kind === "ib" && d.design.rear === "open") && d.design.kind !== "ob");
-  const hasAir = designs.some((d) => d.result.airHd2);
+  const hasBoxPressure = designs.some((d) => !!d.result.boxPressurePa && hasBoxAir(d));
+  const hasAir = designs.some(hasAirDistortion);
   const hasPower = designs.some((d) => d.result.power);
   // A dot on the charts where a box is over its limit at this drive (as in the summary).
   const overCharts = new Set(
@@ -1000,7 +2287,8 @@ export function App(props: { initial: AppState | null }) {
   /** Whether a chart (with its notes) is on screen: phones by tab, desktops by slot. */
   const onScreen = (k: ChartKey) => (narrow ? k === "response" || k === chartTab : shown.includes(k));
   /** A desktop chart's place in the grid (its slot); phones keep the page order. */
-  const cellStyle = (k: ChartKey) => (narrow ? undefined : { order: shown.indexOf(k) });
+  // Desktop: each chart in its slot (styles.css: .chart-cell order).
+  const cellStyle = (k: ChartKey) => (narrow ? undefined : ({ "--slot": shown.indexOf(k) } as CSSProperties));
   const chooseSlot = (i: number, k: ChartKey) => {
     saveSlots(pickSlot(slots, shown, i, k));
     track("chart_viewed", { chart: k });
@@ -1035,11 +2323,8 @@ export function App(props: { initial: AppState | null }) {
           label: overlay === "overlay-response" ? "Add a measured response (.frd)…" : "Add a measured impedance (.zma)…",
           description: "Your finished box, over the simulation",
           onSelect: () => {
-            const input = measuredInput.current;
-            if (!input) return;
             measuredUse.current = overlay;
-            input.accept = overlay === "overlay-response" ? ".frd,.txt,.csv" : ".zma,.txt,.csv,.dat";
-            input.click();
+            measuredInput.current?.open(overlay === "overlay-response" ? ".frd,.txt,.csv" : ".zma,.txt,.csv,.dat");
           },
         },
       );
@@ -1049,12 +2334,9 @@ export function App(props: { initial: AppState | null }) {
     const label = CHART_GROUPS.flatMap((g) => g.charts).find((c) => c.key === chartId)?.name ?? name;
     return <Menu label={label} ariaLabel={`Chart: ${label}`} variant="ghost" className="chart-pick" items={items} />;
   };
-  // Impulse and step: worked out only while that chart is showing (a few thousand frequencies per box).
-  const transients = useMemo(
-    () => (onScreen("transient") ? transientsOf(state, solved, mainDesigns) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onScreen("transient"), state, solved, mainDesigns],
-  );
+  // Impulse and step: worked out only while that chart is showing (a few thousand frequencies per
+  // box); open baffles in a worker, as they take seconds (transientRunner.ts).
+  const { curves: transients, pending: transientsPending } = useTransients(onScreen("transient"), state, solved, designs);
 
   // Edit mode's handles: each ported or PR box's tuning (on its curve), and each EQ point.
   const units = state.settings.units;
@@ -1077,7 +2359,10 @@ export function App(props: { initial: AppState | null }) {
               text:
                 `Fb ${fb.toFixed(1)} Hz · ` +
                 (x.kind === "vented" ? `port ${fmtQ(x.length_cm, "len", units)}` : x.kind === "pr" ? `${x.addedMass_g} g added` : ""),
-              onDrag: (f, _y, start) => setState((s) => retune(s, x.id, f), start ? { start: true } : { hold: true }),
+              onDrag: (f, _y, start) => {
+                if (start) track("tuning_set", { via: "chart", box_type: x.kind });
+                setState((s) => retune(s, x.id, f), start ? { start: true } : { hold: true });
+              },
             };
           }),
         ...state.eq.filter(draggableEq).map(
@@ -1116,6 +2401,46 @@ export function App(props: { initial: AppState | null }) {
             ]
           : []),
       ];
+  // Picked on open: the first tunable box, else the high-pass, else the first EQ point.
+  const firstHandle = (chartHandles.find((h) => h.id.startsWith("fb-")) ?? chartHandles.find((h) => h.id === "hp") ?? chartHandles[0])?.id ?? null;
+  useEffect(() => {
+    if (!editing || !pickFirst.current) return;
+    pickFirst.current = false;
+    setPicked(firstHandle);
+  }, [editing, firstHandle]);
+  // Cancel / Done in view once the editor opens (a short window had them below the fold, #1256 T-028):
+  // the page scrolls only as far as it needs to, after the picked handle's panel has shown.
+  useEffect(() => {
+    if (!editing) return;
+    const id = setTimeout(() => {
+      const acts = [...document.querySelectorAll<HTMLElement>("figure.chart.editing .edit-actions")].find((a) => a.offsetParent !== null);
+      if (acts && acts.getBoundingClientRect().bottom > innerHeight) acts.scrollIntoView({ block: "nearest" });
+    }, 50);
+    return () => clearTimeout(id);
+  }, [editing]);
+  // The ported and PR boxes the editor can tune: a chip each, and the panel of the picked one.
+  const tunedBoxes = !editing ? [] : mainDesigns.filter((d) => tunable(d.design) && d.result.summary.fb !== undefined);
+  const pickedBox = tunedBoxes.find((d) => `fb-${d.design.id}` === picked);
+  // A slider drag: its first change starts an undo step and the rest join it (as a drag on the chart).
+  const slideTuning = (id: string, kind: DesignState["kind"], fb: number, start: boolean) => {
+    if (start) track("tuning_set", { via: "slider", box_type: kind });
+    setState((s) => retune(s, id, fb), start ? { start: true } : { hold: true });
+  };
+  const slideEq = (id: string, patch: { f?: number; g?: number }, start: boolean) => {
+    if (start) track("eq_set", { via: "slider", kind: "eq" });
+    setState(
+      (s) => {
+        const e = s.eq.find((x) => x.id === id);
+        return e && draggableEq(e) ? moveEq(s, id, patch.f ?? e.freq, patch.g ?? e.gain_db) : s;
+      },
+      start ? { start: true } : { hold: true },
+    );
+  };
+  const slideHighPass = (f: number, start: boolean) => {
+    if (start) track("eq_set", { via: "slider", kind: "hp" });
+    setState((s) => moveHighPass(s, f), start ? { start: true } : { hold: true });
+  };
+  const hzText = (f: number) => `${f < 100 ? f.toFixed(1) : Math.round(f)} Hz`;
   // Adds a filter at the tapped frequency (40 Hz without a tap) as one undo step.
   // A sealed main design a Linkwitz Transform can correct.
   const sealedRef = useMemo(() => {
@@ -1136,7 +2461,6 @@ export function App(props: { initial: AppState | null }) {
     if (next !== latest.current) setStep(() => next);
     setPicked(pk);
     setEditAt(null);
-    setAddOpen(false);
   };
   const atLabel = editAt === null ? "" : `${editAt < 100 ? editAt.toFixed(1) : Math.round(editAt)} Hz`;
   const removeEq = (id: string) => {
@@ -1156,7 +2480,6 @@ export function App(props: { initial: AppState | null }) {
   // Any picked EQ item (chips can pick Linkwitz and items that are off, which have no chart handle).
   const pickedItem = picked?.startsWith("eq-") ? state.eq.find((e) => `eq-${e.id}` === picked) : undefined;
   // "+ Add" opens the filter types inline; it closes on any pick, add, Done or Cancel.
-  const [addOpen, setAddOpen] = useState(false);
   // A field edit on an EQ item: typing a number in quick keystrokes merges into one undo step.
   const patchEq = (id: string, patch: Record<string, number>) =>
     setState((s) => ({ ...s, eq: s.eq.map((x) => (x.id === id ? ({ ...x, ...patch } as EqItem) : x)) }));
@@ -1170,7 +2493,7 @@ export function App(props: { initial: AppState | null }) {
       return;
     }
     pickSnap.current = picked ? { eq: latest.current.eq, highPass: latest.current.highPass } : null;
-  }, [picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [picked]);
   // Tick: keep the filter exactly as it is and close the panel.
   const keepPicked = () => setPicked(null);
   // "Cut to …": apply the offered fix (one step); the panel stays open.
@@ -1205,7 +2528,6 @@ export function App(props: { initial: AppState | null }) {
   const pickChip = (id: string) => {
     setPicked(id);
     setEditAt(null);
-    setAddOpen(false);
   };
 
   // Passive radiator finder and the other box tools: the main driver and drive as the charts use them.
@@ -1280,8 +2602,20 @@ export function App(props: { initial: AppState | null }) {
       .reduce<ReturnType<typeof worstLimit>>((w, x) => (x && (!w || x.ratio > w.ratio) ? x : w), null);
     return { fit, worst };
   }, [editing, pickedItem, mainDesigns, state]);
+  // A multi-way speaker's way: above its splice (ka ≈ 1, or the one set in its source) the box model is a perfect piston,
+  // with no beaming or breakup, so that stretch is shaded as approximate.
+  const wayPartCount = canonical(stored).speaker.ways[wayIdx]?.network.length ?? 0;
+  const approxAbove = (() => {
+    const c = canonical(stored);
+    if (wayCount(c) < 2) return null;
+    const x = c.speaker.ways[wayIdx];
+    const sd = state.ts.sd_cm2;
+    const hz = x?.source.splice_hz ?? (sd ? defaultSpliceHz(sd) : null);
+    return hz && hz < 20000 ? hz : null;
+  })();
   const responseProps = useMemo(() => {
-    const rc = responseChart(chartInput, splMode);
+    const rc0 = responseChart(chartInput, splMode);
+    const rc = approxAbove === null ? rc0 : { ...rc0, spans: [...(rc0.spans ?? []), { from: approxAbove, to: 20000, label: wayHasBox(state) ? "Box model only" : "Model only", title: `${wayHasBox(state) ? "Box model only" : "Model only"}: approximate, no beaming or breakup`, color: "var(--muted)" }] };
     if (!editing) return rc;
     const target = mainDesigns.find((d) => d.design.id === editTarget);
     // With several boxes, the ones not being edited fade back (a box's own parts stay full).
@@ -1299,9 +2633,9 @@ export function App(props: { initial: AppState | null }) {
       ribbonKinds: { near: { label: "Near a limit", color: LIMIT.deepBass }, over: { label: "Past a limit", color: LIMIT_RED } },
       ribbonReserve: 1,
     };
-  }, [chartInput, splMode, editing, mainDesigns, editTarget, eqOnly, editAt, atLabel, limitLane]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chartInput, splMode, editing, mainDesigns, editTarget, eqOnly, editAt, atLabel, limitLane, approxAbove]);
 
-  // Settings → Voice coil → Heated by the drive: where each box's coil settled, under the response.
+  // System → Settings → Voice coil → Heated by the drive: where each box's coil settled, under the response.
   const heatedNote = (() => {
     if (state.settings.coilMode !== "heated") return undefined;
     const hot = mainDesigns.filter((d) => d.coil);
@@ -1316,124 +2650,310 @@ export function App(props: { initial: AppState | null }) {
     );
   })();
 
-  const signalOn = (state.highPass.on ? 1 : 0) + (state.passive.on ? 1 : 0) + state.eq.filter((e) => e.on).length + (state.roomGain.mode !== "off" ? 1 : 0);
+  const signalOn = (state.highPass.on ? 1 : 0) + state.eq.filter((e) => e.on).length + (state.roomGain.mode !== "off" ? 1 : 0);
   const tabBadges: Partial<Record<PanelId, string>> = {
-    boxes: String(state.designs.filter((d) => d.on).length),
+    boxes: String(state.designs.length),
     ...(signalOn > 0 ? { signal: String(signalOn) } : {}),
   };
 
   /* The drive for every chart. Desktop: sticky right above the charts, so it stays in reach while
      scrolling. Phones: in the flow between the response chart and the other charts, so it takes no
      screen height while reading them. */
+  // System asks first what its charts show (#791): your drive, or the 2.83 V datasheets use. At
+  // 2.83 V the drive's controls are hidden (they'd look live but change no chart); only the line
+  // saying the Xmax warnings still use the drive stays, with a way back.
+  const refOn = systemOpen && refView;
+  const chartsAt = systemOpen && (
+    <div className="charts-at">
+      <span aria-hidden="true">Charts at</span>
+      <Segmented
+        label="Charts at"
+        value={refView ? "ref" : "drive"}
+        options={[
+          { value: "drive", label: "Your drive" },
+          { value: "ref", label: "2.83 V" },
+        ]}
+        onChange={(v) => setRefView(v === "ref")}
+      />
+    </div>
+  );
   const driveBar = (
     <div
       className="power drive-bar"
-      data-help-title={state.drive === "volts" ? "Voltage" : "Power"}
+      data-ph-capture-attribute-ui_area="power_bar"
+      {...(refOn ? { "data-ref": "on" } : {})}
+      data-help-title={refOn ? "Charts at 2.83 V" : state.drive === "volts" ? "Voltage" : "Power"}
       data-help="The drive for every chart: amplifier power in watts (turned into volts with Re), or a voltage. Excursion, port speed and the limits all follow it."
-      title="The drive for every chart: amplifier power in watts (turned into volts with Re), or a voltage. Excursion, port speed and the limits all follow it."
+      title={refOn ? undefined : "The drive for every chart: amplifier power in watts (turned into volts with Re), or a voltage. Excursion, port speed and the limits all follow it."}
     >
-      <span id="drive-label">{state.drive === "volts" ? "Voltage" : "Power"}</span>
-      {state.drive === "volts" ? (
-        <input
-          type="range"
-          aria-labelledby="drive-label"
-          min={-1}
-          max={2}
-          step={0.005}
-          value={Math.log10(state.volts)}
-          onChange={(e) => set("volts", Number((10 ** e.currentTarget.valueAsNumber).toPrecision(3)))}
-        />
-      ) : (
-        <input
-          type="range"
-          aria-labelledby="drive-label"
-          min={0}
-          max={4}
-          step={0.01}
-          value={Math.log10(state.power)}
-          onChange={(e) => set("power", Math.round(10 ** e.currentTarget.valueAsNumber * 10) / 10)}
-        />
-      )}
-      {phone ? (
-        <button
-          type="button"
-          className="drive-chip"
-          aria-haspopup="dialog"
-          aria-label={`${driveLabel(state)}: change the drive`}
-          onClick={() => setDriveSheet(true)}
-        >
-          {driveLabel(state)}
-        </button>
+      {!phone && chartsAt}
+      {refOn ? (
+        phone ? (
+          <>
+            <span className="drive-ref-note">Charts at 2.83 V · Xmax warnings at {driveLabel(state)}</span>
+            <Button size="sm" className="drive-chip" aria-haspopup="dialog" aria-label={`Charts at 2.83 V (your drive ${driveLabel(state)}): change`} onClick={() => setDriveSheet(true)}>
+              2.83 V
+            </Button>
+          </>
+        ) : (
+          <>
+            <span className="drive-ref-note">
+              Same level as datasheets, XSim and VituixCAD. Xmax warnings use your drive: <b>{driveLabel(state)}</b>
+            </span>
+            <Button size="sm" variant="ghost" onClick={() => setRefView(false)}>
+              Change
+            </Button>
+          </>
+        )
       ) : (
         <>
+          <span id="drive-label" title={ways > 1 ? "One amplifier drives the whole speaker: the same for every way" : undefined}>
+            {state.drive === "volts" ? "Voltage" : "Power"}
+          </span>
           {state.drive === "volts" ? (
-            <DriveValue value={state.volts} unit="V" min={0.1} max={100} onChange={(volts) => set("volts", Number(volts.toPrecision(3)))} />
+            <DriveSlider
+              aria-labelledby="drive-label"
+              aria-valuetext={driveLabel(state)}
+              min={-1}
+              max={2}
+              step={0.005}
+              value={Math.log10(state.volts)}
+              {...guardProps}
+              allows={driveGuard.allows}
+              onCommit={(x) => set("volts", Number((10 ** x).toPrecision(3)))}
+            />
           ) : (
-            <DriveValue value={state.power} unit="W" min={1} max={10000} onChange={(power) => set("power", Math.round(power * 10) / 10)} />
+            <DriveSlider
+              aria-labelledby="drive-label"
+              aria-valuetext={driveLabel(state)}
+              min={0}
+              max={4}
+              step={POWER_STEP}
+              value={Math.log10(state.power)}
+              {...guardProps}
+              allows={driveGuard.allows}
+              keyStep={powerKeyStep}
+              onCommit={(x) => set("power", powerAt(x))}
+            />
           )}
-          <div
-            className="unit-switch"
-            role="group"
-            aria-label="Drive by"
-            title="Watts: V = √(P·Re), like WinISD. Volts: a fixed voltage, like the 2.83 V datasheets quote."
-          >
-            <button aria-pressed={state.drive === "watts"} onClick={() => setStep((s) => ({ ...s, ...switchDrive(s, "watts") }))}>
-              W
-            </button>
-            <button aria-pressed={state.drive === "volts"} onClick={() => setStep((s) => ({ ...s, ...switchDrive(s, "volts") }))}>
-              V
-            </button>
-          </div>
-          {/* One tap between WinISD's and Hornresp's 1 W (2.83 V into 8 Ω) and what the driver is rated for. */}
-          <div className="drive-quick" role="group" aria-label="Quick drive">
-            <button
-              type="button"
-              className="chip"
-              aria-pressed={state.drive === "watts" && state.power === 1}
-              title="1 W, as WinISD and Hornresp start: the response reads as the driver's sensitivity"
-              onClick={() => setStep((s) => ({ ...s, drive: "watts", power: 1 }))}
-            >
-              1 W
-            </button>
-            {ratedPowerOf(state) > 0 && (
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={state.drive === "watts" && state.power === ratedPowerOf(state)}
-                title={`The power rating (Pe${state.drivers > 1 ? ` × ${state.drivers} drivers` : ""}): see where it runs out of excursion or the port chuffs`}
-                onClick={() => setStep((s) => ({ ...s, drive: "watts", power: ratedPowerOf(s) }))}
-              >
-                Rated {ratedPowerOf(state)} W
-              </button>
-            )}
-          </div>
+          {phone ? (
+            <Button size="sm" className="drive-chip" aria-haspopup="dialog" aria-label={`${driveLabel(state)}: change the drive`} onClick={() => setDriveSheet(true)}>
+              {driveLabel(state)}
+            </Button>
+          ) : (
+            <>
+              {(() => {
+                // The unit is the switch: click W for V and back; its tooltip carries the sum (#1345 items 10, 13).
+                const to = state.drive === "volts" ? "watts" : "volts";
+                const unitAction = {
+                  label: `Switch to ${to === "volts" ? "volts" : "watts"}`,
+                  title: `Click to switch to ${to === "volts" ? "volts" : "watts"}. ${driveMathText(state)}`,
+                  onClick: () => setStep((s) => ({ ...s, ...switchDrive(s, to) })),
+                };
+                return state.drive === "volts" ? (
+                  <DriveValue value={state.volts} unit="V" min={0.1} max={100} unitAction={unitAction} onChange={(volts) => set("volts", Number(volts.toPrecision(3)))} />
+                ) : (
+                  <DriveValue value={state.power} unit="W" min={1} max={10000} unitAction={unitAction} onChange={(power) => set("power", Math.round(power * 10) / 10)} />
+                );
+              })()}
+              {/* Shortcuts, not a switch: they set the drive and don't stay lit (the value shows it). */}
+              <div className="drive-quick" role="group" aria-label="Set the drive to">
+                <Chip title="Set 1 W, as WinISD and Hornresp start. 1 W equals 2.83 V only into 8 Ω." onClick={() => setStep((s) => ({ ...s, drive: "watts", power: 1 }))}>
+                  1 W
+                </Chip>
+                {/* A way's own driver rating isn't the speaker's: System → Parts shows the speaker's limit. */}
+                {ways < 2 && ratedPowerOf(state) > 0 && (
+                  <Chip
+                    title={`Set the power rating (Pe${state.drivers > 1 ? ` × ${state.drivers} drivers` : ""}): see where it runs out of excursion or the port chuffs`}
+                    onClick={() => setStep((s) => ({ ...s, drive: "watts", power: ratedPowerOf(s) }))}
+                  >
+                    Rated {ratedPowerOf(state)} W
+                  </Chip>
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
   );
 
+  const driveSheetEl = (
+    <DriveSheet
+      open={driveSheet}
+      onClose={() => setDriveSheet(false)}
+      drive={state.drive}
+      power={state.power}
+      volts={state.volts}
+      rated={ways < 2 ? ratedPowerOf(state) : 0}
+      onUnit={(to) => setStep((s) => ({ ...s, ...switchDrive(s, to) }))}
+      onValue={(drive, v) => setStep((s) => (drive === "volts" ? { ...s, volts: v } : { ...s, power: v }))}
+      onQuick={(watts) => setStep((s) => ({ ...s, drive: "watts", power: watts }))}
+      math={driveMathText(state)}
+      {...(systemOpen ? { reference: { on: refView, onChange: setRefView, driveText: driveLabel(state) } } : {})}
+    />
+  );
+  // System's level (#791): the drive as one amplifier voltage, or the 2.83 V reference.
+  const sysVolts = systemOpen ? systemVoltsOf(stored) : SYSTEM_VOLTS;
+  const sysLevel = {
+    ref: refView,
+    db: refView ? 0 : 20 * Math.log10(sysVolts / SYSTEM_VOLTS),
+    text: refView ? "2.83 V reference" : driveLabel(state),
+    xScale: refView ? SYSTEM_VOLTS / sysVolts : 1,
+    driveText: driveLabel(state),
+  };
+
+  // Build's mounting fields (#998, #999): each way's own volume, each PR group's, and Boxes › Position.
+  const mountApi: MountApi = {
+    onWayVolume: (i, patch) => setBuilt(setWayVolume(inBuild(storedRef.current), i, patch), { step: true }),
+    onPrMount: (k, patch, way = 0) => setBuilt((s) => (way ? setWayVolume(s, way, setPrMount(viewOf(s, way).volume, k, patch)) : { ...s, volume: setPrMount(s.volume, k, patch) }), { step: true }),
+    onVent: (patch, way = 0, gesture) => {
+      setBuilt((s0) => {
+        const c = canonical(s0);
+        const view = viewOf(c, way);
+        const d = way ? speakerDesign(view, c.speaker.ways[way]?.inSpeaker) : linkedDesign(c);
+        if (!d) return s0;
+        const next = withVent(d, patch.g, patch.vent, patch.clearTyped);
+        return canonical({ ...view, designs: view.designs.map((x) => (x.id === d.id ? next : x)) });
+      }, gesture ? { [gesture]: true } : { step: true });
+    },
+    onPosition: (patch, way = 0) => {
+      if (way) {
+        setBuilt((s0) => {
+          const c = canonical(s0);
+          const view = viewOf(c, way);
+          const d = speakerDesign(view, c.speaker.ways[way]?.inSpeaker);
+          if (d?.kind !== "pr") return s0;
+          const next = { ...d, ...patch };
+          return canonical({ ...view, designs: view.designs.map((x) => (x.id === d.id ? next : x)) });
+        }, { step: true });
+        return;
+      }
+      const d = linkedDesign(canonical(inBuild(storedRef.current)));
+      if (d?.kind === "pr") updateDesign({ ...d, ...patch });
+    },
+  };
+  // Build › Views: the front and the side section as drawings (shown side by side once the card is wide, else one at a time).
+  const canMove = !bandpassFront && (built.kind === "box" || built.kind === "ob" || built.kind === "ib");
+  // A Box-shaped cabinet whose box has a port or PRs: they're placed and dragged in Views too (#1065).
+  const ventDesign = linkedDesign(canonical(bStored));
+  const hasHoles = built.kind === "box" && bState.volume.shape === "box" && !bandpassFront && (ventDesign?.kind === "vented" || ventDesign?.kind === "pr");
+  const frontView: ReactNode = bandpassFront ? (
+    <>
+      <BandpassFront bp={bandpassFront} />
+      <p className="hint">The driver is inside, on the divider (see Side). Dashed: the divider behind the front.</p>
+    </>
+  ) : built.kind === "line" ? (
+    <>
+      <TlFront project={bStored} line={built.line} pick={buildPick} onPick={setBuildPick} />
+      <p className="hint">The folded line's front: the woofer where the line puts it{ways > 1 ? ", the other ways where Layout puts them" : ""}.</p>
+    </>
+  ) : built.kind === "ob" ? (
+    <>
+      <ObFront
+        project={bStored}
+        ob={built.ob}
+        pick={buildPick}
+        editing={moveDrivers}
+        onPick={setBuildPick}
+        onMove={(i, at, gesture) =>
+          i === 0
+            ? setState((v) => ({ ...v, designs: v.designs.map((d) => (d.id === built.ob.id && d.kind === "ob" ? { ...d, x_cm: at.x_cm, y_cm: Math.round((d.h_cm - at.y_cm) * 2) / 2 } : d)) }), { [gesture]: true })
+            : setBuilt(setWayXo(inBuild(storedRef.current), i, at), { [gesture]: true })
+        }
+      />
+      <p className="hint">{moveDrivers ? "Drag a driver to move it: the open baffle's own position follows (the simulation uses it)." : "Tap a driver to pick it. Turn on Move drivers to drag one."}</p>
+    </>
+  ) : built.kind === "ib" ? (
+    <>
+      <IbFront project={bStored} pick={buildPick} editing={moveDrivers} onPick={setBuildPick} onMove={(i, at, gesture) => setBuilt(setWayXo(inBuild(storedRef.current), i, at), { [gesture]: true })} />
+      <p className="hint">The mounting board in the wall (hatched). {moveDrivers ? "Drag a driver to move it." : "Turn on Move drivers to drag one."}</p>
+    </>
+  ) : (
+    <>
+      <BuildFront project={bStored} pick={buildPick} editing={moveDrivers} onPick={setBuildPick} onWay={(i, patch, gesture) => setBuilt((s) => setWayXo(s, i, patch), gesture ? { [gesture]: true } : { step: true })} onVent={mountApi.onVent} />
+      {bState.volume.shape === "box" ? <FrontPlaces project={bStored} holes={hasHoles ? <HolePlaces project={bStored} /> : undefined} /> : <p className="hint">{moveDrivers ? "Drag a driver to move it." : "Tap a driver to pick it."} Dashed: chambers and the divider behind the front.</p>}
+    </>
+  );
+  // The back panel as seen from behind (#1065): a box's port or PRs on it, dragged there.
+  const backView: ReactNode = (
+    <>
+      <BuildBack project={bStored} editing={moveDrivers} onVent={mountApi.onVent} />
+      <FrontPlaces project={bStored} holes={<HolePlaces project={bStored} />} />
+    </>
+  );
+  const sideView: ReactNode =
+    built.kind === "line" ? (
+      <>
+        <TlSide project={bStored} line={built.line} />
+        <p className="hint">Front on the left. The line runs from its closed end, past the driver, to the {built.line.end === "port" ? "port" : "mouth"}. Dashed: the driver.</p>
+      </>
+    ) : built.kind === "ob" ? (
+      <>
+        <ObSide project={bStored} ob={built.ob} />
+        <p className="hint">Front on the left. {built.ob.frame === "h" ? "The board sits mid-way in the frame, open front and back." : built.ob.frame === "u" ? "The board at the front, the frame open at the back." : "A flat board, open behind."} Dashed: estimated driver sizes.</p>
+      </>
+    ) : built.kind === "ib" ? (
+      <>
+        <IbSide project={bStored} ib={built.ib} />
+        <p className="hint">Front on the left. The board fills a hole in the wall, sealed all round. Dashed: estimated driver sizes.</p>
+      </>
+    ) : (
+      <>
+        <SideSection project={bStored} editing={moveDrivers} onVent={mountApi.onVent} />
+        {bState.volume.shape !== "box" && <p className="hint">{sideCaption(bStored)}</p>}
+        <SideDrivers project={bStored} />
+      </>
+    );
+
   return (
+    <NotifyContext.Provider value={notify}>
+    <ChecksContext.Provider value={checksApi}>
     <UnitsContext.Provider value={state.settings.units}>
     <SubmitPrContext.Provider value={SUBMIT_ENDPOINT ? (name, params) => openSubmit(prSubmitFields(name, params, dbLookup(db).brands), `${REPO}/issues/new?template=new-passive-radiator.yml`) : null}>
-    <div className={`layout phone-${phoneView}`}>
-      <header className="top">
-        <div className="title">
+    <div className={`layout phone-${phoneView}`} data-switching={selNow !== sel || undefined}>
+      <header className="top" data-ph-capture-attribute-ui_area="header">
+        {/* The logo and name open the launcher, as a brand does on most sites (people tapped them). */}
+        <div
+          className="title"
+          data-ph-capture-attribute-ui_part="logo"
+          onClick={(e) => {
+            if (!(e.target as Element).closest(".offline-badge")) openLauncher("logo");
+          }}
+        >
           <Logo />
           <div>
-            <h1>Speaker Box Genius</h1>
+            <h1>
+              {/* A link, as a brand is; the click (on the whole title) opens the launcher instead. */}
+              <a className="brand" href="./" title="Start a new project" onClick={(e) => e.preventDefault()}>
+                Speaker Box Genius
+              </a>
+            </h1>
             <PwaStatus pwa={pwa} />
           </div>
         </div>
         <div className="top-actions">
           <div className="undo-redo" role="group" aria-label="History">
-            <button className="secondary icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
-              ↶
-            </button>
-            <button className="secondary icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
-              ↷
-            </button>
+            <Button variant="ghost" icon="undo" label="Undo" title="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo} />
+            <Button variant="ghost" icon="redo" label="Redo" title="Redo (Ctrl+Shift+Z)" onClick={redo} disabled={!canRedo} />
           </div>
-          <ShareButton state={state} designs={designs} shareUrl={shareUrl} notify={(m) => notify(m)} onExport={() => setExportFor("")} />
+          {/* Always one tap away: start a new project (the launcher; a new tab once this one is in use).
+              Here in the page as it is drawn (styles.css orders it after Undo / Redo), so Tab meets it there (T-006). */}
+          <Button className="new-btn" icon="plus" onClick={launchAssistant} title="Start a new project" aria-label="New project">
+            <span className="new-label">New</span>
+          </Button>
+          <ShareButton
+            state={state}
+            designs={designs}
+            shareUrl={shareUrl}
+            notify={(m) => notify(m)}
+            onExport={() => setExportFor("")}
+            open={shareOpen}
+            ready={ways > 1 ? sel === SYSTEM && system !== null && (!dirFields.busy || shareWaited) : sel >= 0}
+            speaker={ways > 1 && system ? { result: system, excursion, xScale: sysLevel.xScale } : null}
+            linkShift={linkShift}
+            setOpen={setShareOpen}
+          />
           <AppMenu
             install={pwa.install}
             showTips={welcome.showTips}
@@ -1441,6 +2961,7 @@ export function App(props: { initial: AppState | null }) {
             reportUrl={() => reportUrl(shareUrl())}
             onExport={() => setExportFor("")}
             onImport={() => setOpenWin(true)}
+            onShare={() => setShareOpen(true)}
             online={pwa.online}
           />
           <OpenWindow
@@ -1450,9 +2971,9 @@ export function App(props: { initial: AppState | null }) {
               setPendingFile(null);
               setOpenError(null);
             }}
-            onOpen={(s, name) => {
+            onOpen={(s, name, draft) => {
               setOpenWin(false);
-              setStep(s);
+              openProject(s, { draft });
               notify(`Opened “${name}”.`);
             }}
             onFile={(f) => void importFile(f)}
@@ -1462,11 +2983,34 @@ export function App(props: { initial: AppState | null }) {
             setError={setOpenError}
             baffle={!onlyOpenBaffles(state)}
           />
+          <XsimImportSheet
+            pending={xsim}
+            onClose={() => setXsim(null)}
+            onChooseAnother={() => {
+              setXsim(null);
+              setOpenWin(true);
+            }}
+            onOpen={(s, texts) => {
+              const name = xsim?.fileName ?? "the XSim design";
+              setXsim(null);
+              track("import_done", { kind: "xsim" });
+              // An XSim design is compared at 2.83 V, as XSim draws it (#791).
+              setRefView(true);
+              void putFiles(texts).then(() => {
+                openProject(s);
+                // The crossover is what came in: show the whole speaker.
+                setSel(SYSTEM);
+                notify(`Opened ${name} from XSim.`);
+              });
+            }}
+          />
           {dropping && (
             <div className="drop-overlay" aria-hidden="true">
               Drop to open
             </div>
           )}
+          <KeepClosedOnError>
+          <Suspense fallback={null}>
           <ExportWindow
             open={exportFor !== null}
             format={exportFor || undefined}
@@ -1479,31 +3023,327 @@ export function App(props: { initial: AppState | null }) {
               setExportFor(null);
               void openFrdWith(f);
             }}
+            onApp={(id) => setBuildExport((b) => ({ what: id as BuildExportId, n: (b?.n ?? 0) + 1 }))}
           />
+          </Suspense>
+          </KeepClosedOnError>
+          {buildExport && !buildOpen && (
+            // Build isn't open: its cut list (and workshop pack) mounted hidden, to run the export there.
+            <div hidden>
+              <KeepClosedOnError onError={() => setBuildExport(null)}>
+              <Suspense fallback={null}>
+                <BuildSheet state={wayIdx === 0 ? state : buildState} designs={wayIdx === 0 ? designs : (exportDesigns ?? [])} driverName={(wayIdx === 0 ? state : buildState).driverName} driverSd_cm2={buildSd} onChange={() => {}} pack={() => packRef.current?.querySelector<HTMLElement>(".workshop-pack") ?? null} what={buildWhat} run={buildExport} onRan={() => setBuildExport(null)} />
+                <div className="pack-offscreen" ref={packRef} aria-hidden="true">
+                  <WorkshopPack project={stored} result={packSim} />
+                </div>
+              </Suspense>
+              </KeepClosedOnError>
+            </div>
+          )}
           <BaffleFrdSheet
             open={frdOpen}
             onClose={() => setFrdOpen(false)}
             state={state}
             sd_cm2={finderCtx.driver?.sd_cm2}
-            onBaffle={(patch) => setState((s) => ({ ...s, baffle: { ...s.baffle, ...patch } }))}
+            onBaffle={({ x_cm, y_cm, ...patch }) => {
+              // The driver's place is the way's place on the front (Build → Front); the rest is the speaker's baffle.
+              if (x_cm !== undefined || y_cm !== undefined) setStored(setWayXo(storedRef.current, wayIdx, { ...(x_cm !== undefined ? { x_cm } : {}), ...(y_cm !== undefined ? { y_cm } : {}) }));
+              if (Object.keys(patch).length) setState((s) => ({ ...s, baffle: { ...s.baffle, ...patch } }));
+            }}
             file={frdFile}
             setFile={setFrdFile}
             error={frdError}
             setError={setFrdError}
           />
-          {/* Always one tap away: start a new project (the launcher; a new tab once this one is in use). */}
-          <button type="button" className="secondary new-btn" onClick={launchAssistant} title="Start a new project" aria-label="New project">
-            <span aria-hidden="true">+</span>
-            <span className="new-label">New</span>
-          </button>
         </div>
       </header>
 
-      <aside className="panel" ref={panelRef}>
-        <PanelTabs value={panel} onChange={choosePanel} badges={tabBadges} className="desktop-tabs" />
+      {!phoneBar && (
+        <SpeakerBar
+          project={stored}
+          sel={selNow}
+          onSelect={setSel}
+          onAdd={() => openAddWay("tweeter")}
+          canAdd={canAddWay}
+          system
+          extra={<ChecksBadge />}
+        />
+      )}
+      {sourceReq && canonical(stored).speaker.ways[sourceReq.way] && (
+        <KeepClosedOnError onError={() => setSourceReq(null)}>
+        <Suspense fallback={null}>
+        <WaySourceSheet
+          open
+          onClose={() => setSourceReq(null)}
+          trace={sourceReq.trace}
+          way={canonical(stored).speaker.ways[sourceReq.way]!}
+          name={wayName(stored, sourceReq.way)}
+          view={viewOf(stored, sourceReq.way)}
+          files={canonical(stored).speaker.files ?? {}}
+          onUse={(source, added) => {
+            applySource(sourceReq.way, source, added);
+            setSourceReq(null);
+          }}
+          onUseCurves={(() => {
+            const id = viewOf(stored, sourceReq.way).driverOrigin;
+            const k = sourceReq.way;
+            return id && curvesNotes.has(id) && !usesDbCurves(stored, canonical(stored).speaker.ways[k]!.source) ? () => giveCurves(k, id, true) : undefined;
+          })()}
+        />
+        </Suspense>
+        </KeepClosedOnError>
+      )}
+      <AddWaySheet
+        open={addingWay !== null}
+        first={starting}
+        onTypeTs={startTyping}
+        onClose={() => {
+          setAddingWay(null);
+          setStarting(false);
+        }}
+        role={addingWay ?? "tweeter"}
+        project={stored}
+        firstName={stored.driverName.trim() || wayName(stored, 0).toLowerCase()}
+        rows={addRows}
+        onAdd={starting ? startFrom : addWayFrom}
+      />
+      {/* On a phone with a panel open the charts' <main> is hidden: the panel is the page's main landmark then (#1624). */}
+      <aside className="panel" ref={panelRef} role={narrow && phoneView === "panel" ? "main" : undefined}>
+        {!narrow && journeyLine}
+        {packedOnly.length > 0 && (
+          <Notice tone="warn">
+            {packedOnly.length === 1 ? "One file in this speaker is" : `${packedOnly.length} files in this speaker are`} the link's packed {packedOnly.length === 1 ? "copy" : "copies"} (smoothed to 1/96 octave): this browser hasn't got the original{packedOnly.length === 1 ? "" : "s"}. Load {packedOnly.length === 1 ? "it" : "them"} again, or open the project file, for full resolution.
+          </Notice>
+        )}
+        {system && <TabRow tabs={SYSTEM_TABS} selected={systemTab} onSelect={setSystemTab} ariaLabel="System" className="system-tabs desktop-tabs" />}
+        {buildOpen ? (
+          <div className="tab-panel" role="region" aria-label="Build" id="panel-build" data-ph-capture-attribute-ui_area="panel_build">
+            <>
+              <div className="bd-list">
+                {built.kind !== "box" && (
+                  <>
+                    <KitCard title="Box">
+                      {builtForRows}
+                      {/* A pair (#1151): as the box card's row; the board cut lists below count for both. */}
+                      <SpeakersRow speakers={{ value: buildQty(stored), onChange: (n) => setStored((s) => ({ ...s, build: { speakers: n } }), { step: true }) }} />
+                    </KitCard>
+                    {built.kind === "line" && <TlCard project={bStored} line={built.line} onLine={updateDesign} mount={mountApi} />}
+                    {built.kind === "ob" && <ObCard ob={built.ob} onOb={updateDesign} project={bStored} mount={mountApi} />}
+                    {built.kind === "ib" && (
+                      <IbCard
+                        project={bStored}
+                        onBaffle={(patch) => setBuilt((s) => ({ ...s, baffle: { ...s.baffle, ...patch } }), { step: true })}
+                        onWall={(mm) => set("volume", { ...state.volume, wall_mm: mm })}
+                        mount={mountApi}
+                      />
+                    )}
+                  </>
+                )}
+                {built.kind === "box" && (
+                  <WaysCard
+                    project={bStored}
+                    open={openWay}
+                    onOpen={setOpenWay}
+                    places={bState.volume.shape === "box"}
+                    api={{
+                      onWay: (i, patch) => setBuilt(setWayXo(inBuild(storedRef.current), i, patch), { step: true }),
+                      onVb: (i, vb) => setBuilt(setSpeakerVb(inBuild(storedRef.current), i, vb), { step: true }),
+                      onBuiltAs: (i, as) => setBuilt(setBuiltAs(inBuild(storedRef.current), i, as), { step: true }),
+                      onOpenBox: (i) => {
+                        setSel(i);
+                        choosePanel("boxes");
+                      },
+                      mount: mountApi,
+                    }}
+                  />
+                )}
+                {built.kind === "box" && <VolumePanel
+                  key={`build:${bState.volume.link}`}
+                  state={bState}
+                  onChange={(v) => set("volume", v)}
+                  edge={bState.volume.shape === "box" ? { on: canonical(bStored).baffle.on, onChange: (on) => setStored((s) => ({ ...s, baffle: { ...s.baffle, on } }), { step: true }) } : undefined}
+                  speakers={{ value: buildQty(stored), onChange: (n) => setStored((s) => ({ ...s, build: { speakers: n } }), { step: true }) }}
+                  chambers={cabinetPlan(bStored) ? undefined : hostedChambers}
+                  onChamberShape={(way, shape) => {
+                    const r = setChamber(inBuild(storedRef.current), way, 0, shape);
+                    if (typeof r === "string") notify(r);
+                    else setBuilt(r, { step: true });
+                  }}
+                  onChamberVb={(way, vb) => setBuilt(setSpeakerVb(inBuild(storedRef.current), way, vb), { step: true })}
+                  onOpenWay={(way) => setSel(way)}
+                  speaker={{
+                    boxField: builtForRows,
+                    way: wayName(bStored, 0).toLowerCase(),
+                    one: ways < 2,
+                    onSize: (patch) => {
+                      const before = inBuild(storedRef.current);
+                      // One cabinet for every way: the size as typed, the worked-out side follows (cabinetStep).
+                      if (cabinetPlan(before)) {
+                        setBuilt({ ...before, volume: { ...before.volume, ...patch } }, { step: true });
+                        return;
+                      }
+                      const r = resizeCabinet(before, patch, extraMode);
+                      lastResize.current = { before, patch, after: r.state };
+                      setBuilt(r.state, { step: true });
+                      setBuildNote(r.note ? { text: r.note, for: r.state } : null);
+                    },
+                    mode: extraMode,
+                    onMode: (m) => {
+                      setExtraMode(m);
+                      const r = changeExtraMode(inBuild(storedRef.current), lastResize.current, m);
+                      lastResize.current = r.last;
+                      setBuilt(r.state, { step: true });
+                      setBuildNote(r.note ? { text: r.note, for: r.state } : null);
+                    },
+                    note: buildNote && buildNote.for === stored ? buildNote.text : null,
+                    below_cm: belowCm(bStored),
+                    onBelow: (cm) => setBuilt(setBelow(inBuild(storedRef.current), cm), { step: true }),
+                    plan: cabinetPlan(bStored),
+                    onSolve: (x) => {
+                      track("build_option", { option: `solve_${x}` });
+                      setBuilt(setSolve(inBuild(storedRef.current), x), { step: true });
+                    },
+                  }}
+                />}
+              </div>
+            </>
+          </div>
+        ) : system && systemTab === "settings" ? (
+          <div className="system-panel" id="panel-settings" data-ph-capture-attribute-ui_area="panel_settings">
+            <ViewFallback>
+            <Suspense fallback={null}>
+              <SettingsPanel
+                note={ways > 1 ? "One set of settings for the whole speaker. Lines that differ per way (like the hot coil) are listed per way." : undefined}
+                state={state}
+                onChange={(v) => set("settings", v)}
+                onReset={resetSettings}
+                winisdWatts={winisdWatts}
+                ampLoad={speakerLoad}
+                heated={ways === 1 ? (designs.find((d) => !d.compare && d.coil)?.coil ?? null) : null}
+                hasThermal={allWays(stored).some((v) => v.pe_w > 0 || v.rth_k_w > 0)}
+                perWay={allWays(stored).map((v, k) => ({
+                  name: wayName(stored, k),
+                  badge: <WayBadge role={canonical(stored).speaker.ways[k]!.role} />,
+                  re: v.ts.re !== undefined && v.ts.re !== null ? v.ts.re * dvcFactors(v).re : undefined,
+                }))}
+              />
+            </Suspense>
+            </ViewFallback>
+          </div>
+        ) : system && systemTab === "parts" ? (
+          <PartsTab
+            project={stored}
+            result={system}
+            onWay={(i, patch) => setStored(setWayXo(storedRef.current, i, patch), { step: true })}
+            onWays={(patches) => setStored(setWaysXo(storedRef.current, patches), { step: true })}
+            onAmp={(w) => setStored(setCrossover(storedRef.current, { ampW: w }), { step: true })}
+          />
+        ) : system ? (
+          <div className="system-panel" id="panel-system">
+          <>
+          <InputCard>
+            <HighPassSection value={hp} onChange={(v) => set("highPass", v)} />
+            {/* A subwoofer-only speaker: the receiver's or plate amplifier's low-pass (#1111). */}
+            {subOnly(stored) && (
+              <HighPassSection
+                low
+                value={state.lowPass}
+                onChange={(v) => {
+                  if (v.on && !state.lowPass.on) track("setting_changed", { key: "low_pass" });
+                  set("lowPass", v);
+                }}
+              />
+            )}
+            <EqSection
+              state={state}
+              designs={designs}
+              onChange={(eq) => set("eq", eq)}
+              onClear={() => {
+                setStep((s) => ({ ...s, eq: [] }));
+                notify("EQ cleared.");
+              }}
+            />
+            {/* The high-pass and EQ above as DSP filters: the lowest way's box in the speaker (EQ aimed at it, and at every design). */}
+            <DspExportPanel section state={state} notify={notify} designId={speakerDesign(state, canonical(stored).speaker.ways[0]?.inSpeaker)?.id ?? ""} />
+          </InputCard>
+          </>
+          {/* Listening waits for Crossover's code: arriving above it, Crossover pushed it off the screen (#490). */}
+          <Suspense fallback={null}>
+          <ViewFallback>
+          <SystemPanel
+            project={stored}
+            result={system}
+            onWay={(i, patch) => setStored(setWayXo(storedRef.current, i, patch), { step: true })}
+            onWays={(patches, toast) => {
+              setStored(setWaysXo(storedRef.current, patches), { step: true });
+              if (toast) notify(toast, { label: "Undo", run: undo });
+            }}
+            onCrossover={(patch, ways) => setStored(ways ? setWaysXo(setCrossover(storedRef.current, patch), ways) : setCrossover(storedRef.current, patch), { step: true })}
+            silent={silent}
+            onSilent={setSilent}
+            onSource={applySource}
+            onBaffleFrd={(i) => {
+              setSel(i);
+              setFrdOpen(true);
+            }}
+            onOpenWay={(i) => {
+              setSel(i);
+              showOnPhone("panel", "boxes");
+            }}
+            onRemoveWay={removeWayAtIndex}
+            shelf={baffleShelf(state.eq)}
+            crossAt={crossAtReq}
+            onCrossAtDone={() => setCrossAtReq(null)}
+            simulate={(s) => simulateSpeaker(s, { file: fileCurve, silent: new Set<string>(), angles: [] })}
+          />
+          </ViewFallback>
+          <ListeningCard
+            project={stored}
+            result={system}
+            onListening={(patch) => setStored(setListening(storedRef.current, patch), { step: true })}
+            onBaffle={(patch) => setStored((s) => ({ ...s, baffle: { ...s.baffle, ...patch } }), { step: true })}
+            angles={anglesOn}
+            onAngles={setAnglesOn}
+            nullWay={nullWay}
+            onNullWay={setNullWay}
+            roomGain={<RoomGainSection value={state.roomGain} room={roomGainOf(state)} onChange={(r) => set("roomGain", r)} />}
+            shelf={baffleShelf(state.eq)}
+            onShelf={(freq, gain_db) => {
+              setStep((st) => ({ ...st, eq: setBaffleShelf(st.eq, freq, gain_db) }));
+              notify(gain_db ? `Baffle step: +${gain_db} dB low shelf at ${freq} Hz (Input → EQ).` : "Baffle step: compensation off.");
+            }}
+            overlayName={overlayId ? (canonical(stored).speaker.files?.[overlayId]?.name ?? null) : null}
+            onOverlay={async (f) => {
+              if (!f) return setStored(setCrossover(storedRef.current, { systemOverlay: undefined }), { step: true });
+              const text = await f.text();
+              let curve: Curve;
+              try {
+                curve = parseCurve(text, "spl", 10, { phase: true });
+              } catch (e) {
+                return notify(`${f.name}: ${(e as Error).message}.`);
+              }
+              const id = await fileId(text);
+              await putFiles({ [id]: text });
+              const r = addSpeakerFile(storedRef.current, id, { name: f.name, kind: "frd", curve });
+              if (typeof r === "string") return notify(r);
+              setStored(setCrossover(r, { systemOverlay: id }), { step: true });
+            }}
+          />
+          </Suspense>
+          </div>
+        ) : (
+        <>
+        {/* A way with one panel (a tweeter with no box): its name as the title, no one-tab row. */}
+        {wayPanels.length === 1 && sel >= 0 ? (
+          <h2 className="panel-title" id="tab-driver">
+            {wayName(stored, sel)} · Driver
+          </h2>
+        ) : (
+          <PanelTabs value={panel} onChange={choosePanel} badges={tabBadges} items={wayPanels} className="desktop-tabs" />
+        )}
         {narrow && solved.missing.length === 0 && <StatusStrip designs={designs} state={state} onJump={jumpTo} onPower={() => showOnPhone("charts")} />}
         {panel === "driver" && (
-          <div className="tab-panel" role="tabpanel" id="panel-driver" aria-labelledby="tab-driver">
+          <div className="tab-panel" role="tabpanel" id="panel-driver" aria-labelledby="tab-driver" data-ph-capture-attribute-ui_area="panel_driver">
             {/* Measuring from a .zma: at the top of the tab, so opening it always lands in the same place
                 (at the end of the tab, the page often couldn't scroll far enough to reach it). */}
             {(measureOpen || measurement) && (
@@ -1589,6 +3429,31 @@ export function App(props: { initial: AppState | null }) {
                     state={state}
                     set={set}
                     phone={phone}
+                    inSpeaker={
+                      sel >= 0 && (
+                        <InSpeakerRows
+                          project={stored}
+                          way={wayIdx}
+                          onRole={(r) => {
+                            const n = setRole(storedRef.current, wayIdx, r);
+                            if (typeof n === "string") notify(n);
+                            else setStored(n, { step: true });
+                          }}
+                          // Nothing changed: no Undo on its toast (T-066).
+                          onRoleRefused={(why) => setToast({ text: why, id: Date.now(), noUndo: true })}
+                          onResponse={() => setSourceReq({ way: wayIdx, trace: false })}
+                          onAddBox={
+                            wayBoxed
+                              ? undefined
+                              : () => {
+                                  addDesign("sealed");
+                                  showOnPhone("panel", "boxes");
+                                }
+                          }
+                        />
+                      )
+                    }
+                    menu={similarSource && db?.drivers.length ? [{ label: "Find similar drivers", icon: <Icon name="search" />, onSelect: () => similarStart.current?.() }] : undefined}
                     specs={fromDb && driverSource!.url ? { url: driverSource!.url, title: driverSource!.via === "driver-base" ? "Datasheet: the manufacturer's specs (values via driver-base, CC BY 4.0)" : "Datasheet: the manufacturer's specs" } : undefined}
                     picker={
                   <DriverBrowser
@@ -1596,36 +3461,22 @@ export function App(props: { initial: AppState | null }) {
                     current={state.driverName.trim() || "Unnamed driver"}
                     chosen={chosenOf(state, driverSource, db)}
                     similar={similarSource}
-                    onPick={(id) => {
-                      // From the assistant's "I have a speaker driver": the project is still the untouched
-                      // example, so every box is sized for the new driver (with a port and a PR to suit)
-                      // in the same undo step. Picked any other time, sizing is only offered: the boxes may be yours.
-                      // Only while the boxes are still the example's: a search left open and used later
-                      // (after editing) is an ordinary pick.
-                      track("driver_set", { source: "database", slot: "main" });
-                      const fresh = pickToCharts.current && JSON.stringify(latest.current.designs) === JSON.stringify(DEFAULT_STATE.designs);
-                      pickToCharts.current = false;
-                      const prs = fresh && db ? loadCandidates(db).catch(() => null) : Promise.resolve(null);
-                      return Promise.all([loadDriver(id), prs]).then(
-                        ([d, cands]) => {
+                    similarStart={similarStart}
+                    role={sel >= 0 ? canonical(stored).speaker.ways[wayIdx]?.role : undefined}
+                    currentId={driverSource?.id}
+                    onPick={(id, from) => {
+                      // A new project starts from the start sheet (sized boxes); picked here, sizing is only offered: the boxes may be yours.
+                      track("driver_set", { source: from === "similar" ? "similar" : "database", slot: "main" });
+                      return loadDriver(id).then(
+                        (d) => {
                           rememberDriver(d);
                           // An entry without Xmax or Pe leaves them unset (never the previous driver's): say so under the card.
                           const missing = driverExtras(d, { le: false }).assumed;
                           if (missing.length > 0) report(`Loaded “${d.name}”. Its database entry doesn't have every value.`, missing);
-                          if (!fresh) {
-                            offerSizing(d.name);
-                            setStep((s) => withDriver(s, d));
-                            return;
-                          }
-                          const r = sizeForNewDriver(withDriver(latest.current, d), cands);
-                          setStep(r.state);
-                          setSizeReport({ changed: r.changed, skipped: r.skipped });
-                          notify(r.changed.length > 0 ? `Loaded “${d.name}” and sized the boxes for it.` : `Loaded “${d.name}”.`);
-                          // Straight to what the driver does (the charts, on phones).
-                          setPhoneView("charts");
-                          window.scrollTo({ top: 0 });
+                          offerSizing(d.name);
+                          setStep((s) => withDriver(s, d));
                         },
-                        () => alert("Couldn't load that driver."),
+                        () => notify("Couldn't load that driver."),
                       );
                     }}
                   />
@@ -1662,7 +3513,7 @@ export function App(props: { initial: AppState | null }) {
                   track("driver_set", { source: "paste", slot: "main" });
                   offerSizing("Pasted driver");
                   // A new driver: what the datasheet didn't have is unset or defaulted (never the previous driver's), and listed.
-                  const extras = driverExtras(x);
+                  const extras = driverExtras(x, { leEstimate: estimatedLe(ts.sd_cm2, ts.re) });
                   if (extras.assumed.length > 0) report("Pasted driver values.", extras.assumed);
                   setStep((s) => ({
                     ...s,
@@ -1685,8 +3536,8 @@ export function App(props: { initial: AppState | null }) {
                 }}
               />
                       ),
-                      // Open by itself on wider screens for a driver you typed, or when something needs a look; your choice wins.
-                      open: tsOpen ?? (!phone && (!fromDb || !!attention)),
+                      // Open by itself on wider screens only when something needs a look (a value missing, a conflict, pasting); your choice wins (#1345 item 17).
+                      open: tsOpen ?? (!phone && !!attention),
                       onOpenChange: (o) => {
                         setTsOpen(o);
                         if (!o) setPasting(false);
@@ -1701,7 +3552,7 @@ export function App(props: { initial: AppState | null }) {
                           },
                         },
                         { label: "Measure from an impedance sweep (.zma)…", icon: <Sparkle />, onSelect: openMeasure },
-                        { label: "WinISD or OpenISD file…", onSelect: () => wdrInput.current?.click() },
+                        { label: "WinISD or OpenISD file…", onSelect: () => wdrInput.current?.open() },
                       ],
                       submitUrl: submitDriverUrl(state),
                       onSubmit: SUBMIT_ENDPOINT ? () => openSubmit(submitFields(state), submitDriverUrl(state)) : undefined,
@@ -1738,7 +3589,7 @@ export function App(props: { initial: AppState | null }) {
                           setStep((s) => ({ ...s, compare: { ...compare, ...(s.compare?.drivers !== undefined ? { drivers: s.compare.drivers, wiring: s.compare.wiring } : {}) } }));
                           notify(compareMessage(d.name, borrowed, flagText(db?.drivers.find((r) => r.id === id))));
                         },
-                        () => alert("Couldn't load that driver."),
+                        () => notify("Couldn't load that driver."),
                       )
                     }
                   />
@@ -1766,17 +3617,7 @@ export function App(props: { initial: AppState | null }) {
                         : undefined
                     }
                   />
-                  <input
-                    ref={wdrInput}
-                    type="file"
-                    accept=".wdr,.wpr,.owpr,.owdr,.txt,.json"
-                    hidden
-                    onChange={(e) => {
-                      const f = e.currentTarget.files?.[0];
-                      if (f) importWdr(f);
-                      e.currentTarget.value = "";
-                    }}
-                  />
+                  <FilePicker openRef={wdrInput} accept=".wdr,.wpr,.owpr,.owdr,.txt,.json" onFile={importWdr} />
                   {importReport && <ImportNotice report={importReport} onClose={() => setImportReport(null)} />}
                 </>
               );
@@ -1785,7 +3626,7 @@ export function App(props: { initial: AppState | null }) {
           </div>
         )}
         {panel === "boxes" && (
-          <div className="tab-panel" role="tabpanel" id="panel-boxes" aria-labelledby="tab-boxes">
+          <div className="tab-panel" role="tabpanel" id="panel-boxes" aria-labelledby="tab-boxes" data-ph-capture-attribute-ui_area="panel_boxes">
             {(() => {
               // + Box, Size all, and one button that folds or opens every box.
               const shown = state.designs.filter((d) => d.on).map((d) => d.id);
@@ -1793,17 +3634,26 @@ export function App(props: { initial: AppState | null }) {
               return (
                 <div className="bx-top">
                   <AddBoxMenu designs={state.designs} max={MAX_DESIGNS} onAdd={addDesign} />
-                  <Button
-                    variant="ghost"
-                    onClick={sizeBoxes}
-                    disabled={solved.missing.length > 0}
-                    data-help-title="Size all"
-                    data-help={SIZE_ALL_HELP}
-                    title={SIZE_ALL_HELP}
-                  >
-                    <Sparkle />
-                    Size all
-                  </Button>
+                  <span className="bx-size" data-help-title="Size all" data-help={SIZE_ALL_HELP}>
+                    <Menu
+                      label="Size all"
+                      lead={<Sparkle />}
+                      variant="ghost"
+                      pinned
+                      disabled={solved.missing.length > 0}
+                      items={[
+                        ...SIZE_GOALS.map((g) => ({ label: g.label, description: g.description, onSelect: () => void sizeBoxes(g.key) })),
+                        {
+                          label: "To a tuning…",
+                          description: TO_A_TUNING,
+                          onSelect: () => {
+                            const fbs = state.designs.filter((d) => d.on && (d.kind === "vented" || d.kind === "pr")).map((d) => ("targetFb" in d && typeof d.targetFb === "number" ? d.targetFb : 0)).filter((f) => f > 0);
+                            setTuneAll(fbs.length ? Math.round(Math.min(...fbs)) : 22);
+                          },
+                        },
+                      ]}
+                    />
+                  </span>
                   {state.designs.length > 1 && (
                     <Button
                       variant="ghost"
@@ -1817,7 +3667,38 @@ export function App(props: { initial: AppState | null }) {
                 </div>
               );
             })()}
-            {sizeReport && (
+            {/* At the limit, + Box greys out: say why in a line, not only in its tooltip (#1253 item 7). */}
+            {state.designs.length >= MAX_DESIGNS && <Hint>{MAX_DESIGNS} boxes is the most</Hint>}
+            {tuneAll !== null && (
+              <div className="bx-tune-all">
+                <Num label="Tune every ported and PR box to" unit="Hz" value={tuneAll} min={5} commit="done" onChange={setTuneAll} />
+                <span className="bx-tune-all-actions">
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      void sizeBoxes({ fb: tuneAll });
+                      setTuneAll(null);
+                    }}
+                  >
+                    Size to {tuneAll} Hz
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setTuneAll(null)}>
+                    Cancel
+                  </Button>
+                </span>
+              </div>
+            )}
+            {staleSizing && (
+              <div className="ui-notice bx-report bx-stale" data-tone="warn" role="status">
+                <span>
+                  Boxes are still sized for {staleSizing}.
+                </span>
+                <Button size="sm" disabled={solved.missing.length > 0} onClick={() => void sizeBoxes()}>
+                  Size all
+                </Button>
+              </div>
+            )}
+            {sizeReport && sizeReport.way === wayIdx && sizeReport.boxes === boxesKey(state.designs) && (
               <div className="size-report ui-notice bx-report" data-tone="info">
                 {sizeReport.changed.length > 0 && (
                   <ul>
@@ -1833,22 +3714,33 @@ export function App(props: { initial: AppState | null }) {
                     ))}
                   </ul>
                 )}
-                <button className="link" onClick={() => setSizeReport(null)}>
+                <Button variant="ghost" size="sm" onClick={() => setSizeReport(null)}>
                   Hide
-                </button>
+                </Button>
               </div>
             )}
             <div className="bx-list">
             {state.designs.map((d) => (
               <DesignCard
                 key={d.id}
+                speaker={
+                  sel !== SYSTEM && !canonical(stored).speaker.ways[sel]?.sharesBoxWith && state.designs.filter((x) => x.on).length > 1
+                    ? {
+                        inSpeaker: speakerDesign(state, canonical(stored).speaker.ways[sel]?.inSpeaker)?.id === d.id,
+                        onUse: () => {
+                          setStored(setWayXo(storedRef.current, sel, { inSpeaker: d.id }), { step: true });
+                          track("box_in_speaker", { from: "way" });
+                        },
+                      }
+                    : undefined
+                }
                 folded={folds.isFolded(d.id)}
                 onFold={(on) => folds.fold(d.id, on)}
                 glance={(() => {
                   const r = designs.find((x) => x.design.id === d.id)?.result;
                   if (!r) return undefined;
                   return {
-                    vb_l: builtVbOf(state, d),
+                    vb_l: shownVbOf(state, d),
                     fb: r.summary.fb,
                     fc: r.summary.fc,
                     qtc: r.summary.qtc,
@@ -1885,7 +3777,7 @@ export function App(props: { initial: AppState | null }) {
                 ec={endCorrectionOf(state)}
                 align={finderCtx.align}
                 drivers={state.drivers}
-                portCtx={portContext(state, designs, d.id)}
+                portCtx={{ ...portContext(state, designs, d.id, wayIdx === 0 ? canonical(stored).speaker.ways[0]?.inSpeaker : undefined), openBuild: () => setSel(BUILD) }}
                 losses={state.settings.losses}
                 onDimensions={() => openDimensions(d)}
                 finder={finderCtx}
@@ -1894,13 +3786,7 @@ export function App(props: { initial: AppState | null }) {
                   setStep((s) => ({
                     ...s,
                     designs: s.designs.map((x) => (x.id === d.id ? ({ ...x, ...patch } as DesignState) : x)),
-                    volume: physical
-                      ? {
-                          ...s.volume,
-                          ...(physical.displacement_l !== undefined ? { prDisp_l: physical.displacement_l } : {}),
-                          prCutout_mm: physical.cutout_mm ?? 0,
-                        }
-                      : s.volume,
+                    volume: physical ? setPrMount({ ...s.volume, ...(physical.displacement_l !== undefined ? { prDisp_l: physical.displacement_l } : {}) }, 0, { cutout_mm: physical.cutout_mm ?? 0 }) : s.volume,
                   }));
                   notify(`“${d.name}” now uses ${summary}.`);
                 }}
@@ -1949,11 +3835,7 @@ export function App(props: { initial: AppState | null }) {
                 onPrPhysical={(x) =>
                   setState((s) => ({
                     ...s,
-                    volume: {
-                      ...s.volume,
-                      ...(x.displacement_l !== undefined ? { prDisp_l: x.displacement_l } : {}),
-                      prCutout_mm: x.cutout_mm ?? 0,
-                    },
+                    volume: setPrMount({ ...s.volume, ...(x.displacement_l !== undefined ? { prDisp_l: x.displacement_l } : {}) }, 0, { cutout_mm: x.cutout_mm ?? 0 }),
                   }))
                 }
               />
@@ -1961,123 +3843,245 @@ export function App(props: { initial: AppState | null }) {
             </div>
           </div>
         )}
-        {panel === "signal" && (
-          <div className="tab-panel" role="tabpanel" id="panel-signal" aria-labelledby="tab-signal">
-            <KitFields>
-              <div className="sg-list">
-                <KitCard title="Signal" flush>
-                  <HighPassSection value={hp} onChange={(v) => set("highPass", v)} />
-                  <EqSection
-                    state={state}
-                    designs={designs}
-                    onChange={(eq) => set("eq", eq)}
-                    onClear={() => {
-                      setStep((s) => ({ ...s, eq: [] }));
-                      notify("EQ cleared.");
-                    }}
-                  />
-                  <PassiveSection value={state.passive} re={state.ts.re ?? 6} le_mh={state.le_mh} onChange={(p) => set("passive", p)} />
-                </KitCard>
-                <KitCard title="Listening space" flush>
-                  <RoomGainSection value={state.roomGain} room={roomGainOf(state)} onChange={(r) => set("roomGain", r)} />
-                  <BaffleSection
-                    state={state}
-                    sd_cm2={finderCtx.driver?.sd_cm2}
-                    onChange={(b) => set("baffle", b)}
-                    driverCurve={frdFile?.name ?? null}
-                    onOpenDriverCurve={() => setFrdOpen(true)}
-                    onAddEq={(item) => {
-                      setStep((st) => ({ ...st, eq: [...st.eq, item] }));
-                      notify(`Added a +${"gain_db" in item ? item.gain_db : 0} dB low shelf at ${"freq" in item ? item.freq : ""} Hz (EQ, all designs).`);
-                    }}
-                  />
-                </KitCard>
-                <DspExportPanel state={state} notify={notify} />
-              </div>
-            </KitFields>
-          </div>
-        )}
-        {panel === "build" && (
-          <div className="tab-panel" role="tabpanel" id="panel-build" aria-labelledby="tab-build">
-            <KitFields>
-              <div className="bd-list">
-                <VolumePanel state={state} onChange={(v) => set("volume", v)} />
-                <BuildSheet
-                  state={state}
-                  designs={designs}
-                  driverName={state.driverName}
-                  driverSd_cm2={finderCtx.driver?.sd_cm2}
-                  onChange={(v) => set("volume", v)}
-                />
-              </div>
-            </KitFields>
-          </div>
-        )}
-        {panel === "settings" && (
-          <div className="tab-panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings">
-            <KitFields>
-              <SettingsPanel
-                state={state}
-                onChange={(v) => set("settings", v)}
-                re={solved.values.re !== undefined ? solved.values.re * dvcFactors(state).re : undefined}
-                winisdWatts={winisdWatts}
-                ampLoad={amplifierLoad(state, solved)}
-                heated={designs.find((d) => !d.compare && d.coil)?.coil ?? null}
-                hasThermal={state.pe_w > 0 || state.rth_k_w > 0}
-              />
-            </KitFields>
-          </div>
+        </>
         )}
       </aside>
 
       <main className="charts">
-        {!phone && driveBar}
-        {phone && (
-          <DriveSheet
-            open={driveSheet}
-            onClose={() => setDriveSheet(false)}
-            drive={state.drive}
-            power={state.power}
-            volts={state.volts}
-            rated={ratedPowerOf(state)}
-            onUnit={(to) => setStep((s) => ({ ...s, ...switchDrive(s, to) }))}
-            onValue={(drive, v) => setStep((s) => (drive === "volts" ? { ...s, volts: v } : { ...s, power: v }))}
-            onQuick={(watts) => setStep((s) => ({ ...s, drive: "watts", power: watts }))}
+        {buildOpen ? (
+          <div className="build-main">
+            {(!narrow || buildScreen === "views") && (
+              <div className="build-views">
+                {/* Front | Side side by side at one scale once the card is wide enough (2D | 3D); narrower, one view at a time. */}
+                <KitCard
+                  title="Views"
+                  help={[
+                    { label: "Front", text: "Tap a driver to pick it (its row opens under Ways); turn on Move drivers to drag one. Dashed: each way's box and the dividers behind the front; passive radiators on the back are dashed too." },
+                    { label: "Side section", text: "Front on the left. Each way's box at its own depth, the dividers at their heights, the port in its own space; the gap line is the room behind a driver to its own back wall." },
+                    { label: "3D", text: "Drag to turn it. Ctrl or Cmd + wheel, or a pinch, zooms; a plain wheel scrolls the page." },
+                  ]}
+                  actions={
+                    !boxFront ? undefined : viewsWide ? (
+                      <Segmented
+                        variant="pill"
+                        label="View"
+                        value={buildView === "3d" ? "3d" : "2d"}
+                        options={[
+                          { value: "2d", label: "2D" },
+                          { value: "3d", label: "3D" },
+                        ]}
+                        onChange={(x) => setBuildView(x === "3d" ? "3d" : "front")}
+                      />
+                    ) : (
+                      <Segmented
+                        variant="pill"
+                        label="View"
+                        value={buildView === "back" && !hasHoles ? "front" : buildView}
+                        options={[
+                          { value: "front", label: "Front" },
+                          { value: "side", label: "Side" },
+                          ...(hasHoles ? [{ value: "back" as const, label: "Back" }] : []),
+                          { value: "3d", label: "3D" },
+                        ]}
+                        onChange={setBuildView}
+                      />
+                    )
+                  }
+                >
+                  <div ref={viewsRef} className="build-views-body">
+                    {shownView !== "3d" && viewsWide ? (
+                      <BuildSplit
+                        face={
+                          hasHoles ? (
+                            <Segmented
+                              label="Face"
+                              value={buildFace}
+                              options={[
+                                { value: "front", label: "Front" },
+                                { value: "back", label: "Back" },
+                              ]}
+                              onChange={setBuildFace}
+                            />
+                          ) : undefined
+                        }
+                        front={hasHoles && buildFace === "back" ? backView : frontView}
+                        side={sideView}
+                        move={canMove ? <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes={hasHoles} /> : null}
+                      />
+                    ) : shownView === "front" ? (
+                      <>
+                        {canMove && <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes={hasHoles} />}
+                        {frontView}
+                      </>
+                    ) : shownView === "back" && hasHoles ? (
+                      <>
+                        <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes />
+                        {backView}
+                      </>
+                    ) : shownView === "side" ? (
+                      sideView
+                    ) : (
+                      <Preview3D state={bState} />
+                    )}
+                    {moveDrivers && <MovingNote onDone={() => setMoveDrivers(false)} holes={hasHoles} />}
+                    {viewWarnings.notes.length > 0 && (
+                      <Notice tone="info">{viewWarnings.notes.join(" ")}</Notice>
+                    )}
+                    {viewWarnings.issues.map((id) => (
+                      <IssueLine key={id} id={id} />
+                    ))}
+                  </div>
+                </KitCard>
+              </div>
+            )}
+            {/* The cut list stays mounted on a phone's Views tab (hidden): its layout warnings show in Views. */}
+            <ViewFallback>
+            <Suspense fallback={null}>
+            {(
+              <div className="build-cut" hidden={narrow && buildScreen !== "cut"}>
+                {built.kind === "ib" ? <BoardCutList title={`Infinite baffle: a mounting board ${canonical(bStored).baffle.width_cm} × ${canonical(bStored).baffle.height_cm} cm, ${bState.volume.wall_mm} mm thick, set into the wall and sealed all round.`} cut={ibCutOf(bStored)} speakers={buildQty(stored)} /> : built.kind === "ob" ? <BoardCutList title={`Open baffle: ${(builtSizeText(bStored) ?? "").replace(/^Board/, "a flat board")}, ${Math.round(built.ob.t_cm * 10)} mm thick.`} cut={obCutOf(bStored)} speakers={buildQty(stored)} /> : <BuildSheet state={bState} designs={designs} driverName={bState.driverName} driverSd_cm2={buildSd} onChange={(v) => set("volume", v)} pack={() => packRef.current?.querySelector<HTMLElement>(".workshop-pack") ?? null} onLayout={setViewWarnings} phone={narrow} what={buildWhat} onWhat={setBuildWhat} run={buildExport ?? undefined} onRan={() => setBuildExport(null)} />}
+              </div>
+            )}
+            <div className="pack-offscreen" ref={packRef} aria-hidden="true">
+              <WorkshopPack project={bStored} result={packSim} />
+            </div>
+            </Suspense>
+            </ViewFallback>
+          </div>
+        ) : system ? (
+          <>
+          {/* Phones: the drive bar sits under System's first chart (#1345 item 22). */}
+          {!phone && driveBar}
+          {phone && driveSheetEl}
+          {state.settings.coilMode === "heated" && <Notice>Hot coil: on each way's charts only for now. The speaker's sum here uses the cold coil.</Notice>}
+          {perRowSwitch}
+          <ViewFallback>
+          <Suspense fallback={<SystemChartsLoading perRow={narrow ? 1 : perRow} />}>
+          <SystemCharts
+            perRow={narrow ? 1 : perRow}
+            show={systemShow}
+            phone={phone ? { drive: driveBar, tabsClass: "chart-tabs" } : undefined}
+            project={stored}
+            result={system}
+            canZobel={(i) => {
+              const v = viewOf(stored, i);
+              return zobel(v.ts.re ?? 0, v.le_mh) !== null && !canonical(stored).speaker.ways[i]!.network.some((p) => p.pos === "shunt" && p.kind === "RC");
+            }}
+            onShowOffset={(i) => {
+              // The way's card on System's side panel, at its Acoustic offset (#1133).
+              if (narrow) showOnPhone("panel");
+              const name = wayName(storedRef.current, i);
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                  const card = document.querySelector<HTMLElement>(`#panel-system section.xo-way[aria-label="${CSS.escape(name)}"]`);
+                  const label = [...(card?.querySelectorAll<HTMLLabelElement>("label.ui-field-label") ?? [])].find((l) => l.textContent?.startsWith("Acoustic offset"));
+                  const input = label?.htmlFor ? document.getElementById(label.htmlFor) : null;
+                  if (!input) return;
+                  // It sits in the way's Alignment fold (#1345 item 7): open it first.
+                  for (let d = input.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+                  input.scrollIntoView({ behavior: "smooth", block: "center" });
+                  input.focus({ preventScroll: true });
+                }),
+              );
+            }}
+            onPart={(i, k, field) => {
+              // A part on the Schematic chart: its field on the way's card, selected, the row flashed (#1273).
+              track("schematic_jump", {});
+              // From Parts or Settings the way cards aren't drawn: open the Ways tab first.
+              setSystemTab("ways");
+              if (narrow) showOnPhone("panel");
+              const name = wayName(storedRef.current, i);
+              // Wait (30 frames at most) for the tab's way cards to be drawn.
+              let tries = 0;
+              const go = () => {
+                const row = document.querySelector<HTMLElement>(`#panel-system section.xo-way[aria-label="${CSS.escape(name)}"] .xo-part[data-part="${k}"]`);
+                const inputs = [...(row?.querySelectorAll<HTMLInputElement>("input") ?? [])];
+                const input = (field && inputs.find((n) => n.getAttribute("aria-label")?.endsWith(` ${field}`))) || inputs[0];
+                if (!row || !input) {
+                  if (++tries < 30) requestAnimationFrame(go);
+                  return;
+                }
+                // The parts sit in the way's Crossover fold (#1345 item 23), which may be folded: open it.
+                for (let d = row.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+                // Scroll only the side panel that holds the card: scrollIntoView would also nudge the
+                // page (and the charts) a few pixels on every click. No scrolling panel (phone): the page.
+                let box = row.parentElement;
+                while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+                if (box) {
+                  const r = input.getBoundingClientRect();
+                  const b = box.getBoundingClientRect();
+                  box.scrollTo({ top: box.scrollTop + r.top - b.top - (b.height - r.height) / 2, behavior: "smooth" });
+                } else input.scrollIntoView({ behavior: "smooth", block: "center" });
+                input.focus({ preventScroll: true });
+                input.select();
+                row.removeAttribute("data-flash");
+                void row.offsetWidth;
+                row.setAttribute("data-flash", "");
+                setTimeout(() => row.removeAttribute("data-flash"), 1600);
+              };
+              requestAnimationFrame(() => requestAnimationFrame(go));
+            }}
+            onZobel={(i) => {
+              const v = viewOf(storedRef.current, i);
+              const z = zobel(v.ts.re ?? 0, v.le_mh);
+              const x = canonical(storedRef.current).speaker.ways[i]!;
+              if (!z) return;
+              setStored(setWayXo(storedRef.current, i, { network: [...x.network, z] }), { step: true });
+              notify(`Added a Zobel across the ${wayName(storedRef.current, i).toLowerCase()}: R ${z.R} Ω, C ${z.C} µF.`);
+            }}
+            silent={silent}
+            excursion={excursion}
+            targets={targetsOn}
+            onTargets={setTargetsOn}
+            phase={sysPhase}
+            onPhase={setSysPhase}
+            nulls={sysNulls}
+            onNulls={setSysNulls}
+            zPhase={sysZPhase}
+            onZPhase={setSysZPhase}
+            level={sysLevel}
+            overlay={overlay ? { name: canonical(stored).speaker.files?.[overlayId!]?.name ?? "Measured", curve: overlay } : null}
+            nullCheck={nullWay !== null}
+            directivity={(view, hidden) => <DirectivityCard view={view} hidden={hidden} result={directivity} busy={dirFields.busy} depth_cm={cabinetDepthCm(stored)} baffle={system.baffle} levelDb={sysLevel.db} levelText={sysLevel.text} />}
           />
-        )}
-        {welcome.linkNote && <LinkNote onDismiss={welcome.dismissLinkNote} onTips={welcome.showTips} />}
+          </Suspense>
+          </ViewFallback>
+          </>
+        ) : (
+        <>
+        {!phone && driveBar}
+        {phone && driveSheetEl}
+        {welcome.linkNote && !props.badLink && <LinkNote onDismiss={welcome.dismissLinkNote} onTips={welcome.showTips} />}
         {welcome.tips && <GettingStarted onDismiss={welcome.dismissTips} onAssistant={launchAssistant} drivers={db?.drivers.length} />}
-        <Summary designs={designs} state={state} missing={solved.missing.length > 0} narrow={narrow} onJump={jumpTo} onMaxSpl={(ids) => showChart("maxspl", ids)} />
+        <Summary
+          designs={designs}
+          state={state}
+          missing={solved.missing.length > 0}
+          empty={
+            solved.missing.length > 0
+              ? {
+                  needed: solved.missing.map((p) => TS_PARAMS[p].label),
+                  onType: () => showOnPhone("panel", "driver"),
+                  ...(sel >= 0 && canonical(stored).speaker.ways[wayIdx]?.source.kind === "sim" ? { onFiles: () => setSourceReq({ way: wayIdx, trace: false }), onTrace: () => setSourceReq({ way: wayIdx, trace: true }) } : {}),
+                }
+              : undefined
+          }
+          narrow={narrow}
+          inSpeaker={sel >= 0 && wayBoxed ? wayBoxText(stored, wayIdx) : undefined}
+          noBox={sel >= 0 && !wayBoxed}
+          onJump={jumpTo}
+          onMaxSpl={(ids) => showChart("maxspl", ids)}
+        />
+        {narrow && journeyLine}
 
         {designs.length > 0 && (
           <ChartEmphasis.Provider value={emphasis}>
           <CrosshairProvider>
           <ChartTitleMenu.Provider value={narrow ? null : titleMenu}>
-            {twoFit && !narrow && (
-              <div className="charts-per-row">
-                <span className="muted">Charts per row</span>
-                <div className="unit-switch" role="group" aria-label="Charts per row">
-                  <button aria-pressed={perRow === 1} onClick={() => choosePerRow(1)} aria-label="One chart per row" title="One chart per row">
-                    <Icon name="rows1" size={18} />
-                  </button>
-                  <button aria-pressed={perRow === 2} onClick={() => choosePerRow(2)} aria-label="Two charts per row" title="Two charts per row">
-                    <Icon name="rows2" size={18} />
-                  </button>
-                </div>
-              </div>
-            )}
-            <input
-              ref={measuredInput}
-              type="file"
-              hidden
-              onChange={(e) => {
-                const f = e.currentTarget.files?.[0];
-                e.currentTarget.value = "";
-                if (f) void applyImport(f, measuredUse.current);
-              }}
-            />
+            {perRowSwitch}
+            <FilePicker openRef={measuredInput} onFile={(f) => void applyImport(f, measuredUse.current)} />
             <div className={`chart-grid${perRow === 2 && !narrow ? " two" : ""}`}>
-            <div className="chart-cell" hidden={!onScreen("response")} style={cellStyle("response")}>
+            <div className="chart-cell" hidden={!onScreen("response")} style={cellStyle("response")} data-ph-capture-attribute-ui_area="chart_response">
             <LogChart
               forum
               {...responseProps}
@@ -2086,7 +4090,6 @@ export function App(props: { initial: AppState | null }) {
               onSelect={(id) => {
                 if (id !== null) {
                   setEditAt(null);
-                  setAddOpen(false);
                 }
                 setPicked(id);
               }}
@@ -2101,118 +4104,167 @@ export function App(props: { initial: AppState | null }) {
                     </p>
                     <div className="edit-bar">
                       <div className="edit-chips" role="group" aria-label="Filters">
+                        {tunedBoxes.map((d) => (
+                          <Chip key={`fb-${d.design.id}`} pressed={picked === `fb-${d.design.id}`} onClick={() => pickChip(`fb-${d.design.id}`)}>
+                            <Dot color={d.color} />
+                            {`Fb ${d.result.summary.fb!.toFixed(1)} Hz`}
+                          </Chip>
+                        ))}
                         {[
-                          ...(state.highPass.on ? [{ key: "hp", id: "hp", text: `HP ${state.highPass.freq} Hz`, target: "all", off: false }] : []),
+                          ...(state.highPass.on ? [{ key: "hp", id: "hp", text: `High-pass ${state.highPass.freq} Hz`, target: "all", off: false }] : []),
                           ...state.eq.map((e) => ({
                             key: e.id,
                             id: `eq-${e.id}`,
-                            text: `${e.type === "peak" ? "PEQ" : e.type === "lowshelf" ? "LS" : e.type === "lowshelf1" ? "LS6" : e.type === "highshelf" ? "HS" : "LT"} ${e.type === "linkwitz" ? e.fp : e.freq} Hz`,
+                            text: `${EQ_TYPE_LABEL[e.type]} ${e.type === "linkwitz" ? e.fp : e.freq} Hz`,
                             target: e.target,
                             off: !e.on,
                           })),
                         ].map((c) => (
-                          <button
-                            key={c.key}
-                            type="button"
-                            className={`edit-chip${c.off ? " off" : ""}`}
-                            aria-pressed={picked === c.id}
-                            onClick={() => pickChip(c.id)}
-                          >
-                            <span className="dot" style={{ background: mainDesigns.find((d) => d.design.id === c.target)?.color ?? "var(--muted)" }} aria-hidden="true" />
-                            {c.text}
-                          </button>
+                          <Chip key={c.key} pressed={picked === c.id} onClick={() => pickChip(c.id)} title={c.off ? "Off: it changes nothing until it's on again" : undefined}>
+                            <Dot color={mainDesigns.find((d) => d.design.id === c.target)?.color ?? "var(--muted)"} />
+                            {c.off ? `${c.text} · off` : c.text}
+                          </Chip>
                         ))}
-                        <button type="button" className="edit-chip add" aria-expanded={addOpen} onClick={() => setAddOpen((o) => !o)}>
-                          {editAt !== null ? `+ Add at ${atLabel}` : "+ Add"}
-                        </button>
+                        <Menu
+                          label={editAt !== null ? `Add at ${atLabel}` : "Add"}
+                          icon="plus"
+                          caret={false}
+                          // The chips row scrolls sideways and would clip the list (#1554): pinned to the window.
+                          pinned="always"
+                          items={[
+                            { kind: "heading", label: editAt !== null ? `Add at ${atLabel}` : "Add at 40 Hz (tap the chart to choose)" },
+                            ...(
+                              [
+                                ["peak", "Parametric EQ", "Boost or cut around a frequency"],
+                                ["lowshelf", "Low shelf", "Raise or lower everything below"],
+                                ["highshelf", "High shelf", "Raise or lower everything above"],
+                                ["highpass", state.highPass.on ? "Move the high-pass here" : "High-pass", "Protect the cone below the cut-off"],
+                                ...(mainDesigns.some((d) => (d.design.kind === "sealed" || d.design.kind === "ib") && d.result.summary.fc !== undefined && d.result.summary.qtc !== undefined)
+                                  ? [["linkwitz", "Linkwitz Transform", "Retune a sealed box or infinite baffle"]]
+                                  : []),
+                              ] as [AddType, string, string][]
+                            ).map(([type, title, text]) => ({ label: title, description: text, onSelect: () => addAt(type) })),
+                          ]}
+                        />
                       </div>
-                      {addOpen && (
-                        <div className="edit-add" role="group" aria-label="Add a filter">
-                          <b>{editAt !== null ? `Add at ${atLabel}` : "Add at 40 Hz (tap the chart to choose)"}</b>
-                          {(
-                            [
-                              ["peak", "Parametric EQ", "Boost or cut around a frequency"],
-                              ["lowshelf", "Low shelf", "Raise or lower everything below"],
-                              ["highshelf", "High shelf", "Raise or lower everything above"],
-                              ["highpass", state.highPass.on ? "Move the high-pass here" : "High-pass", "Protect the cone below the cut-off"],
-                              ...(mainDesigns.some((d) => (d.design.kind === "sealed" || d.design.kind === "ib") && d.result.summary.fc !== undefined && d.result.summary.qtc !== undefined)
-                                ? [["linkwitz", "Linkwitz Transform", "Retune a sealed box or infinite baffle"]]
-                                : []),
-                            ] as [AddType, string, string][]
-                          ).map(([type, title, text]) => (
-                            <button key={type} type="button" className="secondary" onClick={() => addAt(type)}>
-                              <span>{title}</span>
-                              <span className="muted">{text}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
                       <span className="edit-actions">
-                        <button type="button" className="secondary" onClick={cancelEdit} disabled={!editChanged} title="Put the boxes and EQ back as they were when you opened the editor">
+                        <Button size="sm" onClick={cancelEdit} disabled={!editChanged} title="Put the boxes and EQ back as they were when you opened the editor">
                           Cancel
-                        </button>
-                        <button type="button" onClick={closeEditor}>
+                        </Button>
+                        <Button size="sm" variant="primary" onClick={closeEditor}>
                           Done
-                        </button>
+                        </Button>
                       </span>
-                      {(pickedItem || (picked === "hp" && state.highPass.on)) && (
-                        <div className="edit-point" role="group" aria-label="Filter settings">
+                      {(pickedBox || pickedItem || (picked === "hp" && state.highPass.on)) && (
+                        <div className="edit-point" role="group" aria-label={pickedBox ? "Tuning" : "Filter settings"}>
                           <div className="edit-point-head">
                             <span className="hd-left">
-                              <button type="button" className="ib" aria-label="Delete filter" title="Delete this filter" onClick={deletePicked}>
-                                <Icon name="trash" size={20} />
-                              </button>
-                              <select
-                                aria-label="Filter type"
-                                value={pickedItem ? pickedItem.type : "highpass"}
-                                onChange={(e) => changeType(e.currentTarget.value as AddType)}
-                              >
-                                <option value="peak">Parametric EQ</option>
-                                <option value="lowshelf">Low shelf</option>
-                                <option value="highshelf">High shelf</option>
-                                <option value="highpass" disabled={!!pickedItem && state.highPass.on}>
-                                  {pickedItem && state.highPass.on ? "High-pass (already on)" : "High-pass"}
-                                </option>
-                                <option value="linkwitz" disabled={pickedItem?.type !== "linkwitz" && !sealedOf(pickedTarget)}>
-                                  Linkwitz Transform
-                                </option>
-                              </select>
+                              {pickedBox ? (
+                                <>
+                                  <Dot color={pickedBox.color} />
+                                  <strong>{pickedBox.design.name}: tuning</strong>
+                                </>
+                              ) : (
+                              <>
+                              <Button variant="ghost" icon="trash" label="Delete this filter" aria-label="Delete filter" onClick={deletePicked} />
+                              <MenuSelect<AddType>
+                                label="Filter type"
+                                helpOptions={false}
+                                align="start"
+                                value={pickedItem ? (pickedItem.type as AddType) : "highpass"}
+                                // A 6 dB/oct shelf (from the dipole EQ) is none of the types to pick: the box shows its name on the EQ card.
+                                placeholder={pickedItem?.type === "lowshelf1" ? "Low shelf 6 dB/oct" : undefined}
+                                options={[
+                                  { value: "peak", label: "Parametric EQ", description: "Boost or cut around a frequency" },
+                                  { value: "lowshelf", label: "Low shelf", description: "Raise or lower everything below" },
+                                  { value: "highshelf", label: "High shelf", description: "Raise or lower everything above" },
+                                  pickedItem && state.highPass.on
+                                    ? { value: "highpass", label: "High-pass", disabled: true, description: "Already on" }
+                                    : { value: "highpass", label: "High-pass", description: "Protect the cone below the cut-off" },
+                                  pickedItem?.type !== "linkwitz" && !sealedOf(pickedTarget)
+                                    ? { value: "linkwitz", label: "Linkwitz Transform", disabled: true, description: "Needs a sealed box or infinite baffle" }
+                                    : { value: "linkwitz", label: "Linkwitz Transform", description: "Retune a sealed box or infinite baffle" },
+                                ]}
+                                onChange={changeType}
+                              />
+                              </>
+                              )}
                             </span>
+                            {!pickedBox && (
                             <span className="hd-right">
-                              <button type="button" className="ib ok" aria-label="Keep changes" title="Keep changes" onClick={keepPicked}>
-                                <Icon name="check" size={20} />
-                              </button>
-                              <button type="button" className="ib" aria-label="Cancel changes" title="Cancel changes" onClick={revertPicked}>
-                                <Icon name="close" size={20} />
-                              </button>
+                              <Button variant="ghost" icon="check" label="Keep changes" onClick={keepPicked} />
+                              <Button variant="ghost" icon="close" label="Cancel changes" onClick={revertPicked} />
                             </span>
+                            )}
                           </div>
                           <div className="edit-fields">
-                            {pickedItem && pickedItem.type === "linkwitz" ? (
+                            {pickedBox ? (
+                              <Num
+                                label="Fb"
+                                unit="Hz"
+                                commit="done"
+                                value={Math.round(pickedBox.result.summary.fb! * 10) / 10}
+                                onChange={(fb) => setStep((s) => retune(s, pickedBox.design.id, fb))}
+                                lead={
+                                  <EditSlider
+                                    label="Fb"
+                                    log
+                                    min={10}
+                                    max={200}
+                                    value={pickedBox.result.summary.fb!}
+                                    text={hzText(pickedBox.result.summary.fb!)}
+                                    onChange={(fb, start) => slideTuning(pickedBox.design.id, pickedBox.design.kind, fb, start)}
+                                  />
+                                }
+                              />
+                            ) : pickedItem && pickedItem.type === "linkwitz" ? (
                               <>
                                 <Num help="Linkwitz Transform: the resonance you want instead. Lower extends the bass (and needs more excursion and power)." label="fp" unit="Hz" value={pickedItem.fp} onChange={(fp) => patchEq(pickedItem.id, { fp: Math.round(Math.min(pickedItem.f0, Math.max(5, fp)) * 10) / 10 })} />
                                 <Num help="Linkwitz Transform: the Q you want. 0.707 is flat (Butterworth); 0.5 is tighter, more gradual." label="Qp" value={pickedItem.qp} onChange={(qp) => patchEq(pickedItem.id, { qp })} />
                               </>
                             ) : pickedItem ? (
                               <>
-                                <Num help="Centre (or corner) frequency of this EQ band." label="Freq" unit="Hz" value={pickedItem.freq} onChange={(freq) => patchEq(pickedItem.id, { freq: Math.min(500, Math.max(10, freq)) })} />
-                                <Num help="Boost (+) or cut (−) in dB. Every +6 dB needs four times the power and doubles the excursion." label="Gain" unit="dB" value={pickedItem.gain_db} min={-24} onChange={(gain_db) => patchEq(pickedItem.id, { gain_db: Math.min(24, gain_db) })} />
+                                <Num
+                                  help="Centre (or corner) frequency of this EQ band."
+                                  label="Freq"
+                                  unit="Hz"
+                                  value={pickedItem.freq}
+                                  onChange={(freq) => patchEq(pickedItem.id, { freq: Math.min(500, Math.max(10, freq)) })}
+                                  lead={draggableEq(pickedItem) && <EditSlider label="Freq" log min={10} max={500} value={pickedItem.freq} text={hzText(pickedItem.freq)} onChange={(f, start) => slideEq(pickedItem.id, { f }, start)} />}
+                                />
+                                <Num
+                                  help="Boost (+) or cut (−) in dB. Every +6 dB needs four times the power and doubles the excursion."
+                                  label="Gain"
+                                  unit="dB"
+                                  value={pickedItem.gain_db}
+                                  min={-24}
+                                  onChange={(gain_db) => patchEq(pickedItem.id, { gain_db: Math.min(24, gain_db) })}
+                                  lead={draggableEq(pickedItem) && <EditSlider label="Gain" min={-24} max={24} value={pickedItem.gain_db} text={`${pickedItem.gain_db} dB`} onChange={(g, start) => slideEq(pickedItem.id, { g }, start)} />}
+                                />
                                 {pickedItem.type !== "lowshelf1" && <Num help="Width of the band: higher Q is narrower. About 0.7 for broad shaping, 2–5 to fix a peak." label="Q" value={pickedItem.q} onChange={(q) => patchEq(pickedItem.id, { q })} />}
                               </>
                             ) : (
                               <>
-                                <Num help="Corner frequency of the high-pass (subsonic) filter. A few Hz below a ported box's tuning keeps the cone from flapping below it." label="Freq" unit="Hz" value={hp.freq} onChange={(freq) => setState((s) => moveHighPass(s, freq))} />
-                                <Select<number>
+                                <Num
+                                  help="Corner frequency of the high-pass (subsonic) filter. A few Hz below a ported box's tuning keeps the cone from flapping below it."
+                                  label="Freq"
+                                  unit="Hz"
+                                  value={hp.freq}
+                                  onChange={(freq) => setState((s) => moveHighPass(s, freq))}
+                                  lead={<EditSlider label="Freq" log min={5} max={200} value={hp.freq} text={hzText(hp.freq)} onChange={slideHighPass} />}
+                                />
+                                <Choose<number>
                                   help="How steeply the filter cuts below its frequency: 12 dB/oct is gentle, 24 dB/oct protects a ported box much better."
+                                  helpOptions={false}
                                   label="Slope"
                                   value={hp.order}
-                                  options={(hp.type === "butterworth" ? [1, 2, 3, 4] : [2, 4]).map((o) => ({ value: o, text: `${o * 6} dB/oct` }))}
+                                  options={(hp.type === "butterworth" ? [1, 2, 3, 4] : [2, 4]).map((o) => ({ value: o, label: `${o * 6} dB/oct` }))}
                                   onChange={(order) => setStep((s) => ({ ...s, highPass: { ...s.highPass, order } }))}
                                 />
                               </>
                             )}
                           </div>
-                          <p className="hint edit-hint">Drag its handle on the chart to move it. Delete removes it.</p>
+                          {!pickedBox && <p className="hint edit-hint">Drag its handle on the chart to move it. Delete removes it.</p>}
                           {pickedItem && pickedFix && (
                             <div className="edit-fit" role="alert">
                               <span>
@@ -2220,33 +4272,37 @@ export function App(props: { initial: AppState | null }) {
                                   ? `Over ${pickedFix.worst.kind === "xmax" || pickedFix.worst.kind === "pr" ? LIMIT_NAME[pickedFix.worst.kind] : LIMIT_NAME[pickedFix.worst.kind].toLowerCase()} (${Math.round(pickedFix.worst.ratio * 100)} %) at ${pickedFix.worst.f < 100 ? pickedFix.worst.f.toFixed(1) : Math.round(pickedFix.worst.f)} Hz with this ${pickedItem.type === "linkwitz" ? "filter" : pickedItem.gain_db > 0 ? "boost" : "setting"}.`
                                   : "Past a limit with this filter."}
                               </span>
-                              <button type="button" className="secondary edit-fix" onClick={fixPicked}>
+                              <Button size="sm" className="edit-fix" onClick={fixPicked}>
                                 {"gain_db" in pickedFix.fit ? `Cut to ${pickedFix.fit.gain_db > 0 ? "+" : ""}${pickedFix.fit.gain_db.toFixed(1)} dB` : `Raise fp to ${pickedFix.fit.fp.toFixed(1)} Hz`}
-                              </button>
+                              </Button>
                             </div>
                           )}
                         </div>
                       )}
                     </div>
                   </>
+                ) : wayPartCount > 0 ? (
+                  // The way's charts run through its crossover parts (System): say so, with the way there.
+                  <p className="hint chart-parts-hint">
+                    Through this way's {wayPartCount === 1 ? "crossover part" : `${wayPartCount} crossover parts`}.{" "}
+                    <Button variant="ghost" size="sm" onClick={() => setSel(SYSTEM)}>
+                      System ›
+                    </Button>
+                  </p>
                 ) : undefined
               }
               actions={
                 <>
                 {designs.some((d) => d.result.parts) && (
-                  <button
-                    className={`chip${showParts ? " on" : ""}`}
-                    aria-pressed={showParts}
-                    onClick={toggleParts}
-                    title="Transmission lines: the cone (dashed) and the mouth (dotted) on their own, as well as the sum"
-                  >
+                  <Chip pressed={showParts} onClick={toggleParts} title="Transmission lines: the cone (dashed) and the mouth (dotted) on their own, as well as the sum">
                     Cone + mouth
-                  </button>
+                  </Chip>
                 )}
-                <button
-                  type="button"
+                {/* A tweeter's chart has nothing to drag: EQ points stop at 500 Hz, below its band (#1128). */}
+                {!(sel >= 0 && NO_BOX_ROLES.includes(canonical(stored).speaker.ways[wayIdx]?.role ?? "woofer")) && (
+                <Chip
                   className="chart-edit"
-                  aria-pressed={editing}
+                  pressed={editing}
                   onClick={() => {
                     if (editing) return closeEditor();
                     // Not chooseSplMode: the remembered scale stays as it was, and Done puts it back.
@@ -2258,17 +4314,20 @@ export function App(props: { initial: AppState | null }) {
                 >
                   <Icon name="pencil" size={14} />
                   Edit
-                </button>
+                </Chip>
+                )}
                 {/* Editing works on the relative view, so the scale switch steps aside until Done. */}
                 {!editing && (
-                  <div className="unit-switch" role="group" aria-label="SPL scale">
-                    <button aria-pressed={splMode === "relative"} onClick={() => chooseSplMode("relative")} title="Each design's passband at 0 dB, with −3 and −6 dB lines">
-                      Relative
-                    </button>
-                    <button aria-pressed={splMode === "absolute"} onClick={() => chooseSplMode("absolute")} title="Sound pressure level in dB SPL">
-                      dB SPL
-                    </button>
-                  </div>
+                  <Segmented
+                    variant="pill"
+                    label="SPL scale"
+                    value={splMode}
+                    options={[
+                      { value: "relative", label: "Relative", hint: "Each design's passband at 0 dB, with −3 and −6 dB lines" },
+                      { value: "absolute", label: "dB SPL", hint: "Sound pressure level in dB SPL" },
+                    ]}
+                    onChange={chooseSplMode}
+                  />
                 )}
                 </>
               }
@@ -2285,7 +4344,7 @@ export function App(props: { initial: AppState | null }) {
                 className="chart-tabs"
               />
             )}
-            <div className="chart-cell" hidden={!onScreen("excursion")} style={cellStyle("excursion")}>
+            <div className="chart-cell" hidden={!onScreen("excursion")} style={cellStyle("excursion")} data-ph-capture-attribute-ui_area="chart_excursion">
             <LogChart
               forum
               {...excursionChart(chartInput, xView)}
@@ -2293,37 +4352,28 @@ export function App(props: { initial: AppState | null }) {
               info={motionInfo(xView, "cone", state.settings.excursion)}
               foot={<LowDriveNote state={state} chart="excursion" hidden={false} onRated={useRatedPower} />}
               actions={
-                narrow ? (
-                  <Menu
-                    label={xviewUnit(xView, state.settings.units)}
-                    ariaLabel={`Show: ${XVIEWS[xView].name}`}
-                    variant="ghost"
-                    align="end"
-                    items={XVIEW_ORDER.map((k) => ({
-                      label: XVIEWS[k].name,
-                      detail: xviewUnit(k, state.settings.units),
-                      checked: k === xView,
-                      onSelect: () => chooseXView(k),
-                    }))}
-                  />
-                ) : (
-                  <Segmented<XView>
-                    label="Show"
-                    value={xView}
-                    options={XVIEW_ORDER.map((k) => ({ value: k, label: xviewUnit(k, state.settings.units), title: XVIEWS[k].hint }))}
-                    onChange={chooseXView}
-                  />
-                )
+                // One "mm ▾" picker in the Program picker's look; each unit with its line (#1345 item 15).
+                <MenuSelect
+                  look="header"
+                  label="Show"
+                  align="end"
+                  helpOptions={false}
+                  repick
+                  value={xView}
+                  display={xviewUnit(xView, state.settings.units)}
+                  options={XVIEW_ORDER.map((k) => ({ value: k, label: xviewUnit(k, state.settings.units), description: XVIEWS[k].hint }))}
+                  onChange={chooseXView}
+                />
               }
             />
             </div>
             {hasPr && (
-              <div className="chart-cell" hidden={!onScreen("pr")} style={cellStyle("pr")}>
+              <div className="chart-cell" hidden={!onScreen("pr")} style={cellStyle("pr")} data-ph-capture-attribute-ui_area="chart_pr">
                 <LogChart forum {...prChart(chartInput, xView)} hidden={!onScreen("pr")} info={motionInfo(xView, "pr", state.settings.excursion)} />
               </div>
             )}
             {hasPort && (
-              <div className="chart-cell" hidden={!onScreen("port")} style={cellStyle("port")}>
+              <div className="chart-cell" hidden={!onScreen("port")} style={cellStyle("port")} data-ph-capture-attribute-ui_area="chart_port">
                 <LogChart
                   forum
                   {...portChart(chartInput)}
@@ -2333,12 +4383,12 @@ export function App(props: { initial: AppState | null }) {
               </div>
             )}
             {hasBoxPressure && (
-              <div className="chart-cell" hidden={!onScreen("pressure")} style={cellStyle("pressure")}>
+              <div className="chart-cell" hidden={!onScreen("pressure")} style={cellStyle("pressure")} data-ph-capture-attribute-ui_area="chart_pressure">
                 <LogChart forum {...pressureChart(chartInput)} hidden={!onScreen("pressure")} />
               </div>
             )}
             {hasAir && (
-              <div className="chart-cell" hidden={!onScreen("air")} style={cellStyle("air")}>
+              <div className="chart-cell" hidden={!onScreen("air")} style={cellStyle("air")} data-ph-capture-attribute-ui_area="chart_air">
               <AirChart
                 designs={designs}
                 freq={freq}
@@ -2350,7 +4400,7 @@ export function App(props: { initial: AppState | null }) {
               />
               </div>
             )}
-            <div className="chart-cell" hidden={!onScreen("maxspl")} style={cellStyle("maxspl")}>
+            <div className="chart-cell" hidden={!onScreen("maxspl")} style={cellStyle("maxspl")} data-ph-capture-attribute-ui_area="chart_maxspl">
             <LogChart
               {...maxSplChart(chartInput, maxMode)}
               hidden={!onScreen("maxspl")}
@@ -2366,40 +4416,31 @@ export function App(props: { initial: AppState | null }) {
               info={
                 winisdWatts ? (
                   <p>
-                    Watts as WinISD counts them (Settings → Watts): into the coil and the amp + cable together, with a hot coil's Re. The amplifier volts, amps and watts are real.
+                    Watts as WinISD counts them (System → Settings → Watts): into the coil and the amp + cable together, with a hot coil's Re. The amplifier volts, amps and watts are real.
                   </p>
                 ) : undefined
               }
               actions={
                 <>
-                  {narrow ? (
-                    <Menu
-                      label={MAX_MODE_INFO[maxMode].label}
-                      ariaLabel={`Show: ${MAX_MODE_INFO[maxMode].name}`}
-                      variant="ghost"
-                      align="end"
-                      items={MAX_MODES.map((m) => ({
-                        label: MAX_MODE_INFO[m].name,
-                        detail: MAX_MODE_INFO[m].unit,
-                        checked: m === maxMode,
-                        onSelect: () => chooseMaxMode(m),
-                      }))}
-                    />
-                  ) : (
-                    <Segmented<MaxMode>
-                      label="Show"
-                      value={maxMode}
-                      options={MAX_MODES.map((m) => ({ value: m, label: MAX_MODE_INFO[m].label, title: MAX_MODE_INFO[m].hint }))}
-                      onChange={chooseMaxMode}
-                    />
-                  )}
+                  {/* One "SPL ▾" picker in the Program picker's look (#1345 item 16). */}
+                  <MenuSelect
+                    look="header"
+                    label="Show"
+                    align="end"
+                    helpOptions={false}
+                    repick
+                    value={maxMode}
+                    display={MAX_MODE_INFO[maxMode].label}
+                    options={MAX_MODES.map((m) => ({ value: m, label: MAX_MODE_INFO[m].label, description: MAX_MODE_INFO[m].hint }))}
+                    onChange={chooseMaxMode}
+                  />
                   <ProgramControl signal={state.settings.signal} narrow={narrow} onChange={(signal) => setState((st) => ({ ...st, settings: { ...st.settings, signal } }))} />
                 </>
               }
             />
             </div>
             {hasPower && (
-              <div className="chart-cell" hidden={!onScreen("power")} style={cellStyle("power")}>
+              <div className="chart-cell" hidden={!onScreen("power")} style={cellStyle("power")} data-ph-capture-attribute-ui_area="chart_power">
                 <PowerChart
                   designs={designs}
                   hidden={!onScreen("power")}
@@ -2413,28 +4454,30 @@ export function App(props: { initial: AppState | null }) {
                 />
               </div>
             )}
-            <div className="chart-cell" hidden={!onScreen("impedance")} style={cellStyle("impedance")}>
+            <div className="chart-cell" hidden={!onScreen("impedance")} style={cellStyle("impedance")} data-ph-capture-attribute-ui_area="chart_impedance">
             <LogChart
               hidden={!onScreen("impedance")}
               {...impedanceChart(chartInput, zMode, impedanceExtra)}
               actions={
-                <div className="unit-switch" role="group" aria-label="Show">
-                  <button aria-pressed={zMode === "ohms"} onClick={() => chooseZMode("ohms")} title="How many ohms the amplifier sees at each frequency">
-                    Ω
-                  </button>
-                  <button
-                    aria-pressed={zMode === "phase"}
-                    onClick={() => chooseZMode("phase")}
-                    title="The phase angle between voltage and current: positive is inductive, negative capacitive. Near ±45° the amplifier's output stage works hardest for the power it delivers."
-                  >
-                    Phase
-                  </button>
-                </div>
+                <Segmented
+                  variant="pill"
+                  label="Show"
+                  value={zMode}
+                  options={[
+                    { value: "ohms", label: "Ω", hint: "How many ohms the amplifier sees at each frequency" },
+                    {
+                      value: "phase",
+                      label: "Phase",
+                      hint: "The phase angle between voltage and current: positive is inductive, negative capacitive. Near ±45° the amplifier's output stage works hardest for the power it delivers.",
+                    },
+                  ]}
+                  onChange={chooseZMode}
+                />
               }
             />
             </div>
             {zaDesigns.length > 0 && (
-              <div className="chart-cell" hidden={!onScreen("za")} style={cellStyle("za")}>
+              <div className="chart-cell" hidden={!onScreen("za")} style={cellStyle("za")} data-ph-capture-attribute-ui_area="chart_za">
               <LogChart
                 {...zaChart(chartInput)}
                 hidden={!onScreen("za")}
@@ -2450,7 +4493,7 @@ export function App(props: { initial: AppState | null }) {
               </div>
             )}
             {onScreen("transient") && (
-              <div className="chart-cell" style={cellStyle("transient")}>
+              <div className="chart-cell" style={cellStyle("transient")} data-ph-capture-attribute-ui_area="chart_transient">
                 <TimeChart
                   title={transientView === "impulse" ? "Impulse response" : "Step response"}
                   curves={transients}
@@ -2458,29 +4501,32 @@ export function App(props: { initial: AppState | null }) {
                   from_ms={-5}
                   to_ms={transientView === "impulse" ? 60 : 120}
                   actions={
-                    <TabRow<"impulse" | "step">
-                      tabs={[
-                        { id: "impulse", label: "Impulse" },
-                        { id: "step", label: "Step" },
+                    <Segmented<"impulse" | "step">
+                      variant="pill"
+                      label="Impulse or step response"
+                      value={transientView}
+                      options={[
+                        { value: "impulse", label: "Impulse" },
+                        { value: "step", label: "Step" },
                       ]}
-                      selected={transientView}
-                      onSelect={setTransientView}
-                      ariaLabel="Impulse or step response"
-                      className="chart-tabs"
+                      onChange={setTransientView}
                     />
                   }
                   foot={
+                <>
                 <p className="hint">
                   What each box puts out for a click (impulse) and for the voltage switched on and held (step), at 1 m, with
                   EQ and the high-pass filter, as Hornresp shows it (the response up to 20&nbsp;kHz, from radiated power).
                   The box alone: no baffle step or room gain. A positive start means the cone moves out. A sealed box&rsquo;s
                   step falls back quickly; a ported box&rsquo;s or a line&rsquo;s rings on as the port or line keeps sounding.
                 </p>
+                {transientsPending && <p className="hint" role="status">Working out the open baffle&hellip;</p>}
+                </>
                   }
                 />
               </div>
             )}
-            <div className="chart-cell" hidden={!onScreen("delay")} style={cellStyle("delay")}>
+            <div className="chart-cell" hidden={!onScreen("delay")} style={cellStyle("delay")} data-ph-capture-attribute-ui_area="chart_delay">
               <LogChart {...delayChart(chartInput)} hidden={!onScreen("delay")} />
             </div>
             </div>
@@ -2491,81 +4537,31 @@ export function App(props: { initial: AppState | null }) {
         {/* Only once there's a measurement: adding one is in the Response and Impedance chart menus (and Open). */}
         {mainDesigns.length > 0 && state.measured.length > 0 && <MeasuredCard measured={state.measured} designs={mainDesigns} onChange={(measured) => setStep((s) => ({ ...s, measured }))} />}
 
-        <footer className="site-footer muted">
-          <p className="footer-about">
-            Speaker Box Genius is a free speaker box simulator for sealed, ported, passive radiator, bandpass and transmission line boxes, checked
-            against WinISD and Hornresp. New to box design? Start with{" "}
-            <a href="/guides/sealed-vs-ported/">sealed, ported or passive radiator</a>,{" "}
-            <a href="/guides/passive-radiator-box/">designing a passive radiator box</a>,{" "}
-            <a href="/guides/port-chuffing/">how big a port should be</a> or{" "}
-            <a href="/guides/car-subwoofer/">car subwoofer boxes</a>. Coming from WinISD? See <a href="/winisd-alternative/">what's the same and what's new</a>.
-          </p>
-          <nav className="footer-nav" aria-label="Site">
-            <div>
-              <h3>Learn</h3>
-              <ul>
-                <li><a href="/guides/">Guides</a></li>
-                <li><a href="/drivers/">Drivers</a></li>
-                <li><a href="/calculators/">Calculators</a></li>
-                <li><a href="/validation/">Validation</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3>Project</h3>
-              <ul>
-                <li><a href="/about/">About</a></li>
-                <li>
-                  <a href="/changelog/">
-                    Changelog{import.meta.env.VITE_APP_VERSION ? ` · v${import.meta.env.VITE_APP_VERSION}` : ""}
-                  </a>
-                </li>
-                <li><a href={REPO}>GitHub</a></li>
-                <li><a href={`${REPO}/blob/main/LICENSE`}>Licence</a></li>
-                <li><a href="/privacy/">Privacy</a></li>
-              </ul>
-            </div>
-            <div>
-              <h3>Help</h3>
-              <ul>
-                {!welcome.tips && (
-                  <li>
-                    <button type="button" className="link" onClick={welcome.showTips}>
-                      Getting started tips
-                    </button>
-                  </li>
-                )}
-                <li>
-                  <a href={reportUrl(shareUrl())} target="_blank" rel="noopener">
-                    Report a problem
-                  </a>
-                </li>
-                <li><a href={`${REPO}/blob/main/docs/data-sources.md`}>Driver data credits</a></li>
-              </ul>
-            </div>
-          </nav>
-          <p className="footer-fine">
-            Small-signal lumped model: no Bl/Cms non-linearity (port compression and a hot voice coil are in Settings). Box losses Ql{" "}
-            {qText(state.settings.losses.ql)}, Qa {qText(state.settings.losses.qa)}, Qp {qText(state.settings.losses.qp)}. Free for non-commercial use.
-          </p>
-        </footer>
+        </>
+        )}
+        <AppFooter tipsOpen={welcome.tips} onShowTips={welcome.showTips} reportUrl={() => reportUrl(shareUrl())} />
       </main>
       <DesignAssistant
         open={assistant}
         onClose={() => setAssistant(false)}
-        onHaveDriver={() => {
+        onLaunchChoice={(choice) => {
+          track("start_choice", { choice, from: launchedBy.current });
+          if (choice === "driver" || choice === "speaker" || choice === "assistant" || choice === "demo") freshFromLauncher();
+        }}
+        onRecent={(r) => void openRecent(r)}
+        onAllRecent={() => {
           setAssistant(false);
-          choosePanel("driver");
-          setPhoneView("panel");
-          window.scrollTo({ top: 0 });
-          pickToCharts.current = true;
-          // Straight into the driver database's search, as soon as its list has loaded (a few seconds at most).
-          const started = Date.now();
-          const openSearch = () => {
-            const b = document.querySelector<HTMLButtonElement>("#panel-driver .dv-body .browse:not(:disabled)");
-            if (b) b.click();
-            else if (Date.now() - started < 5000) setTimeout(openSearch, 150);
-          };
-          setTimeout(openSearch, 60);
+          setOpenWin(true);
+        }}
+        onFile={(f) => {
+          setAssistant(false);
+          void importFile(f);
+        }}
+        onHaveDriver={() => {
+          // Start with a driver: what it does, then the driver (or its T/S typed in), then its boxes.
+          setAssistant(false);
+          setStarting(true);
+          setAddingWay("woofer");
         }}
         onDemo={() => {
           setAssistant(false);
@@ -2577,8 +4573,13 @@ export function App(props: { initial: AppState | null }) {
         base={state}
         onPortLimit={(portLimit_ms) => set("settings", { ...state.settings, portLimit_ms })}
         shared={shared}
-        onOpen={(d, rs, goal) => {
-          const next = openResults(state, d, rs, goal);
+        onOpen={(d, rs, goal, clicked) => {
+          const opened = openResults(state, d, rs, goal, clicked);
+          // Its way named by the driver's type (Subwoofer, Woofer, Full-range…).
+          const named = setRole(opened, 0, roleOfType(typeOf(d.id)));
+          const next = typeof named === "string" ? opened : named;
+          // A new project: its own draft, so the one it replaces stays in Recent.
+          newDraft();
           setStep(() => next);
           // The new boxes: their volumes and tuning first (the charts on phones).
           choosePanel("boxes");
@@ -2596,119 +4597,189 @@ export function App(props: { initial: AppState | null }) {
                   : `${r.vb_l} L ${r.box === "sealed" ? "sealed" : "ported"} box`,
             )
             .join(" and ");
-          notify(`Started with the ${d.name} in a ${boxes}, at ${goal.power_w} W${goal.use === "car" ? " with cabin gain" : ""}.`);
+          const started = `Started with the ${d.name} in a ${boxes}, at ${goal.power_w} W${goal.use === "car" ? " with cabin gain" : ""}.`;
+          // A box it opened that the assistant graded over a limit (#1115): say so, and Show opens Checks on it.
+          const k = rs.slice(0, next.designs.length).findIndex((r) => r.over.length > 0);
+          if (k >= 0) {
+            const r = rs[k]!;
+            const kind = r.box === "sealed" ? "sealed" : r.box === "vented" ? "ported" : r.box === "pr" ? "passive radiator" : r.box === "bandpass" ? "bandpass" : "line";
+            const issue = `${r.over[0]}:${next.speaker.ways[0]?.id ?? "w1"}:${next.designs[k]!.id}`;
+            notify(`${started} The ${kind} box is over a limit at ${goal.power_w} W.`, { label: "Show", plain: true, run: () => openChecks(issue, "toast") });
+          } else notify(started);
           showChart("response", []);
         }}
       />
       <nav className="phone-nav" aria-label="Screens" data-bottom-bar>
+        <div className="phone-bar">
+        {phoneBar && <WaySwitcher project={stored} sel={selNow} onSelect={pickView} onAdd={() => openAddWay("tweeter")} canAdd={canAddWay} settings={{ open: settingsOpen, onSelect: openSettings }} />}
+        {buildOpen ? (
+          <PanelTabs<"cabinet" | "cut" | "none">
+            value={phoneView === "panel" ? "cabinet" : buildScreen === "cut" ? "cut" : "none"}
+            items={[
+              { id: "cabinet", label: "Cabinet", icon: "box", controls: "panel-build" },
+              { id: "cut", label: "Cut list", icon: "sheet", controls: null },
+            ]}
+            onChange={(t) => {
+              if (t === "cut") {
+                setBuildScreen("cut");
+                setPhoneView("charts");
+              } else setPhoneView("panel");
+              window.scrollTo({ top: 0 });
+            }}
+            lead={{
+              id: "views",
+              label: "Views",
+              selected: phoneView === "charts" && buildScreen === "views",
+              onSelect: () => {
+                setBuildScreen("views");
+                setPhoneView("charts");
+                window.scrollTo({ top: 0 });
+              },
+            }}
+            className="phone-tabs"
+            idPrefix="ptab-"
+          />
+        ) : system ? (
+          <PanelTabs
+            value={systemTab}
+            items={[
+              { id: "ways", label: "Ways", icon: "passive", controls: "panel-system" },
+              { id: "parts", label: "Parts", icon: "table", controls: null },
+            ]}
+            onChange={(t) => {
+              setSystemTab(t);
+              setPhoneView("panel");
+              window.scrollTo({ top: 0 });
+            }}
+            lead={{
+              id: "charts",
+              label: "Charts",
+              selected: phoneView === "charts",
+              onSelect: () => {
+                setPhoneView("charts");
+                window.scrollTo({ top: 0 });
+              },
+            }}
+            className="phone-tabs"
+            idPrefix="ptab-"
+          />
+        ) : (
         <PanelTabs
           value={panel}
           onChange={(p) => showOnPhone("panel", p)}
           badges={tabBadges}
+          items={wayPanels}
           lead={{ id: "charts", label: "Charts", selected: phoneView === "charts", onSelect: () => showOnPhone("charts") }}
           className="phone-tabs"
           idPrefix="ptab-"
         />
+        )}
+        </div>
       </nav>
       {submit && (
-        <SubmitDialog
-          open
-          onClose={() => setSubmit(null)}
-          initial={submit.init}
-          {...dbLookup(db)}
-          githubUrl={submit.github}
-          onFix={() => {
-            setSubmit(null);
-            if (submit.init.kind === "driver") {
-              choosePanel("driver");
-              setPhoneView("panel");
-              setTsOpen(true);
-            }
-          }}
-          status={submitStatus}
-          siteKey={TURNSTILE_SITE_KEY}
-          onSubmit={(fields, credit, token) => {
-            track("submit_sent", { kind: submit.init.kind });
-            setSubmitStatus({ kind: "sending" });
-            sendSubmission(SUBMIT_ENDPOINT, fields, credit, token).then((r) =>
-              setSubmitStatus(r.ok ? { kind: "done", prUrl: r.prUrl, prNumber: r.prNumber, dryRun: r.dryRun } : { kind: "failed", message: r.message }),
-            );
-          }}
-        />
+        <KeepClosedOnError onError={() => setSubmit(null)}>
+          <Suspense fallback={null}>
+            <SubmitDialog
+              open
+              onClose={() => setSubmit(null)}
+              initial={submit.init}
+              {...dbLookup(db)}
+              githubUrl={submit.github}
+              onFix={() => {
+                setSubmit(null);
+                if (submit.init.kind === "driver") {
+                  choosePanel("driver");
+                  setPhoneView("panel");
+                  setTsOpen(true);
+                }
+              }}
+              status={submitStatus}
+              siteKey={TURNSTILE_SITE_KEY}
+              onSubmit={(fields, credit, token) => {
+                track("submit_sent", { kind: submit.init.kind });
+                setSubmitStatus({ kind: "sending" });
+                sendSubmission(SUBMIT_ENDPOINT, fields, credit, token).then((r) =>
+                  setSubmitStatus(r.ok ? { kind: "done", prUrl: r.prUrl, prNumber: r.prNumber, dryRun: r.dryRun } : { kind: "failed", message: r.message }),
+                );
+              }}
+            />
+          </Suspense>
+        </KeepClosedOnError>
       )}
+      <ChecksPanel
+        open={checks.open}
+        focus={checks.focus}
+        back={checks.back}
+        narrow={narrow}
+        drive={driveAt(state, 1)}
+        fix={fixCard?.card}
+        onFix={onFixAction}
+        onClose={() => setChecks({ open: false, focus: null })}
+        onAction={onCheckAction}
+        onAccept={onCheckAccept}
+        onUnaccept={onCheckUnaccept}
+      />
       {toast && (
         <div className="toast" role="status" key={toast.id}>
           <span>{toast.text}</span>
-          {toast.action && (
-            <button
-              className="link"
-              onClick={() => {
-                const run = toast.action!.run;
-                setToast(null);
-                run();
-              }}
-            >
-              <Sparkle />
-              {toast.action.label}
-            </button>
-          )}
-          {canUndo && (
-            <button
-              className="link"
-              onClick={() => {
-                undo();
-                setToast(null);
-              }}
-            >
-              Undo
-            </button>
-          )}
-          <button className="link toast-close" onClick={() => setToast(null)} aria-label="Dismiss">
-            ×
-          </button>
+          <div className="toast-actions">
+            {toast.action && !(toast.action.label === "Undo" && !toast.changed) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (tooSoon(toast.id)) return;
+                  const run = toast.action!.run;
+                  setToast(null);
+                  run();
+                }}
+              >
+                {!toast.action.plain && <Sparkle />}
+                {toast.action.label}
+              </Button>
+            )}
+            {canUndo && toast.changed && !toast.noUndo && toast.action?.label !== "Undo" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (tooSoon(toast.id)) return;
+                  undo();
+                  setToast(null);
+                }}
+              >
+                Undo
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" className="toast-close" icon="close" label="Dismiss" onClick={() => setToast(null)} />
+          </div>
         </div>
       )}
     </div>
     </SubmitPrContext.Provider>
     </UnitsContext.Provider>
+    </ChecksContext.Provider>
+    </NotifyContext.Provider>
   );
 }
 
-/** What the port checks need to know about a design: its simulated peak port speed and the box it sits in. */
-function portContext(state: AppState, designs: Design[], id: string) {
-  const r = designs.find((x) => x.design.id === id)?.result;
-  const fMin = checkFromHz(state.highPass.on, r?.summary.f3);
-  const peakOf = (a: Float64Array | null | undefined) => {
-    if (!r || !a) return null;
-    let m = 0;
-    for (let i = 0; i < r.freq.length; i++) if (r.freq[i]! >= fMin && a[i]! > m) m = a[i]!;
-    return m;
-  };
-  const peak = peakOf(r?.portVelocity);
-  const rearPeak = peakOf(r?.rearPortVelocity);
-  const v = state.volume;
-  let internalMax_cm: number | null = null;
-  let boxMode_hz: number | null = null;
-  if (v.link === id) {
-    internalMax_cm = insideLongest_cm(shapeOf(v), v.wall_mm);
-    boxMode_hz = lowestMode_hz(shapeOf(v), v.wall_mm, airOf(state).c);
-  }
-  return {
-    portVelocity: peak,
-    rearPortVelocity: rearPeak,
-    internalMax_cm,
-    boxMode_hz,
-    portVelocityAt: r?.summary.portVelocityAt ?? "throat",
-    portCompression: r?.summary.portCompression ?? null,
-    portLimit: portLimitOf(state),
-    rms: state.settings.velocity === "rms",
-    drive: driveLabel(state),
-  };
-}
 
 /** A deep-bass note, in words: where, and the drive that keeps it within Xmax. */
 function deepText(deep: NonNullable<Limits["deep"]>, state: AppState): string {
   return `Past Xmax only below ${deep.below_hz.toFixed(0)} Hz (0.7 × the tuning), within it up to ${driveAt(state, deep.scale)}: fine for most music, which has little energy that low. A subsonic filter removes it.`;
+}
+
+/** A below-the-floor cone peak, in words (a tooltip). */
+function belowTitle(b: NonNullable<Limits["below"]>): string {
+  return `Below ${b.floor_hz.toFixed(0)} Hz, with nothing to stop it: the cone reaches ${b.mm.toFixed(1)} mm at ${b.at_hz.toFixed(0)} Hz. A subsonic high-pass stops it.`;
+}
+
+
+/** A PR box whose F3 sits well above its tuning (the added mass makes it sag), as a hint; null otherwise. */
+function prSagText(d: Design): string | null {
+  const { f3, fb } = d.result.summary;
+  if (d.design.kind !== "pr" || d.compare || typeof f3 !== "number" || typeof fb !== "number" || !(f3 > 1.4 * fb)) return null;
+  return `${shortName(d.label)}: F3 ${f3.toFixed(1)} Hz is well above its ${fb.toFixed(1)} Hz tuning: this much added mass makes the PRs sag. More or bigger PRs, or a bigger box, keep it flatter.`;
 }
 
 /**
@@ -2733,30 +4804,30 @@ function StatusStrip({
   return (
     <div className="status-strip" role="group" aria-label="Boxes at a glance">
       {/* The drive the limits are checked at: set on the charts, so it's shown (not edited) here. */}
-      <button type="button" className="strip-box strip-power" onClick={onPower} title="The power the limits are checked at. Change it on the charts." aria-label={`Drive ${drive}: change it on the charts`}>
+      <Chip className="strip-box strip-power" onClick={onPower} title="The power the limits are checked at. Change it on the charts." label={`Power ${drive}: change it on the charts`}>
         <span aria-hidden="true">⚡</span>
         {drive}
-      </button>
+      </Chip>
       {mains.map((d) => {
         const l = limitsOf(d.result, state.xmax_mm, state.highPass.on, portLimitOf(state), airLimitOf(state));
         const f3 = d.result.summary.f3;
         const first = l.over[0] ?? null;
-        const jump = first ?? (l.deep ? "xmax" : null);
+        const jump = first ?? (l.deep || l.below ? "xmax" : null);
         return (
-          <button
+          <Chip
             key={d.design.id}
-            type="button"
-            className={`strip-box${first ? " is-over" : ""}`}
+            className="strip-box"
+            tone={first ? "over" : "neutral"}
             onClick={() => onJump(jump, [d.design.id])}
-            title={first ? `Show the ${LIMIT_NAME[first]} chart` : l.deep ? deepText(l.deep, state) : "Show the response"}
+            title={first ? `Show the ${LIMIT_NAME[first]} chart` : l.deep ? deepText(l.deep, state) : l.below ? belowTitle(l.below) : "Show the response"}
           >
-            <span className="dot" style={{ background: d.color }} aria-hidden="true" />
+            <Dot color={d.color} />
             <span className="strip-name">{shortName(d.label)}</span>
             <span className="strip-f3">{f3 === null ? "–" : `F3 ${f3.toFixed(0)}`}</span>
-            <span className={first ? "over" : l.deep ? "deep" : "ok"}>
-              {first ? `⚠ ${LIMIT_NAME[first]}${l.over.length > 1 ? ` +${l.over.length - 1}` : ""}` : l.deep ? `Xmax <${l.deep.below_hz.toFixed(0)} Hz` : "OK"}
+            <span className={first ? "over" : l.deep ? "deep" : l.below ? (l.below.red ? "over" : "deep") : "ok"}>
+              {first ? `⚠ ${LIMIT_NAME[first]}${l.over.length > 1 ? ` +${l.over.length - 1}` : ""}` : l.deep ? `Xmax <${l.deep.below_hz.toFixed(0)} Hz` : l.below ? `⚠ < ${l.below.floor_hz.toFixed(0)} Hz` : "OK"}
             </span>
-          </button>
+          </Chip>
         );
       })}
     </div>
@@ -2767,9 +4838,9 @@ function StatusStrip({
 function OverValue({ over, text, onJump }: { over: boolean; text: string; onJump: () => void }) {
   if (!over) return <>{text}</>;
   return (
-    <button type="button" className="over-link" onClick={onJump} title="Show it on its chart">
+    <TextButton tone="over" onClick={onJump} title="Show it on its chart">
       {text}
-    </button>
+    </TextButton>
   );
 }
 
@@ -2777,87 +4848,101 @@ function Summary({
   designs,
   state,
   missing,
+  empty,
   narrow,
+  inSpeaker,
+  noBox,
   onJump,
   onMaxSpl,
 }: {
   designs: Design[];
   state: AppState;
   missing: boolean;
+  /** What's missing, and the ways round it: the maker's files or a traced curve (a speaker's way), or typing them. */
+  empty?: { needed: string[]; onType: () => void; onFiles?: () => void; onTrace?: () => void };
   narrow?: boolean;
+  /** The box this way puts in the speaker (a speaker's way with a box), after the driver's name. */
+  inSpeaker?: string;
+  /** A speaker's way with no box (a driver on the front): the folded line says so, as the Speaker bar does (#1183). */
+  noBox?: boolean;
   onJump?: (kind: LimitKind | null, ids: string[]) => void;
   /** Show the Max SPL chart with these designs picked out (a headroom cell). */
   onMaxSpl?: (ids: string[]) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const checks = useContext(ChecksContext);
+  const boxIssue = useBoxIssueId();
+  const belowId = `xmax_below:${checks?.wayId ?? ""}`;
   const [folded, setFolded] = useState(true);
+  const [peaksHelp, setPeaksHelp] = useState(false);
   const fmt = (v: number | null | undefined, digits = 1) => (v === null || v === undefined ? "–" : v.toFixed(digits));
+  if (missing && empty?.onFiles)
+    return (
+      <div className="summary empty-ts">
+        <p>
+          <b>No simulation yet:</b> {empty.needed.join(", ")} still needed. Use the maker's files instead, or trace them from the datasheet.
+        </p>
+        <span className="xo-actions">
+          <Button variant="primary" onClick={empty.onFiles}>
+            Load FRD/ZMA…
+          </Button>
+          <Button onClick={empty.onTrace}>Trace from the datasheet…</Button>
+          <Button variant="ghost" onClick={empty.onType}>
+            Type {empty.needed[0]}
+          </Button>
+        </span>
+      </div>
+    );
   if (missing) return <p className="warn summary">Enter the driver's parameters to see the simulation.</p>;
   if (designs.length === 0) return <p className="muted summary">Turn on at least one enclosure.</p>;
   // Each box, then the comparison driver in that box.
   designs = designs.filter((d) => !d.compare).flatMap((d) => [d, ...designs.filter((c) => c.compare && c.design.id === d.design.id)]);
   // Without a high-pass filter, a tuned box's deep bass is graded, not failed (limitsOf).
   const fMin = checkFromHz(state.highPass.on);
-  const hasAir = designs.some((d) => d.result.airHd2);
+  const hasAir = designs.some(hasAirDistortion);
   if (narrow) {
     // Phones: folded to one line by default, so the charts start near the top of the screen.
     // Open: name, volume, F3 and what (if anything) is over its limit; the rest one tap away.
     const mains = designs.filter((d) => !d.compare);
-    const lims = mains.map((d) => ({ id: d.design.id, l: limitsOf(d.result, state.xmax_mm, state.highPass.on, portLimitOf(state), airLimitOf(state)) }));
-    const overs = lims.map((x) => ({ id: x.id, over: x.l.over })).filter((x) => x.over.length > 0);
-    const overCount = overs.length;
-    const deeps = lims.filter((x) => x.l.over.length === 0 && x.l.deep);
-    // The jump goes to the first limit crossed (cone, then PR, then port), picking out every box over it.
-    const firstKind = (["xmax", "pr", "port"] as const).find((k) => overs.some((x) => x.over.includes(k))) ?? null;
     const f3s = mains.map((d) => d.result.summary.f3).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
     return (
+      <>
       <div className={`summary${folded ? " folded" : ""}`}>
         {/* Which driver, so the charts never lose their context: its own line, cut short only if very long. */}
-        {state.driverName.trim() && <div className="summary-driver">{state.driverName.trim()}</div>}
+        {state.driverName.trim() && (
+          <div className="summary-driver">
+            <Icon name="driver" size={16} tone="muted" />
+            <span className="summary-driver-name">{state.driverName.trim()}</span>
+            {inSpeaker && <span className="summary-in-speaker"> · {inSpeaker}</span>}
+          </div>
+        )}
         <div className="summary-line">
-          <button type="button" className="summary-fold" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
+          <FoldRow className="summary-fold" open={!folded} onToggle={() => setFolded(!folded)}>
             <span className="summary-dots" aria-hidden="true">
               {mains.map((d) => (
-                <span key={d.design.id} className="dot" style={{ background: d.color }} />
+                <Dot key={d.design.id} color={d.color} />
               ))}
             </span>
             <span className="summary-count">
-              {mains.length} {mains.length === 1 ? "box" : "boxes"}
+              {noBox ? "No box" : <IconCount n={mains.length} icon="box" label={`${mains.length} ${mains.length === 1 ? "box" : "boxes"}`} />}
               {f3s.length > 0 && ` · F3 ${fmt(Math.min(...f3s), 0)}${f3s.length > 1 ? `–${fmt(Math.max(...f3s), 0)}` : ""} Hz`}
             </span>
-            {!overCount && !deeps.length && <span className="muted">all OK</span>}
-            <span className="caret muted" aria-hidden="true">
-              {folded ? "▾" : "▴"}
-            </span>
-          </button>
-          {overCount > 0 && firstKind && (
-            <button
-              type="button"
-              className="summary-jump"
-              onClick={() => onJump?.(firstKind, overs.filter((x) => x.over.includes(firstKind)).map((x) => x.id))}
-              title={`Show the ${LIMIT_NAME[firstKind]} chart`}
-              aria-label={`${overCount} ${overCount === 1 ? "box" : "boxes"} over a limit: show the ${LIMIT_NAME[firstKind]} chart`}
-            >
-              ⚠ {overCount} over ›
-            </button>
+          </FoldRow>
+          {checks && !badgeOf(checks.issues).count && (
+            <Button variant="ghost" size="sm" className="summary-ok" aria-label="Checks: all OK" title="Checks: all OK" onClick={() => checks.open(null, "badge")}>
+              <OkMark solid />
+            </Button>
           )}
-          {!overCount && deeps.length > 0 && (
-            <button
-              type="button"
-              className="summary-jump deep"
-              onClick={() => onJump?.("xmax", deeps.map((x) => x.id))}
-              title={deepText(deeps[0]!.l.deep!, state)}
-            >
-              Deep-bass Xmax ›
-            </button>
-          )}
+          <ChecksBadge compact className="summary-checks" />
         </div>
         {!folded && (
         <>
-        <table className="summary-compact">
+        <table className="ui-table summary-table">
           <thead>
             <tr>
-              <th />
+              <th>
+                <SrOnly>Box</SrOnly>
+              </th>
               <th>Vb</th>
               <th>F3</th>
               <th>Limits</th>
@@ -2869,83 +4954,125 @@ function Summary({
               const lim = limitsOf(r, xmax, state.highPass.on, portLimitOf(state), airLimitOf(state));
               const { x, xpr, vp, deep, hd2 } = lim;
               const over = lim.over.map((k) => LIMIT_NAME[k]);
+              const f3Cell = (
+                <SumQty value={r.summary.f3 === null || r.summary.f3 === undefined ? null : `${fmt(r.summary.f3)}${r.summary.f3High !== undefined ? `–${fmt(r.summary.f3High)}` : ""}`} unit="Hz" />
+              );
               if (compare) {
-                // The compare driver in the same box: one dimmed line under the box's own row.
+                // The compare driver in the same box: one dimmed line under the box's own row; its marks aren't buttons.
                 return (
-                  <tr key={`${d.id}-vs`} className="summary-vs">
-                    <th>
-                      <span className="dot dot-vs" style={{ borderColor: color }} aria-hidden="true" />
-                      <span title={label}>vs {state.compare ? compareShort(state.compare.driverName, state.compare.driverBrand) : ""}</span>
-                    </th>
-                    <td />
+                  <tr key={`${d.id}-vs`} data-dim="">
                     <td>
-                      {fmt(r.summary.f3)}
-                      {r.summary.f3High !== undefined && `–${fmt(r.summary.f3High)}`} Hz
+                      <span className="summary-name">
+                        <Dot color={color} hollow />
+                        <span title={label}>vs {state.compare ? compareShort(state.compare.driverName, state.compare.driverBrand) : ""}</span>
+                      </span>
                     </td>
-                    <td className={over.length ? "over" : deep ? "deep" : "muted"}>{over.length ? `⚠ ${over[0]}` : deep ? `Xmax <${deep.below_hz.toFixed(0)} Hz` : "OK"}</td>
+                    <td />
+                    <td className="summary-f3">{f3Cell}</td>
+                    <td>
+                      {over.length ? (
+                        <span title={over[0]} role="img" aria-label={over[0]}>
+                          <Icon name="alert" tone="over" />
+                        </span>
+                      ) : deep ? (
+                        <span title={deepText(deep, state)} role="img" aria-label={deepText(deep, state)}>
+                          <Icon name="alert" tone="warn" />
+                        </span>
+                      ) : (
+                        <OkMark label="OK" />
+                      )}
+                    </td>
                   </tr>
                 );
               }
               const isOpen = open === d.id;
+              const volume = (q: number) => fmtQ(q, "vol", state.settings.units);
+              const split = (t: string) => [t.slice(0, t.lastIndexOf(" ")), t.slice(t.lastIndexOf(" ") + 1)] as const;
+              const qv = (v: number | null | undefined, unit: string, digits = 1) => (v === null || v === undefined ? <SumQty value={null} /> : <SumQty value={fmt(v, digits)} unit={unit} />);
+              const stats: { label: string; value: ReactNode }[] = [
+                ...(acting_l !== undefined ? [{ label: "Built", value: <SumQty value={split(volume(vb_l))[0]} unit={split(volume(vb_l))[1]} /> }] : []),
+                ...(d.kind === "bandpass"
+                  ? [{ label: "Fb", value: <SumQty value={`${fmt(r.summary.fbRear ?? r.summary.fc)} / ${fmt(r.summary.fb)}`} unit="Hz" /> }]
+                  : r.summary.fb !== undefined
+                    ? [{ label: "Fb", value: qv(r.summary.fb, "Hz") }]
+                    : [{ label: "Fc", value: qv(r.summary.fc, "Hz") }]),
+                ...(r.summary.qtc !== undefined && r.summary.qtc !== null ? [{ label: "Qtc", value: <SumQty value={fmt(r.summary.qtc, 2)} /> }] : []),
+                { label: "F6", value: qv(r.summary.f6, "Hz") },
+                { label: "F10", value: qv(r.summary.f10, state.settings.f3From === "peak" ? "Hz (from peak)" : "Hz") },
+                { label: "Cone", value: qv(x, "mm") },
+                ...(xpr ? [{ label: "PR", value: qv(xpr.mm, "mm") }] : []),
+                ...(vp !== null ? [{ label: "Port", value: qv(vp, "m/s") }] : []),
+                ...(hd2 !== null ? [{ label: "Air HD2", value: qv(hd2, "%") }] : []),
+              ];
+              const notes = [
+                over.length ? `over: ${over.join(", ")} (within up to ${driveAt(state, lim.safeScale)})` : "",
+                deep ? deepText(deep, state) : "",
+                lim.below ? belowTitle(lim.below) : "",
+              ].filter(Boolean);
               return [
-                <tr key={d.id} className="summary-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : d.id)}>
-                  <th>
-                    <span className="dot" style={{ background: color }} aria-hidden="true" />
-                    <span>{shortName(d.name)}</span>
-                  </th>
-                  <td>{(d.kind === "ib" && d.rear === "open" ? "Open" : d.kind === "ob" ? OB_FRAME[d.frame] : volCell(vb_l, acting_l, state.settings.units))}</td>
+                <tr key={d.id} className="summary-row" data-open={isOpen ? "" : undefined} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : d.id)}>
                   <td>
-                    {fmt(r.summary.f3)}
-                    {r.summary.f3High !== undefined && `–${fmt(r.summary.f3High)}`} Hz
+                    <span className="summary-name">
+                      <Dot color={color} />
+                      <span>{shortName(d.name)}</span>
+                    </span>
+                  </td>
+                  <td>
+                    {d.kind === "ib" && d.rear === "open" ? (
+                      <SumQty value="" unit="Open" />
+                    ) : d.kind === "ob" ? (
+                      <SumQty value="" unit={OB_FRAME[d.frame]} />
+                    ) : acting_l !== undefined ? (
+                      <span title={`Built ${volume(vb_l)}; its stuffing makes it act as ${volume(acting_l)}`}>
+                        <Qty value={split(volume(acting_l))[0]} unit={split(volume(acting_l))[1]} tone="accent" />
+                      </span>
+                    ) : (
+                      <SumQty value={split(volume(vb_l))[0]} unit={split(volume(vb_l))[1]} />
+                    )}
+                  </td>
+                  <td className="summary-f3">
+                    {f3Cell}
                     {f3Room !== undefined && <RoomF3 f3={f3Room} car={state.roomGain.mode === "car"} peak={state.settings.f3From === "peak"} />}
                   </td>
-                  <td className={over.length ? "over" : deep ? "deep" : "muted"}>
+                  <td>
                     {over.length ? (
-                      <button
-                        type="button"
-                        className="over-link"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="alert"
+                        tone="over"
+                        label={over[0]!}
                         onClick={(e) => {
                           e.stopPropagation();
                           const k = lim.over[0];
                           if (k) onJump?.(k, [d.id]);
                         }}
-                      >
-                        ⚠ {over[0]} ›
-                      </button>
+                      />
                     ) : deep ? (
-                      <button
-                        type="button"
-                        className="over-link deep"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="alert"
+                        tone="warn"
+                        label={`Xmax <${deep.below_hz.toFixed(0)} Hz`}
                         title={deepText(deep, state)}
                         onClick={(e) => {
                           e.stopPropagation();
                           onJump?.("xmax", [d.id]);
                         }}
-                      >
-                        Xmax &lt;{deep.below_hz.toFixed(0)} Hz ›
-                      </button>
+                      />
                     ) : (
-                      "OK"
+                      <OkMark label="OK" />
                     )}
                   </td>
                 </tr>,
                 isOpen && (
-                  <tr key={`${d.id}-more`} className="summary-more">
+                  <tr key={`${d.id}-more`} className="summary-details">
                     <td colSpan={4}>
-                      {d.kind === "bandpass"
-                        ? `Fb ${fmt(r.summary.fbRear ?? r.summary.fc)} / ${fmt(r.summary.fb)} Hz`
-                        : r.summary.fb !== undefined
-                          ? `Fb ${fmt(r.summary.fb)} Hz`
-                          : `Fc ${fmt(r.summary.fc)} Hz`}
-                      {r.summary.qtc !== undefined && r.summary.qtc !== null ? ` · Qtc ${fmt(r.summary.qtc, 2)}` : ""}
-                      {` · F6 ${fmt(r.summary.f6)} · F10 ${fmt(r.summary.f10)} Hz`}
-                      {state.settings.f3From === "peak" ? " (from peak)" : ""}
-                      {` · cone ${fmt(x)} mm`}
-                      {xpr ? ` · PR ${fmt(xpr.mm)} mm` : ""}
-                      {vp !== null ? ` · port ${fmt(vp)} m/s` : ""}
-                      {hd2 !== null ? ` · air HD2 ${fmt(hd2)} %` : ""}
-                      {over.length ? ` · over: ${over.join(", ")} (within up to ${driveAt(state, lim.safeScale)})` : ""}
-                      {deep ? ` · ${deepText(deep, state)}` : ""}
+                      <Stack gap="2">
+                        <Stats items={stats} />
+                        {notes.length > 0 && <Hint>{notes.join(" · ")}</Hint>}
+                      </Stack>
                     </td>
                   </tr>
                 ),
@@ -2955,11 +5082,12 @@ function Summary({
         </table>
         <p className="hint">
           Tap a row for its details. Peaks above {fMin} Hz{state.highPass.on ? "" : " (or a box's F3, if lower)"}{state.highPass.on ? "" : "; a ported or PR box's deep bass (below 0.7 × its tuning) is graded, not failed"}.
-          {state.settings.f3From === "peak" ? " F3 measured from each box's bass peak (Settings → F3 from)." : ""}
+          {state.settings.f3From === "peak" ? " F3 measured from each box's bass peak (System → Settings → F3 from)." : ""}
         </p>
         </>
         )}
       </div>
+      </>
     );
   }
   const signal = state.settings.signal;
@@ -2969,21 +5097,16 @@ function Summary({
     const cell = headroomCell(h)!;
     return (
       <td data-tone={cell.tone}>
-        <button
-          type="button"
-          className="headroom-link"
-          title={`${cell.at} · ${sideLimitText(h.kind, side)}: show Max SPL`}
-          onClick={() => onMaxSpl?.([d.design.id])}
-        >
+        <TextButton tone="inherit" title={`${cell.at} · ${sideLimitText(h.kind, side)}: show Max SPL`} onClick={() => onMaxSpl?.([d.design.id])}>
           {cell.main}
-        </button>
+        </TextButton>
       </td>
     );
   };
   return (
     <div className="summary">
       <div className="summary-scroll">
-      <table>
+      <table className="ui-table" data-density="tight">
         <thead>
           {signal.program && (
             <tr className="headroom-groups">
@@ -2994,7 +5117,9 @@ function Summary({
             </tr>
           )}
           <tr>
-            <th />
+            <th>
+              <SrOnly>Box</SrOnly>
+            </th>
             <th>Vb</th>
             <th>F3</th>
             <th>Fb / Fc</th>
@@ -3002,7 +5127,7 @@ function Summary({
             <th>Peak cone</th>
             <th>Peak PR</th>
             <th>Peak port</th>
-            {hasAir && <th title="Peak 2nd harmonic from the air (HD2: in the box, or along a line), above the same floor as the other peaks">Peak air</th>}
+            {hasAir && <th title="Peak 2nd harmonic from the air (HD2: in the box, or along a line), above the same floor as the other peaks">Air HD2</th>}
             {signal.program && (
               <>
                 <th title="Xmax, port speed, air, amp volts and current: limited on the signal's peaks">On peaks</th>
@@ -3021,45 +5146,61 @@ function Summary({
             return (
               <tr key={compare ? `${d.id}-vs` : d.id} className={compare ? "summary-vs" : undefined}>
                 <th>
-                  <span className={compare ? "swatch swatch-vs" : "swatch"} style={compare ? { borderColor: color } : { background: color }} aria-hidden="true" />
+                  <Dot color={color} hollow={compare} />
                   <span title={label}>{shortName(label)}</span>
                 </th>
                 <td>
+                  {/* A bandpass: front, then rear, in the Boxes card's order (#1256 T-040). */}
+                  {d.kind === "bandpass" && `${fmtQ(d.frontVb_l, "vol", state.settings.units)} + `}
                   {(d.kind === "ib" && d.rear === "open" ? "Open" : d.kind === "ob" ? OB_FRAME[d.frame] : volCell(vb_l, acting_l, state.settings.units))}
-                  {d.kind === "bandpass" && ` + ${fmtQ(d.frontVb_l, "vol", state.settings.units)}`}
                 </td>
-                <td>
+                <td className="summary-f3">
                   {fmt(r.summary.f3)}
                   {r.summary.f3High !== undefined && `–${fmt(r.summary.f3High)}`} Hz
                   {f3Room !== undefined && <RoomF3 f3={f3Room} car={state.roomGain.mode === "car"} peak={state.settings.f3From === "peak"} />}
                 </td>
                 <td>
                   {d.kind === "bandpass"
-                    ? `${fmt(r.summary.fbRear ?? r.summary.fc)} / ${fmt(r.summary.fb)}`
+                    ? `${fmt(r.summary.fb)} / ${fmt(r.summary.fbRear ?? r.summary.fc)}`
                     : fmt(r.summary.fb ?? r.summary.fc)}{" "}
                   Hz
                 </td>
                 <td>{fmt(r.summary.qtc, 2)}</td>
                 <td className={xOver ? "over" : ""}>
+                  {!compare && <IssueMark id={boxIssue("xmax", d.id)} />}
                   <OverValue over={xOver} text={excursionText(x, state)} onJump={() => onJump?.("xmax", [d.id])} />
                   {deep && (
                     <span className="deep-note" title={deepText(deep, state)}>
                       {" "}
+                      {!compare && <IssueMark id={boxIssue("xmax_deep", d.id)} />}
                       · {excursionText(deep.x_mm, state)} &lt;{deep.below_hz.toFixed(0)} Hz
+                    </span>
+                  )}
+                  {lim.below && (
+                    <span className="below-line">
+                      {!compare && <IssueMark id={belowId} />}
+                      <TextButton tone={lim.below.red ? "over" : "warn"} className="below-link" onClick={() => onJump?.("xmax", [d.id])} title={belowTitle(lim.below)}>
+                        {excursionText(lim.below.mm, state)} below {lim.below.floor_hz.toFixed(0)} Hz
+                      </TextButton>
                     </span>
                   )}
                 </td>
                 <td
                   className={xpr?.over ? "over" : ""}
-                  title={(r.prGroups?.length ?? 0) > 1 ? "The PR group closest to (or furthest past) its own Xmax" : undefined}
+                  title={(r.prGroups?.length ?? 0) > 1 ? "The PR group closest to (or furthest past) its own Xmax: its peak travel / its Xmax" : xpr?.xmax ? "Peak travel / the passive radiator's Xmax" : undefined}
                 >
-                  {xpr === null ? "–" : <OverValue over={xpr.over} text={excursionText(xpr.mm, state)} onJump={() => onJump?.("pr", [d.id])} />}
+                  {xpr?.over && !compare && <IssueMark id={boxIssue("pr", d.id)} />}
+                  {/* The PR's travel beside its own Xmax (#903): 23 mm means nothing without the 30. */}
+                  {xpr === null ? "–" : <OverValue over={xpr.over} text={excursionOfText(xpr.mm, xpr.xmax, state)} onJump={() => onJump?.("pr", [d.id])} />}
                 </td>
                 <td className={vp !== null && vp > portLimitOf(state) ? "over" : ""}>
+                  {vp !== null && vp > portLimitOf(state) && !compare && <IssueMark id={boxIssue("port", d.id)} />}
                   {vp === null ? "–" : <OverValue over={vp > portLimitOf(state)} text={`${fmt(vp)} m/s`} onJump={() => onJump?.("port", [d.id])} />}
+                  {vp !== null && r.summary.portVelocityAt === "ends" && <span className="deep-note"> at the flares</span>}
                 </td>
                 {hasAir && (
                   <td className={lim.over.includes("air") ? "over" : ""}>
+                    {lim.over.includes("air") && !compare && <IssueMark id={boxIssue("air", d.id)} />}
                     {hd2 === null ? "–" : <OverValue over={lim.over.includes("air")} text={`${fmt(hd2)} %`} onJump={() => onJump?.("air", [d.id])} />}
                   </td>
                 )}
@@ -3072,27 +5213,45 @@ function Summary({
       </table>
       </div>
       <p className="hint swipe-hint">Swipe the table sideways for peak excursion, port speed and air distortion.</p>
+      {designs.map((d) => prSagText(d)).filter((t): t is string => t !== null).map((t) => (
+        <p key={t} className="hint pr-sag">
+          {t}
+        </p>
+      ))}
+      {/* The summary's explanation, word for word, behind one link line (#1345 item 14). */}
       <p className="hint">
-        {state.highPass.on ? (
-          <>Peaks are taken above {fMin} Hz. </>
-        ) : (
-          <>
-            Peaks are taken above {fMin} Hz for every box (or above its F3, if that's lower), since music has little energy below that. A ported or PR box's deep bass (below 0.7 × its tuning)
-            may also reach 2 × Xmax, shown in amber, before it counts as over. Turn on the high-pass filter to model a subsonic filter and check down to 10 Hz.{" "}
-          </>
-        )}
-        Red means over the limit: click it to see the chart.
-        {state.settings.f3From === "peak" ? " F3 from bass peak." : ""}
+        <TextButton onClick={() => setPeaksHelp(true)}>How the peaks are worked out</TextButton>
       </p>
+      <HelpSheet
+        open={peaksHelp}
+        onClose={() => setPeaksHelp(false)}
+        title="Summary"
+        entries={[
+          {
+            label: "How the peaks are worked out",
+            text:
+              (state.highPass.on
+                ? `Peaks are taken above ${fMin} Hz. `
+                : `Peaks are taken above ${fMin} Hz for every box (or above its F3, if that's lower), where music has its energy; below it, a line under the value shows what nothing stops yet. A ported or PR box's deep bass (below 0.7 × its tuning) may also reach 2 × Xmax, shown in amber, before it counts as over. Turn on the high-pass filter to model a subsonic filter and check down to 10 Hz. `) +
+              "Red means over the limit: click it to see the chart." +
+              (state.settings.f3From === "peak" ? " F3 from bass peak." : ""),
+          },
+        ]}
+      />
     </div>
   );
+}
+
+/** A phone summary value: the number and its unit (kit Qty); "–" alone when there is none. */
+function SumQty({ value, unit }: { value: string | null; unit?: string }) {
+  return value === null ? <Qty value="–" /> : <Qty value={value} unit={unit} />;
 }
 
 /** The F3 with room or cabin gain, under the box's own F3 in the summary. */
 function RoomF3({ f3, car, peak }: { f3: number | null; car: boolean; peak: boolean }) {
   const where = car ? "in the car" : "in the room";
   return (
-    <span className="room-f3" title={`F3 with the ${car ? "cabin" : "room"} gain (Signal tab), marked by the response chart's F3 dots. The F3 before it is the box's own, ${peak ? "from its bass peak (as VituixCAD gives it)" : "from the passband (as WinISD gives it)"}.`}>
+    <span className="room-f3" title={`F3 with the ${car ? "cabin" : "room"} gain (System), marked by the response chart's F3 dots. The F3 before it is the box's own, ${peak ? "from its bass peak (as VituixCAD gives it)" : "from the passband (as WinISD gives it)"}.`}>
       {f3 === null ? ` · flat to 10 Hz ${where}` : ` · ${f3 < 100 ? f3.toFixed(1) : f3.toFixed(0)} Hz ${where}`}
     </span>
   );
@@ -3123,9 +5282,7 @@ function LowDriveNote(p: { state: AppState; chart: "excursion" | "port"; hidden:
     <p className="hint low-drive" role="note">
       At {at}, {what}.{" "}
       {low.rated > 0 ? (
-        <button type="button" className="link" onClick={p.onRated}>
-          Show at the rated {low.rated} W
-        </button>
+        <TextButton onClick={p.onRated}>Show at the rated {low.rated} W</TextButton>
       ) : (
         "Raise the power above the charts to see the limits."
       )}

@@ -4,7 +4,7 @@
  * Page translators (Firefox Translations, Google Translate in Chrome) swap text nodes for new
  * ones or wrap them in `<font>`. React still holds the old nodes, so its next
  * `insertBefore(node, oldText)` or `removeChild(oldText)` throws "… is not a child of this node",
- * and an error thrown while React commits blanks the whole app (PostHog issue on the Build tab,
+ * and an error thrown while React commits blanks the whole app (PostHog issue on Build,
  * Firefox in German, #406). This is React's long-standing translation problem
  * (facebook/react#11538); the guard below is the usual way round it: when the node React points
  * at has already been moved out by someone else, append instead of inserting, and skip the

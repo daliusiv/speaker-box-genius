@@ -11,12 +11,14 @@
  */
 import { BREAK_IN, EXAMPLES } from "./examples.ts";
 import { runDesigns, solveDriver, roomGainOf, type Design } from "../packages/web/src/sim.ts";
-import { GUIDE, KIND_COLORS, KIND_COLOR_NAMES, LIMIT } from "../packages/web/src/palette.ts";
+import { EQ_HANDLE, GUIDE, KIND_COLORS, KIND_COLOR_NAMES, LIMIT } from "../packages/web/src/palette.ts";
 import { ampLimitsFromRatings, ampPowerInto } from "../packages/web/src/ampRating.ts";
 import { baffleStepDb, roomGainDb, type Baffle } from "../packages/engine/src/index.ts";
 import { frustumInside } from "../packages/engine/src/volume.ts";
 import type { DesignKind } from "../packages/web/src/state.ts";
 import type { XYPlot } from "./xyPlot.ts";
+import { setWayXo } from "../packages/web/src/speaker.ts";
+import { simulateSpeaker } from "../packages/web/src/speakerSim.ts";
 
 export interface FigureCurve {
   label: string;
@@ -92,6 +94,42 @@ function bookshelfSd(): number {
 }
 
 export const FIGURES: Record<string, () => Figure> = {
+  /** The crossover guide's two-way: each way and the sum, then the same with the tweeter's polarity flipped (the reverse null). */
+  "two-way-sum": () => {
+    const s = EXAMPLES["two-way"]!();
+    const tw = s.speaker!.ways.length - 1;
+    const flipped = setWayXo(s, tw, { invert: !s.speaker!.ways[tw]!.invert });
+    const dB = (z: { re: number; im: number }) => 20 * Math.log10(Math.hypot(z.re, z.im) + 1e-12);
+    const r = simulateSpeaker(s, { file: () => null });
+    const rf = simulateSpeaker(flipped, { file: () => null });
+    const keep = r.f.map((f, k) => (f >= 100 && f <= 20000 ? k : -1)).filter((k) => k >= 0);
+    const freq = keep.map((k) => r.f[k]!);
+    const pick = (zs: { re: number; im: number }[]) => keep.map((k) => dB(zs[k]!));
+    const w = shade("sealed"), t = shade("vented");
+    const sum = pick(r.sum!), sumFlip = pick(rf.sum!);
+    const band = freq.map((f, i) => (f >= 300 && f <= 10000 ? sum[i]! : NaN)).filter((v) => Number.isFinite(v));
+    const notch = Math.min(...sumFlip);
+    const notchHz = freq[sumFlip.indexOf(notch)]!;
+    const panel = (label: string, rr: typeof r, y: number[]) => ({
+      label,
+      plot: { title: "Response at the listening point", unit: "dB", freq, yMin: Math.floor(Math.max(...sum) - 40), yMax: Math.ceil(Math.max(...sum) + 4), series: [
+        { label: "Woofer", color: w.color, y: pick(rr.ways[0]!.h!) },
+        { label: "Tweeter", color: t.color, y: pick(rr.ways[tw]!.h!) },
+        { label: "Speaker", color: EQ_HANDLE, y },
+      ] },
+    });
+    return {
+      panels: [panel("As built", r, sum), panel("Tweeter's polarity flipped", rf, sumFlip)],
+      values: {
+        woofer: w.name,
+        tweeter: t.name,
+        xo: Math.round(r.crossings[0]! / 10) * 10,
+        spread: Number((Math.max(...band) - Math.min(...band)).toFixed(1)),
+        notchDb: Math.round(sum[sumFlip.indexOf(notch)]! - notch),
+        notchHz: Math.round(notchHz / 10) * 10,
+      },
+    };
+  },
   /** One 15 or two 10s: the 15's maximum SPL minus the pair's, per box and wiring. */
   "subs-difference": () => {
     const [s15, p15, sPair, pPair] = run("subs-example");

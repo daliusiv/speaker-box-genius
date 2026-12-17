@@ -24,6 +24,12 @@ export interface AlignmentDriver {
   ql?: number;
   /** DC resistance of one driver's coil as wired (Ω): WinISD's alignments need it (winisdAlignments.ts). */
   re?: number;
+  /**
+   * Source resistance in series with one driver's coil (Ω): the amplifier's Rg, so a WinISD-style
+   * preset's Qtc is the one the summary shows (#1580). It raises Qes to Qes·(Re + Rg)/Re (needs Re).
+   * Omitted: WinISD's own 0.1 Ω. The textbook equations are lossless and leave it out.
+   */
+  rg?: number;
   /** Which presets an app asks for: WinISD's curves or the textbook equations (these functions are the textbook ones). */
   style?: "winisd" | "textbook";
 }
@@ -49,7 +55,7 @@ export function sealedVolumeForAlignment(d: AlignmentDriver, qtc: number, driver
   try {
     if (d.style === "winisd") {
       const re = d.re !== undefined && d.re > 0 ? d.re : null;
-      const qes = re ? (d.qes * (re + WINISD_RG)) / re : d.qes;
+      const qes = re ? (d.qes * (re + (d.rg ?? WINISD_RG))) / re : d.qes;
       const q = 1 / (1 / qes + 1 / d.qms + 1 / WINISD_SEALED_QA);
       const ratio = (qtc / q) ** 2 - 1;
       return ratio > 0 ? (d.vas_l * drivers) / ratio : null;
@@ -58,6 +64,11 @@ export function sealedVolumeForAlignment(d: AlignmentDriver, qtc: number, driver
   } catch {
     return null;
   }
+}
+
+/** The driver's Qes with its source resistance Rg in series (none when Rg or Re isn't given). */
+export function qesWithRg(d: Pick<AlignmentDriver, "qes" | "re" | "rg">): number {
+  return d.re !== undefined && d.re > 0 && d.rg !== undefined && d.rg > 0 ? (d.qes * (d.re + d.rg)) / d.re : d.qes;
 }
 
 /** Qts at which QB3 becomes the 4th-order Butterworth (B4) alignment. */

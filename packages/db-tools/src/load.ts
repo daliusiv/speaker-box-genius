@@ -10,6 +10,8 @@ import {
   type PassiveRadiator,
 } from "../../schema/src/index.ts";
 import { driverFlags, passiveRadiatorFlags, type Flag } from "./plausibility.ts";
+import { checkTraced } from "./tracedChecks.ts";
+import { solveTs, type TsValues } from "../../engine/src/tsSolver.ts";
 
 export const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 
@@ -88,10 +90,29 @@ function loadTree(root: string, kind: Kind, result: LoadResult) {
         errs.forEach((e) => result.errors.push(`${rel}: ${e}`));
         if (errs.length > 0) continue;
         const d = data as Driver;
+        if (d.type === "tweeter") {
+          const missing = completeTweeterTs(d);
+          if (missing.length) {
+            // The schema only lets this through when the entry links a response file.
+            if (!d.files?.some((f) => f.kind === "frd" || f.kind === "zip") && !d.traced?.frd) {
+              result.errors.push(`${rel}: ts: can't work out ${missing.join(", ")} from the values given`);
+              continue;
+            }
+            d.files_only = true;
+          }
+        }
         // Published values that disagree, a displacement that is really Vd (shared with the submission forms).
         const c = driverConsistency(d);
         c.errors.forEach((e) => result.errors.push(`${rel}: ${e.message}`));
         c.warnings.forEach((w) => result.warnings.push(`${rel}: ${w.message}`));
+        // Traced datasheet curves (#1085) must still pass the gate they were written through.
+        if (d.traced) {
+          try {
+            for (const t of checkTraced(d, d.traced)) result.errors.push(`${rel}: traced ${t.curve}: ${t.message} (retrace with pnpm db:traces)`);
+          } catch {
+            result.errors.push(`${rel}: traced: a curve can't be unpacked`);
+          }
+        }
         const consistent = c.errors.length === 0;
         if (consistent) result.drivers.push({ id, file: rel, data: d, flags: driverFlags(d) });
       } else {
@@ -108,6 +129,23 @@ function loadTree(root: string, kind: Kind, result: LoadResult) {
       result.errors.push(`${relDir}: missing _brand.json`);
     }
   }
+}
+
+/**
+ * Fill a tweeter's left-out Qms, Qes and Vas from what its datasheet gives (Mms or Cms, Bl,
+ * Qts), and list them in `ts_derived`. Returns what still can't be worked out.
+ */
+export function completeTweeterTs(d: Driver): string[] {
+  const keys = ["qms", "qes", "vas_l"] as const;
+  const gaps = keys.filter((k) => d.ts[k] === undefined);
+  if (!gaps.length) return [];
+  const solved = solveTs(d.ts as TsValues);
+  const missing = gaps.filter((k) => !(Number.isFinite(solved.values[k]) && solved.values[k]! > 0));
+  if (missing.length) return missing;
+  const r = (v: number) => Number(v.toPrecision(4));
+  for (const k of gaps) d.ts[k] = r(solved.values[k]!);
+  d.ts_derived = [...gaps];
+  return [];
 }
 
 function findDuplicates<T extends { brand: string; model: string }>(entries: Entry<T>[], errors: string[]) {

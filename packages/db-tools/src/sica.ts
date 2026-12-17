@@ -212,7 +212,8 @@ export function parseProduct(p: StoreProduct, retrieved: string): Parsed {
   const cutout = firstNumber(s.cutout);
   if (cutout !== undefined) physical.cutout_mm = cutout;
   const depth = firstNumber(s.depth);
-  if (depth !== undefined) physical.depth_mm = depth;
+  // "Total depth" runs from the front-most point, not from the flange.
+  if (depth !== undefined) physical.depth_overall_mm = depth;
   dropImplausible(ts, physical, notes, size_in);
 
   const nominal = firstNumber(s.nominal) ?? (re! < 4.5 ? 4 : re! < 9 ? 8 : 16);

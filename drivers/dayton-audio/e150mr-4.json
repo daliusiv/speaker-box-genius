@@ -19,19 +19,29 @@
     "pe_w": 60
   },
   "physical": {
+    "depth_overall_mm": 74.4,
+    "frame_od_mm": 151.6,
+    "vc_mm": 30,
+    "weight_kg": 2.041,
+    "bolt_holes": 4,
+    "materials": {
+      "cone": "carbon",
+      "surround": "rubber",
+      "frame": "cast"
+    },
     "depth_mm": 74.4
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/2199/e150mr-4-5-1-2-wide-band-carbon-fiber-midrange-driver-4-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/285-500--epique-e150mr-4-specification-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],

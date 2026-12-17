@@ -39,6 +39,11 @@ test("driver position, mouth side and warnings", () => {
   assert.deepEqual(f.warnings, []);
   const far = foldLine({ segments: STRAIGHT, width: 200, folds: 3, wall: 18, driverAt_mm: 1500, driverCutout: 145 });
   assert.ok(far.warnings.some((w) => /first run/.test(w)));
+  // At the closed end the driver is drawn where it first fits: its frame stays on the front panel.
+  const end = foldLine({ segments: STRAIGHT, width: 200, folds: 1, wall: 18, driverAt_mm: 0, driverCutout: 145 });
+  assert.equal(end.driverFromTop, 145 / 2 + 25);
+  assert.ok(end.warnings.some((w) => /closed end/.test(w)));
+  assert.match(end.cut.holes.find((h) => h.name === "Driver cutout")!.where, /centre 98 mm/);
   const wide = foldLine({ segments: STRAIGHT, width: 120, folds: 1, wall: 18, driverAt_mm: 200, driverCutout: 145 });
   assert.ok(wide.warnings.some((w) => /wider than the line/.test(w)));
 });

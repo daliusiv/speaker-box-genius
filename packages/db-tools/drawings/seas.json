@@ -1,0 +1,754 @@
+{
+ "source": "SEAS datasheets on seas.no (dimension drawings), with SEAS' permission (9 Nov 2026). Read 30 Nov 2026.",
+ "drivers": {
+  "a26re4": {
+   "frame_od_mm": 269,
+   "cutout_mm": 232.2,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.8,
+   "depth_mm": 100.5,
+   "magnet_od_mm": 90
+  },
+  "c16n001-f": {
+   "frame_od_mm": 146,
+   "cutout_mm": 126,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 80.5,
+   "magnet_od_mm": 90
+  },
+  "c16nx001-f": {
+   "frame_od_mm": 146,
+   "cutout_mm": 126,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 84.3,
+   "magnet_od_mm": 110
+  },
+  "c16nx001-x": {
+   "frame_od_mm": 146,
+   "cutout_mm": 126,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 84.3,
+   "magnet_od_mm": 110
+  },
+  "c18en002-a": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 93,
+   "magnet_od_mm": 95
+  },
+  "ca12rcy": {
+   "frame_od_mm": 120.4,
+   "cutout_mm": 95.8,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 58.5,
+   "magnet_od_mm": 90
+  },
+  "ca15rly": {
+   "frame_od_mm": 146,
+   "cutout_mm": 112,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 67.5,
+   "magnet_od_mm": 90
+  },
+  "ca18rly": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 73,
+   "magnet_od_mm": 90
+  },
+  "ca18rnx": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 78,
+   "magnet_od_mm": 110
+  },
+  "ca22rnx": {
+   "frame_od_mm": 221,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 90,
+   "magnet_od_mm": 110
+  },
+  "ca22rny": {
+   "frame_od_mm": 221,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 97,
+   "magnet_od_mm": 134
+  },
+  "ca26re4x": {
+   "frame_od_mm": 269,
+   "cutout_mm": 232.2,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.8,
+   "depth_mm": 100.5,
+   "magnet_od_mm": 110
+  },
+  "ca26rfx": {
+   "frame_od_mm": 269,
+   "cutout_mm": 232.2,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.8,
+   "depth_mm": 107.5,
+   "magnet_od_mm": 134
+  },
+  "cd22rn4x": {
+   "frame_od_mm": 221,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 90,
+   "magnet_od_mm": 110
+  },
+  "er15rly": {
+   "frame_od_mm": 146,
+   "cutout_mm": 112,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 67.5,
+   "magnet_od_mm": 90
+  },
+  "er18rnx": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 78,
+   "magnet_od_mm": 110
+  },
+  "exotic-f8-x1-04": {
+   "frame_od_mm": 220.6,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 110,
+   "magnet_od_mm": 87
+  },
+  "exotic-f8-x1-08": {
+   "frame_od_mm": 220.6,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 110,
+   "magnet_od_mm": 87
+  },
+  "exotic-w8": {
+   "frame_od_mm": 220.6,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 110,
+   "magnet_od_mm": 87
+  },
+  "fa22rcz": {
+   "frame_od_mm": 220.6,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 85,
+   "magnet_od_mm": 110
+  },
+  "fea18rcz": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 73,
+   "magnet_od_mm": 110
+  },
+  "fu10rb-h1600-04": {
+   "frame_od_mm": 98,
+   "cutout_mm": 80,
+   "bolt_circle_mm": 89,
+   "bolt_holes": 4,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.4,
+   "depth_mm": 43.6,
+   "magnet_od_mm": 60
+  },
+  "fu10rb-h1600-08": {
+   "frame_od_mm": 98,
+   "cutout_mm": 80,
+   "bolt_circle_mm": 89,
+   "bolt_holes": 4,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.4,
+   "depth_mm": 43.6,
+   "magnet_od_mm": 60
+  },
+  "l12rcy-p": {
+   "frame_od_mm": 120.4,
+   "cutout_mm": 95.8,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 58.5,
+   "magnet_od_mm": 90
+  },
+  "l12re-xfc": {
+   "frame_od_mm": 120,
+   "cutout_mm": 95.8,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 69,
+   "magnet_od_mm": 90
+  },
+  "l15rly-p": {
+   "frame_od_mm": 146,
+   "cutout_mm": 112,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 67.5,
+   "magnet_od_mm": 90
+  },
+  "l16rn-sl": {
+   "frame_od_mm": 146,
+   "cutout_mm": 126,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 70.5,
+   "magnet_od_mm": 90
+  },
+  "l16rnx-h1488-04": {
+   "frame_od_mm": 146,
+   "cutout_mm": 126,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 70.5,
+   "magnet_od_mm": 110
+  },
+  "l16rnx-h1488-08": {
+   "frame_od_mm": 146,
+   "cutout_mm": 126,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 70.5,
+   "magnet_od_mm": 110
+  },
+  "l18rcy-p": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 73,
+   "magnet_od_mm": 90
+  },
+  "l18rnx-p": {
+   "frame_od_mm": 176,
+   "cutout_mm": 145.2,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 78,
+   "magnet_od_mm": 110
+  },
+  "l19rnx-t": {
+   "frame_od_mm": 176,
+   "cutout_mm": 153,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "depth_mm": 80.7,
+   "magnet_od_mm": 110
+  },
+  "l22rn4x-p": {
+   "frame_od_mm": 220.6,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 90,
+   "magnet_od_mm": 110
+  },
+  "l22rnx-p": {
+   "frame_od_mm": 220.6,
+   "cutout_mm": 186.4,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 90,
+   "magnet_od_mm": 110
+  },
+  "l22roy2-xm011-04": {
+   "frame_od_mm": 222,
+   "cutout_mm": 193.4,
+   "bolt_circle_mm": 210,
+   "bolt_holes": 8,
+   "bolt_hole_mm": 5.5,
+   "flange_mm": 10.5,
+   "depth_mm": 118,
+   "magnet_od_mm": 175
+  },
+  "l22roy2-xm011-08": {
+   "frame_od_mm": 222,
+   "cutout_mm": 193.4,
+   "bolt_circle_mm": 210,
+   "bolt_holes": 8,
+   "bolt_hole_mm": 5.5,
+   "flange_mm": 10.5,
+   "depth_mm": 118,
+   "magnet_od_mm": 175
+  },
+  "l26rfx-p": {
+   "frame_od_mm": 269,
+   "cutout_mm": 232.2,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.8,
+   "depth_mm": 107.5,
+   "magnet_od_mm": 134
+  },
+  "l26ro4y": {
+   "frame_od_mm": 269,
+   "cutout_mm": 236,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 8,
+   "bolt_hole_mm": 5.5,
+   "flange_mm": 10,
+   "depth_mm": 142.3,
+   "magnet_od_mm": 190
+  },
+  "l26ro4y2": {
+   "frame_od_mm": 269,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 8,
+   "bolt_hole_mm": 5.5,
+   "flange_mm": 10,
+   "depth_mm": 142.3,
+   "magnet_od_mm": 190,
+   "cutout_mm": 236
+  },
+  "l26roy": {
+   "frame_od_mm": 269,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 8,
+   "bolt_hole_mm": 5.5,
+   "flange_mm": 10,
+   "depth_mm": 142.3,
+   "magnet_od_mm": 190,
+   "cutout_mm": 236
+  },
+  "l26roy3": {
+   "frame_od_mm": 269,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 8,
+   "bolt_hole_mm": 5.5,
+   "flange_mm": 10,
+   "depth_mm": 142.3,
+   "magnet_od_mm": 190,
+   "cutout_mm": 236
+  },
+  "m15ch002": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 76,
+   "magnet_od_mm": 49,
+   "cutout_mm": 112
+  },
+  "mca12rc": {
+   "frame_od_mm": 120.4,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 55.5,
+   "magnet_od_mm": 72,
+   "cutout_mm": 95.8
+  },
+  "mca15rcy": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 67.5,
+   "magnet_od_mm": 90,
+   "cutout_mm": 112
+  },
+  "ml15rcy-tp": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 67.5,
+   "magnet_od_mm": 100,
+   "cutout_mm": 105
+  },
+  "mr18rex-xf": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 78,
+   "magnet_od_mm": 110,
+   "cutout_mm": 145.2,
+   "_note": "depth_mm to rear of motor; terminals add 10.5 beyond (88.5 total)"
+  },
+  "mu10rb-sl": {
+   "frame_od_mm": 98,
+   "bolt_circle_mm": 89,
+   "bolt_holes": 4,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.4,
+   "depth_mm": 43.6,
+   "magnet_od_mm": 60,
+   "cutout_mm": 80
+  },
+  "t18rex-xfc": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 73,
+   "magnet_od_mm": 110,
+   "cutout_mm": 145.2,
+   "_note": "depth_mm to rear of motor; terminals add 10.5 beyond (83.5 total)"
+  },
+  "u16rcy-p": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 65.5,
+   "magnet_od_mm": 90,
+   "cutout_mm": 126
+  },
+  "u18rnx-p": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 78,
+   "magnet_od_mm": 110,
+   "cutout_mm": 145.2
+  },
+  "u22rex-p-sl": {
+   "frame_od_mm": 221,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 90,
+   "magnet_od_mm": 110,
+   "cutout_mm": 186.4
+  },
+  "w12cy001": {
+   "frame_od_mm": 120.4,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 66.5,
+   "magnet_od_mm": 99
+  },
+  "w12cy003": {
+   "frame_od_mm": 120.4,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 66.5,
+   "magnet_od_mm": 99
+  },
+  "w12cy004": {
+   "frame_od_mm": 120.4,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 58.5,
+   "magnet_od_mm": 90,
+   "cutout_mm": 95.8
+  },
+  "w12cy006": {
+   "frame_od_mm": 120.4,
+   "bolt_circle_mm": 110.8,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 58.5,
+   "magnet_od_mm": 90,
+   "cutout_mm": 95.8
+  },
+  "w15ch001": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 76,
+   "magnet_od_mm": 49,
+   "cutout_mm": 112
+  },
+  "w15cy001": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 75.5,
+   "magnet_od_mm": 99,
+   "cutout_mm": 112
+  },
+  "w15ly001": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 136.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.2,
+   "depth_mm": 75.5,
+   "magnet_od_mm": 99,
+   "cutout_mm": 112
+  },
+  "w16nx001-e0049-04s": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 73.5,
+   "magnet_od_mm": 121.5,
+   "cutout_mm": 126
+  },
+  "w16nx001-e0049-08s": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 73.5,
+   "magnet_od_mm": 121.5,
+   "cutout_mm": 126
+  },
+  "w16nx003": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 73.8,
+   "magnet_od_mm": 110,
+   "cutout_mm": 126
+  },
+  "w16nx005": {
+   "frame_od_mm": 146,
+   "bolt_circle_mm": 137,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5,
+   "depth_mm": 73.8,
+   "magnet_od_mm": 110,
+   "cutout_mm": 126
+  },
+  "w18e001": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 81,
+   "magnet_od_mm": 99,
+   "cutout_mm": 145.2
+  },
+  "w18ex001": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 81,
+   "magnet_od_mm": 121.5,
+   "cutout_mm": 145.2
+  },
+  "w18ex003": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 81.7,
+   "magnet_od_mm": 110,
+   "cutout_mm": 145.2
+  },
+  "w18nx001": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 81,
+   "magnet_od_mm": 121.5,
+   "cutout_mm": 145.2
+  },
+  "w18nx003": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.2,
+   "depth_mm": 81.7,
+   "magnet_od_mm": 110,
+   "cutout_mm": 145.2
+  },
+  "w19nx001": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.9,
+   "depth_mm": 80.7,
+   "magnet_od_mm": 110,
+   "cutout_mm": 153
+  },
+  "w19nx004": {
+   "frame_od_mm": 176,
+   "bolt_circle_mm": 166,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 4.9,
+   "depth_mm": 80.7,
+   "magnet_od_mm": 110,
+   "cutout_mm": 153
+  },
+  "w22ex001": {
+   "frame_od_mm": 221,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 93,
+   "magnet_od_mm": 121.5,
+   "cutout_mm": 186.4
+  },
+  "w22nx001": {
+   "frame_od_mm": 221,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 93,
+   "magnet_od_mm": 110,
+   "cutout_mm": 186.4
+  },
+  "w22ny001": {
+   "frame_od_mm": 221,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 100,
+   "magnet_od_mm": 143,
+   "cutout_mm": 186.4
+  },
+  "w22ny003": {
+   "frame_od_mm": 221,
+   "bolt_circle_mm": 209.5,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.5,
+   "depth_mm": 95,
+   "magnet_od_mm": 134,
+   "cutout_mm": 186.4
+  },
+  "w26fx001": {
+   "frame_od_mm": 269,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.8,
+   "depth_mm": 109.5,
+   "magnet_od_mm": 143,
+   "cutout_mm": 232.2
+  },
+  "w26fx002": {
+   "frame_od_mm": 269,
+   "bolt_circle_mm": 256,
+   "bolt_holes": 6,
+   "bolt_hole_mm": 5,
+   "flange_mm": 5.8,
+   "depth_mm": 109.5,
+   "magnet_od_mm": 143,
+   "cutout_mm": 232.2
+  }
+ }
+}

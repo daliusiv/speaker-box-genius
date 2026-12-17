@@ -1,10 +1,10 @@
 import type { EqStage } from "@sbg/engine";
 import { Sparkle } from "./Logo.tsx";
-import { Num, Select } from "./components.tsx";
+import { Choose, Num } from "./components.tsx";
 import { Icon } from "./Icon.tsx";
 import type { Design } from "./sim.ts";
 import { newId, type AppState, type EqItem } from "./state.ts";
-import { Button, Disclosure, FieldRow, Menu, Section, Switch, type MenuItem, helpEntries } from "./ui/index.ts";
+import { Button, Disclosure, FieldRow, Menu, Section, Switch, type MenuItem, helpEntries, HelpText } from "./ui/index.ts";
 
 /** What each field of this row does: the fields' help and the row's ⓘ sheet (fields that only show after a choice too). */
 const HELP: Record<string, string> = {
@@ -19,7 +19,8 @@ const HELP: Record<string, string> = {
   "Q": "Width of the band: higher Q is narrower. About 0.7 for broad shaping, 2–5 to fix a peak.",
 };
 
-const TYPE_LABEL: Record<EqStage["type"], string> = {
+/** Each EQ type's name, as this card shows it; the chart editor's chips use them too (#1298). */
+export const TYPE_LABEL: Record<EqStage["type"], string> = {
   linkwitz: "Linkwitz Transform",
   peak: "Peaking",
   lowshelf: "Low shelf",
@@ -76,7 +77,7 @@ export function EqSection(props: { state: AppState; designs: Design[]; onChange:
     }
   };
 
-  const targets = [{ value: "all", text: "All designs" }, ...state.designs.map((d) => ({ value: d.id, text: d.name }))];
+  const targets = [{ value: "all", label: "All designs" }, ...state.designs.map((d) => ({ value: d.id, label: d.name }))];
   const adds: MenuItem[] = [
     ...(["linkwitz", "peak", "lowshelf", "highshelf"] as const).map((t) => ({ label: TYPE_LABEL[t], onSelect: () => add(t) })),
     ...(eq.length > 1 && props.onClear ? [{ kind: "separator" as const }, { label: "Clear EQ", icon: <Icon name="trash" />, onSelect: props.onClear }] : []),
@@ -93,7 +94,7 @@ export function EqSection(props: { state: AppState; designs: Design[]; onChange:
             <FieldRow label="On" help={HELP["On"]}>
               {(id) => <Switch id={id} checked={e.on} aria-label={`Use ${TYPE_LABEL[e.type]}`} onChange={(v) => set({ ...e, on: v })} />}
             </FieldRow>
-            <Select help={HELP["Applies to"]} label="Applies to" value={targets.some((t) => t.value === e.target) ? e.target : "all"} options={targets} onChange={(target) => set({ ...e, target })} />
+            <Choose help={HELP["Applies to"]} helpOptions={false} label="Applies to" value={targets.some((t) => t.value === e.target) ? e.target : "all"} options={targets} onChange={(target) => set({ ...e, target })} />
             {e.type === "linkwitz" ? (
               <>
                 <Num help={HELP["f0"]} label="f0" unit="Hz" value={e.f0} onChange={(f0) => set({ ...e, f0 })} />
@@ -135,7 +136,7 @@ export function EqSection(props: { state: AppState; designs: Design[]; onChange:
       <div className="sg-actions sg-start">
         <Menu label="Filter" variant="secondary" icon="plus" caret={false} align="start" items={adds} />
       </div>
-      <p className="hint">EQ sits before the amplifier: boosts raise excursion and power. Or use ✎ Edit on the response chart.</p>
+      <HelpText text="EQ sits before the amplifier: boosts raise excursion and power. Or use ✎ Edit on a way's Response chart." />
     </Section>
   );
 }

@@ -53,6 +53,7 @@ test("M15CH002: Mms adds the air load, Xmax is half the linear travel", () => {
   assert.equal(d.ts.mms_g, 7.13);
   assert.equal(d.ts.xmax_mm, 3);
   assert.equal(d.ts.pe_w, 70);
+  assert.deepEqual(d.physical, { vc_mm: 26, weight_kg: 0.8 }); // "Total Weight", not the 0.06 kg magnet
   assert.equal(d.sources.length, 2);
   assert.match(d.sources[0]!.note!, /E0043-06S.*permission \(9 Nov 2026\).*CC BY-NC-SA 4\.0/);
   assert.equal(d.sources[1]!.url, at.pdf);
@@ -180,6 +181,7 @@ test("OCR'd passive radiator and an unreadable Vas (trial run 4)", () => {
   assert.equal(pr.kind, "passive-radiator");
   assert.deepEqual(pr.pr!.params, { mms_g: 20, sd_cm2: 130, xmax_mm: 9.5, fs: 25, vas_l: 46, cms_mm_per_n: 2.02 });
   assert.match(pr.pr!.notes!, /maximum travel.*not a linear limit/);
+  assert.deepEqual(pr.pr!.physical, { weight_kg: 0.38 });
 
   const vas = readTable("Linear Coil Travel (p-p) 30 mm VAS AO Litres\nAir Gap Height 10 mm Effective Piston Area 342 cm?\nVoice Coil Diameter 56 mm Suspension Compliance 0.24 mm/N");
   assert.equal(vas.vas, undefined, "no number to read");

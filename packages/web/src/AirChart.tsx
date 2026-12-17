@@ -1,3 +1,4 @@
+import { Segmented } from "./ui/index.ts";
 import { LogChart } from "./LogChart.tsx";
 import { AIR_COMPRESSION_CAUTION, checkFromHz, type Design } from "./sim.ts";
 
@@ -111,22 +112,26 @@ export function AirChart(p: {
       yMax={yMax}
       actions={
         <>
-          <div className="unit-switch" role="group" aria-label="Drive">
-            <button aria-pressed={at === "now"} onClick={() => p.onView({ at: "now" })} title="At the power set above">
-              This power
-            </button>
-            <button aria-pressed={at === "max"} onClick={() => p.onView({ at: "max" })} title="At each design's maximum SPL (its first limit)">
-              Max SPL
-            </button>
-          </div>
-          <div className="unit-switch" role="group" aria-label="Unit">
-            <button aria-pressed={unit === "pct"} onClick={() => p.onView({ unit: "pct" })} title="HD2 as a percentage of the fundamental">
-              %
-            </button>
-            <button aria-pressed={unit === "dbc"} onClick={() => p.onView({ unit: "dbc" })} title="HD2 in dB below the fundamental (1 % = −40 dBc)">
-              dBc
-            </button>
-          </div>
+          <Segmented
+            variant="pill"
+            label="Drive"
+            value={at}
+            options={[
+              { value: "now", label: "Power", hint: "At the power set above" },
+              { value: "max", label: "Max SPL", hint: "At each design's maximum SPL (its first limit)" },
+            ]}
+            onChange={(v) => p.onView({ at: v })}
+          />
+          <Segmented
+            variant="pill"
+            label="Unit"
+            value={unit}
+            options={[
+              { value: "pct", label: "%", hint: "HD2 as a percentage of the fundamental" },
+              { value: "dbc", label: "dBc", hint: "HD2 in dB below the fundamental (1 % = −40 dBc)" },
+            ]}
+            onChange={(v) => p.onView({ unit: v })}
+          />
         </>
       }
       info={

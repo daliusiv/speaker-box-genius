@@ -17,7 +17,7 @@ export function wprExportable(d: DesignState): boolean {
 /**
  * One design as a WinISD project (.wpr), with the driver and the settings that change its
  * results, and plain-words notes on what WinISD can't hold (filters other than a Butterworth
- * high-pass, EQ, passive parts, baffle step, room gain, flared ports, series wiring).
+ * high-pass, EQ, passive parts, baffle step, room gain, a hot coil, flared ports, series wiring).
  * The volume written is the one simulated (stuffing's extra volume included), so WinISD shows
  * the same response.
  */
@@ -82,12 +82,13 @@ export function wprFor(s: AppState, d: DesignState): { text: string; notes: stri
   if (s.wiring === "series" && s.drivers > 1) notes.push(`WinISD wires drivers in parallel: its SPL at the same power matches, but the amplifier load differs`);
   if (s.highPass.on && s.highPass.type !== "butterworth") notes.push("only a Butterworth high-pass is written; set yours in WinISD's filters");
   if (s.settings.driveModel !== "winisd" && s.settings.rg > 0)
-    notes.push("WinISD's watts go into the coil and the amp + cable resistance together: set Settings → Watts to “Into coil + cable” for the same numbers in both");
-  if (ventDistanceOf(d, s.volume) > 0) notes.push("the port's or PRs' position isn't written (WinISD puts them next to the cone)");
+    notes.push("WinISD's watts go into the coil and the amp + cable resistance together: set System → Settings → Watts to “Into coil + cable” for the same numbers in both");
+  if (ventDistanceOf(d, s.volume, s) > 0) notes.push("the port's or PRs' position isn't written (WinISD puts them next to the cone)");
   if (s.eq.some((e) => e.on)) notes.push("EQ isn't written");
-  if (s.passive.on) notes.push("passive parts aren't written");
+  if (s.speaker.ways[s.speaker.viewWay ?? 0]?.network.some((p) => !p.off)) notes.push("crossover parts aren't written");
   if (s.baffle.on) notes.push("baffle step isn't written");
   if (s.roomGain.mode !== "off") notes.push("room gain isn't written");
+  if (s.settings.coilMode === "heated" || (s.settings.coilMode === "fixed" && s.settings.coilTemp_C > 20)) notes.push("the hot voice coil isn't written (WinISD simulates the coil cold)");
   // WinISD's input power: watts as they are; a voltage as the watts it gives into Re.
   const power = s.drive === "watts" ? s.power : switchDrive(s, "watts").power;
   const ac = s.settings.air === "custom" ? s.settings.airConditions : { temp_C: 20, humidity_pct: s.settings.air === "winisd" ? 30 : 0, pressure_hPa: 1013.25 };

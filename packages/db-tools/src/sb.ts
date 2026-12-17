@@ -10,8 +10,9 @@
  *
  * The product list (with categories) comes from the WooCommerce Store API; each
  * product page lists its specs as "Label, Symbol value unit" items. Only numbers are
- * taken, and every entry links to its product page and datasheet. Tweeters, ring
- * radiators, kits and accessories are left out. Entries this replaces came from
+ * taken, and every entry links to its product page and datasheet. Tweeters and ring
+ * radiators are read too (SB gives their Mms and Bl but no Vas: the database works Vas out);
+ * kits and accessories are left out. Entries this replaces came from
  * driver-base; SB models not on the site any more keep their driver-base entry.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -19,8 +20,9 @@ import https from "node:https";
 import { join } from "node:path";
 import { validateDriver, validatePassiveRadiator, type Driver, type PassiveRadiator } from "../../schema/src/index.ts";
 import { checkConsistency } from "../../engine/src/ts.ts";
-import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
-import { dropImplausible, firstNumber, keepExisting, reconcile, slugOf } from "./dayton.ts";
+import { completeTweeterTs, CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
+import { dropImplausible, firstNumber, fixPhysical, keepExisting, reconcile, slugOf } from "./dayton.ts";
+import { weightKg } from "./mechanical.ts";
 
 export const SITE = "https://sbacoustics.com";
 export const PERMISSION_NOTE = "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026).";
@@ -42,8 +44,18 @@ const KINDS: [RegExp, Driver["type"] | "passive-radiator"][] = [
   [/midwoofers/, "midbass"],
   [/woofers/, "woofer"],
   [/coaxials/, "midbass"],
+  [/tweeters|ring-radiators|softtw/, "tweeter"],
 ];
-const SKIP_CATEGORIES = /tweeters|ring-radiators|kits|accessories|filler-drivers|softtw/;
+const SKIP_CATEGORIES = /kits|accessories|filler-drivers/;
+
+/** A tweeter's form from its categories and name: ring radiators, or domes (the rest of SB's range). */
+export function tweeterForm(p: StoreProduct, model: string): { form?: Driver["form"]; waveguide?: true } {
+  const cats = p.categories.map((c) => c.slug);
+  const waveguide = /WG/.test(model) ? { waveguide: true as const } : {};
+  if (cats.some((c) => /ring-radiators/.test(c)) || /^SB\d+RD/.test(model)) return { form: "ring-radiator", ...waveguide };
+  if (cats.some((c) => /dome/.test(c)) || /^(SB\d+(ST|SD|AD|CD|BA|BN)|TW\d+)/.test(model)) return { form: "dome", ...waveguide };
+  return waveguide;
+}
 
 /** What a product is, from its categories: a driver type, a passive radiator, or skip (with why). */
 export function kindOf(p: StoreProduct): { kind: Driver["type"] | "passive-radiator" } | { skip: string } {
@@ -111,6 +123,8 @@ const LABELS: Record<string, RegExp> = {
   cms: /^Compliance,?\s*Cms\b/i,
   rms: /^Mechanical loss,?\s*Rms\b/i,
   pe: /^Rated power handling/i,
+  vc: /^Voice coil diameter\b/i,
+  weight: /^Net weight\b/i,
 };
 
 /**
@@ -193,12 +207,17 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
     if (qms !== undefined) params.qms = qms;
     if (vas !== undefined) params.vas_l = vas;
     if (cms !== undefined) params.cms_mm_per_n = cms;
+    const physical: NonNullable<PassiveRadiator["physical"]> = {};
+    const prWeight = weightKg(s.weight);
+    if (prWeight !== undefined) physical.weight_kg = prWeight;
+    fixPhysical(physical, notes, size_in);
     const pr: PassiveRadiator = {
       brand: BRAND,
       model,
       type: "passive-radiator",
       ...(size_in ? { size_in } : {}),
       params,
+      ...(Object.keys(physical).length ? { physical } : {}),
       sources,
       status: "community",
       ...(notes.length ? { notes: notes.join(" ") } : {}),
@@ -210,7 +229,8 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
   const qts = firstNumber(s.qts);
   const reC = perCoil(s.re);
   const zC = perCoil(s.nominal);
-  const missing = Object.entries({ fs, qms, qes, vas, re: reC, sd })
+  const tweeter = k.kind === "tweeter";
+  const missing = Object.entries(tweeter ? { fs, re: reC, sd } : { fs, qms, qes, vas, re: reC, sd })
     .filter(([, v]) => v === undefined)
     .map(([key]) => key);
   if (missing.length) return { kind: "skip", reason: `missing ${missing.join(", ")}`, ...base };
@@ -226,7 +246,12 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
   const bl = blPair ? Number(blPair[1]) : firstNumber(blText);
   if (dvc) notes.push(`Dual voice coil (2 × ${coilRe} Ω): values for the coils in parallel${blPair ? ` (Bl ${blPair[1]} T·m parallel, ${blPair[2]} series)` : ""}.`);
 
-  const ts: Driver["ts"] = { fs: fs!, qms: qms!, qes: qes!, vas_l: vas!, re: round(re, 3), sd_cm2: sd! };
+  const ts = { fs: fs!, qms: qms!, qes: qes!, vas_l: vas!, re: round(re, 3), sd_cm2: sd! } as Driver["ts"];
+  if (tweeter) {
+    // Only what's published: the database works out what's left from Mms (or Cms), Bl and Qts.
+    for (const key of ["qms", "qes", "vas_l"] as const) if (ts[key] === undefined) delete ts[key];
+    if (ts.vas_l === undefined && cms !== undefined) ts.cms_mm_per_n = cms;
+  }
   if (qts !== undefined) ts.qts = qts;
   const le = firstNumber(s.le);
   if (le !== undefined) ts.le_mh = le;
@@ -240,7 +265,11 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
   const pe = firstNumber(s.pe);
   if (pe !== undefined) ts.pe_w = pe;
 
-  if (!reconcile(ts, cms, notes)) {
+  if (tweeter) {
+    const gaps = completeTweeterTs({ type: "tweeter", ts: { ...ts } } as Driver);
+    if (gaps.length) return { kind: "skip", reason: `tweeter: can't work out ${gaps.join(", ")} (found: ${Object.keys(s).join(", ")})`, ...base };
+  }
+  if (!(tweeter ? reconcileTweeter(ts, cms, notes) : reconcile(ts, cms, notes))) {
     return {
       kind: "skip",
       reason: `published values disagree (${checkConsistency(ts)
@@ -251,21 +280,45 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
     };
   }
   const physical: NonNullable<Driver["physical"]> = {};
+  const vc = firstNumber(s.vc);
+  if (vc !== undefined) physical.vc_mm = vc;
+  const weight = weightKg(s.weight);
+  if (weight !== undefined) physical.weight_kg = weight;
   dropImplausible(ts, physical, notes, size_in);
 
   const driver: Driver = {
     brand: BRAND,
     model,
     type: k.kind,
+    ...(tweeter ? tweeterForm(p, model) : {}),
     nominal_ohms: nominal,
     ...(size_in ? { size_in } : {}),
     ts,
+    ...(Object.keys(physical).length ? { physical } : {}),
     sources,
     status: "community",
     ...(dvc ? { voice_coils: 2 as const, ts_wiring: "parallel" as const } : {}),
     ...(notes.length ? { notes: notes.join(" ") } : {}),
   };
   return { kind: "driver", driver, ...base };
+}
+
+/**
+ * A tweeter's published values, checked the way the database will complete them: Vas (and any
+ * missing Q) worked out on a copy, then the usual reconcile. What reconcile drops from the copy
+ * (a Bl or Mms that disagrees) is dropped from the entry.
+ */
+export function reconcileTweeter(ts: Driver["ts"], cms: number | undefined, notes: string[]): boolean {
+  const copy = { type: "tweeter", ts: { ...ts } } as Driver;
+  if (completeTweeterTs(copy).length) return false;
+  delete copy.ts.cms_mm_per_n;
+  const derived = new Set(copy.ts_derived ?? []);
+  const ok = reconcile(copy.ts, cms, notes);
+  for (const key of ["mms_g", "bl"] as const) if (ts[key] !== undefined && copy.ts[key] === undefined) delete ts[key];
+  // reconcile only recalculates a Vas that was published; a derived one never disagrees.
+  if (!derived.has("vas_l") && copy.ts.vas_l !== ts.vas_l) ts.vas_l = copy.ts.vas_l;
+  if (ts.vas_l === undefined && ts.mms_g === undefined && ts.cms_mm_per_n === undefined) return false;
+  return ok;
 }
 
 // ---------------------------------------------------------------------------
@@ -370,11 +423,11 @@ async function main() {
   const report = [
     `## SB Acoustics import (${today})`,
     "",
-    `Products listed: ${products.length}. Written: ${written.length}. Adjusted: ${adjusted.length}. Skipped: ${skipped.length}. Not box drivers (tweeters, kits, accessories…): ${notImported.length}.`,
+    `Products listed: ${products.length}. Written: ${written.length}. Adjusted: ${adjusted.length}. Skipped: ${skipped.length}. Not drivers (kits, accessories…): ${notImported.length}.`,
     "",
     "Source: product pages on sbacoustics.com, used with SB Acoustics' permission (see docs/data-permissions.md). Entries for the same models from driver-base are replaced.",
     "",
-    "Routine, noted on each entry: Xmax is half the published linear coil travel (SB doesn't list Xmax); passive radiators' Xmax is their published mechanical limit (Xmech); coaxials keep the woofer's values; dual voice coil drivers are entered with the coils in parallel; OEM-only models say so.",
+    "Routine, noted on each entry: Xmax is half the published linear coil travel (SB doesn't list Xmax); passive radiators' Xmax is their published mechanical limit (Xmech); coaxials keep the woofer's values; tweeters give no Vas (the database works it out from Mms) and no nominal size; dual voice coil drivers are entered with the coils in parallel; OEM-only models say so.",
     "",
     "### Adjusted or noted (check these against the datasheet)",
     ...(adjusted.length ? adjusted.map((x) => `- ${x}`) : ["- none"]),

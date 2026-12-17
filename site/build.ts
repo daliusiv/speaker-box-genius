@@ -34,25 +34,32 @@ import { cirPath } from "../packages/engine/validation/spice/fixtures.ts";
 import { validationLinks } from "./validationLinks.ts";
 import { CHART_STYLE, chart } from "./chart.ts";
 import { fillLive } from "./liveNumbers.ts";
+import { APP_LD, escapeHtml, ORG, SITE } from "./siteMeta.ts";
+import { FAQ_PAGE, faqNumbers, fillFaq } from "./faq.ts";
+import { followLine, LANDING, LANDING_SCRIPT, LANDING_STYLE, landingContent, landingData, landingLd } from "./landing.ts";
+import { LANDING_REDIRECT } from "./landingRedirect.ts";
+import { changelogFeed } from "./feed.ts";
 import { guideCardHtml, guideCharts, type ChartData } from "./guideCharts.ts";
 import { htmlToMarkdown, llmsFull, llmsTxt, toAiMarkdown, twinPath, type LlmsEntry, type Twin, type TwinPage } from "./aiDocs.ts";
 import { cardSvg, findChrome, Rasterizer } from "./og.ts";
 import { CardCache, cardSalt } from "./cardCache.ts";
 import { CALC_PAGES, CALC_STYLE, CALCULATORS, calcCardSvg, fillCalc, HUB_STYLE, hubCards, liveChartCss, viteScript } from "./calculators.ts";
 import { LastmodStore, sitemapFiles, type SitemapEntry, type SitemapGroup } from "./sitemap.ts";
-import { cardData, brandContent, brandPath, designDriver, driverContent, driverPath, driversIndexContent, DRIVERS_STYLE, hubSizes, loadDb, prCandidate, refFreq, relatedDrivers, sens283, shareLink, sizeContent, sizeLabel, sizePath, sizeSlug, type DriverPage, type PageLd, type PageLinks, type VariantLink, withPr } from "./drivers.ts";
+import { allDriverPages, cardData, brandContent, brandPath, driverContent, driverPath, driversIndexContent, DRIVERS_STYLE, hubSizes, loadDb, refFreq, relatedDrivers, sens283, shareLink, sizeContent, sizeLabel, sizePath, sizeSlug, type PageLd, type PageLinks, type VariantLink, withPr } from "./drivers.ts";
 import { substitutesFor } from "./similar.ts";
 import { asCompare } from "../packages/web/src/state.ts";
 import { variantFamilies, variantLabels } from "../packages/db-tools/src/variants.ts";
 
-export const SITE = "https://speakerboxgenius.com";
+/** Shared with the landing page and the feed (site/siteMeta.ts); re-exported for the tests and older callers. */
+export { APP_LD, escapeHtml, ORG, SITE };
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = "https://github.com/daliusiv/speaker-box-genius";
 /**
  * Visit counts (no cookies; see site/privacy.md). The app's index.html has the same tag.
  * GoatCounter's count.js doesn't check Do Not Track / Global Privacy Control, so this loads it only when
  * the browser hasn't asked not to be tracked (same test as telemetrySchema.ts browserSaysNo) and
- * Settings → Privacy → Help improve the app isn't off (telemetry.ts PREF, same origin as every site page).
+ * System → Settings → Privacy → Help improve the app isn't off (telemetry.ts PREF, same origin as every site page).
  * A share link from the MCP server (?ref=mcp) is counted with referrer "mcp" and without the tag in the path
  * (the app then drops it from the address, main.tsx). Not loaded → window.goatcounter is undefined, so the guarded event counts (ask-ai) stop too.
  */
@@ -71,6 +78,8 @@ export interface Page {
   art?: string;
   /** Where the illustration is served, when the guide has one (set by `withArt`). */
   thumb?: string;
+  /** A shorter `<title>` for search results (`short_title:`), when `title` runs past 60 characters (#1383). */
+  searchTitle?: string;
   body: string;
 }
 
@@ -96,7 +105,7 @@ export function parsePage(text: string, file = "page"): Page {
   for (const k of ["title", "description", "path"]) if (!meta[k]) throw new Error(`${file}: front matter needs "${k}"`);
   const path = `/${meta.path!.replace(/^\/+|\/+$/g, "")}/`;
   if (meta.group && !GUIDE_GROUPS.some((g) => g.id === meta.group)) throw new Error(`${file}: unknown group "${meta.group}" (one of ${GUIDE_GROUPS.map((g) => g.id).join(", ")})`);
-  return { title: meta.title!, description: meta.description!, path, image: meta.image, order: Number(meta.order ?? 99), group: meta.group, art: meta.art, body: m[2]! };
+  return { title: meta.title!, description: meta.description!, path, image: meta.image, order: Number(meta.order ?? 99), group: meta.group, art: meta.art, ...(meta.short_title ? { searchTitle: meta.short_title } : {}), body: m[2]! };
 }
 
 /** A guide's slug: the last part of its path (`/guides/port-chuffing/` → `port-chuffing`). */
@@ -198,7 +207,6 @@ export function withAskAi(content: string, path: string): string {
   return `${content.slice(0, at)}\n${askAi(path)}${content.slice(at)}`;
 }
 
-export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Inline Markdown: code, images, links, bold, italics. */
 function inline(s: string): string {
@@ -329,7 +337,7 @@ export function resolveExamples(body: string, links: Record<string, string>, fil
 }
 
 const STYLE = `
-:root{color-scheme:dark;--bg:#11141a;--fg:#e6e9ef;--muted:#8b93a3;--accent:#4ed7e9;--draw:#fb923c;--card:#1a1e26;--border:#282d37}
+:root{color-scheme:dark;--bg:#10141b;--fg:#e0e5ed;--muted:#acb6c3;--accent:#55b9c6;--draw:#ea9444;--card:#1b212b;--border:#35404e}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--bg);color:var(--fg)}
@@ -337,15 +345,24 @@ body{margin:0;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 a{color:var(--accent)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:.8rem;max-width:46rem;margin:0 auto;padding:1rem 1.1rem}
 .brand{display:flex;align-items:center;gap:.6rem;color:var(--fg);font-weight:700;text-decoration:none}
-.brand img{width:2rem;height:2rem;border-radius:.45rem}
+.brand span{white-space:nowrap}
+.brand img{width:2rem;height:2rem}
 .nav{display:flex;align-items:center;gap:1rem}
 .nav a:not(.button){color:var(--muted);text-decoration:none;font-weight:600}
 .nav a[aria-current]{color:var(--fg)}
 @media (max-width:520px){.brand span{display:none}.nav{gap:.8rem}.nav .button{padding:.45rem .8rem}}
 @media (max-width:400px){.top{padding:.9rem .8rem;gap:.5rem}.nav{gap:.65rem;font-size:.95rem}.nav .button{padding:.4rem .65rem}}
 @media (max-width:440px){.nav .opt{display:none}}
-@media (max-width:520px){.nav .wider{display:none}}
+.nav-menu{display:none;position:relative}
+.nav-menu>summary{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--border);border-radius:.6rem;color:var(--fg);cursor:pointer;list-style:none}
+.nav-menu>summary::-webkit-details-marker{display:none}
+.nav-menu-list{position:absolute;right:0;top:calc(100% + .4rem);z-index:10;display:flex;flex-direction:column;min-width:12rem;padding:.25rem;border:1px solid var(--border);border-radius:.75rem;background:var(--card)}
+.nav .nav-menu-list a{display:flex;align-items:center;min-height:44px;padding:0 .8rem;border-radius:.5rem;color:var(--fg)}
+.nav .nav-menu-list a[aria-current]{color:var(--accent)}
+@media (max-width:640px){.nav>a:not(.button){display:none}.nav-menu{display:block}}
 .button{display:inline-block;padding:.55rem 1rem;border-radius:.6rem;background:var(--accent);color:#0b1220;font-weight:650;text-decoration:none;white-space:nowrap}
+.button.secondary{padding:calc(.55rem - 1px) calc(1rem - 1px);border:1px solid var(--border);background:transparent;color:var(--fg)}
+.button.secondary:hover{border-color:var(--accent)}
 main{max-width:46rem;margin:0 auto;padding:.5rem 1.1rem 3rem}
 h1{font-size:2.1rem;line-height:1.15;margin:1rem 0 .6rem;letter-spacing:-.01em}
 h2{font-size:1.4rem;line-height:1.25;margin:2.2rem 0 .6rem}
@@ -397,7 +414,7 @@ main>:is(ul,ol):not([class]) li{margin:.5rem 0}
 main>:is(ul,ol):not([class]) li::marker{color:var(--muted)}
 main strong{color:var(--fg)}
 main p,main li{overflow-wrap:break-word}
-main a:not(.button){text-underline-offset:3px;text-decoration-color:rgb(78 215 233 / .4)}
+main a:not(.button){text-underline-offset:3px;text-decoration-color:rgb(85 185 198 / .4)}
 main a:not(.button):hover{text-decoration-color:var(--accent)}
 /* A lone button is the page's action; a row of buttons is a set of equal choices. */
 .cta .button:not(:only-child){background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--input-border,#343b4a)}
@@ -418,25 +435,6 @@ figure>figcaption{margin-top:.65rem;line-height:1.55}
 @media (min-width:1240px){main{position:relative}.toc{display:block;position:absolute;top:0;bottom:0;left:calc(100% + 1.25rem);width:13rem}.toc-inner{position:sticky;top:1.5rem;max-height:calc(100vh - 3rem);overflow-y:auto;padding-top:1.35rem}.toc-h{margin:0 0 .5rem;color:var(--muted);font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase}.toc ol{margin:0;padding:0;list-style:none;border-left:1px solid var(--border)}.toc li{margin:0}.toc a{display:block;margin-left:-1px;padding:.3rem 0 .3rem .8rem;border-left:2px solid transparent;color:var(--muted);font-size:.88rem;line-height:1.35;text-decoration:none}.toc a:hover{color:var(--fg);border-left-color:var(--accent)}}
 `;
 
-/**
- * Speaker Box Genius as a schema.org Organization: every page's author and publisher. The
- * @id, logo and sameAs match packages/web/index.html, so search engines tie the name to this
- * site and its repo (not to the Genius speaker brand).
- */
-export const ORG = { "@type": "Organization", "@id": `${SITE}/#organization`, name: "Speaker Box Genius", url: `${SITE}/`, logo: `${SITE}/icons/icon-512.png`, sameAs: [REPO] };
-
-/** The app (same @id as packages/web/index.html): what the WinISD and Hornresp alternative pages are about. */
-export const APP_LD = {
-  "@type": "WebApplication",
-  "@id": `${SITE}/#app`,
-  name: "Speaker Box Genius",
-  url: `${SITE}/`,
-  applicationCategory: "DesignApplication",
-  operatingSystem: "Any (runs in a web browser)",
-  isAccessibleForFree: true,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "GBP" },
-  publisher: { "@id": `${SITE}/#organization` },
-};
 
 /** JSON for a <script> tag: "<" escaped so a name can never close the tag. */
 const jsonLd = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
@@ -447,9 +445,18 @@ const NAV = [
   { href: "/drivers/", label: "Drivers", match: (p: string) => p.startsWith("/drivers/") },
   { href: "/guides/", label: "Guides", match: (p: string) => p.startsWith("/guides/") || p.endsWith("-alternative/") },
   { href: "/calculators/", label: "Calculators", match: (p: string) => p.startsWith("/calculators/") },
-  // Left out below 520 px, so Drivers · Guides · Calculators fit on a phone (it's in the footer).
-  { href: "/validation/", label: "Validation", match: (p: string) => p === "/validation/", cls: "wider" },
+  { href: "/validation/", label: "Validation", match: (p: string) => p === "/validation/" },
 ];
+
+/** Phones (≤ 640 px): the section links fold into a menu (no script: a <details>). */
+const navMenu = (path: string) =>
+  `<details class="nav-menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div class="nav-menu-list">${[
+    ...NAV.map((n) => ({ href: n.href, label: n.label, on: n.match(path) })),
+    { href: "/about/", label: "About", on: path === "/about/" },
+    { href: "/changelog/", label: "Changelog", on: path === "/changelog/" },
+  ]
+    .map((n) => `<a href="${n.href}"${n.on ? ' aria-current="page"' : ""}>${n.label}</a>`)
+    .join("")}</div></details>`;
 
 /** Block elements whose h2s belong to them (index groups, related guides, calculator forms), not to the page. */
 const NESTS = new Set(["section", "form", "div", "aside", "figure", "nav", "details", "fieldset", "table", "ul", "ol", "header", "footer", "article"]);
@@ -479,7 +486,27 @@ export function contents(html: string): string {
   return `<nav class="toc" aria-label="On this page"><div class="toc-inner"><p class="toc-h">On this page</p><ol>${hs.map((h) => `<li><a href="#${h.id}">${h.text}</a></li>`).join("")}</ol></div></nav>\n`;
 }
 
-export function layout(o: { title: string; description: string; path: string; image?: string; imagePath?: string; content: string; guides: Page[]; style?: string; ld?: PageLd; scripts?: string[]; alternate?: string }): string {
+/**
+ * `home`: the landing page at / (site/landing.ts): its whole title (no " · Speaker Box Genius"), its own
+ * schema.org in place of the Article, the redirect first in <head>, its own section links, a line under
+ * the footer and an inline script after it.
+ */
+export interface HomeParts { headStart: string; ld: unknown; nav: { href: string; label: string }[]; footer: string; tail: string }
+
+/** Search results show about 60 characters of a title (#1383). */
+export const TITLE_MAX = 60;
+const SUFFIX = " · Speaker Box Genius";
+
+/**
+ * The `<title>`: the page's search title (else its title), with " · Speaker Box Genius" only when
+ * the two still fit in TITLE_MAX (#1383). The landing page's title is whole as it is.
+ */
+export function tabTitle(o: { title: string; searchTitle?: string; home?: unknown }): string {
+  const t = o.searchTitle ?? o.title;
+  return o.home || (t + SUFFIX).length > TITLE_MAX ? t : t + SUFFIX;
+}
+
+export function layout(o: { title: string; searchTitle?: string; description: string; path: string; image?: string; imagePath?: string; content: string; guides: Page[]; style?: string; ld?: PageLd; scripts?: string[]; alternate?: string; home?: HomeParts }): string {
   const url = `${SITE}${o.path}`;
   const image = `${SITE}${o.imagePath ?? (o.image ? `/guides/img/${o.image}` : "/og-image.png")}`;
   const ld = {
@@ -509,37 +536,38 @@ export function layout(o: { title: string; description: string; path: string; im
   return `<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">${o.home ? `\n${o.home.headStart}` : ""}
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(o.title)} · Speaker Box Genius</title>
+<title>${escapeHtml(tabTitle(o))}</title>
 <meta name="description" content="${escapeHtml(o.description)}">
 <link rel="canonical" href="${url}">${o.alternate ? `\n<link rel="alternate" type="text/markdown" href="${SITE}${o.alternate}">` : ""}
-<meta property="og:type" content="article">
+<meta property="og:type" content="${o.home ? "website" : "article"}">
 <meta property="og:site_name" content="Speaker Box Genius">
 <meta property="og:title" content="${escapeHtml(o.title)}">
 <meta property="og:description" content="${escapeHtml(o.description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${image}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1a1e26">
+<meta name="theme-color" content="#1b212b">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<script type="application/ld+json">${jsonLd(ld)}</script>${crumbs ? `\n<script type="application/ld+json">${jsonLd(crumbs)}</script>` : ""}
+<script type="application/ld+json">${jsonLd(o.home ? o.home.ld : ld)}</script>${crumbs ? `\n<script type="application/ld+json">${jsonLd(crumbs)}</script>` : ""}
 <style>${STYLE}${o.style ?? ""}</style>
 ${GOATCOUNTER}
 </head>
 <body>
 <header class="top">
-<a class="brand" href="/"><img src="/icons/icon-192.png" alt=""><span>Speaker Box Genius</span></a>
-<nav class="nav">${NAV.map((n) => `<a href="${n.href}"${"cls" in n ? ` class="${n.cls}"` : ""}${n.match(o.path) ? ' aria-current="page"' : ""}>${n.label}</a>`).join("")}<a class="button" href="/">Open<span class="opt"> the</span> app</a></nav>
+<a class="brand" href="/" aria-label="Speaker Box Genius home"><img src="/icons/logo.svg" alt="" width="32" height="32"><span>Speaker Box Genius</span></a>
+<nav class="nav">${o.home ? o.home.nav.map((n) => `<a href="${n.href}">${n.label}</a>`).join("") : NAV.map((n) => `<a href="${n.href}"${n.match(o.path) ? ' aria-current="page"' : ""}>${n.label}</a>`).join("")}<a class="button${o.home ? "" : " secondary"}" href="/app/">Open<span class="opt"> the</span> app</a>${navMenu(o.path)}</nav>
 </header>
 <main>
-${contents(o.content)}${o.content}
+${o.home ? "" : contents(o.content)}${o.content}
 </main>
 <footer>
-<p><a href="/">Speaker Box Genius</a>: a free, browser-based loudspeaker enclosure simulator · <a href="/drivers/">Drivers</a> · <a href="/guides/">Guides</a> · <a href="/calculators/">Calculators</a> · <a href="/validation/">Validation</a> · <a href="/about/">About</a> · <a href="/changelog/">Changelog</a> · <a href="/privacy/">Privacy</a> · <a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/docs/data-sources.md">Driver data credits</a></p>
-</footer>${(o.scripts ?? []).map((src) => `\n<script type="module" src="${src}"></script>`).join("")}
+<p><a href="/">Speaker Box Genius</a>: a free loudspeaker design studio in your browser · <a href="/drivers/">Drivers</a> · <a href="/guides/">Guides</a> · <a href="/calculators/">Calculators</a> · <a href="/validation/">Validation</a> · <a href="/about/">About</a> · <a href="/faq/">FAQ</a> · <a href="/changelog/">Changelog</a> · <a href="/privacy/">Privacy</a> · <a href="${REPO}">GitHub</a> · <a href="${REPO}/blob/main/docs/data-sources.md">Driver data credits</a></p>
+${o.home ? `\n${o.home.footer}` : ""}
+</footer>${(o.scripts ?? []).map((src) => `\n<script type="module" src="${src}"></script>`).join("")}${o.home ? `\n${o.home.tail}` : ""}
 </body>
 </html>
 `;
@@ -578,9 +606,7 @@ class Cards {
 }
 
 async function buildDriverPages(write: (path: string, html: string) => void, guides: Page[], outDir: string, cards: Cards): Promise<void> {
-  const db = loadDb();
-  const prs = db.passiveRadiators.map(prCandidate);
-  const pages = db.drivers.map((e) => designDriver(e, prs)).filter((p): p is DriverPage => p !== null);
+  const { db, pages } = allDriverPages();
   const style = CHART_STYLE + DRIVERS_STYLE;
   // Other impedances and voice coils of each driver, among the drivers that got a page.
   const byId = new Map(pages.map((p) => [p.id, p]));
@@ -603,7 +629,7 @@ async function buildDriverPages(write: (path: string, html: string) => void, gui
   for (const p of pages) {
     const all = substitutesFor(p, pages, { includeRisky: true, at: refFreq(p) });
     const shown = all.filter((x) => x.tier !== "risky");
-    const rows = await Promise.all(shown.map(async (sub) => ({ sub, page: byId.get(sub.id)!, compare: await shareLink(SITE, { ...p.state, compare: asCompare(byId.get(sub.id)!.state) }) })));
+    const rows = await Promise.all(shown.map(async (sub) => ({ sub, page: byId.get(sub.id)!, compare: await shareLink(SITE, { ...p.state, compare: asCompare(byId.get(sub.id)!.state) }, "substitutes") })));
     substitutes.set(p.id, { rows, hidden: all.length - shown.length });
   }
   console.log(`Substitutes: ${pages.length} driver pages in ${((performance.now() - subsStart) / 1000).toFixed(1)} s`);
@@ -825,7 +851,7 @@ export async function build(outDir: string): Promise<string[]> {
 
   const aboutPage = {
     title: "About",
-    description: "A free speaker box simulator in your browser. What it is, who builds it, the licence in plain words (free for non-commercial use), and credits.",
+    description: "A free loudspeaker design studio in your browser. What it is, who builds it, the licence in plain words (free for non-commercial use), and credits.",
     path: "/about/",
   };
   addTwin(aboutPage, readFileSync(join(HERE, "about.md"), "utf8"));
@@ -838,6 +864,41 @@ export async function build(outDir: string): Promise<string[]> {
   };
   addTwin(changelogPage, readFileSync(join(HERE, "..", "CHANGELOG.md"), "utf8"));
   write(changelogPage.path, layout({ ...changelogPage, alternate: twinPath(changelogPage.path), content: markdown(readFileSync(join(HERE, "..", "CHANGELOG.md"), "utf8")), guides }));
+  // An Atom feed of the released versions (the landing page's "Follow updates").
+  writeFileSync(join(outDir, "changelog", "feed.xml"), changelogFeed(readFileSync(join(HERE, "..", "CHANGELOG.md"), "utf8"), SITE, (md) => markdown(md)));
+
+  // The landing page at / (the app is at /app/): site/landing.ts, its pictures from site/landing/.
+  const landing = await landingData(links);
+  write(
+    "/",
+    layout({
+      ...LANDING,
+      imagePath: "/landing/og.jpg",
+      content: landingContent(landing),
+      guides,
+      style: LANDING_STYLE,
+      home: {
+        headStart: LANDING_REDIRECT,
+        ld: landingLd(),
+        nav: [
+          { href: "#examples", label: "Examples" },
+          { href: "#validation", label: "Validation" },
+          { href: "/drivers/", label: "Drivers" },
+          { href: "/guides/", label: "Guides" },
+          { href: "/calculators/", label: "Calculators" },
+          { href: "#faq", label: "FAQ" },
+        ],
+        footer: followLine(landing),
+        tail: LANDING_SCRIPT,
+      },
+    }),
+  );
+  cpSync(join(HERE, "landing"), join(outDir, "landing"), { recursive: true });
+
+  // /faq/ (site/faq.md): its counts from the landing page's data (site/faq.ts).
+  const faqMd = fillFaq(readFileSync(join(HERE, "faq.md"), "utf8"), faqNumbers(landing));
+  addTwin(FAQ_PAGE, faqMd);
+  write(FAQ_PAGE.path, layout({ ...FAQ_PAGE, alternate: twinPath(FAQ_PAGE.path), content: markdown(faqMd), guides }));
 
   const mcpPage = {
     title: "Speaker Box Genius for AI assistants (MCP server)",
@@ -858,6 +919,7 @@ export async function build(outDir: string): Promise<string[]> {
   // Calculators (site/calculators.ts): the page text here, the live part from the app's build.
   const hubPage = {
     title: "Speaker box calculators: subwoofer, sealed and ported box size, ports and PRs",
+    searchTitle: "Speaker box calculators: box size, ports and PRs",
     description: "Free speaker box calculators that run the simulator's own engine, checked against WinISD and Hornresp: subwoofer, sealed and ported box size, port length and air speed, passive radiator mass.",
     path: "/calculators/",
   };
@@ -899,6 +961,7 @@ export async function build(outDir: string): Promise<string[]> {
       c.path,
       layout({
         title: c.title,
+        searchTitle: c.searchTitle,
         description: c.description,
         path: c.path,
         imagePath,
@@ -924,7 +987,7 @@ export async function build(outDir: string): Promise<string[]> {
   const entries2: LlmsEntry[] = [
     ...["/guides/", ...guides.map((g) => g.path)].map((p) => entry("Guides", p)),
     ...["/calculators/", ...CALCULATORS.map((c) => c.path)].map((p) => entry("Calculators", p)),
-    ...["/about/", "/validation/", "/changelog/", "/privacy/"].map((p) => entry("Reference", p)),
+    ...["/about/", "/faq/", "/validation/", "/changelog/", "/privacy/"].map((p) => entry("Reference", p)),
     { section: "Optional", title: "Drivers", description: "Every driver in the database, by brand and size, with suggested boxes for each (web pages, not Markdown).", link: `${SITE}/drivers/` },
     { section: "Optional", title: "Driver data credits", description: "Where the driver data comes from and how it is licensed.", link: `${REPO}/blob/main/docs/data-sources.md` },
     ...(twins.has("/mcp/") ? [entry("Optional", "/mcp/")] : []),
@@ -945,9 +1008,8 @@ export async function build(outDir: string): Promise<string[]> {
     cpSync(imgDir, join(outDir, "guides/img"), { recursive: true });
   }
 
-  // The app's home page isn't built here: dated by the app's index.html when it's there (the deploy builds the app first).
-  const appIndex = join(outDir, "index.html");
-  entries.unshift({ path: "/", group: "pages", lastmod: existsSync(appIndex) ? lastmods.date("/", readFileSync(appIndex, "utf8")) : today });
+  // The landing page first in the sitemap (the app at /app/ is noindex and not listed).
+  entries.sort((a, b) => (a.path === "/" ? -1 : b.path === "/" ? 1 : 0));
   for (const [name, xml] of Object.entries(sitemapFiles(SITE, entries))) writeFileSync(join(outDir, name), xml);
   lastmods.save(join(outDir, "sitemap-state.json"));
   console.log(`Sitemaps: ${entries.length} URLs, ${lastmods.changed} new or changed since the last saved build`);

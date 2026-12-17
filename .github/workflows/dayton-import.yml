@@ -7,9 +7,11 @@ name: Import Dayton Audio drivers
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 4 * * 6"
+    # Late evening (UTC), so the runners are free for the PM's night runs and its 00:51 run reviews the result.
+    - cron: "23 22 * * 6"
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -18,20 +20,24 @@ jobs:
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - name: Read daytonaudio.com
         run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/dayton.ts
 
+      - name: Keep only real changes (put back files whose only change is a retrieved date)
+        run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/dropDateOnly.ts
+
       - name: Check the database
         run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/validate.ts
 
       - name: Open or update the pull request
-        uses: peter-evans/create-pull-request@v7
+        id: cpr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           branch: db/dayton-import
           add-paths: |
@@ -41,3 +47,16 @@ jobs:
           title: "Database: Dayton Audio import"
           labels: database
           body-path: dayton-import-report.md
+
+      # A pull request opened or updated with the workflow token starts no CI. A dispatched run
+      # does (the one event that token may start), and its `check` lands on the branch head the
+      # pull request shows, which is what the merge gate reads.
+      - name: Start CI on the pull request
+        if: github.event.repository.private && (steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.cpr.outputs.pull-request-branch }}
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" \
+            -d "{\"ref\":\"$BRANCH\"}"

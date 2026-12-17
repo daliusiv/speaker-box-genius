@@ -1,5 +1,6 @@
 ---
 title: "Power compression: why doubling your amplifier's watts doesn't give you +3 dB"
+short_title: "Power compression: why twice the watts isn't +3 dB"
 description: What a hot voice coil does to a subwoofer, how much output it costs at 120 °C and 180 °C, why the bass shape changes, what it does (and doesn't do) to cone excursion, and how much a bigger amplifier really gains.
 path: guides/power-compression
 image: chart:coil-20+coil-120+coil-180/spl
@@ -58,7 +59,7 @@ The same table answers the amplifier question directly: going from half power to
 
 ## What a hot coil does to a ported subwoofer
 
-The example: a **Dayton Audio RSS315HF-4** 12″ in a flat ported box (Keele's alignment, 83.5 L tuned to 23.8 Hz, 12.5 cm port), driven at the same **25 V** with the coil at 20, 120 and 180 °C. Set the temperature in **Settings → Simulation → Voice coil → Coil temperature → Fixed**; the app's model matches Hornresp's Power Compression tool at 120 °C (see the [validation page](/validation/)).
+The example: a **Dayton Audio RSS315HF-4** 12″ in a flat ported box (Keele's alignment, 83.5 L tuned to 23.8 Hz, 12.5 cm port), driven at the same **25 V** with the coil at 20, 120 and 180 °C. Set the temperature in **System → Settings → Simulation → Voice coil → Coil temperature → Fixed**; the app's model matches Hornresp's Power Compression tool at 120 °C (see the [validation page](/validation/)).
 
 ![The RSS315HF-4 ported box at the same 25 V with the coil at 20 °C ({{color:coil-20+coil-120+coil-180/1}}), 120 °C ({{color:coil-20+coil-120+coil-180/2}}) and 180 °C ({{color:coil-20+coil-120+coil-180/3}}): the level drops, and the shape gains a hump around 40–45 Hz.](chart:coil-20+coil-120+coil-180/spl|coil-20+coil-120+coil-180/response "SPL|Shape: relative response")
 
@@ -121,7 +122,7 @@ But past a point, more watts mostly make heat. For sustained output, these help 
 ## Modelling it in the app
 
 1. Design your box as usual (the app's default, **Cold**, is the datasheet's 20 °C values, as WinISD uses).
-2. In **Settings → Simulation → Voice coil → Coil temperature**, pick **Fixed** and set the temperature to 100–130 °C for a subwoofer played hard at its rating, more for a driver pushed past it.
+2. In **System → Settings → Simulation → Voice coil → Coil temperature**, pick **Fixed** and set the temperature to 100–130 °C for a subwoofer played hard at its rating, more for a driver pushed past it.
 3. Or pick **Heated by the drive**: the app works out where each box's coil settles playing pink noise (20–200 Hz by default, after the high-pass and EQ) at the drive set above, and every chart shows the hot driver. A line under the response gives each box's coil temperature and lost output. It needs the driver's **Pe**: the app reads it as the power that holds the coil at its **Max coil temp** (200 °C unless you change it under **Driver → Large signal**), which sets how many degrees the coil rises per watt. If the datasheet gives the coil's thermal resistance, type it there instead. **Air around it** is the room, or a hot car.
 4. Look at the response (the shape, not just the level), and at the **Impedance** chart to see where the loss will be largest: where the impedance is lowest.
 5. The **Power & heat** chart shows where the amplifier's power goes: **Efficiency** against the driver's reference efficiency, **Where it goes** for one box (coil heat, the rest of the coil's losses, suspension and box, sound), **Coil °C** on a steady note at each frequency, and **Compression** at the drive set.

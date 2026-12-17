@@ -16,7 +16,7 @@ export default defineConfig({
     emptyOutDir: true,
     minify: false,
     sourcemap: false,
-    rollupOptions: { output: { entryFileNames: "sbg.mjs", inlineDynamicImports: true, banner: "#!/usr/bin/env node" } },
+    rolldownOptions: { output: { entryFileNames: "sbg.mjs", codeSplitting: false, banner: "#!/usr/bin/env node" } },
   },
   ssr: { noExternal: true, target: "node" },
 });

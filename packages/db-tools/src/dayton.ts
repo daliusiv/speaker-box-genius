@@ -20,12 +20,16 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } fr
 import { join } from "node:path";
 import { validateDriver, validatePassiveRadiator, type Driver, type PassiveRadiator } from "../../schema/src/index.ts";
 import { checkConsistency, cmsFromVas, mmsFromFsCms } from "../../engine/src/ts.ts";
+import { applyCorrection } from "./corrections.ts";
+import { keepFit } from "./fits.ts";
 import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
+import { materialsOf, weightKg } from "./mechanical.ts";
+import { getText } from "./http.ts";
 
 export const SITE = "https://www.daytonaudio.com";
 export const PERMISSION_NOTE = "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026).";
 
-/** Categories worth designing boxes around. Tweeters, horns and exciters are left out. */
+/** Categories worth designing boxes and multi-way speakers around. Horns and exciters are left out. */
 export const CATEGORIES: { id: number; slug: string }[] = [
   { id: 121, slug: "subwoofers" },
   { id: 118, slug: "woofers" },
@@ -34,6 +38,7 @@ export const CATEGORIES: { id: number; slug: string }[] = [
   { id: 125, slug: "passive-radiators" },
   { id: 161, slug: "pro-audio-drivers" },
   { id: 178, slug: "mini-micro-speakers" },
+  { id: 119, slug: "tweeters" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -152,6 +157,14 @@ function get(rows: Map<string, string>, ...keys: string[]): string | undefined {
   return undefined;
 }
 
+/** The first row whose label is exactly one of the keys (case-insensitive). */
+function getExact(rows: Map<string, string>, ...keys: string[]): string | undefined {
+  for (const key of keys) {
+    for (const [k, v] of rows) if (k.toLowerCase() === key.toLowerCase()) return v;
+  }
+  return undefined;
+}
+
 export interface Parsed {
   kind: "driver" | "passive-radiator" | "skip";
   /** Why it was skipped, or notes about what was adjusted. */
@@ -164,6 +177,7 @@ export interface Parsed {
 }
 
 const TYPE_MAP: [RegExp, Driver["type"]][] = [
+  [/tweeter/i, "tweeter"],
   [/sub/i, "subwoofer"],
   [/mid.?bass|mid.?woofer/i, "midbass"],
   [/full.?range|extended range/i, "full-range"],
@@ -172,8 +186,34 @@ const TYPE_MAP: [RegExp, Driver["type"]][] = [
   [/woofer|bass/i, "woofer"],
 ];
 
+/**
+ * The driver's type from the page's Speaker Type field, else its title. Dayton files some
+ * full-range drivers under "Woofer"; a title that calls the driver full- or extended-range
+ * (and not a woofer) wins over that (#1254 T-018: CE28N-4, CE140-30S-8).
+ */
+export function driverType(type: string, title: string): Driver["type"] {
+  const t = TYPE_MAP.find(([re]) => re.test(type || title))?.[1] ?? "woofer";
+  if (t === "woofer" && /full.?range|extended.?range/i.test(title) && !/woofer|bass/i.test(title)) return "full-range";
+  return t;
+}
+
 /** Speaker types that aren't box-design material. */
-const NOT_A_BOX_DRIVER = /tweeter|compression|horn|exciter|transducer|shaker|replacement|diaphragm/i;
+const NOT_A_BOX_DRIVER = /compression|horn|exciter|transducer|shaker|replacement|diaphragm/i;
+
+/** A tweeter's form from its product title ("1\" Soft Dome…", "AMT Mini-8…", "…with Waveguide"). */
+export function tweeterForm(title: string): { form?: Driver["form"]; waveguide?: true } {
+  const waveguide = /waveguide/i.test(title) ? { waveguide: true as const } : {};
+  const form: Driver["form"] | undefined = /\bAMT\b|air motion/i.test(title)
+    ? "amt"
+    : /ribbon|planar/i.test(title)
+      ? "ribbon"
+      : /ring radiator/i.test(title)
+        ? "ring-radiator"
+        : /dome/i.test(title)
+          ? "dome"
+          : undefined;
+  return { ...(form ? { form } : {}), ...waveguide };
+}
 
 export function parseProduct(html: string, url: string, retrieved: string): Parsed {
   const rows = parseRows(html);
@@ -203,6 +243,10 @@ export function parseProduct(html: string, url: string, retrieved: string): Pars
   const pdf = html.match(/href="(\/images\/resources\/[^"]+\.pdf)"/i)?.[1];
   const sources: Driver["sources"] = [{ kind: "datasheet", url, retrieved, note: PERMISSION_NOTE }];
   if (pdf) sources.push({ kind: "datasheet", url: encodeURI(SITE + pdf), retrieved, note: "Dayton Audio specification sheet (PDF)." });
+  // "Data Files": Dayton's FRD and ZMA in one zip.
+  // (Not the "3D File" zip, which is a CAD model.)
+  const zip = [...html.matchAll(/href="(\/images\/resources\/[^"]+\.zip)"/gi)].map((m) => m[1]!).find((h) => /data/i.test(h) && !/3D/i.test(h));
+  const files: Driver["files"] = zip ? [{ kind: "zip", url: encodeURI(SITE + zip), note: "Dayton Audio data files (FRD and ZMA)." }] : undefined;
 
   // The product title's size ("DS135-8 5\" Designer…") is the one Dayton markets the driver by;
   // the Nominal Diameter field is sometimes wrong (3.50" for the 5" DS135-8).
@@ -214,9 +258,23 @@ export function parseProduct(html: string, url: string, retrieved: string): Pars
   }
   const physical: NonNullable<Driver["physical"]> = {};
   const cutout = parseMm(get(rows, "Baffle Cutout", "Cutout Diameter"));
-  const depth = parseMm(get(rows, "Mounting Depth", "Overall Depth"));
+  // "Mounting Depth" is measured from the back of the flange; "Overall Depth" from the front-most point.
+  const depth = parseMm(get(rows, "Mounting Depth"));
+  const depthOverall = parseMm(get(rows, "Overall Depth"));
   if (cutout) physical.cutout_mm = cutout;
   if (depth) physical.depth_mm = depth;
+  if (depthOverall) physical.depth_overall_mm = depthOverall;
+  const frame = parseMm(get(rows, "Overall Outside Diameter", "Overall Diameter"));
+  if (frame) physical.frame_od_mm = frame;
+  const vc = parseMm(getExact(rows, "Voice Coil Diameter"));
+  if (vc) physical.vc_mm = vc;
+  // Not "Magnet Weight" or a shipping weight.
+  const weight = weightKg(getExact(rows, "Weight"));
+  if (weight) physical.weight_kg = weight;
+  const holes = firstNumber(getExact(rows, "# Mounting Holes", "Number of Mounting Holes"));
+  if (holes !== undefined) physical.bolt_holes = holes;
+  const materials = materialsOf(get(rows, "Cone / Diaphragm Material", "Cone Material"), getExact(rows, "Surround Material"), get(rows, "Basket/Frame Material", "Basket Material", "Frame Material"));
+  if (materials) physical.materials = materials;
 
   const fs = firstNumber(get(rows, "(Fs)", "Resonant Frequency"));
   const qms = firstNumber(get(rows, "(Qms)"));
@@ -275,7 +333,10 @@ export function parseProduct(html: string, url: string, retrieved: string): Pars
     notes.push(`Vas ${round(v, 3)} L calculated from the published Fs, Mms and Sd (the page gives ${vas === undefined ? "no Vas" : `Vas ${vas}`}).`);
     vas = round(v, 3);
   }
-  const missing = Object.entries({ fs, qms, qes, vas, re, sd })
+  // A tweeter with its data files needs only Fs, Re and Sd: without Vas it's listed as files only.
+  const tweeter = TYPE_MAP.find(([r]) => r.test(type || title))?.[1] === "tweeter";
+  const filesOnly = tweeter && files !== undefined;
+  const missing = Object.entries(filesOnly ? { fs, re, sd } : { fs, qms, qes, vas, re, sd })
     .filter(([, v]) => v === undefined)
     .map(([k]) => k);
   if (missing.length) return { kind: "skip", reason: `missing ${missing.join(", ")}`, ...base };
@@ -311,7 +372,9 @@ export function parseProduct(html: string, url: string, retrieved: string): Pars
     }
   }
 
-  const ts: Driver["ts"] = { fs: fs!, qms: qms!, qes: qes!, vas_l: vas!, re: re!, sd_cm2: sd! };
+  const ts = { fs: fs!, qms: qms!, qes: qes!, vas_l: vas!, re: re!, sd_cm2: sd! } as Driver["ts"];
+  for (const key of ["qms", "qes", "vas_l"] as const) if (ts[key] === undefined) delete ts[key];
+  if (filesOnly && ts.vas_l === undefined) notes.push("No Mms, Cms or Vas on the product page: listed as files only (the maker's FRD/ZMA), not simulated.");
   if (qts !== undefined) ts.qts = qts;
   const le = firstNumber(get(rows, "(Le)"));
   if (le !== undefined) ts.le_mh = le;
@@ -336,15 +399,17 @@ export function parseProduct(html: string, url: string, retrieved: string): Pars
 
   dropImplausible(ts, physical, notes, size_in);
 
-  const typeName = TYPE_MAP.find(([re]) => re.test(type || title))?.[1] ?? "woofer";
+  const typeName = driverType(type, title);
   const driver: Driver = {
     brand: "Dayton Audio",
     model,
     type: typeName,
+    ...(typeName === "tweeter" ? tweeterForm(title) : {}),
     nominal_ohms: nominal,
     ...(size_in ? { size_in } : {}),
     ts,
     ...(Object.keys(physical).length ? { physical } : {}),
+    ...(files ? { files } : {}),
     sources,
     status: "community",
     ...(wiring ? { voice_coils: 2 as const, ts_wiring: wiring } : {}),
@@ -372,21 +437,61 @@ export function dropImplausible(ts: Driver["ts"], physical: NonNullable<Driver["
   }
 }
 
-/** Cutout and depth: read unit-less small numbers as inches, drop the impossible. */
-export function fixPhysical(physical: NonNullable<Driver["physical"]>, notes: string[], size_in?: number) {
-  const ok = (key: "cutout_mm" | "depth_mm", v: number) => (key === "cutout_mm" ? v >= 10 && v <= 1000 : v >= 5 && v <= 600);
-  for (const key of ["cutout_mm", "depth_mm"] as const) {
-    const v = physical[key];
-    if (v === undefined || ok(key, v)) continue;
-    const name = key === "cutout_mm" ? "cutout" : "depth";
+/** The length fields of `physical` (mm), with the name a note uses for each. */
+const LENGTHS: Record<string, string> = {
+  cutout_mm: "cutout",
+  cutout_rear_mm: "rear cutout",
+  cutout_w_mm: "cutout width",
+  cutout_h_mm: "cutout height",
+  depth_mm: "depth",
+  depth_overall_mm: "overall depth",
+  frame_od_mm: "frame diameter",
+  frame_w_mm: "frame width",
+  frame_h_mm: "frame height",
+  flange_mm: "flange thickness",
+  magnet_od_mm: "magnet diameter",
+  magnet_h_mm: "magnet height",
+  bolt_circle_mm: "bolt circle",
+  bolt_hole_mm: "bolt hole",
+  dome_mm: "dome diameter",
+  vc_mm: "voice-coil diameter",
+};
+/** Values that were in the database before the mechanical fields: a new value that contradicts one of them is the one dropped. */
+const ESTABLISHED = new Set(["cutout_mm", "depth_mm", "displacement_l"]);
+
+type Physical = NonNullable<Driver["physical"]>;
+
+/** What the schema says about `physical` alone (everything else on the record is a dummy). */
+const physicalErrors = (physical: Physical) =>
+  validateDriver({ brand: "x", model: "x", type: "woofer", nominal_ohms: 4, ts: {} as Driver["ts"], physical, sources: [{ kind: "community" }], status: "community" }).filter((e) =>
+    e.startsWith("physical"),
+  );
+const outOfRange = (key: string, v: number) => physicalErrors({ [key]: v } as Physical).some((e) => e.startsWith(`physical.${key}: `));
+
+/**
+ * The size and mounting values: read unit-less small numbers as inches, drop the impossible,
+ * then drop any value that contradicts the others (the schema's cross-checks: a cutout wider
+ * than the frame, a magnet taller than the driver is deep …) and say so.
+ */
+export function fixPhysical(physical: Physical, notes: string[], size_in?: number) {
+  for (const key of Object.keys(LENGTHS) as (keyof typeof LENGTHS)[]) {
+    const v = physical[key as keyof Physical] as number | undefined;
+    if (v === undefined || !outOfRange(key, v)) continue;
+    const name = LENGTHS[key]!;
     const mm = round(v * 25.4, 1);
-    if (ok(key, mm)) {
-      physical[key] = mm;
+    if (!outOfRange(key, mm)) {
+      (physical as Record<string, number>)[key] = mm;
       notes.push(`Published ${name} ${v} has no unit; read as inches (${mm} mm).`);
     } else {
-      delete physical[key];
+      delete physical[key as keyof Physical];
       notes.push(`Published ${name} ${v} is implausible, so it's left out.`);
     }
+  }
+  for (const key of ["weight_kg", "bolt_holes"] as const) {
+    const v = physical[key];
+    if (v === undefined || (!outOfRange(key, v) && (key !== "bolt_holes" || Number.isInteger(v)))) continue;
+    delete physical[key];
+    notes.push(`Published ${key === "weight_kg" ? "weight" : "number of bolt holes"} ${v} is implausible, so it's left out.`);
   }
   // A cutout is roughly 70–130 % of the nominal diameter (small drivers have wide frames);
   // anything else is another dimension, such as the magnet.
@@ -396,6 +501,40 @@ export function fixPhysical(physical: NonNullable<Driver["physical"]>, notes: st
     if (ratio < 0.7 || ratio > 1.3) {
       delete physical.cutout_mm;
       notes.push(`Published cutout ${c} mm can't fit a ${size_in}" driver, so it's left out.`);
+    }
+  }
+  // Cross-checks between the values. The error names the first value of the pair; when that is an
+  // established one (cutout, depth) the newer value it clashes with goes instead.
+  for (let pass = 0; pass < 8; pass++) {
+    const errors = physicalErrors(physical);
+    if (errors.length === 0) break;
+    const drop = new Set<string>();
+    for (const e of errors) {
+      const pair = e.match(/^physical: (\w+) and (\w+) go together/);
+      if (pair) {
+        drop.add(pair[1]!);
+        drop.add(pair[2]!);
+        continue;
+      }
+      if (/^physical: give frame_od_mm/.test(e)) {
+        drop.add("frame_w_mm");
+        drop.add("frame_h_mm");
+        continue;
+      }
+      const m = e.match(/^physical\.(\w+): /);
+      if (!m) continue;
+      const key = m[1]!;
+      const others = /the frame \(/.test(e) ? ["frame_od_mm", "frame_w_mm", "frame_h_mm"] : [...e.matchAll(/\b([a-z]+(?:_[a-z]+)*_mm)\b/g)].map((x) => x[1]!).filter((k) => k !== key);
+      const newer = others.filter((k) => !ESTABLISHED.has(k) && (physical as Record<string, unknown>)[k] !== undefined);
+      if (ESTABLISHED.has(key) && newer.length) newer.forEach((k) => drop.add(k));
+      else drop.add(key);
+    }
+    if (drop.size === 0) break;
+    for (const k of drop) {
+      const v = (physical as Record<string, unknown>)[k];
+      if (v === undefined) continue;
+      delete (physical as Record<string, unknown>)[k];
+      notes.push(`Published ${LENGTHS[k] ?? k} ${v} mm contradicts the other dimensions, so it's left out.`);
     }
   }
 }
@@ -440,13 +579,32 @@ export function reconcile(ts: Driver["ts"], cmsMmPerN: number | undefined, notes
  * On re-import, keep what this importer doesn't produce: a contributed
  * displacement, measurements and community submissions (their sources), and
  * a "verified" status. Dealer-page sources are replaced by Dayton's own.
+ * Returns a line for the import report when a fit no longer holds (fits.ts).
  */
 export function keepExisting(
   fresh: Driver | PassiveRadiator,
-  old: { physical?: Driver["physical"]; sources?: Driver["sources"]; status?: string; plausibility_note?: string; notes?: string },
-) {
-  const disp = old.physical?.displacement_l;
-  if (disp !== undefined && fresh.physical?.displacement_l === undefined) fresh.physical = { ...fresh.physical, displacement_l: disp };
+  old: { ts?: Partial<Driver["ts"]>; physical?: Driver["physical"]; sources?: Driver["sources"]; status?: string; plausibility_note?: string; notes?: string; traced?: Driver["traced"]; files?: Driver["files"] },
+): string | undefined {
+  // A value the maker's page states plainly wrong is put right again after every import (corrections.ts).
+  if ("ts" in fresh) applyCorrection(fresh);
+  const unfit = "ts" in fresh ? keepFit(fresh, old) : undefined;
+  // Sizes the source doesn't list (displacement, sizes read off a dimension drawing or sent with the
+  // form) survive a re-import; a kept size that now disagrees with the fresh ones is dropped.
+  const kept: string[] = [];
+  for (const [k, v] of Object.entries(old.physical ?? {})) {
+    if (v === undefined || (fresh.physical as Record<string, unknown> | undefined)?.[k] !== undefined) continue;
+    fresh.physical = { ...fresh.physical, [k]: v };
+    kept.push(k);
+  }
+  const clashes = () => validateDriver({ ...(fresh as Driver), physical: fresh.physical }).filter((e) => e.startsWith("physical")).length;
+  for (const k of kept) {
+    const before = clashes();
+    if (!before) break;
+    const p = fresh.physical as Record<string, unknown>;
+    const v = p[k];
+    delete p[k];
+    if (clashes() >= before) p[k] = v;
+  }
   const extra = (old.sources ?? []).filter((x) => x.kind !== "datasheet" || /issue #\d+/i.test(x.note ?? ""));
   if (extra.length) fresh.sources = [...fresh.sources, ...extra];
   if (old.status === "verified") fresh.status = "verified";
@@ -455,7 +613,29 @@ export function keepExisting(
   // Descriptive notes ("Coaxial driver; values are for the woofer section.") aren't in sheets; keep them.
   const info = old.notes?.match(DESCRIPTIVE_NOTE)?.[0];
   if (info && !fresh.notes?.includes(info)) fresh.notes = fresh.notes ? `${info} ${fresh.notes}` : info;
+  // A data-files link a page drops for a run (it comes and goes) stays until the page links another.
+  if (old.files?.length && !(fresh as Driver).files) (fresh as Driver).files = old.files;
+  // Traced datasheet curves come from their own workflow, never from the source: keep them.
+  // Last, so they stay at the end of the file, where the curves workflow writes them.
+  if (old.traced && !(fresh as Driver).traced) (fresh as Driver).traced = old.traced;
+  // The record's keys in the old file's order: a run that changes no value changes no line (#1596:
+  // a kept data-files link or note had moved to the end). Keys new to this run go after the old
+  // ones, before the traced curves if the file has them (the curves workflow writes them last).
+  const order = Object.keys(old);
+  const rec = fresh as unknown as Record<string, unknown>;
+  const entries = Object.entries(rec).sort(([a], [b]) => rank(order, a) - rank(order, b));
+  for (const [k] of entries) delete rec[k];
+  for (const [k, v] of entries) rec[k] = v;
+  return unfit;
 }
+
+/** A key's place in the old file; a key it doesn't have, just before `traced`, else after them all (the sort keeps their own order). */
+const rank = (order: string[], k: string) => {
+  const i = order.indexOf(k);
+  if (i >= 0) return i;
+  const t = order.indexOf("traced");
+  return t >= 0 ? t - 0.5 : order.length;
+};
 
 /** A leading sentence that describes the driver rather than an import change. */
 export const DESCRIPTIVE_NOTE = /^(?:Coaxial driver|Guitar\/bass speaker)[^.]*\./;
@@ -463,14 +643,7 @@ export const DESCRIPTIVE_NOTE = /^(?:Coaxial driver|Guitar\/bass speaker)[^.]*\.
 const UA = "SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with Dayton Audio's permission)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchText(url: string): Promise<string> {
-  for (let attempt = 1; ; attempt++) {
-    const r = await fetch(url, { headers: { "User-Agent": UA } });
-    if (r.ok) return r.text();
-    if (attempt >= 3 || r.status === 404 || r.status === 403) throw new Error(`${r.status} ${url}`);
-    await sleep(5000 * attempt);
-  }
-}
+const fetchText = (url: string) => getText(url, { headers: { "User-Agent": UA } });
 
 export const slugOf = (model: string) =>
   model
@@ -537,7 +710,8 @@ async function main() {
     if (!dry) {
       mkdirSync(dir, { recursive: true });
       const file = join(dir, `${slug}.json`);
-      if (existsSync(file)) keepExisting(data, JSON.parse(readFileSync(file, "utf8")));
+      const unfit = existsSync(file) ? keepExisting(data, JSON.parse(readFileSync(file, "utf8"))) : undefined;
+      if (unfit) adjusted.push(`${line} — ${unfit}`);
       if (!existsSync(join(dir, "_brand.json")) && p.kind === "passive-radiator") {
         writeFileSync(join(dir, "_brand.json"), readFileSync(join(REPO_ROOT, "drivers/dayton-audio/_brand.json")));
       }

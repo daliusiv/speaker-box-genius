@@ -16,17 +16,29 @@
     "bl": 35.23,
     "mms_g": 717.2,
     "xmax_mm": 18.75,
-    "pe_w": 2500
+    "pe_w": 3000
   },
   "physical": {
     "cutout_mm": 573,
+    "depth_overall_mm": 280,
+    "frame_od_mm": 627,
+    "flange_mm": 21,
+    "bolt_circle_mm": 601.2,
+    "bolt_holes": 8,
+    "vc_mm": 152,
+    "weight_kg": 22,
+    "materials": {
+      "cone": "composite",
+      "surround": "cloth",
+      "frame": "cast"
+    },
     "depth_mm": 280
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://celestion.com/product/tsq2460/",
-      "retrieved": "2026-11-24",
+      "retrieved": "2026-11-30",
       "note": "Values from the product pages on celestion.com, used with Celestion's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Celestion's permission. See LICENSE-DATA."
     }
   ],

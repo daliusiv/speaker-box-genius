@@ -38,10 +38,15 @@
   justify-content: flex-start;
 }
 
+/* A quiet action under the fields: its text on the label edge, not indented by its own padding. */
+.bd-actions.bd-start > .ui-button[data-variant="ghost"]:first-child {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
 /* Size box: as wide as the fields above it. */
 .bd-size .ui-button {
   justify-content: center;
-  width: var(--size-col-control);
+  width: var(--size-col-field);
 }
 
 .bd-foot {
@@ -77,10 +82,6 @@
   padding: var(--space-2) 0;
 }
 
-.bd-drawing.is-3d {
-  display: block;
-}
-
 .bd-list .ui-disclosure {
   margin-bottom: var(--space-2);
 }
@@ -89,4 +90,151 @@
 .bd-list .ui-card > .ui-section:last-child > .ui-section-body {
   border-bottom-right-radius: var(--radius-lg);
   border-bottom-left-radius: var(--radius-lg);
+}
+
+/* One cabinet: chamber rows on the host's Build */
+.chamber-hint {
+  margin: 0 0 var(--space-2);
+}
+
+/* 3D view: what Build decided for the cabinet, as a list inside its note. */
+.box3d-decided {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Build's view switch keeps its height on touch: #1502 raised only the chart headers' pills. */
+@media (pointer: coarse) {
+  .build-views .ui-segmented[data-variant="pill"] {
+    height: var(--space-8);
+  }
+}
+
+/* Build › Views on a wide card: Front | Side section, each a figure with its title row. */
+.build-views-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.build-view {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.build-view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-row);
+}
+
+.build-view-head > .ui-field {
+  grid-template-columns: auto auto;
+}
+
+.build-view > svg {
+  width: 100%;
+  max-height: var(--size-drawing-max);
+}
+
+/* Cut list › Cutouts column: one line per hole, its marking position under it. */
+.cut-hole {
+  display: block;
+}
+
+.cut-hole + .cut-hole {
+  padding-top: var(--space-1);
+}
+
+/* The sheet drawings: no taller than a screenful each. */
+.build-sheets .sheet-svg {
+  max-height: var(--size-drawing-max);
+}
+
+.build-foot-warn {
+  padding-top: var(--space-3);
+}
+
+/* A phone's Views tab keeps the cut list mounted (its layout warnings show in Views), out of sight. */
+.build-cut[hidden] {
+  display: none;
+}
+
+/* A narrow card (phones): each part's cutouts on their own line under its row, so the table never overflows. */
+.cut-table-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+@container (max-width: 519px) {
+  .cut-table:not(.views-table) thead,
+  .cut-table:not(.views-table) tbody {
+    display: block;
+  }
+
+  .cut-table:not(.views-table) tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .cut-table:not(.views-table) th:last-child,
+  .cut-table:not(.views-table) td.cut-holes[data-empty] {
+    display: none;
+  }
+
+  .cut-table:not(.views-table) td.cut-holes {
+    grid-column: 1 / -1;
+    padding-top: 0;
+  }
+
+  .cut-table:not(.views-table) tr:has(> td.cut-holes:not([data-empty])) > td:not(.cut-holes) {
+    border-bottom: 0;
+  }
+}
+
+@media print {
+  /* The printed cut list is one column: the sheet layout under the table. */
+  body.print-build #print-root .ui-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cut-table td {
+  vertical-align: top;
+}
+
+.cut-table td.cut-name {
+  min-width: calc(var(--size-col-control) * 1.25);
+}
+
+/* Build › Views: the driver places and sizes under the drawings (#1052). They scroll sideways in their box on a phone. */
+.views-table-wrap {
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.views-table td,
+.views-table th {
+  white-space: nowrap;
+}
+
+.views-table [data-numeric] {
+  text-align: right;
+}
+
+/* Cut list: stacked, the sheet layout comes first and the cut table under it; side by side unchanged (#1345 item 47). */
+.cut-split .ui-split-side {
+  order: -1;
+}
+
+@container (min-width: 1100px) {
+  .cut-split .ui-split-side {
+    order: 0;
+  }
 }

@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { IconName } from "../Icon.tsx";
 import { Button } from "./Button.tsx";
 import { Sheet } from "./Sheet.tsx";
 
-/** One explained field: its label and what it does. */
-export type HelpEntry = { label: string; text: string };
+/** One explained field: its label, what it does, and a guide to read more (opens in a new tab). */
+export type HelpEntry = { label: string; text: string; link?: { href: string; text: string } };
+
+/** A part of a card's help: the fields outside its rows (no heading), or one fold row (its title as the heading). */
+export type HelpGroup = { heading?: string; entries: HelpEntry[] };
 
 /** A row's field help as entries, for `Section help` (fields that only appear after a choice). */
 export const helpEntries = (help: Readonly<Record<string, string>>): HelpEntry[] => Object.entries(help).map(([label, text]) => ({ label, text }));
@@ -22,7 +25,7 @@ function labelOf(el: Element): string {
 
 /**
  * The help texts of the fields under `root`, in page order: every `data-help` (the `help` of
- * Num, Select, Fixed and FieldRow) and every option-card group with its choices. With
+ * Num, Choose, Fixed, FieldRow and MenuSelect) and every option-card group with its choices. With
  * `skipRows`, fields inside a collapsible row (`.ui-section`) are left to that row's own help.
  */
 export function collectHelp(root: Element | null, opts: { skipRows?: boolean; only?: (el: Element) => boolean } = {}): HelpEntry[] {
@@ -32,10 +35,12 @@ export function collectHelp(root: Element | null, opts: { skipRows?: boolean; on
   /** Each explained field's entry, so its own option cards join it instead of repeating its label. */
   const owners = new Map<Element, HelpEntry>();
   const add = (label: string, text: string, el?: Element) => {
-    const k = `${label}|${text}`;
-    if (!label || !text || seen.has(k)) return;
+    const href = el?.getAttribute("data-help-href");
+    const link = href ? { href, text: el!.getAttribute("data-help-link") ?? href } : undefined;
+    const k = `${label}|${text}|${href ?? ""}`;
+    if (!label || !(text || link) || seen.has(k)) return;
     seen.add(k);
-    const e = { label, text };
+    const e: HelpEntry = { label, text, ...(link ? { link } : {}) };
     out.push(e);
     if (el) owners.set(el, e);
   };
@@ -54,22 +59,97 @@ export function collectHelp(root: Element | null, opts: { skipRows?: boolean; on
       if (entry) entry.text = `${entry.text} ${options.join(" · ")}`;
       else add(el.querySelector("legend")?.textContent?.trim() ?? "", options.join(" · "));
     } else {
-      add(labelOf(el), el.getAttribute("data-help") ?? "", el);
+      // A dropdown of choices (MenuSelect) lists its options' lines after its own help, as option cards do.
+      const options = el.getAttribute("data-help-options");
+      add(labelOf(el), [el.getAttribute("data-help") ?? "", options ?? ""].filter(Boolean).join(" "), el);
     }
   }
   return out;
 }
 
+/** The title of a fold row (`Section`), as its heading in a card's help. */
+const rowTitle = (row: Element) => row.querySelector(":scope > summary .ui-section-title")?.textContent?.trim() ?? "";
+
+/**
+ * A whole card's help, grouped: first the fields outside its fold rows, then each fold row under
+ * its title, in page order. It lists the same entries the card's ⓘ and each row's own ⓘ list
+ * between them (a row's `help` that only shows after a choice included: `Section` keeps it in the
+ * page when it has no ⓘ of its own), so nothing is lost when the ⓘs go.
+ */
+export function collectHelpGroups(root: Element | null, opts: { only?: (el: Element) => boolean } = {}): HelpGroup[] {
+  if (!root) return [];
+  const keep = opts.only ?? (() => true);
+  const rows = [...root.querySelectorAll(".ui-section")].filter((r) => !r.parentElement?.closest(".ui-section") && keep(r));
+  const groups: HelpGroup[] = [{ entries: collectHelp(root, { skipRows: true, only: keep }) }];
+  for (const row of rows) {
+    const found = collectHelp(row, { only: (el) => keep(el) && !el.hasAttribute("data-help-extra") });
+    const extra = collectHelp(row, { only: (el) => keep(el) && el.hasAttribute("data-help-extra") }).filter((x) => !found.some((f) => f.label === x.label));
+    groups.push({ heading: rowTitle(row), entries: [...found, ...extra] });
+  }
+  return groups.filter((g) => g.entries.length > 0);
+}
+
+/** An entry's text, then its guide link. */
+function HelpEntryText(props: { entry: HelpEntry }) {
+  const { text, link } = props.entry;
+  return (
+    <>
+      {text}
+      {link && (
+        <>
+          {text && " "}
+          <a href={link.href} target="_blank" rel="noopener">
+            {link.text}
+          </a>
+        </>
+      )}
+    </>
+  );
+}
+
 /** The sheet that lists explained fields: full screen on phones, a centred panel on wider screens. */
-export function HelpSheet(props: { open: boolean; onClose: () => void; title: string; icon?: IconName; entries: HelpEntry[] }) {
+export function HelpSheet(props: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  icon?: IconName;
+  entries: HelpEntry[];
+  /** In place of `entries`: the card's help in groups, each fold row under its title. */
+  groups?: HelpGroup[];
+}) {
+  const grouped = props.groups?.filter((g) => g.entries.length > 0);
   return (
     <Sheet open={props.open} onClose={props.onClose} title={props.title} icon={props.icon} className="ui-help-sheet">
-      {props.entries.length ? (
+      {grouped ? (
+        grouped.length ? (
+          <div className="ui-help-list ui-help-grouped">
+            {grouped.map((g, i) => (
+              <Fragment key={`${i}|${g.heading ?? ""}`}>
+                {g.heading && <h3 className="ui-subheading ui-help-group">{g.heading}</h3>}
+                <dl>
+                  {g.entries.map((e) => (
+                    <div key={`${e.label}|${e.text}`}>
+                      <dt>{e.label}</dt>
+                      <dd>
+                        <HelpEntryText entry={e} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Fragment>
+            ))}
+          </div>
+        ) : (
+          <p className="ui-help-empty">Nothing here needs explaining.</p>
+        )
+      ) : props.entries.length ? (
         <dl className="ui-help-list">
           {props.entries.map((e) => (
             <div key={`${e.label}|${e.text}`}>
               <dt>{e.label}</dt>
-              <dd>{e.text}</dd>
+              <dd>
+                <HelpEntryText entry={e} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -100,4 +180,12 @@ export function HelpButton(props: { title: string; icon?: IconName; collect: () 
       <HelpSheet open={entries !== null} onClose={() => setEntries(null)} title={props.title} icon={props.icon} entries={entries ?? []} />
     </>
   );
+}
+
+/**
+ * An explanation that lives in the help sheet only: its card's (or row's) Help lists it, as "More"
+ * unless `label` names it, in its place among the fields. Nothing shows on the card.
+ */
+export function HelpText(props: { text: string; label?: string; link?: { href: string; text: string } }) {
+  return <span hidden data-help={props.text} data-help-title={props.label ?? "More"} data-help-href={props.link?.href} data-help-link={props.link?.text} />;
 }

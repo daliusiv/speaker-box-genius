@@ -211,7 +211,7 @@ test("the link keys are short and unique, and every field has its own element", 
   const ids = Object.values(SUBWOOFER_QUERY).map((f) => f.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const k of ["u", "sz", "t", "d", "p", "fs", "qes", "qms", "vas", "re", "sd", "x", "pe"]) assert.ok(keys.includes(k), k);
-  assert.deepEqual((SUBWOOFER_QUERY.sz as { choices: string[] }).choices, ["all", ...SIZES.map(String)]);
+  assert.deepEqual((SUBWOOFER_QUERY.sz as unknown as { choices: string[] }).choices, ["all", ...SIZES.map(String)]);
   assert.equal((SUBWOOFER_QUERY.u as { on: string }).on, "in");
 });
 

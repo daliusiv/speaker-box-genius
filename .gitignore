@@ -27,3 +27,19 @@ packages/web/ssr-dist/
 # Playwright runs (pnpm test:ui); the baselines in packages/web/e2e/__screenshots__ are committed
 packages/web/test-results/
 packages/web/playwright-report/
+# pnpm shots (screenshots for a UI PR)
+packages/web/shots/
+# pnpm walkthrough (screenshots of scripted tours for review)
+packages/web/walkthrough-out/
+
+# Python bytecode (packages/db-tools/traces/propose.py and others)
+__pycache__/
+*.pyc
+
+# local environment files (the web build reads VITE_* from them)
+.env
+.env.*
+.dev.vars
+
+# pnpm proof: the base's copy of a test file, run on the head (removed after the run)
+*.proof-base.test.ts

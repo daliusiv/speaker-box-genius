@@ -9,6 +9,7 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
+  --space-section: 20px;
   /* Type */
   --text-xs: 12px;
   --text-sm: 13px;
@@ -16,7 +17,7 @@
   --text-base: 15px;
   --text-lg: 18px;
   --text-xl: 22px;
-  --text-field: 13px;
+  --text-field: 14px;
   --text-control: 13px;
   --leading-tight: 1.25;
   --leading-base: 1.45;
@@ -31,12 +32,18 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
   /* Sizes (touch values below) */
-  --size-control: 32px;
-  --size-tap: 32px;
-  --size-row: 40px;
-  --size-icon: 18px;
+  --size-control: 29px;
+  --size-tap: 29px;
+  --size-row: 35px;
+  --size-icon: 16px;
   --size-col-control: 136px;
+  --size-col-field: 120px;
   --size-col-label: 40px;
+  --size-side-panel: 384px;
+  --size-col-inline: 96px;
+  --size-split-aside: 480px;
+  --size-drawing-max: 560px;
+  --size-app-max: 2400px;
   /* Borders */
   --border-hairline: 1px;
   --border-accent: 3px;
@@ -57,9 +64,10 @@
   :root {
     --text-field: 16px;
     --text-control: 14px;
-    --size-control: 40px;
+    --size-control: 34px;
     --size-tap: 44px;
-    --size-row: 52px;
-    --size-icon: 20px;
+    --size-row: 44px;
+    --size-col-field: 136px;
+    --size-col-inline: 112px;
   }
 }

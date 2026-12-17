@@ -143,3 +143,16 @@ test("open baffle: bad geometry is refused", () => {
   assert.throws(() => simulate(DRV, { kind: "open-baffle", frame: "u", w_cm: 40, h_cm: 80, depth_cm: 1 }), /deeper than the board/);
   assert.throws(() => simulate(DRV, { kind: "open-baffle", frame: "h", w_cm: 3, h_cm: 80, depth_cm: 30 }), /walls fill it/);
 });
+
+test("flat board above the full model: a second sweep reuses the first (System and Build run the same grid, #1360)", () => {
+  const b: OpenBaffleInput = { kind: "open-baffle", frame: "flat", w_cm: 45, h_cm: 100, x_cm: 22.5, y_cm: 35, t_cm: 1.8 };
+  const m = flatModel(b, 0.033, air);
+  const fs = [1500, 3000, 6000, 12000, 20000];
+  const first = fs.map((f) => m.at(f));
+  const t0 = performance.now();
+  const again = fs.map((f) => m.at(f));
+  assert.ok(performance.now() - t0 < 50, "the second sweep is a lookup");
+  again.forEach((z, i) => assert.deepEqual(z, first[i]));
+  // Every value finite and near the baffle's 6 dB step (F → 2 far above the peak, the edges' ripple round it).
+  for (const z of first) assert.ok(Math.abs(20 * Math.log10(abs(z) / 2)) < 3);
+});

@@ -5,8 +5,8 @@
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const minus = (s: string) => s.replace(/^-/, "−");
 
-const W = 640;
-const H = 230;
+const W0 = 640;
+const H0 = 230;
 const PAD = { l: 46, r: 18, t: 12, b: 28 };
 
 function niceTicks(lo: number, hi: number, n = 5): number[] {
@@ -40,7 +40,13 @@ export function chart(o: {
   xScale?: "log" | "linear";
   /** Labelled vertical lines, e.g. the driver's Fs. */
   markers?: { x: number; label: string }[];
+  /** Drawing width: the width the chart shows at, so its 12–13 px text stays that size (two-up charts: 340). */
+  width?: number;
+  height?: number;
 }): string {
+  const W = o.width ?? W0;
+  const H = o.height ?? H0;
+  const narrow = W < 500;
   const lin = o.xScale === "linear";
   const all = o.series.flatMap((s) => s.points).filter((p) => Number.isFinite(p[1]) && (o.yMin === undefined || p[1] >= o.yMin) && (o.yMax === undefined || p[1] <= o.yMax));
   // The frequency span covers every point; the value span only those within yMin–yMax.
@@ -59,7 +65,7 @@ export function chart(o: {
     PAD.l +
     (lin ? (f - fMin) / (fMax - fMin) : (Math.log10(f) - Math.log10(fMin)) / (Math.log10(fMax) - Math.log10(fMin))) * (W - PAD.l - PAD.r);
   const y = (v: number) => PAD.t + (1 - (v - yMin) / (yMax - yMin)) * (H - PAD.t - PAD.b);
-  const xt = lin ? niceTicks(fMin, fMax, 7) : [10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000].filter((f) => f >= fMin * 0.999 && f <= fMax * 1.001);
+  const xt = lin ? niceTicks(fMin, fMax, narrow ? 4 : 7) : (narrow ? [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000] : [10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 5000, 10000, 20000]).filter((f) => f >= fMin * 0.999 && f <= fMax * 1.001);
   const r1 = (v: number) => v.toFixed(1);
 
   const grid = [
@@ -97,13 +103,13 @@ export function chart(o: {
 
 export const CHART_STYLE = `
 .chart{display:block;width:100%;height:auto}
-.chart .grid line{stroke:#282d37;stroke-width:1}
+.chart .grid line{stroke:#262c37;stroke-width:1}
 .chart .ax text{fill:#8e96aa;font:13px system-ui,sans-serif}
 .chart .line{fill:none;stroke:var(--draw);stroke-width:1.8;stroke-linejoin:round}
 .chart .ref{fill:none;stroke:#d3d8e2;stroke-opacity:.5;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}
 .chart line.mk{stroke:#8e96aa;stroke-width:1;stroke-dasharray:3 3}
 .chart text.mk{fill:#8e96aa;font:12px system-ui,sans-serif}
-.chart .pt{fill:#e6e9ef;stroke:#11141a;stroke-width:1.5}
+.chart .pt{fill:#dce3ec;stroke:#0c0f14;stroke-width:1.5}
 .charts{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr))}
 .charts figure{margin:0;padding:.5rem .5rem .3rem;border:1px solid var(--border);border-radius:.7rem;background:var(--card)}
 .charts figcaption{margin:0 0 0 .3rem}

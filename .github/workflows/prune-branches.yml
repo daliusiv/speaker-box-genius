@@ -1,0 +1,35 @@
+name: Prune branches
+
+# Deletes branches whose pull request is closed or merged (with no commits since) and branches
+# fully merged into main, once they're a week old; branches with an open pull request, recent
+# commits or a long-lived role are kept (scripts/prune-branches.ts). Weekly, Sunday late evening
+# (UTC), and by hand: a manual run only lists what it would delete unless "dry_run" is unticked.
+on:
+  schedule:
+    - cron: "57 22 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List only, delete nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  prune:
+    if: github.event.repository.private
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Prune
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry' || '' }}
+        run: node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/prune-branches.ts $DRY

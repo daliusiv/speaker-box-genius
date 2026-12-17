@@ -99,10 +99,47 @@ export class GitHub {
     return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
   }
 
+  /**
+   * Several files' text on the default branch in one GraphQL request (an alias per file), so a
+   * new brand's count files don't cost a request each: Workers Free allows 50 per invocation
+   * (#1321). A file that's missing is left out; one GraphQL can't hand as text (binary, too big)
+   * is read on its own.
+   */
+  async filesText(paths: readonly string[]): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    const [owner, name] = this.repo.split("/") as [string, string];
+    for (let i = 0; i < paths.length; i += FILES_PER_QUERY) {
+      const chunk = paths.slice(i, i + FILES_PER_QUERY);
+      const vars = chunk.map((_, j) => `$e${j}: String!`).join(", ");
+      const fields = chunk.map((_, j) => `f${j}: object(expression: $e${j}) { ... on Blob { text isTruncated isBinary } }`).join(" ");
+      const variables: Record<string, string> = { owner, name };
+      chunk.forEach((p, j) => (variables[`e${j}`] = `HEAD:${p}`));
+      const r = await this.call<{ data?: { repository?: Record<string, { text: string | null; isTruncated?: boolean; isBinary?: boolean } | null> | null }; errors?: { message: string }[] }>(
+        "POST",
+        "/graphql",
+        { query: `query($owner: String!, $name: String!, ${vars}) { repository(owner: $owner, name: $name) { ${fields} } }`, variables },
+      );
+      const repo = r.data.data?.repository;
+      if (!repo) throw new GitHubError(r.status, `graphql: ${r.data.errors?.[0]?.message ?? "no repository"}`);
+      for (const [j, p] of chunk.entries()) {
+        const b = repo[`f${j}`];
+        if (!b) continue;
+        if (typeof b.text === "string" && !b.isTruncated && !b.isBinary) out.set(p, b.text);
+        else {
+          const t = await this.fileText(p);
+          if (t !== null) out.set(p, t);
+        }
+      }
+    }
+    return out;
+  }
+
   /** Every file path on the default branch (one call: the repo's tree). */
   async paths(): Promise<string[]> {
     const repo = await this.call<{ default_branch: string }>("GET", `/{repo}`);
     const t = await this.call<{ tree: { path: string; type: string }[]; truncated?: boolean }>("GET", `/{repo}/git/trees/${encodePath(repo.data.default_branch)}?recursive=1`);
+    // A cut-short tree would give wrong counts ("N brands"): refuse rather than write them (#1326).
+    if (t.data.truncated) throw new GitHubError(t.status, "tree: truncated");
     return t.data.tree.filter((e) => e.type === "blob").map((e) => e.path);
   }
 
@@ -118,15 +155,19 @@ export class GitHub {
     return r.data[0]?.html_url ?? null;
   }
 
-  /** Recent web-submission pull requests: how many are open, and how many were opened in the last hour. */
+  /**
+   * Web-submission pull requests: how many are open (listed by label, however old: the newest 100
+   * pull requests of any kind missed older ones, #1326), and how many were opened in the last hour.
+   */
   async webSubmissionLoad(label: string, now = Date.now()): Promise<{ open: number; lastHour: number }> {
+    const open = await this.call<{ pull_request?: unknown }[]>("GET", `/{repo}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=100`);
     const r = await this.call<{ state: string; created_at: string; labels: { name: string }[] }[]>(
       "GET",
       `/{repo}/pulls?state=all&sort=created&direction=desc&per_page=100`,
     );
     const mine = r.data.filter((p) => p.labels.some((l) => l.name === label));
     return {
-      open: mine.filter((p) => p.state === "open").length,
+      open: open.data.filter((i) => i.pull_request).length,
       lastHour: mine.filter((p) => now - Date.parse(p.created_at) < 3600_000).length,
     };
   }
@@ -159,5 +200,8 @@ export class GitHub {
     return pr;
   }
 }
+
+/** Files read per GraphQL request (well inside GitHub's query limits). */
+const FILES_PER_QUERY = 100;
 
 const encodePath = (p: string) => p.split("/").map(encodeURIComponent).join("/");

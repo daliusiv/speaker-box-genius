@@ -1,0 +1,39 @@
+{
+  "brand": "Example Audio",
+  "model": "EXT25-4",
+  "type": "tweeter",
+  "form": "dome",
+  "nominal_ohms": 4,
+  "size_in": 1,
+  "ts": {
+    "fs": 750,
+    "re": 3.0,
+    "qts": 0.4,
+    "le_mh": 0.03,
+    "bl": 2.6,
+    "mms_g": 0.3,
+    "sd_cm2": 6.6,
+    "pe_w": 100
+  },
+  "files": [
+    {
+      "kind": "frd",
+      "url": "https://example.com/ext25-4.frd",
+      "measured_on": "iec-baffle",
+      "note": "2.83 V at 1 m, on axis."
+    },
+    {
+      "kind": "zma",
+      "url": "https://example.com/ext25-4.zma"
+    }
+  ],
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://example.com/ext25-4.pdf",
+      "retrieved": "2026-11-25"
+    }
+  ],
+  "status": "community",
+  "notes": "Tweeters may leave out Qms, Qes and Vas when the datasheet gives what they follow from: here Mms, Bl and Qts."
+}

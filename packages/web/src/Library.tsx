@@ -1,11 +1,15 @@
-import { startTransition, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { REPO } from "./components.tsx";
-import { DRIVER_AS_PR, doubtsXmax, flagText, type DataQuality, type DbIndex } from "./library.ts";
+import { track } from "./telemetry.ts";
+import { DRIVER_AS_PR, SENS_TITLE, doubtsXmax, flagText, xmaxText, type DataQuality, type DbIndex } from "./library.ts";
 import { useUnits } from "./units.ts";
 import { boxSuits, suitsOpenBaffle, suitsOpenBaffleDsp } from "./boxType.ts";
 import { Icon } from "./Icon.tsx";
-import { Button, ButtonLink, Chip, Select, TextField } from "./ui/index.ts";
+import { looseToken, matchRank, matchToken, norm } from "./searchMatch.ts";
+import { Button, ButtonLink, Chip, FieldButton, Hint, MenuSelect, ScrollFade, TextField } from "./ui/index.ts";
 import type { SimDelta, SimilarInput, SimilarTier } from "@sbg/engine";
+import { ROLE_NAME, type WayRole } from "./speaker.ts";
+import { columnsForRole, ROLE_TYPES } from "./wayStyle.ts";
 import { dF3Hz, rankForApp, similarRows, TIER_ORDER, TIER_TEXT, type SimilarBox, type SimilarRow } from "./similarApp.ts";
 
 /**
@@ -24,6 +28,8 @@ interface Column<R> {
   num?: boolean;
   /** Hidden on narrow screens. */
   wide?: boolean;
+  /** The sort key is the value turned round (best = highest first): the arrow shows the values' order. */
+  reversed?: boolean;
 }
 
 interface ChipFilter<R> {
@@ -37,11 +43,11 @@ interface ChipFilter<R> {
 
 type Filters = Record<string, string[]>;
 
-/** Lowercase, punctuation stripped: "RSS315HF-4" and "rss315hf4" both match. */
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9.]+/g, "");
-
-/** Rows drawn first when a browser opens (a screenful and more); the rest follow. */
+/** Rows drawn first when a browser opens (a screenful and more). */
 const FIRST_ROWS = 60;
+/** Rows added each time the list is scrolled near its end. Drawing all ~2,000 rows made every
+ * keypress, filter tap and pick take 1–2 s on a phone (field INP p75 1.2 s on the Driver tab). */
+const MORE_ROWS = 200;
 /** A tap this soon after the rows appear isn't aimed at one; it's a repeat of the tap that opened it. */
 const TAP_GUARD_MS = 150;
 
@@ -52,9 +58,13 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
   columns: Column<R>[];
   filters: ChipFilter<R>[];
   searchText: (r: R) => string;
-  onPick: (id: string) => void;
+  /** A promise back means the pick is still loading (a driver's file): the button says so until it settles. */
+  onPick: (id: string) => void | Promise<unknown>;
   /** Filters set when the browser first opens (e.g. PRs only, drivers on request). */
   initialFilters?: Filters;
+  /** A filter that follows where the browser was opened from (a way's role): set on open and
+   * whenever it changes, shown as a removable chip; a search also counts the rows it hides. */
+  preset?: { key: string; values: string[]; label: string };
   /** Shown above the table. */
   note?: ReactNode;
   /** Number on the button, if not every row (e.g. real PRs, not drivers offered as PRs). */
@@ -73,6 +83,8 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
   top?: ReactNode;
   /** In place of "N of M" above the table. */
   status?: ReactNode;
+  /** Before "Nothing matches" when a search finds nothing (a way's picker: "Show all"). */
+  empty?: ReactNode;
   /** Under the table. */
   foot?: ReactNode;
   /** The column to sort by; changing it re-sorts (Similar mode sorts by match). */
@@ -81,11 +93,30 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
   opener?: { current: (() => void) | null };
   /** The dialog closed (picked, Esc, ✕ or the backdrop). */
   onClose?: () => void;
+  /** How the visit to the list ended (usage stats): searched or filtered, how many matched, picked or not. */
+  onDone?: (r: { searched: boolean; results: number; picked: boolean }) => void;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<Filters>(props.initialFilters ?? {});
+  const preset = props.preset;
+  const presetSig = preset ? `${preset.key}=${preset.values.join(",")}` : "";
+  const [filters, setFilters] = useState<Filters>(() => ({ ...props.initialFilters, ...(preset && { [preset.key]: preset.values }) }));
+  // Another way (or role) brings its own preset; the other filters stay.
+  const lastPreset = useRef(presetSig);
+  useEffect(() => {
+    if (lastPreset.current === presetSig) return;
+    const old = lastPreset.current.split("=")[0];
+    lastPreset.current = presetSig;
+    setFilters((f) => {
+      const next = { ...f };
+      if (old) delete next[old];
+      if (preset) next[preset.key] = preset.values;
+      return next;
+    });
+  }, [presetSig]);
+  /** The preset filter is on as set (not changed or removed by hand). */
+  const presetOn = !!preset && (filters[preset.key] ?? []).join(",") === preset.values.join(",");
   // The filters fold away behind a button, on every screen size.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
@@ -97,17 +128,21 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
   // drivers the table alone was ~20k elements on first load. Search, filters and sort live
   // here, so reopening keeps them.
   const [isOpen, setIsOpen] = useState(false);
-  // How many rows the table shows. Building ~1,800 rows takes seconds on a phone, and doing it
+  // How many rows the table shows. Building ~2,000 rows takes seconds on a phone, and doing it
   // in the tap's own render left the screen frozen with no dialog, so people tapped again and
   // that tap picked a row. Now the dialog (header, search, a progress bar) paints first, then
-  // the first rows, then the rest, each in a background render that a tap or keypress can cut into.
+  // the first rows; more follow as the list is scrolled near its end, so no render ever builds
+  // the whole list.
   const [limit, setLimit] = useState(0);
+  const table = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
   // Taps on rows from before the rows were on screen (queued while the phone was busy) are ignored.
   const rowsShownAt = useRef(Infinity);
 
   const open = () => {
     if (dlg.current?.open) return;
     setIsOpen(true);
+    picked.current = false;
     setLimit(0);
     rowsShownAt.current = Infinity;
     dlg.current?.showModal();
@@ -118,12 +153,12 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
   if (props.opener) props.opener.current = open;
   const close = () => dlg.current?.close();
 
-  // After the dialog has painted: the first rows, then (once those are on screen) all of them.
+  // After the dialog has painted: the first rows.
   useEffect(() => {
-    if (!isOpen || limit === Infinity) return;
+    if (!isOpen || limit !== 0) return;
     let frame = 0;
     const timer = setTimeout(() => {
-      frame = requestAnimationFrame(() => startTransition(() => setLimit(limit === 0 ? FIRST_ROWS : Infinity)));
+      frame = requestAnimationFrame(() => startTransition(() => setLimit(FIRST_ROWS)));
     });
     return () => {
       clearTimeout(timer);
@@ -135,42 +170,142 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
     const frame = requestAnimationFrame(() => (rowsShownAt.current = performance.now() + TAP_GUARD_MS));
     return () => cancelAnimationFrame(frame);
   }, [isOpen, limit]);
-  const loading = isOpen && limit !== Infinity;
+  const loading = isOpen && limit === 0;
+  const picked = useRef(false);
+  // What was just picked, while it loads: on a slow tablet the driver took a second or more to
+  // arrive after the dialog closed, and the button looked as if the tap had done nothing.
+  const [arriving, setArriving] = useState<string | null>(null);
   const pick = (id: string) => {
+    picked.current = true;
     close();
-    props.onPick(id);
+    const done = props.onPick(id);
+    if (done) {
+      setArriving(props.rows.find((r) => r.id === id)?.model ?? "");
+      const clear = () => setArriving(null);
+      done.then(clear, clear);
+    }
   };
 
+  // The list follows the search, filters and sort a beat behind: the keypress or tap paints
+  // first, and the new list is a background render that the next keypress can cut into.
+  const listQuery = useDeferredValue(query);
+  const listFilters = useDeferredValue(filters);
+  const listSort = useDeferredValue(sort);
+  /** Typed words with the list in its own order: rows go best match first (see `shown`). */
+  const searchRanked = query.split(/\s+/).some((t) => norm(t)) && sort.key === (props.sortKey ?? "name") && sort.dir === 1;
   const shown = useMemo(() => {
     if (!isOpen || limit === 0) return [];
-    const tokens = query.split(/\s+/).map(norm).filter(Boolean);
-    const list = props.rows.filter((r) => {
-      const hay = norm(props.searchText(r));
-      if (!tokens.every((t) => hay.includes(t))) return false;
-      return props.filters.every((f) => {
-        const sel = filters[f.key];
+    const tokens = listQuery.split(/\s+/).map(norm).filter(Boolean);
+    const filtered = (r: R) =>
+      props.filters.every((f) => {
+        const sel = listFilters[f.key];
         return !sel || sel.length === 0 || sel.some((v) => f.match(r, v));
       });
-    });
-    const col = props.columns.find((c) => c.key === sort.key);
+    let list = props.rows.filter((r) => filtered(r) && tokens.every(matchToken(props.searchText(r))));
+    // Nothing matches as typed: letters in order ("um15" finds "UMII15-22").
+    if (list.length === 0 && tokens.length > 0) list = props.rows.filter((r) => filtered(r) && tokens.every(looseToken(norm(props.searchText(r)))));
+    const col = props.columns.find((c) => c.key === listSort.key);
     const key = col?.sort ?? ((r: R) => `${r.brand} ${r.model}`);
+    // Typed words and the list in its own order (not a column picked): best matches first.
+    if (tokens.length > 0 && listSort.key === (props.sortKey ?? "name") && listSort.dir === 1) {
+      const rank = new Map(list.map((r) => [r, matchRank(r.model, props.searchText(r), tokens)]));
+      return list.sort((a, b) => rank.get(a)! - rank.get(b)! || `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`, undefined, { numeric: true }));
+    }
     return list.sort((a, b) => {
       const x = key(a);
       const y = key(b);
       // Missing values always go last, whichever way the column is sorted.
       if (x === undefined || y === undefined) return x === y ? 0 : x === undefined ? 1 : -1;
       const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
-      return c * sort.dir || `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`, undefined, { numeric: true });
+      return c * listSort.dir || `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`, undefined, { numeric: true });
     });
-  }, [isOpen, limit === 0, props.rows, props.columns, props.filters, props.searchText, query, filters, sort]);
+  }, [isOpen, limit === 0, props.rows, props.columns, props.filters, props.searchText, listQuery, listFilters, listSort]);
+  // A search with the preset on: how many more rows it finds without it ("+14 in other types").
+  const outside = useMemo(() => {
+    if (!isOpen || limit === 0 || !preset || !presetOn) return 0;
+    const tokens = listQuery.split(/\s+/).map(norm).filter(Boolean);
+    if (tokens.length === 0) return 0;
+    const pf = props.filters.find((f) => f.key === preset.key);
+    if (!pf) return 0;
+    const others = (r: R) =>
+      props.filters.every((f) => {
+        const sel = listFilters[f.key];
+        return f.key === preset.key || !sel || sel.length === 0 || sel.some((v) => f.match(r, v));
+      });
+    const hidden = (r: R) => others(r) && !preset.values.some((v) => pf.match(r, v));
+    const n = props.rows.filter((r) => hidden(r) && tokens.every(matchToken(props.searchText(r)))).length;
+    return n > 0 || shown.length > 0 ? n : props.rows.filter((r) => hidden(r) && tokens.every(looseToken(norm(props.searchText(r))))).length;
+  }, [isOpen, limit === 0, presetOn, presetSig, props.rows, props.filters, props.searchText, listQuery, listFilters, shown]);
+  const dropPreset = () =>
+    setFilters((f) => {
+      const next = { ...f };
+      if (preset) delete next[preset.key];
+      return next;
+    });
+
+  // A new list starts at its top, with the first rows only.
+  useEffect(() => {
+    setLimit((l) => (l > FIRST_ROWS ? FIRST_ROWS : l));
+    if (table.current) table.current.scrollTop = 0;
+  }, [shown]);
+
+  // More rows when the end of the list comes near (or the cursor arrows down to it).
+  const more = limit !== 0 && limit < shown.length;
+  useEffect(() => {
+    if (!more || !sentinel.current) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) startTransition(() => setLimit((l) => l + MORE_ROWS));
+      },
+      { root: table.current, rootMargin: "0px 0px 600px 0px" },
+    );
+    io.observe(sentinel.current);
+    return () => io.disconnect();
+  }, [more, limit]);
+  useEffect(() => {
+    if (more && cursor >= limit - 5) setLimit((l) => l + MORE_ROWS);
+  }, [cursor, more, limit]);
 
   useEffect(() => setCursor(0), [query, filters]);
 
-  // Keep the highlighted row in view while arrowing through the list.
+  // The highlighted row is marked straight on the DOM, so moving it (mouse or arrow keys)
+  // doesn't rebuild the rows. Keep it in view while arrowing through the list.
   useEffect(() => {
     if (!isOpen) return;
-    dlg.current?.querySelector<HTMLElement>(`tr[data-i="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [cursor, isOpen]);
+    const root = dlg.current;
+    root?.querySelectorAll("tr.cursor-row").forEach((tr) => tr.classList.remove("cursor-row"));
+    const row = root?.querySelector<HTMLElement>(`tr[data-i="${cursor}"]`);
+    row?.classList.add("cursor-row");
+    row?.scrollIntoView({ block: "nearest" });
+  });
+
+  // Rows are built only when the list or the visible count changes, not on every render of the
+  // dialog (opening the filters, typing ahead of the list, moving the cursor).
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  const summary = useRef(props.summary);
+  summary.current = props.summary;
+  const rowEls = useMemo(
+    () =>
+      shown.slice(0, limit).map((r, i) => (
+        <tr
+          key={r.id}
+          data-i={i}
+          onClick={(e) => {
+            if (e.timeStamp >= rowsShownAt.current) pickRef.current(r.id);
+          }}
+          onMouseMove={() => setCursor((c) => (c === i ? c : i))}
+        >
+          {props.columns.map((c) => (
+            <td key={c.key} className={`${c.num ? "num" : ""}${c.wide ? " wide" : ""}`}>
+              {c.cell(r)}
+              {c.key === "name" && <span className="lib-summary">{summary.current(r)}</span>}
+            </td>
+          ))}
+        </tr>
+      )),
+    [shown, limit, props.columns],
+  );
 
   const toggle = (key: string, value: string, multi: boolean) =>
     setFilters((f) => {
@@ -179,7 +314,8 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
       return { ...f, [key]: cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value] };
     });
 
-  const active = query.trim() !== "" || Object.values(filters).some((v) => v.length > 0);
+  // The preset as set isn't the person's own filtering (no Clear button, not "searched" in usage stats).
+  const active = query.trim() !== "" || Object.entries(filters).some(([k, v]) => v.length > 0 && !(presetOn && k === preset!.key));
 
   // Phones have no column headers to tap, so the sort is a choice at the top of the filters.
   const sortOptions = props.columns
@@ -198,30 +334,23 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
 
   return (
     <div className="picker">
-      {props.current && props.chosen ? (
-        <button type="button" className="browse chosen rich" onClick={open} disabled={props.rows.length === 0} title={`${props.current}: tap to choose another`}>
-          <span className="chosen-model">{props.chosen.model}</span>
-          {props.chosen.meta && <span className="chosen-meta">{props.chosen.meta}</span>}
-          <span className="caret" aria-hidden="true">
-            <Icon name="chevronDown" />
-          </span>
-        </button>
+      {arriving !== null ? (
+        <FieldButton value={arriving ? `Loading ${arriving}…` : "Loading…"} busy disabled />
+      ) : props.current && props.chosen ? (
+        <FieldButton value={props.chosen.model} detail={props.chosen.meta} onClick={open} disabled={props.rows.length === 0} title={`${props.current}: tap to choose another`} />
       ) : props.current ? (
-        <button type="button" className="browse chosen" onClick={open} disabled={props.rows.length === 0} title={`${props.current}: tap to choose another`}>
-          <span className="chosen-name">{props.current.replace(/ \(([^)]*)\)/g, (_, x: string) => `\u00a0(${x.replace(/ /g, "\u00a0")})`)}</span>
-          <span className="caret" aria-hidden="true">▾</span>
-        </button>
+        <FieldButton value={props.current} onClick={open} disabled={props.rows.length === 0} title={`${props.current}: tap to choose another`} />
       ) : (
-        <button type="button" className="browse" onClick={open} disabled={props.rows.length === 0}>
-          {props.button} {!props.noCount && <span className="count">{props.count ?? props.rows.length}</span>}
-        </button>
+        <FieldButton icon="search" value={props.button} count={props.noCount ? undefined : (props.count ?? props.rows.length)} onClick={open} disabled={props.rows.length === 0} />
       )}
       <dialog
         ref={dlg}
         className="library"
+        data-ph-capture-attribute-ui_area="library"
         aria-label={props.title}
         onClose={() => {
           setIsOpen(false);
+          props.onDone?.({ searched: active, results: shown.length, picked: picked.current });
           props.onClose?.();
         }}
         onClick={(e) => {
@@ -272,28 +401,30 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
               >
                 Filters
                 {filterCount > 0 && <Chip tone="accent">{filterCount}</Chip>}
-                <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
+                <Icon name={filtersOpen ? "chevronUp" : "chevronDown"} />
               </Button>
             </div>
             {props.top}
             <div className={`lib-filters${filtersOpen ? " open" : ""}`} id={filtersId}>
-              <label className="lib-filter lib-sort">
-                <span>Sort by</span>
-                <Select value={`${sort.key}:${sort.dir}`} options={sortOptions} onChange={(v) => {
+              <div className="lib-filter lib-sort">
+                <span aria-hidden="true">Sort by</span>
+                <MenuSelect label="Sort by" align="start" value={`${sort.key}:${sort.dir}`} options={sortOptions} onChange={(v) => {
                   const [key, dir] = v.split(":");
                   setSort({ key: key!, dir: Number(dir) as 1 | -1 });
                 }} />
-              </label>
+              </div>
               {props.filters.map((f) =>
                 f.kind === "select" ? (
-                  <label key={f.key} className="lib-filter">
-                    <span>{f.label}</span>
-                    <Select
+                  <div key={f.key} className="lib-filter">
+                    <span aria-hidden="true">{f.label}</span>
+                    <MenuSelect
+                      label={f.label}
+                      align="start"
                       value={filters[f.key]?.[0] ?? ""}
                       options={[{ value: "", label: "All" }, ...f.options.map((o) => ({ value: o.value, label: o.text }))]}
                       onChange={(v) => toggle(f.key, v, false)}
                     />
-                  </label>
+                  </div>
                 ) : (
                   <div key={f.key} className="lib-filter" role="group" aria-label={f.label} title={f.hint}>
                     <span>{f.label}</span>
@@ -309,45 +440,61 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
               )}
             </div>
             {props.note}
-            <p className="lib-status">
-              {loading && shown.length === 0
+            <div className="lib-status" role="status">
+              <span>
+                {loading && shown.length === 0
                 ? `Loading ${props.rows.length.toLocaleString("en")} ${props.noun ?? "rows"}…`
-                : (props.status ?? `${shown.length} of ${props.rows.length}`)}
+                  : (props.status ?? `${shown.length} of ${props.rows.length}`)}
+              </span>
+              {presetOn && !props.status && (
+                <Chip tone="accent" pressed onClick={dropPreset} label={`${preset!.label}: show all ${props.noun ?? "rows"}`}>
+                  {preset!.label} <span aria-hidden="true">×</span>
+                </Chip>
+              )}
+              {outside > 0 && !props.status && (
+                <Button variant="ghost" size="sm" onClick={dropPreset}>
+                  +{outside} in other types
+                </Button>
+              )}
               {active && (
-                <button
-                  type="button"
-                  className="link"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setQuery("");
                     setFilters({});
                   }}
                 >
                   Clear search and filters
-                </button>
+                </Button>
               )}
-            </p>
+            </div>
             {loading && <progress className="lib-loading" aria-label={`Loading ${props.noun ?? "the list"}`} />}
-            <div className="lib-table" aria-busy={loading || undefined}>
+            <div className="lib-table" ref={table} aria-busy={loading || listQuery !== query || undefined}>
               <table>
                 <thead>
                   <tr>
                     {props.columns.map((c) => {
-                      const on = sort.key === c.key;
+                      // A search in the list's own order ranks the best matches first: no column's arrow then.
+                      const on = sort.key === c.key && !searchRanked;
+                      const up = (sort.dir === 1) !== !!c.reversed;
                       return (
                         <th
                           key={c.key}
                           className={`${c.num ? "num" : ""}${c.wide ? " wide" : ""}`}
                           title={c.title}
-                          aria-sort={on ? (sort.dir === 1 ? "ascending" : "descending") : undefined}
+                          aria-sort={on ? (up ? "ascending" : "descending") : undefined}
                         >
                           {c.sort || c.key === "name" ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="lib-sort-button"
                               onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? ((-s.dir) as 1 | -1) : 1 }))}
                             >
                               {c.label}
-                              <span className="arrow">{on ? (sort.dir === 1 ? "▲" : "▼") : ""}</span>
-                            </button>
+                              <span className="arrow">{on ? (up ? "▲" : "▼") : ""}</span>
+                            </Button>
                           ) : (
                             c.label
                           )}
@@ -356,34 +503,23 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
                     })}
                   </tr>
                 </thead>
-                <tbody>
-                  {shown.slice(0, limit).map((r, i) => (
-                    <tr
-                      key={r.id}
-                      data-i={i}
-                      className={i === cursor ? "cursor-row" : undefined}
-                      onClick={(e) => {
-                        if (e.timeStamp >= rowsShownAt.current) pick(r.id);
-                      }}
-                      onMouseMove={() => i !== cursor && setCursor(i)}
-                    >
-                      {props.columns.map((c) => (
-                        <td key={c.key} className={`${c.num ? "num" : ""}${c.wide ? " wide" : ""}`}>
-                          {c.cell(r)}
-                          {c.key === "name" && <span className="lib-summary">{props.summary(r)}</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
+                <tbody>{rowEls}</tbody>
               </table>
+              {more && <div ref={sentinel} className="lib-more" aria-hidden="true" />}
               {shown.length === 0 && !loading && !props.status && (
                 <p className="lib-empty">
+                  {props.empty && (
+                    <>
+                      {props.empty}
+                      <br />
+                    </>
+                  )}
                   Nothing matches. <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>Add it to the database</a>, or enter its
                   parameters by hand.
                 </p>
               )}
             </div>
+            <ScrollFade />
             {props.foot}
           </div>
         )}
@@ -428,10 +564,10 @@ function nameCell(r: { brand: string; model: string } & DataQuality) {
 
 /** Xmax, marked when it looks wrong for the cone. */
 function xmaxCell(r: { xmax_mm?: number } & DataQuality) {
-  if (!doubtsXmax(r)) return fmt(r.xmax_mm);
+  if (!doubtsXmax(r)) return xmaxText(r.xmax_mm);
   return (
     <span className="lib-doubt" title={flagText(r)}>
-      {fmt(r.xmax_mm)}?
+      {xmaxText(r.xmax_mm)}?
     </span>
   );
 }
@@ -474,6 +610,9 @@ function sizeFilter<R extends { size_in?: number }>(rows: R[]): ChipFilter<R> {
 /** A row's EBP (Fs/Qes), or null without both. */
 const ebpOfRow = (r: { fs?: number; qes?: number }) => (r.fs && r.qes ? r.fs / r.qes : null);
 /** One driver's displacement Sd × Xmax (cm³), or null without both. */
+/** A column's value at its usual digits, but a tweeter's tiny Vas or Vd keeps one significant digit (not "0.0"). */
+const small = (v: number, digits: number) => (v > 0 && v < 10 ** -digits ? String(Number(v.toPrecision(1))) : v.toFixed(digits));
+
 const vdOfRow = (r: { sd_cm2?: number; xmax_mm?: number }) => (r.sd_cm2 && r.xmax_mm ? (r.sd_cm2 * r.xmax_mm) / 10 : null);
 
 /**
@@ -528,18 +667,35 @@ export interface SimilarSource {
 
 type SimilarDriverRow = DriverRow & { sim: SimilarRow };
 
+/** Ways whose picker opens on their own driver types; low-frequency ways and a lone driver open on every driver. */
+const PRESET_ROLES: WayRole[] = ["midbass", "fullrange", "mid", "tweeter", "supertweeter"];
+
 const signed = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(d)}`);
 const tierTone = (t: SimilarTier): "accent" | "warn" | "neutral" => (t === "close" ? "accent" : t === "risky" ? "warn" : "neutral");
 const boxText = (b: SimilarBox) => b.name;
 
-export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onPick: (id: string) => void;
+export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined;
+  /** `from`: "similar" when picked from Find similar drivers' list (usage stats, #1599). */
+  onPick: (id: string, from?: "similar") => void | Promise<unknown>;
   button?: string;
   title?: string;
   current?: string;
   chosen?: { model: string; meta?: string };
   noCount?: boolean;
-  /** Offers "Find similar drivers" under the picker (the main driver only). */
+  /** Offers "Find similar drivers" (the main driver only): the search the Driver card's ⋯ item starts. */
   similar?: SimilarSource;
+  /** Where to keep the function that starts "Find similar drivers" (the Driver card's ⋯ holds the item, #1345 item 27); null while it can't run. */
+  similarStart?: { current: (() => void) | null };
+  /** A way's fit (Add a way): a Fit column after the name, sorted by it (best first). */
+  fit?: { title: string; score: (r: DbIndex["drivers"][number]) => number | undefined };
+  /** The way's role (Used as): mids, tweeters and the like open on their own driver types. */
+  role?: WayRole;
+  /** The role whose columns to show when `role` isn't set (Add a way, which filters its rows itself). */
+  columnsRole?: WayRole;
+  /** The driver in use: its type stays in the preset, so it's always in the list. */
+  currentId?: string;
+  /** Shown when a search finds nothing (Add a way: "Show all"). */
+  empty?: ReactNode;
 }) {
   const units = useUnits();
   const vol = units.unit("vol");
@@ -573,6 +729,13 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
     return similarRows(ranked, map).flatMap((s) => (byId.has(s.id) ? [{ ...byId.get(s.id)!, sim: s }] : []));
   }, [sim, ranked, deltas, checkKey, byId]);
   const rows: DriverRow[] = sim ? simRows.filter((r) => tiers.includes(r.sim.tier)) : allRows;
+  const currentType = props.currentId ? byId.get(props.currentId)?.type : undefined;
+  const preset = useMemo(() => {
+    const role = props.role;
+    if (!role || !PRESET_ROLES.includes(role)) return undefined;
+    const values = uniq([...ROLE_TYPES[role], ...(currentType ? [currentType] : [])]);
+    return { key: "type", values, label: `${ROLE_NAME[role]} types` };
+  }, [props.role, currentType]);
 
   const filters = useMemo<ChipFilter<DriverRow>[]>(() => {
     const ohms = uniq(rows.map(ohmsText)).sort((a, b) => {
@@ -636,7 +799,7 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
         key: "vas",
         label: `Vas ${vol.unit}`,
         sort: (r) => r.vas_l,
-        cell: (r) => (r.vas_l === undefined ? "–" : (r.vas_l * vol.k).toFixed(vol.digits)),
+        cell: (r) => (!r.vas_l ? "–" : small(r.vas_l * vol.k, vol.digits)),
         num: true,
         wide: true,
       },
@@ -647,7 +810,7 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
         sort: (r) => vdOfRow(r) ?? undefined,
         cell: (r) => {
           const v = vdOfRow(r);
-          return v === null ? "–" : (v * disp.k).toFixed(disp.digits);
+          return !v ? "–" : small(v * disp.k, disp.digits);
         },
         num: true,
         wide: true,
@@ -657,10 +820,22 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
     ],
     [vol.unit, vol.k, vol.digits, disp.unit, disp.k, disp.digits],
   );
+  // Tweeter and super-tweeter ways: sensitivity in place of EBP, Vas and Vd (#1128).
+  const roleColumns = useMemo(
+    () => columnsForRole(columns, props.role ?? props.columnsRole, { key: "sens", label: "Sens dB", sort: (r) => r.sens_db, cell: (r) => fmt(r.sens_db, 1), num: true, wide: true, title: SENS_TITLE }),
+    [columns, props.role, props.columnsRole],
+  );
 
   // Similar mode: Match, F3 and Max SPL in place of EBP, Vas, Vd and Pe (sorted by match).
   const simOf = (r: DriverRow) => (r as SimilarDriverRow).sim;
   const pending = (r: DriverRow) => simOf(r).delta === undefined;
+  // Add a way: the way's fit, best first (sorting the higher score up: the table sorts ascending).
+  const fitColumns = useMemo<Column<DriverRow>[]>(() => {
+    const fit = props.fit;
+    if (!fit) return roleColumns;
+    const fitCol: Column<DriverRow> = { key: "fit", label: "Fit", sort: (r) => -(fit.score(r) ?? -1), reversed: true, cell: (r) => fmt(fit.score(r), 0), num: true, title: fit.title };
+    return [roleColumns[0]!, fitCol, ...roleColumns.slice(1)];
+  }, [roleColumns, props.fit]);
   const simColumns = useMemo<Column<DriverRow>[]>(() => {
     const keep = (k: string) => columns.find((c) => c.key === k)!;
     return [
@@ -696,21 +871,18 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
     ];
   }, [columns]);
 
-  const similarButton = props.similar && !sim && (
-    <Button
-      variant="ghost"
-      icon="search"
-      className="dv-similar"
-      disabled={allRows.length === 0}
-      onClick={() => {
-        setLike(true);
-        setBoxId(null);
-        opener.current?.();
-      }}
-    >
-      Find similar drivers
-    </Button>
-  );
+  // "Find similar drivers" is an item of the Driver card's ⋯ (#1345 item 27): it starts here.
+  const canSimilar = !!props.similar && allRows.length > 0;
+  useEffect(() => {
+    if (!props.similarStart) return;
+    props.similarStart.current = canSimilar
+      ? () => {
+          setLike(true);
+          setBoxId(null);
+          opener.current?.();
+        }
+      : null;
+  });
 
   const shownBox = box;
   const top = sim && (
@@ -720,10 +892,10 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
         <span className="sr-only"> (show all drivers)</span>
       </Chip>
       {sim.boxes.length > 0 && shownBox && (
-        <label className="lib-similar-box">
-          <span>in</span>
-          <Select value={shownBox.id} options={sim.boxes.map((b) => ({ value: b.id, label: boxText(b) }))} onChange={setBoxId} aria-label="Box the F3 and Max SPL changes come from" />
-        </label>
+        <div className="lib-similar-box">
+          <span aria-hidden="true">in</span>
+          <MenuSelect label="Box the F3 and Max SPL changes come from" align="start" value={shownBox.id} options={sim.boxes.map((b) => ({ value: b.id, label: boxText(b) }))} onChange={setBoxId} />
+        </div>
       )}
       <div className="lib-chips" role="group" aria-label="Match">
         {(["close", "usable", "risky"] as const).map((k) => (
@@ -739,18 +911,18 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
       {ranked.length === 0
         ? `No similar drivers in the database for ${sim.fullName}`
         : `${rows.length === simRows.length ? rows.length : `${rows.length} of ${simRows.length}`} like ${sim.fullName}${shownBox ? ` · F3 and Max SPL vs it in your ${shownBox.name} box` : ""}`}
-      <button type="button" className="link" onClick={() => setLike(false)}>
+      <Button variant="ghost" size="sm" onClick={() => setLike(false)}>
         Show all drivers
-      </button>
+      </Button>
     </>
   );
   const foot = sim && (
-    <p className="hint lib-note">
+    <Hint className="lib-note">
       Tap a driver to use it in place of {sim.name}; Undo brings it back. Similar parameters, simulated at each driver's rated power.{" "}
       <a href="/about/#credits" target="_blank" rel="noreferrer">
         How this is scored
       </a>
-    </p>
+    </Hint>
   );
 
   return (
@@ -774,18 +946,27 @@ export function DriverBrowser(props: { rows: DbIndex["drivers"] | undefined; onP
           )
         }
         rows={rows}
-        columns={sim ? simColumns : columns}
+        columns={sim ? simColumns : fitColumns}
         filters={filters}
+        preset={sim ? undefined : preset}
         searchText={(r) => `${r.brand} ${r.model} ${r.type} ${r.size_in ?? ""}in`}
-        onPick={props.onPick}
+        onPick={(id) => props.onPick(id, sim ? "similar" : undefined)}
         top={top}
         status={status}
         foot={foot}
-        sortKey={sim ? "match" : "name"}
+        empty={props.empty}
+        sortKey={sim ? "match" : props.fit ? "fit" : "name"}
         opener={opener}
         onClose={() => setLike(false)}
+        onDone={(r) => {
+          if (sim) return;
+          track("driver_search", {
+            searched: r.searched ? "yes" : "no",
+            results: !r.searched ? undefined : r.results === 0 ? "0" : r.results <= 10 ? "1-10" : "11+",
+            picked: r.picked ? "yes" : "no",
+          });
+        }}
       />
-      {similarButton}
     </>
   );
 }
@@ -844,6 +1025,14 @@ export function PassiveRadiatorBrowser(props: {
       { key: "size", label: "Size", sort: (r) => r.size_in, cell: (r) => (r.size_in ? `${r.size_in}"` : "–"), num: true },
       { key: "sd", label: "Sd cm²", sort: (r) => r.sd_cm2, cell: (r) => fmt(r.sd_cm2, 0), num: true },
       { key: "xmax", label: "Xmax", sort: (r) => r.xmax_mm, cell: prXmaxCell, num: true, title: "One-way linear excursion, mm (M: only the mechanical limit, Xmech, is published)" },
+      {
+        key: "vd",
+        label: "Vd cm³",
+        sort: (r) => vdOfRow(r) ?? undefined,
+        cell: (r) => fmt(vdOfRow(r) ?? undefined, 0),
+        num: true,
+        title: "Air one PR can move, Sd × Xmax: the PRs together should move at least the drivers' Vd, about twice is usual",
+      },
     ],
     [],
   );
@@ -866,10 +1055,10 @@ export function PassiveRadiatorBrowser(props: {
       count={prCount}
       note={
         rows.length > prCount ? (
-          <p className="hint lib-note">
+          <Hint className="lib-note">
             An unpowered woofer works as a passive radiator. Turn on <b>Drivers as PRs</b> in the filters to choose from{" "}
             {rows.length - prCount} drivers too.
-          </p>
+          </Hint>
         ) : undefined
       }
       searchText={(r) => `${r.brand} ${r.model} ${r.size_in ?? ""}in ${r.kind === "driver" ? "driver woofer" : "pr passive"}`}

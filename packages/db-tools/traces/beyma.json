@@ -1,0 +1,5850 @@
+{
+ "source": "beyma datasheets, recipes proposed by traces-propose.ts and checked by the quality gate.",
+ "templates": {},
+ "drivers": {
+  "10cx300-fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-10CX300Fe.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 96.5,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     316,
+     328,
+     927,
+     647
+    ],
+    "x": {
+     "p1": 457,
+     "v1": 100.1874,
+     "p2": 868,
+     "v2": 10018.6465,
+     "log": true
+    },
+    "y": {
+     "p1": 325,
+     "v1": 120.1872,
+     "p2": 650,
+     "v2": 0.0501,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     316,
+     328,
+     927,
+     647
+    ],
+    "x": {
+     "p1": 457,
+     "v1": 100.1874,
+     "p2": 868,
+     "v2": 10018.6465,
+     "log": true
+    },
+    "y": {
+     "p1": 325.625,
+     "v1": 120.0593,
+     "p2": 649.25,
+     "v2": 0.159,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     581,
+     634
+    ]
+   }
+  },
+  "10mc500nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MC500Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     191,
+     199,
+     1048,
+     830
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 100.134,
+     "p2": 964.5,
+     "v2": 10013.3572,
+     "log": true
+    },
+    "y": {
+     "p1": 338.5,
+     "v1": 109.9488,
+     "p2": 832.5,
+     "v2": 59.996,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     191,
+     199,
+     1048,
+     830
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 100.134,
+     "p2": 964.5,
+     "v2": 10013.3572,
+     "log": true
+    },
+    "y": {
+     "p1": 337,
+     "v1": 200.0138,
+     "p2": 832.25,
+     "v2": -0.0229,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     563,
+     817
+    ]
+   }
+  },
+  "10mc700nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MC700Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     185,
+     339,
+     1042,
+     836
+    ],
+    "x": {
+     "p1": 383,
+     "v1": 99.9334,
+     "p2": 958.5,
+     "v2": 9993.3281,
+     "log": true
+    },
+    "y": {
+     "p1": 336,
+     "v1": 119.9871,
+     "p2": 838.5,
+     "v2": 0.0129,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     185,
+     339,
+     1042,
+     836
+    ],
+    "x": {
+     "p1": 383,
+     "v1": 99.9334,
+     "p2": 958.5,
+     "v2": 9993.3281,
+     "log": true
+    },
+    "y": {
+     "p1": 335,
+     "v1": 180.0127,
+     "p2": 839.5,
+     "v2": -0.0127,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     556,
+     823
+    ]
+   }
+  },
+  "10mcf400nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MCF400Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 102,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     200,
+     347,
+     1034,
+     828
+    ],
+    "x": {
+     "p1": 392,
+     "v1": 100,
+     "p2": 952,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 344,
+     "v1": 120.0056,
+     "p2": 749,
+     "v2": 19.9532,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     200,
+     347,
+     1034,
+     828
+    ],
+    "x": {
+     "p1": 392,
+     "v1": 100,
+     "p2": 952,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 343.75,
+     "v1": 399.8346,
+     "p2": 830.625,
+     "v2": -0.3484,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     677,
+     822
+    ]
+   }
+  },
+  "10mcs500": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MCS500.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96.5,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     187,
+     199,
+     1040,
+     817
+    ],
+    "x": {
+     "p1": 384,
+     "v1": 100,
+     "p2": 956,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 358,
+     "v1": 199.8716,
+     "p2": 819.5,
+     "v2": -0.0094,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     556,
+     805
+    ]
+   },
+   "page": 2
+  },
+  "12cmv3": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12CMV3.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 96.5,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     194,
+     199,
+     1047,
+     833
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 99.8661,
+     "p2": 962.5,
+     "v2": 9986.5673,
+     "log": true
+    },
+    "y": {
+     "p1": 335,
+     "v1": 120.0171,
+     "p2": 835.5,
+     "v2": 0.0343,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     194,
+     199,
+     1047,
+     833
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 99.8661,
+     "p2": 962.5,
+     "v2": 9986.5673,
+     "log": true
+    },
+    "y": {
+     "p1": 335,
+     "v1": 120.0171,
+     "p2": 835.5,
+     "v2": 0.0343,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     563,
+     806
+    ]
+   }
+  },
+  "12g40": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12G40.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     213,
+     341,
+     1032,
+     836
+    ],
+    "x": {
+     "p1": 402,
+     "v1": 100,
+     "p2": 951,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 338,
+     "v1": 119.954,
+     "p2": 755,
+     "v2": 19.886,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     213,
+     341,
+     1032,
+     836
+    ],
+    "x": {
+     "p1": 402,
+     "v1": 100,
+     "p2": 951,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 336.75,
+     "v1": 239.8922,
+     "p2": 839,
+     "v2": -0.1072,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     567,
+     824
+    ]
+   }
+  },
+  "12ga50": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-full-range-12GA50.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 102,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     200,
+     337,
+     1041,
+     812
+    ],
+    "x": {
+     "p1": 394,
+     "v1": 100,
+     "p2": 958,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 333.5,
+     "v1": 119.9551,
+     "p2": 814.5,
+     "v2": -0.0264,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     200,
+     337,
+     1041,
+     812
+    ],
+    "x": {
+     "p1": 394,
+     "v1": 100,
+     "p2": 958,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 332.75,
+     "v1": 119.9889,
+     "p2": 815.5,
+     "v2": 0.0111,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     564,
+     787
+    ]
+   }
+  },
+  "12mc700nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12MC700Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 99,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     198,
+     342,
+     1044,
+     838
+    ],
+    "x": {
+     "p1": 394,
+     "v1": 100,
+     "p2": 960,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 409,
+     "v1": 99.8838,
+     "p2": 840.5,
+     "v2": -0.1156,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     198,
+     342,
+     1044,
+     838
+    ],
+    "x": {
+     "p1": 394,
+     "v1": 100,
+     "p2": 960,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 408.875,
+     "v1": 124.9793,
+     "p2": 840.875,
+     "v2": -0.0155,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     564,
+     820
+    ]
+   }
+  },
+  "12mi100": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12MI100.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 100,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     210,
+     340,
+     1031,
+     837
+    ],
+    "x": {
+     "p1": 400,
+     "v1": 99.9302,
+     "p2": 949.5,
+     "v2": 9993.0122,
+     "log": true
+    },
+    "y": {
+     "p1": 337,
+     "v1": 119.9357,
+     "p2": 839.5,
+     "v2": -0.0892,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     210,
+     340,
+     1031,
+     837
+    ],
+    "x": {
+     "p1": 400,
+     "v1": 99.9302,
+     "p2": 949.5,
+     "v2": 9993.0122,
+     "log": true
+    },
+    "y": {
+     "p1": 337,
+     "v1": 179.8384,
+     "p2": 839.5,
+     "v2": -0.107,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     565,
+     819
+    ]
+   }
+  },
+  "14mlex1000nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-14MLEX1000Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 99,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     192,
+     199,
+     1045,
+     830
+    ],
+    "x": {
+     "p1": 388.5,
+     "v1": 99.8664,
+     "p2": 961.5,
+     "v2": 9986.5907,
+     "log": true
+    },
+    "y": {
+     "p1": 338.5,
+     "v1": 110.0322,
+     "p2": 832.5,
+     "v2": 60.0139,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1045,
+     830
+    ],
+    "x": {
+     "p1": 388.5,
+     "v1": 99.8664,
+     "p2": 961.5,
+     "v2": 9986.5907,
+     "log": true
+    },
+    "y": {
+     "p1": 338.375,
+     "v1": 200.0403,
+     "p2": 832.625,
+     "v2": 0.0608,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     561,
+     818
+    ]
+   }
+  },
+  "15cmv2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15CMV2.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     225,
+     325,
+     1015,
+     847
+    ],
+    "x": {
+     "p1": 406.5,
+     "v1": 100.2179,
+     "p2": 937,
+     "v2": 10021.664,
+     "log": true
+    },
+    "y": {
+     "p1": 322,
+     "v1": 119.9307,
+     "p2": 849.5,
+     "v2": -0.0769,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     225,
+     325,
+     1015,
+     847
+    ],
+    "x": {
+     "p1": 406.5,
+     "v1": 100.2179,
+     "p2": 937,
+     "v2": 10021.664,
+     "log": true
+    },
+    "y": {
+     "p1": 322,
+     "v1": 119.9307,
+     "p2": 849.5,
+     "v2": -0.0769,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     819
+    ]
+   }
+  },
+  "15lex1200nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-altavoces-hoja-tecnica-baja-media-frecuencia-15LEX1200Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     217,
+     356,
+     1029,
+     811
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.7203,
+     "p2": 950,
+     "v2": 9971.8223,
+     "log": true
+    },
+    "y": {
+     "p1": 352.5,
+     "v1": 110.0246,
+     "p2": 813.5,
+     "v2": 59.9852,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     255
+    ]
+   },
+   "impedance": {
+    "box": [
+     217,
+     356,
+     1029,
+     811
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.7203,
+     "p2": 950,
+     "v2": 9971.8223,
+     "log": true
+    },
+    "y": {
+     "p1": 353.125,
+     "v1": 200.0739,
+     "p2": 814.25,
+     "v2": 0.0395,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     569,
+     801
+    ]
+   }
+  },
+  "15mc700nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15MC700Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 100,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     185,
+     338,
+     1060,
+     827
+    ],
+    "x": {
+     "p1": 386.5,
+     "v1": 99.9348,
+     "p2": 974,
+     "v2": 9993.4644,
+     "log": true
+    },
+    "y": {
+     "p1": 335,
+     "v1": 119.9261,
+     "p2": 830,
+     "v2": -0.0993,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     185,
+     338,
+     1060,
+     827
+    ],
+    "x": {
+     "p1": 386.5,
+     "v1": 99.9348,
+     "p2": 974,
+     "v2": 9993.4644,
+     "log": true
+    },
+    "y": {
+     "p1": 334.375,
+     "v1": 120,
+     "p2": 830.875,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     563,
+     806
+    ]
+   }
+  },
+  "15mcs500": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15MCS500.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     219,
+     323,
+     1022,
+     846
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.8577,
+     "p2": 942,
+     "v2": 9985.7174,
+     "log": true
+    },
+    "y": {
+     "p1": 320,
+     "v1": 119.9673,
+     "p2": 848.5,
+     "v2": -0.0484,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     219,
+     323,
+     1022,
+     846
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.8577,
+     "p2": 942,
+     "v2": 9985.7174,
+     "log": true
+    },
+    "y": {
+     "p1": 320,
+     "v1": 159.9241,
+     "p2": 848.5,
+     "v2": -0.0755,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     827
+    ]
+   }
+  },
+  "15mlex1000nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15MLEX1000Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 100,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     217,
+     356,
+     1029,
+     811
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.7203,
+     "p2": 950,
+     "v2": 9971.8223,
+     "log": true
+    },
+    "y": {
+     "p1": 352.5,
+     "v1": 110.0246,
+     "p2": 813.5,
+     "v2": 59.9852,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     255
+    ]
+   },
+   "impedance": {
+    "box": [
+     217,
+     356,
+     1029,
+     811
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.7203,
+     "p2": 950,
+     "v2": 9971.8223,
+     "log": true
+    },
+    "y": {
+     "p1": 353.125,
+     "v1": 200.0739,
+     "p2": 814.25,
+     "v2": 0.0395,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     569,
+     800
+    ]
+   }
+  },
+  "15p1000fe-v2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15P1000FeV2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     183,
+     355,
+     1060,
+     828
+    ],
+    "x": {
+     "p1": 385.5,
+     "v1": 100.1306,
+     "p2": 974.5,
+     "v2": 10013.0174,
+     "log": true
+    },
+    "y": {
+     "p1": 351.5,
+     "v1": 119.9282,
+     "p2": 831,
+     "v2": -0.0533,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     183,
+     355,
+     1060,
+     828
+    ],
+    "x": {
+     "p1": 385.5,
+     "v1": 100.1306,
+     "p2": 974.5,
+     "v2": 10013.0174,
+     "log": true
+    },
+    "y": {
+     "p1": 350.125,
+     "v1": 159.9811,
+     "p2": 831.125,
+     "v2": -0.1291,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     563,
+     813
+    ]
+   }
+  },
+  "15p80nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15P80Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 101,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     213,
+     342,
+     1032,
+     836
+    ],
+    "x": {
+     "p1": 402.5,
+     "v1": 100.0701,
+     "p2": 951,
+     "v2": 10006.9927,
+     "log": true
+    },
+    "y": {
+     "p1": 338.5,
+     "v1": 119.9684,
+     "p2": 838.5,
+     "v2": -0.0484,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     213,
+     342,
+     1032,
+     836
+    ],
+    "x": {
+     "p1": 402.5,
+     "v1": 100.0701,
+     "p2": 951,
+     "v2": 10006.9927,
+     "log": true
+    },
+    "y": {
+     "p1": 338.5,
+     "v1": 179.9526,
+     "p2": 838.5,
+     "v2": -0.0727,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     822
+    ]
+   }
+  },
+  "18lex1200nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1200Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     192,
+     199,
+     1048,
+     831
+    ],
+    "x": {
+     "p1": 389.5,
+     "v1": 99.8668,
+     "p2": 964.5,
+     "v2": 9986.6374,
+     "log": true
+    },
+    "y": {
+     "p1": 337.5,
+     "v1": 110.0435,
+     "p2": 833.5,
+     "v2": 60.0069,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1048,
+     831
+    ],
+    "x": {
+     "p1": 389.5,
+     "v1": 99.8668,
+     "p2": 964.5,
+     "v2": 9986.6374,
+     "log": true
+    },
+    "y": {
+     "p1": 337.5,
+     "v1": 200.1648,
+     "p2": 833.5,
+     "v2": 0.0186,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     563,
+     818
+    ]
+   }
+  },
+  "5cx200nd-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-5CX200NdN.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 92.5,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     325,
+     322,
+     923,
+     658
+    ],
+    "x": {
+     "p1": 463,
+     "v1": 99.8102,
+     "p2": 866,
+     "v2": 9980.9256,
+     "log": true
+    },
+    "y": {
+     "p1": 319,
+     "v1": 120,
+     "p2": 604,
+     "v2": 20,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     325,
+     322,
+     923,
+     658
+    ],
+    "x": {
+     "p1": 463,
+     "v1": 99.8102,
+     "p2": 866,
+     "v2": 9980.9256,
+     "log": true
+    },
+    "y": {
+     "p1": 318.875,
+     "v1": 299.9739,
+     "p2": 604,
+     "v2": 49.9896,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     584,
+     654
+    ]
+   }
+  },
+  "5g40nd-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-5G40NdN.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 92,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     200,
+     358,
+     1056,
+     822
+    ],
+    "x": {
+     "p1": 397,
+     "v1": 100.0668,
+     "p2": 972.5,
+     "v2": 10006.6648,
+     "log": true
+    },
+    "y": {
+     "p1": 355,
+     "v1": 119.9817,
+     "p2": 824.5,
+     "v2": 0.0365,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     200,
+     358,
+     1056,
+     822
+    ],
+    "x": {
+     "p1": 397,
+     "v1": 100.0668,
+     "p2": 972.5,
+     "v2": 10006.6648,
+     "log": true
+    },
+    "y": {
+     "p1": 355,
+     "v1": 59.9909,
+     "p2": 824.5,
+     "v2": 0.0183,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     612,
+     765
+    ]
+   }
+  },
+  "5p200nd-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-5P200NdN.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 92,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     220,
+     358,
+     1032,
+     813
+    ],
+    "x": {
+     "p1": 407,
+     "v1": 100,
+     "p2": 953,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 354.5,
+     "v1": 110.0197,
+     "p2": 815.5,
+     "v2": 60.0001,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     255
+    ]
+   },
+   "impedance": {
+    "box": [
+     220,
+     358,
+     1032,
+     813
+    ],
+    "x": {
+     "p1": 407,
+     "v1": 100,
+     "p2": 953,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 354.75,
+     "v1": 249.9484,
+     "p2": 816,
+     "v2": 0.0065,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     571,
+     805
+    ]
+   }
+  },
+  "6b30-p": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6B30P.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 90,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     198,
+     357,
+     1057,
+     823
+    ],
+    "x": {
+     "p1": 396,
+     "v1": 100,
+     "p2": 973,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 353.5,
+     "v1": 110.0772,
+     "p2": 825.5,
+     "v2": -0.0585,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     198,
+     357,
+     1057,
+     823
+    ],
+    "x": {
+     "p1": 396,
+     "v1": 100,
+     "p2": 973,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 353.5,
+     "v1": 60.0211,
+     "p2": 825.5,
+     "v2": 0.0212,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     570,
+     776
+    ]
+   }
+  },
+  "6cmv2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6CMV2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     193,
+     367,
+     1055,
+     819
+    ],
+    "x": {
+     "p1": 392,
+     "v1": 100.0664,
+     "p2": 970.5,
+     "v2": 10006.6302,
+     "log": true
+    },
+    "y": {
+     "p1": 428,
+     "v1": 99.9031,
+     "p2": 821.5,
+     "v2": 0.0123,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     193,
+     367,
+     1055,
+     819
+    ],
+    "x": {
+     "p1": 392,
+     "v1": 100.0664,
+     "p2": 970.5,
+     "v2": 10006.6302,
+     "log": true
+    },
+    "y": {
+     "p1": 428,
+     "v1": 50.0038,
+     "p2": 822.625,
+     "v2": 0.0015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     775
+    ]
+   }
+  },
+  "6g40nd-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6G40NdN.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     219,
+     356,
+     1031,
+     811
+    ],
+    "x": {
+     "p1": 406,
+     "v1": 100,
+     "p2": 952,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 352.5,
+     "v1": 110.0246,
+     "p2": 813.5,
+     "v2": 59.9852,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     255
+    ]
+   },
+   "impedance": {
+    "box": [
+     219,
+     356,
+     1031,
+     811
+    ],
+    "x": {
+     "p1": 406,
+     "v1": 100,
+     "p2": 952,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 353.125,
+     "v1": 100.0335,
+     "p2": 814.25,
+     "v2": 0.0297,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     570,
+     783
+    ]
+   }
+  },
+  "6mcf200nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6MCF200Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     205,
+     335,
+     1036,
+     837
+    ],
+    "x": {
+     "p1": 397,
+     "v1": 100,
+     "p2": 954,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 331.5,
+     "v1": 119.966,
+     "p2": 839.5,
+     "v2": -0.0673,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     205,
+     335,
+     1036,
+     837
+    ],
+    "x": {
+     "p1": 397,
+     "v1": 100,
+     "p2": 954,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 330.625,
+     "v1": 119.9979,
+     "p2": 840.25,
+     "v2": -0.0021,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     734,
+     810
+    ]
+   }
+  },
+  "6nmfw": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6NMFW.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     194,
+     199,
+     1039,
+     829
+    ],
+    "x": {
+     "p1": 387.5,
+     "v1": 99.9327,
+     "p2": 957,
+     "v2": 9993.2577,
+     "log": true
+    },
+    "y": {
+     "p1": 335.5,
+     "v1": 120.1361,
+     "p2": 831.5,
+     "v2": -0.0096,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "6p200fe-16ohm": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6P200Fe-16.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 93,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     206,
+     340,
+     1026,
+     836
+    ],
+    "x": {
+     "p1": 395.5,
+     "v1": 100.0699,
+     "p2": 945,
+     "v2": 10006.98,
+     "log": true
+    },
+    "y": {
+     "p1": 336.5,
+     "v1": 119.9613,
+     "p2": 838.5,
+     "v2": -0.0979,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     206,
+     340,
+     1026,
+     836
+    ],
+    "x": {
+     "p1": 395.5,
+     "v1": 100.0699,
+     "p2": 945,
+     "v2": 10006.98,
+     "log": true
+    },
+    "y": {
+     "p1": 336.5,
+     "v1": 179.9547,
+     "p2": 838.5,
+     "v2": -0.1341,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     561,
+     806
+    ]
+   }
+  },
+  "6p200fe-8ohm": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6P200Fe.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 93,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     215,
+     342,
+     1034,
+     837
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.9301,
+     "p2": 952.5,
+     "v2": 9992.9995,
+     "log": true
+    },
+    "y": {
+     "p1": 339,
+     "v1": 119.9312,
+     "p2": 839.5,
+     "v2": -0.0511,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     215,
+     342,
+     1034,
+     837
+    ],
+    "x": {
+     "p1": 404,
+     "v1": 99.9301,
+     "p2": 952.5,
+     "v2": 9992.9995,
+     "log": true
+    },
+    "y": {
+     "p1": 339,
+     "v1": 149.9141,
+     "p2": 839.5,
+     "v2": -0.0639,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     569,
+     820
+    ]
+   }
+  },
+  "8br40-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8BR40N.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 91,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     195,
+     376,
+     1058,
+     823
+    ],
+    "x": {
+     "p1": 394,
+     "v1": 100.2659,
+     "p2": 974,
+     "v2": 10026.4099,
+     "log": true
+    },
+    "y": {
+     "p1": 432,
+     "v1": 100.0411,
+     "p2": 826,
+     "v2": -0.0051,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     195,
+     376,
+     1058,
+     823
+    ],
+    "x": {
+     "p1": 394,
+     "v1": 100.2659,
+     "p2": 974,
+     "v2": 10026.4099,
+     "log": true
+    },
+    "y": {
+     "p1": 432,
+     "v1": 50.0241,
+     "p2": 826,
+     "v2": -0.003,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     776
+    ]
+   }
+  },
+  "8cfx260nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-8CFX260Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     319,
+     316,
+     922,
+     662
+    ],
+    "x": {
+     "p1": 458,
+     "v1": 100.1892,
+     "p2": 865,
+     "v2": 10018.8295,
+     "log": true
+    },
+    "y": {
+     "p1": 313,
+     "v1": 120.194,
+     "p2": 665,
+     "v2": 0.0011,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     319,
+     316,
+     922,
+     662
+    ],
+    "x": {
+     "p1": 458,
+     "v1": 100.1892,
+     "p2": 865,
+     "v2": 10018.8295,
+     "log": true
+    },
+    "y": {
+     "p1": 312.75,
+     "v1": 99.9612,
+     "p2": 664.75,
+     "v2": 0.0259,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     580,
+     644
+    ]
+   }
+  },
+  "8cmv2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8CMV2.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     219,
+     322,
+     1026,
+     851
+    ],
+    "x": {
+     "p1": 407.5,
+     "v1": 100.2142,
+     "p2": 947,
+     "v2": 10021.3033,
+     "log": true
+    },
+    "y": {
+     "p1": 318.5,
+     "v1": 120.0701,
+     "p2": 765,
+     "v2": 20.0731,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     219,
+     322,
+     1026,
+     851
+    ],
+    "x": {
+     "p1": 407.5,
+     "v1": 100.2142,
+     "p2": 947,
+     "v2": 10021.3033,
+     "log": true
+    },
+    "y": {
+     "p1": 318.5,
+     "v1": 120.1198,
+     "p2": 853.5,
+     "v2": 0.1365,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     570,
+     828
+    ]
+   }
+  },
+  "8cx300nd-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-8CX300NdN.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     317,
+     327,
+     925,
+     651
+    ],
+    "x": {
+     "p1": 456,
+     "v1": 100,
+     "p2": 866,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 324,
+     "v1": 120,
+     "p2": 599,
+     "v2": 20,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     317,
+     327,
+     925,
+     651
+    ],
+    "x": {
+     "p1": 456,
+     "v1": 100,
+     "p2": 866,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 324.125,
+     "v1": 299.935,
+     "p2": 598.875,
+     "v2": 49.9513,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     579,
+     647
+    ]
+   }
+  },
+  "8mc300nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8MC300Nd.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     194,
+     199,
+     1045,
+     835
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 100.2697,
+     "p2": 962.5,
+     "v2": 10026.7785,
+     "log": true
+    },
+    "y": {
+     "p1": 337,
+     "v1": 120.1876,
+     "p2": 837.5,
+     "v2": 0.0011,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     194,
+     199,
+     1045,
+     835
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 100.2697,
+     "p2": 962.5,
+     "v2": 10026.7785,
+     "log": true
+    },
+    "y": {
+     "p1": 337,
+     "v1": 200.134,
+     "p2": 837.5,
+     "v2": -0.0794,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     562,
+     820
+    ]
+   }
+  },
+  "8wrs300": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8WRS300.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     212,
+     338,
+     1037,
+     838
+    ],
+    "x": {
+     "p1": 403,
+     "v1": 99.9306,
+     "p2": 955.5,
+     "v2": 9993.0502,
+     "log": true
+    },
+    "y": {
+     "p1": 335,
+     "v1": 119.9787,
+     "p2": 840.5,
+     "v2": 0.0044,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     212,
+     338,
+     1037,
+     838
+    ],
+    "x": {
+     "p1": 403,
+     "v1": 99.9306,
+     "p2": 955.5,
+     "v2": 9993.0502,
+     "log": true
+    },
+    "y": {
+     "p1": 334.75,
+     "v1": 119.9852,
+     "p2": 841,
+     "v2": -0.0021,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     569,
+     812
+    ]
+   }
+  },
+  "10mi100": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MI100.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     198,
+     376,
+     1051,
+     825
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100,
+     "p2": 967,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 433,
+     "v1": 100,
+     "p2": 749,
+     "v2": 20,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     198,
+     376,
+     1051,
+     825
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100,
+     "p2": 967,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 432.25,
+     "v1": 250.1467,
+     "p2": 825.875,
+     "v2": 0.3293,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     567,
+     815
+    ]
+   }
+  },
+  "15cxa400nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-15CXA400Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     325,
+     314,
+     929,
+     661
+    ],
+    "x": {
+     "p1": 322,
+     "v1": 20.049,
+     "p2": 932,
+     "v2": 20110.6829,
+     "log": true
+    },
+    "y": {
+     "p1": 311,
+     "v1": 119.9694,
+     "p2": 663.5,
+     "v2": 0.0063,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     325,
+     314,
+     929,
+     661
+    ],
+    "x": {
+     "p1": 322,
+     "v1": 20.049,
+     "p2": 932,
+     "v2": 20110.6829,
+     "log": true
+    },
+    "y": {
+     "p1": 310.75,
+     "v1": 180.0185,
+     "p2": 663.625,
+     "v2": -0.0058,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     586,
+     649
+    ]
+   }
+  },
+  "15wrs400": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15WRS400.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 98.5,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     184,
+     353,
+     1052,
+     822
+    ],
+    "x": {
+     "p1": 384.5,
+     "v1": 100.066,
+     "p2": 967,
+     "v2": 10006.5847,
+     "log": true
+    },
+    "y": {
+     "p1": 349.5,
+     "v1": 119.9818,
+     "p2": 825,
+     "v2": -0.072,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     184,
+     353,
+     1052,
+     822
+    ],
+    "x": {
+     "p1": 384.5,
+     "v1": 100.066,
+     "p2": 967,
+     "v2": 10006.5847,
+     "log": true
+    },
+    "y": {
+     "p1": 349.5,
+     "v1": 199.9327,
+     "p2": 825,
+     "v2": 0.01,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     560,
+     810
+    ]
+   }
+  },
+  "6cx200fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-6CX200Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     323,
+     324,
+     922,
+     656
+    ],
+    "x": {
+     "p1": 461,
+     "v1": 100,
+     "p2": 865,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 321,
+     "v1": 119.9821,
+     "p2": 658.5,
+     "v2": -0.0177,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     323,
+     324,
+     922,
+     656
+    ],
+    "x": {
+     "p1": 461,
+     "v1": 100,
+     "p2": 865,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 320.75,
+     "v1": 120.0442,
+     "p2": 657.5,
+     "v2": 0.1592,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     583,
+     642
+    ]
+   }
+  },
+  "6cx200nd-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-6CX200NdN.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 92,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     318,
+     332,
+     930,
+     650
+    ],
+    "x": {
+     "p1": 459,
+     "v1": 100,
+     "p2": 871,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 329,
+     "v1": 120,
+     "p2": 653,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     318,
+     332,
+     930,
+     650
+    ],
+    "x": {
+     "p1": 459,
+     "v1": 100,
+     "p2": 871,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 328.5,
+     "v1": 120.0461,
+     "p2": 651.875,
+     "v2": 0.1591,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     583,
+     637
+    ]
+   }
+  },
+  "10g40": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10G40.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     195,
+     375,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 392,
+     "v1": 99.9332,
+     "p2": 965.5,
+     "v2": 9993.3048,
+     "log": true
+    },
+    "y": {
+     "p1": 432,
+     "v1": 99.9819,
+     "p2": 827.5,
+     "v2": 0.0181,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     195,
+     375,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 392,
+     "v1": 99.9332,
+     "p2": 965.5,
+     "v2": 9993.3048,
+     "log": true
+    },
+    "y": {
+     "p1": 432,
+     "v1": 199.9638,
+     "p2": 827.5,
+     "v2": 0.0362,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     565,
+     813
+    ]
+   }
+  },
+  "12p1000nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12P1000Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     211,
+     340,
+     1031,
+     835
+    ],
+    "x": {
+     "p1": 401,
+     "v1": 99.9301,
+     "p2": 949.5,
+     "v2": 9992.9995,
+     "log": true
+    },
+    "y": {
+     "p1": 336.5,
+     "v1": 119.9098,
+     "p2": 837.5,
+     "v2": -0.1151,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     211,
+     340,
+     1031,
+     835
+    ],
+    "x": {
+     "p1": 401,
+     "v1": 99.9301,
+     "p2": 949.5,
+     "v2": 9992.9995,
+     "log": true
+    },
+    "y": {
+     "p1": 336.5,
+     "v1": 239.8196,
+     "p2": 837.5,
+     "v2": -0.2303,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     825
+    ]
+   }
+  },
+  "12p80nd-v2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12P80NdV2.pdf",
+   "retrieved": "2026-12-05",
+   "dpi": 150,
+   "sensitivity_db": 100,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     204,
+     348,
+     1031,
+     826
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100.0693,
+     "p2": 949.5,
+     "v2": 10006.9171,
+     "log": true
+    },
+    "y": {
+     "p1": 345,
+     "v1": 119.9757,
+     "p2": 747.5,
+     "v2": 19.9414,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     204,
+     348,
+     1031,
+     826
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100.0693,
+     "p2": 949.5,
+     "v2": 10006.9171,
+     "log": true
+    },
+    "y": {
+     "p1": 345,
+     "v1": 199.8586,
+     "p2": 828.5,
+     "v2": -0.1407,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     562,
+     814
+    ]
+   }
+  },
+  "8g40": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8G40.pdf",
+   "retrieved": "2026-12-07",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     211,
+     339,
+     1035,
+     837
+    ],
+    "x": {
+     "p1": 402,
+     "v1": 100,
+     "p2": 953,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 336,
+     "v1": 119.9358,
+     "p2": 839.5,
+     "v2": -0.1232,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     211,
+     339,
+     1035,
+     837
+    ],
+    "x": {
+     "p1": 402,
+     "v1": 100,
+     "p2": 953,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 335.625,
+     "v1": 120.0021,
+     "p2": 840.125,
+     "v2": -0.0021,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     811
+    ]
+   }
+  },
+  "8nmfw": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8NMFW.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 90,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     193,
+     199,
+     1040,
+     831
+    ],
+    "x": {
+     "p1": 387,
+     "v1": 99.7315,
+     "p2": 956,
+     "v2": 9972.9637,
+     "log": true
+    },
+    "y": {
+     "p1": 335,
+     "v1": 120.1627,
+     "p2": 833.5,
+     "v2": 0.0954,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "10br60-v2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10BR60V2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 92,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     197,
+     362,
+     1052,
+     835
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100.134,
+     "p2": 969,
+     "v2": 10013.3572,
+     "log": true
+    },
+    "y": {
+     "p1": 425.5,
+     "v1": 99.9189,
+     "p2": 837.5,
+     "v2": -0.0807,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     197,
+     362,
+     1052,
+     835
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100.134,
+     "p2": 969,
+     "v2": 10013.3572,
+     "log": true
+    },
+    "y": {
+     "p1": 424.625,
+     "v1": 99.9739,
+     "p2": 836.625,
+     "v2": 0.0261,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     806
+    ]
+   }
+  },
+  "12br70": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12BR70.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 93,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     199,
+     357,
+     1050,
+     824
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100,
+     "p2": 966,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 353.5,
+     "v1": 120.0165,
+     "p2": 826.5,
+     "v2": 0.0386,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     199,
+     357,
+     1050,
+     824
+    ],
+    "x": {
+     "p1": 395,
+     "v1": 100,
+     "p2": 966,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 353.25,
+     "v1": 120.0405,
+     "p2": 824.75,
+     "v2": 0.1305,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     567,
+     800
+    ]
+   }
+  },
+  "12xa30nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-12XA30Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     323,
+     330,
+     917,
+     655
+    ],
+    "x": {
+     "p1": 460,
+     "v1": 99.8083,
+     "p2": 859,
+     "v2": 9980.7341,
+     "log": true
+    },
+    "y": {
+     "p1": 373,
+     "v1": 100,
+     "p2": 601,
+     "v2": 20,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     323,
+     330,
+     917,
+     655
+    ],
+    "x": {
+     "p1": 460,
+     "v1": 99.8083,
+     "p2": 859,
+     "v2": 9980.7341,
+     "log": true
+    },
+    "y": {
+     "p1": 350.25,
+     "v1": 180.1071,
+     "p2": 658.5,
+     "v2": -0.1948,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     580,
+     645
+    ]
+   }
+  },
+  "18lex1000nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1000Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     213,
+     342,
+     1033,
+     837
+    ],
+    "x": {
+     "p1": 403,
+     "v1": 99.9301,
+     "p2": 951.5,
+     "v2": 9992.9995,
+     "log": true
+    },
+    "y": {
+     "p1": 339,
+     "v1": 119.9312,
+     "p2": 839.5,
+     "v2": -0.0511,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     213,
+     342,
+     1033,
+     837
+    ],
+    "x": {
+     "p1": 403,
+     "v1": 99.9301,
+     "p2": 951.5,
+     "v2": 9992.9995,
+     "log": true
+    },
+    "y": {
+     "p1": 337.75,
+     "v1": 120.016,
+     "p2": 840.375,
+     "v2": 0.0053,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     816
+    ]
+   }
+  },
+  "18lex1200fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1200Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     192,
+     199,
+     1048,
+     833
+    ],
+    "x": {
+     "p1": 390,
+     "v1": 100,
+     "p2": 964,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 339.5,
+     "v1": 110.0274,
+     "p2": 836,
+     "v2": 60.0138,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1048,
+     833
+    ],
+    "x": {
+     "p1": 390,
+     "v1": 100,
+     "p2": 964,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 340.125,
+     "v1": 199.9311,
+     "p2": 835.875,
+     "v2": 0.0414,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ],
+    "seed": [
+     563,
+     821
+    ]
+   }
+  },
+  "18lx60v2-s": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LX60V2S8.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     193,
+     199,
+     1049,
+     802
+    ],
+    "x": {
+     "p1": 390.5,
+     "v1": 100.2008,
+     "p2": 966,
+     "v2": 10019.9728,
+     "log": true
+    },
+    "y": {
+     "p1": 336,
+     "v1": 119.9815,
+     "p2": 804.5,
+     "v2": -0.0363,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "18qlex1600fe-4ohm": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18QLEX1600Fe-4.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     253,
+     362,
+     1068,
+     810
+    ],
+    "x": {
+     "p1": 250,
+     "v1": 20.1034,
+     "p2": 989,
+     "v2": 10012.4423,
+     "log": true
+    },
+    "y": {
+     "p1": 395,
+     "v1": 119.9124,
+     "p2": 812.5,
+     "v2": -0.1383,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     253,
+     362,
+     1068,
+     810
+    ],
+    "x": {
+     "p1": 250,
+     "v1": 20.1034,
+     "p2": 989,
+     "v2": 10012.4423,
+     "log": true
+    },
+    "y": {
+     "p1": 393.625,
+     "v1": 120.0613,
+     "p2": 811.875,
+     "v2": 0.0719,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     606,
+     798
+    ]
+   }
+  },
+  "10cmv2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10CMV2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     221,
+     328,
+     1012,
+     850
+    ],
+    "x": {
+     "p1": 218,
+     "v1": 20.0947,
+     "p2": 1015,
+     "v2": 20209.4838,
+     "log": true
+    },
+    "y": {
+     "p1": 325,
+     "v1": 119.9348,
+     "p2": 852.5,
+     "v2": -0.0485,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     221,
+     328,
+     1012,
+     850
+    ],
+    "x": {
+     "p1": 218,
+     "v1": 20.0947,
+     "p2": 1015,
+     "v2": 20209.4838,
+     "log": true
+    },
+    "y": {
+     "p1": 324.125,
+     "v1": 100.0347,
+     "p2": 799.75,
+     "v2": 10.0196,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     563,
+     817
+    ]
+   }
+  },
+  "10mc500": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MC500.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     221,
+     329,
+     1020,
+     848
+    ],
+    "x": {
+     "p1": 218,
+     "v1": 20.212,
+     "p2": 1023,
+     "v2": 20152.293,
+     "log": true
+    },
+    "y": {
+     "p1": 325.5,
+     "v1": 120.0052,
+     "p2": 763,
+     "v2": 19.9567,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     221,
+     329,
+     1020,
+     848
+    ],
+    "x": {
+     "p1": 218,
+     "v1": 20.212,
+     "p2": 1023,
+     "v2": 20152.293,
+     "log": true
+    },
+    "y": {
+     "p1": 324.25,
+     "v1": 199.9349,
+     "p2": 851.75,
+     "v2": -0.1935,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     834
+    ]
+   }
+  },
+  "10mcb700": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MCB700.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     191,
+     199,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 188,
+     "v1": 20.0626,
+     "p2": 1053,
+     "v2": 20134.8052,
+     "log": true
+    },
+    "y": {
+     "p1": 352.5,
+     "v1": 120.021,
+     "p2": 828,
+     "v2": 0.0211,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "10wr300": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10WR300.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     223,
+     328,
+     1020,
+     848
+    ],
+    "x": {
+     "p1": 220,
+     "v1": 20.1758,
+     "p2": 1023,
+     "v2": 20081.3452,
+     "log": true
+    },
+    "y": {
+     "p1": 325,
+     "v1": 120.0106,
+     "p2": 762.5,
+     "v2": 19.9131,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     223,
+     328,
+     1020,
+     848
+    ],
+    "x": {
+     "p1": 220,
+     "v1": 20.1758,
+     "p2": 1023,
+     "v2": 20081.3452,
+     "log": true
+    },
+    "y": {
+     "p1": 324.5,
+     "v1": 119.9878,
+     "p2": 850.25,
+     "v2": -0.0122,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     567,
+     819
+    ]
+   }
+  },
+  "12cxa400fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-12CXA400Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     326,
+     318,
+     918,
+     657
+    ],
+    "x": {
+     "p1": 323,
+     "v1": 20.0056,
+     "p2": 921,
+     "v2": 20104.6417,
+     "log": true
+    },
+    "y": {
+     "p1": 315,
+     "v1": 119.8381,
+     "p2": 660,
+     "v2": -0.0864,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     326,
+     318,
+     918,
+     657
+    ],
+    "x": {
+     "p1": 323,
+     "v1": 20.0056,
+     "p2": 921,
+     "v2": 20104.6417,
+     "log": true
+    },
+    "y": {
+     "p1": 314.375,
+     "v1": 299.969,
+     "p2": 660.375,
+     "v2": 0.031,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     582,
+     652
+    ]
+   }
+  },
+  "12lex1000fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12LEX1000Fe.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     194,
+     199,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 191,
+     "v1": 20.1764,
+     "p2": 1053,
+     "v2": 20164.0214,
+     "log": true
+    },
+    "y": {
+     "p1": 352.5,
+     "v1": 120.0471,
+     "p2": 827.5,
+     "v2": 0.0377,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "12lex1300nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12LEX1300Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     219,
+     340,
+     1036,
+     834
+    ],
+    "x": {
+     "p1": 216,
+     "v1": 19.9937,
+     "p2": 1039,
+     "v2": 20182.7015,
+     "log": true
+    },
+    "y": {
+     "p1": 336.5,
+     "v1": 119.9483,
+     "p2": 836.5,
+     "v2": -0.0169,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     219,
+     340,
+     1036,
+     834
+    ],
+    "x": {
+     "p1": 216,
+     "v1": 19.9937,
+     "p2": 1039,
+     "v2": 20182.7015,
+     "log": true
+    },
+    "y": {
+     "p1": 335.875,
+     "v1": 120,
+     "p2": 836.875,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     572,
+     813
+    ]
+   }
+  },
+  "12mc500": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12MC500.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     198,
+     372,
+     1049,
+     816
+    ],
+    "x": {
+     "p1": 195,
+     "v1": 20.1719,
+     "p2": 1052,
+     "v2": 20161.8473,
+     "log": true
+    },
+    "y": {
+     "p1": 431.5,
+     "v1": 99.8891,
+     "p2": 818.5,
+     "v2": -0.0182,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     198,
+     372,
+     1049,
+     816
+    ],
+    "x": {
+     "p1": 195,
+     "v1": 20.1719,
+     "p2": 1052,
+     "v2": 20161.8473,
+     "log": true
+    },
+    "y": {
+     "p1": 412,
+     "v1": 139.8648,
+     "p2": 818.875,
+     "v2": -0.0975,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     800
+    ]
+   }
+  },
+  "12mcb700": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12MCB700.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     373,
+     1050,
+     823
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1538,
+     "p2": 1053,
+     "v2": 20115.4443,
+     "log": true
+    },
+    "y": {
+     "p1": 432,
+     "v1": 100.0411,
+     "p2": 826,
+     "v2": -0.0051,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     373,
+     1050,
+     823
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1538,
+     "p2": 1053,
+     "v2": 20115.4443,
+     "log": true
+    },
+    "y": {
+     "p1": 431.125,
+     "v1": 100.0542,
+     "p2": 824.375,
+     "v2": 0.1364,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     565,
+     800
+    ]
+   }
+  },
+  "12mcs500": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12MCS500.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     180,
+     353,
+     1065,
+     832
+    ],
+    "x": {
+     "p1": 177,
+     "v1": 20.0486,
+     "p2": 1068,
+     "v2": 20133.3016,
+     "log": true
+    },
+    "y": {
+     "p1": 350,
+     "v1": 120.0058,
+     "p2": 753.5,
+     "v2": 19.9529,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     180,
+     353,
+     1065,
+     832
+    ],
+    "x": {
+     "p1": 177,
+     "v1": 20.0486,
+     "p2": 1068,
+     "v2": 20133.3016,
+     "log": true
+    },
+    "y": {
+     "p1": 349.375,
+     "v1": 199.9246,
+     "p2": 835.25,
+     "v2": -0.1914,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     563,
+     819
+    ]
+   }
+  },
+  "12p80fe-v2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12P80FeV2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 99,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     213,
+     343,
+     1038,
+     827
+    ],
+    "x": {
+     "p1": 210,
+     "v1": 20.162,
+     "p2": 1041,
+     "v2": 20187.2797,
+     "log": true
+    },
+    "y": {
+     "p1": 340,
+     "v1": 119.9298,
+     "p2": 829.5,
+     "v2": -0.0874,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     213,
+     343,
+     1038,
+     827
+    ],
+    "x": {
+     "p1": 210,
+     "v1": 20.162,
+     "p2": 1041,
+     "v2": 20187.2797,
+     "log": true
+    },
+    "y": {
+     "p1": 339,
+     "v1": 249.9511,
+     "p2": 830.125,
+     "v2": -0.1208,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     569,
+     819
+    ]
+   }
+  },
+  "12wr400": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12WR400.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     188,
+     199,
+     1058,
+     827
+    ],
+    "x": {
+     "p1": 185,
+     "v1": 19.9934,
+     "p2": 1061,
+     "v2": 20132.9573,
+     "log": true
+    },
+    "y": {
+     "p1": 348,
+     "v1": 119.9554,
+     "p2": 830,
+     "v2": -0.0621,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "12wrs400": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12WRS400.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     191,
+     199,
+     1060,
+     838
+    ],
+    "x": {
+     "p1": 188,
+     "v1": 20.1591,
+     "p2": 1063,
+     "v2": 20073.9046,
+     "log": true
+    },
+    "y": {
+     "p1": 364.5,
+     "v1": 119.9231,
+     "p2": 840.5,
+     "v2": -0.0671,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "14mc700nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-14MC700Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 99,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     214,
+     339,
+     1032,
+     833
+    ],
+    "x": {
+     "p1": 211,
+     "v1": 20.0301,
+     "p2": 1035,
+     "v2": 20124.7556,
+     "log": true
+    },
+    "y": {
+     "p1": 335.5,
+     "v1": 119.9483,
+     "p2": 835.5,
+     "v2": -0.0169,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     214,
+     339,
+     1032,
+     833
+    ],
+    "x": {
+     "p1": 211,
+     "v1": 20.0301,
+     "p2": 1035,
+     "v2": 20124.7556,
+     "log": true
+    },
+    "y": {
+     "p1": 334.125,
+     "v1": 119.9925,
+     "p2": 836.875,
+     "v2": -0.0096,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     811
+    ]
+   }
+  },
+  "15cxa400fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-15CXA400Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     326,
+     320,
+     917,
+     659
+    ],
+    "x": {
+     "p1": 323,
+     "v1": 20.0284,
+     "p2": 920,
+     "v2": 20008.4943,
+     "log": true
+    },
+    "y": {
+     "p1": 317,
+     "v1": 119.9618,
+     "p2": 662,
+     "v2": -0.111,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     326,
+     320,
+     917,
+     659
+    ],
+    "x": {
+     "p1": 323,
+     "v1": 20.0284,
+     "p2": 920,
+     "v2": 20008.4943,
+     "log": true
+    },
+    "y": {
+     "p1": 316.875,
+     "v1": 179.9787,
+     "p2": 662.125,
+     "v2": -0.0308,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     582,
+     648
+    ]
+   }
+  },
+  "15lex1000fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15LEX1000Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     377,
+     1048,
+     825
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1772,
+     "p2": 1051,
+     "v2": 20154.1917,
+     "log": true
+    },
+    "y": {
+     "p1": 433.5,
+     "v1": 99.9864,
+     "p2": 828,
+     "v2": -0.0226,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     377,
+     1048,
+     825
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1772,
+     "p2": 1051,
+     "v2": 20154.1917,
+     "log": true
+    },
+    "y": {
+     "p1": 432.875,
+     "v1": 100.0571,
+     "p2": 826.25,
+     "v2": 0.1439,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     564,
+     802
+    ]
+   }
+  },
+  "15lex1000nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15LEX1000Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     215,
+     341,
+     1035,
+     837
+    ],
+    "x": {
+     "p1": 212,
+     "v1": 19.9624,
+     "p2": 1038,
+     "v2": 20233.4779,
+     "log": true
+    },
+    "y": {
+     "p1": 338,
+     "v1": 119.9312,
+     "p2": 755.5,
+     "v2": 19.949,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     215,
+     341,
+     1035,
+     837
+    ],
+    "x": {
+     "p1": 212,
+     "v1": 19.9624,
+     "p2": 1038,
+     "v2": 20233.4779,
+     "log": true
+    },
+    "y": {
+     "p1": 337.25,
+     "v1": 120,
+     "p2": 839.75,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     570,
+     815
+    ]
+   }
+  },
+  "15lex1600fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15LEX1600Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     375,
+     1051,
+     824
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1478,
+     "p2": 1054,
+     "v2": 20125.3661,
+     "log": true
+    },
+    "y": {
+     "p1": 431.5,
+     "v1": 100.0169,
+     "p2": 826.5,
+     "v2": 0.0771,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     375,
+     1051,
+     824
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1478,
+     "p2": 1054,
+     "v2": 20125.3661,
+     "log": true
+    },
+    "y": {
+     "p1": 430.5,
+     "v1": 150.0741,
+     "p2": 825.25,
+     "v2": 0.2106,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     810
+    ]
+   }
+  },
+  "15lex1600nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15LEX1600Nd.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1049,
+     829
+    ],
+    "x": {
+     "p1": 189,
+     "v1": 20.007,
+     "p2": 1052,
+     "v2": 20143.5027,
+     "log": true
+    },
+    "y": {
+     "p1": 328,
+     "v1": 119.9486,
+     "p2": 747.5,
+     "v2": 19.9322,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "15lx60v2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15LX60V2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     179,
+     349,
+     1062,
+     826
+    ],
+    "x": {
+     "p1": 176,
+     "v1": 20.1582,
+     "p2": 1065,
+     "v2": 20098.1677,
+     "log": true
+    },
+    "y": {
+     "p1": 345.5,
+     "v1": 119.9909,
+     "p2": 828.5,
+     "v2": -0.0619,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     179,
+     349,
+     1062,
+     826
+    ],
+    "x": {
+     "p1": 176,
+     "v1": 20.1582,
+     "p2": 1065,
+     "v2": 20098.1677,
+     "log": true
+    },
+    "y": {
+     "p1": 344.75,
+     "v1": 120.0022,
+     "p2": 829.125,
+     "v2": -0.0066,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     561,
+     805
+    ]
+   }
+  },
+  "15mc500": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency--15MC500.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     190,
+     199,
+     1053,
+     834
+    ],
+    "x": {
+     "p1": 187,
+     "v1": 20.158,
+     "p2": 1056,
+     "v2": 20144.8447,
+     "log": true
+    },
+    "y": {
+     "p1": 365,
+     "v1": 119.886,
+     "p2": 836.5,
+     "v2": -0.0495,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "15mcb700": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15MCB700.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 99,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     193,
+     199,
+     1051,
+     825
+    ],
+    "x": {
+     "p1": 190,
+     "v1": 20.0066,
+     "p2": 1054,
+     "v2": 20118.7134,
+     "log": true
+    },
+    "y": {
+     "p1": 354,
+     "v1": 120.0196,
+     "p2": 827.5,
+     "v2": 0.0649,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "15p80fe-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15P80FeN.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 101,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     185,
+     357,
+     1062,
+     831
+    ],
+    "x": {
+     "p1": 182,
+     "v1": 20.114,
+     "p2": 1065,
+     "v2": 20127.0192,
+     "log": true
+    },
+    "y": {
+     "p1": 354,
+     "v1": 119.9907,
+     "p2": 833.5,
+     "v2": -0.0444,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     185,
+     357,
+     1062,
+     831
+    ],
+    "x": {
+     "p1": 182,
+     "v1": 20.114,
+     "p2": 1065,
+     "v2": 20127.0192,
+     "log": true
+    },
+    "y": {
+     "p1": 353.375,
+     "v1": 249.8881,
+     "p2": 834.25,
+     "v2": -0.148,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     564,
+     822
+    ]
+   }
+  },
+  "15qlex1600fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15QLEX1600Fe.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 189,
+     "v1": 20.0368,
+     "p2": 1053,
+     "v2": 20157.4996,
+     "log": true
+    },
+    "y": {
+     "p1": 352.5,
+     "v1": 120.0471,
+     "p2": 827.5,
+     "v2": 0.0377,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "15wr400": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15WR400.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 99,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     219,
+     326,
+     1027,
+     851
+    ],
+    "x": {
+     "p1": 216,
+     "v1": 20.226,
+     "p2": 1030,
+     "v2": 20111.0957,
+     "log": true
+    },
+    "y": {
+     "p1": 322.5,
+     "v1": 119.9808,
+     "p2": 853.5,
+     "v2": -0.0185,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     219,
+     326,
+     1027,
+     851
+    ],
+    "x": {
+     "p1": 216,
+     "v1": 20.226,
+     "p2": 1030,
+     "v2": 20111.0957,
+     "log": true
+    },
+    "y": {
+     "p1": 321.125,
+     "v1": 199.9483,
+     "p2": 854.5,
+     "v2": -0.1914,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     837
+    ]
+   }
+  },
+  "18lex1000fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1000Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     374,
+     1049,
+     822
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1683,
+     "p2": 1052,
+     "v2": 20137.8116,
+     "log": true
+    },
+    "y": {
+     "p1": 430,
+     "v1": 100.0225,
+     "p2": 824.5,
+     "v2": 0.0589,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     374,
+     1049,
+     822
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1683,
+     "p2": 1052,
+     "v2": 20137.8116,
+     "log": true
+    },
+    "y": {
+     "p1": 429.25,
+     "v1": 150.0901,
+     "p2": 823,
+     "v2": 0.2271,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     565,
+     807
+    ]
+   }
+  },
+  "18lex1600fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1600Fe.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1049,
+     823
+    ],
+    "x": {
+     "p1": 189,
+     "v1": 20.0693,
+     "p2": 1052,
+     "v2": 20172.7071,
+     "log": true
+    },
+    "y": {
+     "p1": 350,
+     "v1": 120.021,
+     "p2": 825.5,
+     "v2": 0.0211,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "18lex1600nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1600Nd.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     187,
+     199,
+     1059,
+     825
+    ],
+    "x": {
+     "p1": 184,
+     "v1": 20.0958,
+     "p2": 1062,
+     "v2": 20104.1354,
+     "log": true
+    },
+    "y": {
+     "p1": 345.5,
+     "v1": 119.9554,
+     "p2": 827.5,
+     "v2": -0.0621,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "18p1000fev2-s": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18P1000FeV2S.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     178,
+     348,
+     1060,
+     824
+    ],
+    "x": {
+     "p1": 175,
+     "v1": 20.1385,
+     "p2": 1063,
+     "v2": 20080.8249,
+     "log": true
+    },
+    "y": {
+     "p1": 344.5,
+     "v1": 119.9554,
+     "p2": 826.5,
+     "v2": -0.0621,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     178,
+     348,
+     1060,
+     824
+    ],
+    "x": {
+     "p1": 175,
+     "v1": 20.1385,
+     "p2": 1063,
+     "v2": 20080.8249,
+     "log": true
+    },
+    "y": {
+     "p1": 343.25,
+     "v1": 299.9834,
+     "p2": 827.125,
+     "v2": 0.0055,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     559,
+     817
+    ]
+   }
+  },
+  "18pw1400fe-s": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18PW1400FeS.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     211,
+     322,
+     1034,
+     819
+    ],
+    "x": {
+     "p1": 208,
+     "v1": 19.9443,
+     "p2": 1037,
+     "v2": 20185.1012,
+     "log": true
+    },
+    "y": {
+     "p1": 318.5,
+     "v1": 119.9142,
+     "p2": 821.5,
+     "v2": -0.1529,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     211,
+     322,
+     1034,
+     819
+    ],
+    "x": {
+     "p1": 208,
+     "v1": 19.9443,
+     "p2": 1037,
+     "v2": 20185.1012,
+     "log": true
+    },
+    "y": {
+     "p1": 317.875,
+     "v1": 300,
+     "p2": 821.875,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     567,
+     812
+    ]
+   }
+  },
+  "18pwb1000fe-s": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18PWB1000FeS.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     185,
+     351,
+     1059,
+     823
+    ],
+    "x": {
+     "p1": 182,
+     "v1": 20.2227,
+     "p2": 1062,
+     "v2": 20090.2867,
+     "log": true
+    },
+    "y": {
+     "p1": 347.5,
+     "v1": 119.9324,
+     "p2": 826,
+     "v2": -0.0937,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     185,
+     351,
+     1059,
+     823
+    ],
+    "x": {
+     "p1": 182,
+     "v1": 20.2227,
+     "p2": 1062,
+     "v2": 20090.2867,
+     "log": true
+    },
+    "y": {
+     "p1": 346.625,
+     "v1": 199.9427,
+     "p2": 826.375,
+     "v2": -0.1417,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     563,
+     809
+    ]
+   }
+  },
+  "18qlex1600fe-8ohm": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18QLEX1600Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 97,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     373,
+     1052,
+     823
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1638,
+     "p2": 1055,
+     "v2": 20182.8669,
+     "log": true
+    },
+    "y": {
+     "p1": 429.5,
+     "v1": 99.9955,
+     "p2": 825.5,
+     "v2": 0.0135,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     373,
+     1052,
+     823
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1638,
+     "p2": 1055,
+     "v2": 20182.8669,
+     "log": true
+    },
+    "y": {
+     "p1": 428.875,
+     "v1": 150.0499,
+     "p2": 823.375,
+     "v2": 0.1638,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     808
+    ]
+   }
+  },
+  "21lex1600nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-21LEX1600Nd.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1054,
+     834
+    ],
+    "x": {
+     "p1": 391,
+     "v1": 100.1997,
+     "p2": 969.5,
+     "v2": 10019.8694,
+     "log": true
+    },
+    "y": {
+     "p1": 335.5,
+     "v1": 119.9955,
+     "p2": 836.5,
+     "v2": -0.0297,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "21qlex1600fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-21QLEX1600Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     198,
+     377,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 195,
+     "v1": 20.165,
+     "p2": 1053,
+     "v2": 20172.6615,
+     "log": true
+    },
+    "y": {
+     "p1": 433.5,
+     "v1": 99.9864,
+     "p2": 828,
+     "v2": -0.0226,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     198,
+     377,
+     1050,
+     825
+    ],
+    "x": {
+     "p1": 195,
+     "v1": 20.165,
+     "p2": 1053,
+     "v2": 20172.6615,
+     "log": true
+    },
+    "y": {
+     "p1": 433.25,
+     "v1": 100.0514,
+     "p2": 825.75,
+     "v2": 0.1483,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     566,
+     802
+    ]
+   }
+  },
+  "3fr30v2": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-full-range-3FR30V2.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 90.5,
+   "ref": "1W/1m",
+   "impedance": {
+    "box": [
+     192,
+     199,
+     1052,
+     823
+    ],
+    "x": {
+     "p1": 189,
+     "v1": 20.0271,
+     "p2": 1055,
+     "v2": 19938.1924,
+     "log": true
+    },
+    "y": {
+     "p1": 349,
+     "v1": 119.9639,
+     "p2": 826,
+     "v2": -0.0358,
+     "log": false
+    },
+    "rgb": [
+     26,
+     23,
+     27
+    ]
+   },
+   "page": 2
+  },
+  "4fr40": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-full-range-4FR40.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     203,
+     336,
+     1034,
+     838
+    ],
+    "x": {
+     "p1": 200,
+     "v1": 20.2077,
+     "p2": 1037,
+     "v2": 20169.2636,
+     "log": true
+    },
+    "y": {
+     "p1": 332.5,
+     "v1": 119.9659,
+     "p2": 756,
+     "v2": 19.916,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     203,
+     336,
+     1034,
+     838
+    ],
+    "x": {
+     "p1": 200,
+     "v1": 20.2077,
+     "p2": 1037,
+     "v2": 20169.2636,
+     "log": true
+    },
+    "y": {
+     "p1": 331.625,
+     "v1": 119.9968,
+     "p2": 841.25,
+     "v2": -0.0095,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     562,
+     810
+    ]
+   }
+  },
+  "5mp60-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-5MP60N.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     209,
+     339,
+     1039,
+     836
+    ],
+    "x": {
+     "p1": 206,
+     "v1": 20.0335,
+     "p2": 1042,
+     "v2": 20109.5236,
+     "log": true
+    },
+    "y": {
+     "p1": 336,
+     "v1": 119.9771,
+     "p2": 755,
+     "v2": 19.9433,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     209,
+     339,
+     1039,
+     836
+    ],
+    "x": {
+     "p1": 206,
+     "v1": 20.0335,
+     "p2": 1042,
+     "v2": 20109.5236,
+     "log": true
+    },
+    "y": {
+     "p1": 335.25,
+     "v1": 60,
+     "p2": 839.25,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     568,
+     788
+    ]
+   }
+  },
+  "5p200fe": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-5P200Fe.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 92,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     375,
+     1048,
+     822
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1953,
+     "p2": 1051,
+     "v2": 20123.9441,
+     "log": true
+    },
+    "y": {
+     "p1": 431,
+     "v1": 100.0302,
+     "p2": 824.5,
+     "v2": 0.0122,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     375,
+     1048,
+     822
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1953,
+     "p2": 1051,
+     "v2": 20123.9441,
+     "log": true
+    },
+    "y": {
+     "p1": 430.25,
+     "v1": 200.1053,
+     "p2": 823.125,
+     "v2": 0.2973,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     564,
+     812
+    ]
+   }
+  },
+  "6mi100": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6MI100.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     196,
+     375,
+     1048,
+     823
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1953,
+     "p2": 1051,
+     "v2": 20123.9441,
+     "log": true
+    },
+    "y": {
+     "p1": 431.5,
+     "v1": 99.9637,
+     "p2": 825.5,
+     "v2": 0.0363,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     196,
+     375,
+     1048,
+     823
+    ],
+    "x": {
+     "p1": 193,
+     "v1": 20.1953,
+     "p2": 1051,
+     "v2": 20123.9441,
+     "log": true
+    },
+    "y": {
+     "p1": 430.875,
+     "v1": 125.0715,
+     "p2": 823.625,
+     "v2": 0.1802,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     595,
+     802
+    ]
+   }
+  },
+  "6p200nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6P200Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 92,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     217,
+     342,
+     1034,
+     836
+    ],
+    "x": {
+     "p1": 214,
+     "v1": 19.9858,
+     "p2": 1037,
+     "v2": 20129.7007,
+     "log": true
+    },
+    "y": {
+     "p1": 339,
+     "v1": 119.9653,
+     "p2": 755,
+     "v2": 19.9145,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     217,
+     342,
+     1034,
+     836
+    ],
+    "x": {
+     "p1": 214,
+     "v1": 19.9858,
+     "p2": 1037,
+     "v2": 20129.7007,
+     "log": true
+    },
+    "y": {
+     "p1": 337.875,
+     "v1": 120,
+     "p2": 838.875,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     571,
+     813
+    ]
+   }
+  },
+  "8mc500nd": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8MC500Nd.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 98,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     212,
+     340,
+     1032,
+     836
+    ],
+    "x": {
+     "p1": 209,
+     "v1": 19.8935,
+     "p2": 1035,
+     "v2": 20121.6601,
+     "log": true
+    },
+    "y": {
+     "p1": 337,
+     "v1": 119.9369,
+     "p2": 754.5,
+     "v2": 19.9034,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     212,
+     340,
+     1032,
+     836
+    ],
+    "x": {
+     "p1": 209,
+     "v1": 19.8935,
+     "p2": 1035,
+     "v2": 20121.6601,
+     "log": true
+    },
+    "y": {
+     "p1": 335.75,
+     "v1": 120.0096,
+     "p2": 838.5,
+     "v2": 0.0075,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     567,
+     813
+    ]
+   }
+  },
+  "8mi100": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8MI100.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     204,
+     349,
+     1038,
+     827
+    ],
+    "x": {
+     "p1": 201,
+     "v1": 19.9728,
+     "p2": 1041,
+     "v2": 20152.2584,
+     "log": true
+    },
+    "y": {
+     "p1": 346,
+     "v1": 119.9347,
+     "p2": 749,
+     "v2": 19.8998,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     204,
+     349,
+     1038,
+     827
+    ],
+    "x": {
+     "p1": 201,
+     "v1": 19.9728,
+     "p2": 1041,
+     "v2": 20152.2584,
+     "log": true
+    },
+    "y": {
+     "p1": 344.75,
+     "v1": 159.9629,
+     "p2": 830.25,
+     "v2": -0.1462,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     565,
+     809
+    ]
+   }
+  },
+  "8p300fe-n": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8P300FeN.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     205,
+     337,
+     1036,
+     832
+    ],
+    "x": {
+     "p1": 202,
+     "v1": 19.9426,
+     "p2": 1039,
+     "v2": 20189.2893,
+     "log": true
+    },
+    "y": {
+     "p1": 334,
+     "v1": 119.9485,
+     "p2": 834.5,
+     "v2": -0.0341,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     205,
+     337,
+     1036,
+     832
+    ],
+    "x": {
+     "p1": 202,
+     "v1": 19.9426,
+     "p2": 1039,
+     "v2": 20189.2893,
+     "log": true
+    },
+    "y": {
+     "p1": 333.125,
+     "v1": 249.964,
+     "p2": 835.375,
+     "v2": -0.1508,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     565,
+     823
+    ]
+   }
+  },
+  "8wr300": {
+   "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8WR300.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 95,
+   "ref": "1W/1m",
+   "page": 2,
+   "spl": {
+    "box": [
+     204,
+     345,
+     1035,
+     827
+    ],
+    "x": {
+     "p1": 201,
+     "v1": 20.0593,
+     "p2": 1038,
+     "v2": 20111.0397,
+     "log": true
+    },
+    "y": {
+     "p1": 341.5,
+     "v1": 119.9292,
+     "p2": 829.5,
+     "v2": -0.1401,
+     "log": false
+    },
+    "rgb": [
+     0,
+     176,
+     240
+    ]
+   },
+   "impedance": {
+    "box": [
+     204,
+     345,
+     1035,
+     827
+    ],
+    "x": {
+     "p1": 201,
+     "v1": 20.0593,
+     "p2": 1038,
+     "v2": 20111.0397,
+     "log": true
+    },
+    "y": {
+     "p1": 340.5,
+     "v1": 180.0267,
+     "p2": 829.75,
+     "v2": 0.0101,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     563,
+     811
+    ]
+   }
+  }
+ }
+}

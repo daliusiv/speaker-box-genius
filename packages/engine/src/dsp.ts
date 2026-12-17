@@ -6,6 +6,7 @@
  * of the sample rate the digital response matches the analog one to a few hundredths of a dB
  * (dsp.test.ts), which covers everything a bass filter does.
  */
+import { oneLine } from "./text.ts";
 import { highPassPrototype, shelf1Corners, type EqStage, type HighPass } from "./filters.ts";
 
 /** An analog section (b2·s² + b1·s + b0) / (a2·s² + a1·s + a0), s in rad/s, prewarped at fWarp. */
@@ -38,6 +39,16 @@ export function highPassSections(hp: HighPass): AnalogSection[] {
     c.length === 3
       ? { b: [1, 0, 0], a: [c[0]!, c[1]! * wc, c[2]! * wc * wc], fWarp: hp.freq }
       : { b: [0, 1, 0], a: [0, c[0]!, c[1]! * wc], fWarp: hp.freq },
+  );
+}
+
+/** A low-pass's analog sections (#1111): c0 + c1·p + c2·p² with p = s/ωc, as wc²/(c2·s² + c1·ωc·s + c0·ωc²). */
+export function lowPassSections(lp: HighPass): AnalogSection[] {
+  const wc = 2 * Math.PI * lp.freq;
+  return highPassPrototype(lp).map((c) =>
+    c.length === 3
+      ? { b: [0, 0, wc * wc], a: [c[2]!, c[1]! * wc, c[0]! * wc * wc], fWarp: lp.freq }
+      : { b: [0, 0, wc], a: [0, c[1]!, c[0]! * wc], fWarp: lp.freq },
   );
 }
 
@@ -117,11 +128,16 @@ export function eqLabel(st: EqStage): string {
 }
 
 /** The high-pass (if any) and EQ stages as digital sections, in order. */
-export function dspBiquads(hp: HighPass | null, eq: EqStage[], fs: number): Biquad[] {
+export function dspBiquads(hp: HighPass | null, eq: EqStage[], fs: number, lp: HighPass | null = null): Biquad[] {
   const out: Biquad[] = [];
   if (hp) {
     const name = `${hp.type === "butterworth" ? "Butterworth" : "Linkwitz-Riley"} high-pass ${hp.order * 6} dB/oct ${fmt(hp.freq)} Hz`;
     const secs = highPassSections(hp);
+    secs.forEach((s, i) => out.push(bilinear(s, fs, secs.length > 1 ? `${name} (${i + 1}/${secs.length})` : name)));
+  }
+  if (lp) {
+    const name = `${lp.type === "butterworth" ? "Butterworth" : "Linkwitz-Riley"} low-pass ${lp.order * 6} dB/oct ${fmt(lp.freq)} Hz`;
+    const secs = lowPassSections(lp);
     secs.forEach((s, i) => out.push(bilinear(s, fs, secs.length > 1 ? `${name} (${i + 1}/${secs.length})` : name)));
   }
   for (const st of eq) out.push(bilinear(eqSection(st), fs, eqLabel(st)));
@@ -162,7 +178,7 @@ export function num(x: number): string {
 export function equalizerApo(bq: Biquad[], fs: number, title: string): string {
   const boost = maxBoostDb(bq, fs);
   const lines = [
-    `# ${title}`,
+    `# ${oneLine(title)}`,
     `# Speaker Box Genius filters as biquads for a ${fs} Hz sample rate (Equalizer APO).`,
     `# Use this sample rate in Windows' sound settings, or export again for yours.`,
     `Preamp: ${boost > 0 ? (-Math.ceil(boost * 10) / 10).toFixed(1) : "0"} dB`,
@@ -179,7 +195,7 @@ export function equalizerApo(bq: Biquad[], fs: number, title: string): string {
 export function camillaDsp(bq: Biquad[], fs: number, title: string, channels = [0, 1]): string {
   const boost = maxBoostDb(bq, fs);
   const names: string[] = [];
-  const lines = [`# ${title}`, `# Speaker Box Genius filters as biquads for samplerate ${fs} (CamillaDSP 3). Add to your config.`, "# CamillaDSP 2: replace \"channels: [...]\" with one Filter step per channel, each with \"channel: N\".", "filters:"];
+  const lines = [`# ${oneLine(title)}`, `# Speaker Box Genius filters as biquads for samplerate ${fs} (CamillaDSP 3). Add to your config.`, "# CamillaDSP 2: replace \"channels: [...]\" with one Filter step per channel, each with \"channel: N\".", "filters:"];
   if (boost > 0) {
     names.push("sbg_preamp");
     lines.push("  sbg_preamp:", "    type: Gain", "    parameters:", `      gain: ${(-Math.ceil(boost * 10) / 10).toFixed(1)}`);

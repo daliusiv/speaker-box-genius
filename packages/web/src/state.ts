@@ -1,4 +1,5 @@
-import { DEFAULT_END_CORRECTION, TS_PARAMS, type EqStage, type HighPassType, type PassiveBranch, type PassiveRadiatorInput, type SemiInductance, type TsValues } from "@sbg/engine";
+import { canonical, viewOf, compactWayXo, MAX_PARTS, migrateSpeaker, partsFromPassive, speakerFrom, usedFiles, WAY_KEYS, wayFieldsOf, withWayFields, type SpeakerBlock, type SpeakerFile, type WayState } from "./speaker.ts";
+import { DEFAULT_END_CORRECTION, oneLine, TS_PARAMS, type EqStage, type HighPassType, type PassiveBranch, type PassiveRadiatorInput, type SemiInductance, type TsValues } from "@sbg/engine";
 import { stuffable, stuffingFrom, type Stuffing } from "./stuffing.ts";
 import { DEFAULT_SIGNAL, signalFrom, type ProgramSignal } from "./programSignal.ts";
 
@@ -8,8 +9,23 @@ export type DesignKind = "sealed" | "vented" | "pr" | "bandpass" | "line" | "ib"
  * pyramid"; the id stays so old links open); "wedge" is the car wedge with one sloped panel.
  */
 export type ShapeKind = "box" | "wedge" | "cylinder" | "sphere" | "frustum";
-/** Where a box's port or passive radiators sit: see VentedDesign.ventAt. */
-export type VentAt = "back" | "custom";
+/** A typed distance from the cone for a box's port or passive radiators: see VentedDesign.ventAt. */
+export type VentAt = "custom";
+/** The wall a box's port row or a PR group is on; "sides" = split over both, mirrored. */
+export type VentWall = "front" | "back" | "left" | "right" | "sides" | "top" | "bottom";
+export const VENT_WALLS: readonly VentWall[] = ["front", "back", "left", "right", "sides", "top", "bottom"];
+/**
+ * Where a box's port row (or a PR group) is cut (#1065). Absent = on the front, placed by Build.
+ * x_cm / y_cm: the centre on that wall, from its outside edges as seen from outside the wall
+ * (front, back: from left, from top; sides: from front, from top; top, bottom: from left, from
+ * front); absent = placed by Build. Build edits it for the box in the speaker; other boxes pick
+ * the wall only.
+ */
+export interface VentPlace {
+  wall: VentWall;
+  x_cm?: number;
+  y_cm?: number;
+}
 export type PrParams = Required<Pick<PassiveRadiatorInput, "mms_g" | "sd_cm2" | "xmax_mm" | "qms" | "vas_l">> & {
   /** xmax_mm is the maker's mechanical limit (Xmech): no linear Xmax is published. Changes only the labels. */
   xmech?: boolean;
@@ -75,18 +91,28 @@ export interface VentedDesign extends DesignBase {
   slotHeight_cm: number;
   length_cm: number;
   count: number;
-  /** Last tuning frequency asked for with "Set port length". */
+  /** Last tuning typed in Fb (or set by a preset). */
   targetFb: number;
   /** Round ports: round-over radius at both ends (cm), 0 = straight. */
   flare_cm: number;
-  /**
-   * Where the port (or PRs) is relative to the cone. Absent = side by side (on the baffle, as WinISD has it);
-   * "back": on the back panel, the volume calculator's outside depth away (when it's linked to this box);
-   * "custom": ventDistance_cm away.
-   */
+  /** A round port bent once (#1113): two legs and a 90° elbow, Build works out the legs; absent = straight. */
+  bend?: 1;
+  /** Where the port row (or the first PR group) is cut (#1065); absent = on the front, placed by Build. */
+  vent?: VentPlace;
+  /** "custom": a typed distance from the cone (ventDistance_cm) that the simulation uses instead of the placement's. */
   ventAt?: VentAt;
   /** With ventAt "custom": how far the port or PRs is from the cone (cm). */
   ventDistance_cm?: number;
+}
+
+/** How one group of passive radiators is mounted (Build, #999): its cutout, rear mount, flush recess and flange depth. */
+export interface PrMount {
+  /** mm; 0 = from the cone area. */
+  cutout_mm: number;
+  mount?: "rear";
+  flush?: true;
+  /** Flange depth for the recess (mm): PRs have no shape data, so it is typed (D14). */
+  flange_mm?: number;
 }
 
 /** A further group of passive radiators in the same box (a different model, or the same with other added mass). */
@@ -97,6 +123,8 @@ export interface PrGroupState {
   count: number;
   addedMass_g: number;
   params: PrParams;
+  /** Where this group is cut (#1065, D4); absent = with the first group. */
+  vent?: VentPlace;
 }
 
 export interface PrDesign extends DesignBase {
@@ -110,11 +138,9 @@ export interface PrDesign extends DesignBase {
   params: PrParams;
   /** Mixed passive radiators: groups after the first. */
   extra: PrGroupState[];
-  /**
-   * Where the port (or PRs) is relative to the cone. Absent = side by side (on the baffle, as WinISD has it);
-   * "back": on the back panel, the volume calculator's outside depth away (when it's linked to this box);
-   * "custom": ventDistance_cm away.
-   */
+  /** Where the port row (or the first PR group) is cut (#1065); absent = on the front, placed by Build. */
+  vent?: VentPlace;
+  /** "custom": a typed distance from the cone (ventDistance_cm) that the simulation uses instead of the placement's. */
   ventAt?: VentAt;
   /** With ventAt "custom": how far the port or PRs is from the cone (cm). */
   ventDistance_cm?: number;
@@ -128,7 +154,7 @@ export interface PortFields {
   slotHeight_cm: number;
   length_cm: number;
   count: number;
-  /** Last tuning frequency asked for with "Set port length". */
+  /** Last tuning typed in Fb (or set by a preset). */
   targetFb: number;
   /** Round port: round-over radius at both ends (0 = a straight tube). */
   flare_cm?: number;
@@ -210,7 +236,7 @@ export interface LineDesign extends DesignBase {
   mouthDistance_cm: number;
   /** Folding into a box: inside width of the line and number of folds. */
   fold: { width_cm: number; folds: number };
-  /** Last tuning asked for with "Set length". */
+  /** Last tuning typed in Fb (or set by a preset). */
   targetFb: number;
   /** Front-loaded horn: sealed chamber behind the driver and the chamber in front of it (litres). */
   rearChamber_l: number;
@@ -268,8 +294,9 @@ export interface Settings {
   /** Port compression: turbulent port loss that grows with air speed (approximate). Off = like WinISD. */
   portCompression: boolean;
   /**
-   * Lines and horns: SPL in front of the box ("on-axis", default) or from the power each opening
-   * radiates ("power"), as Hornresp shows it. They part once a mouth is large next to the wavelength.
+   * Every box (the name is from when only lines and horns had it): SPL in front of the box ("on-axis",
+   * default) or from the power each source radiates (cone, ports, PRs, mouths: "power"), as Hornresp
+   * shows it. They part once a source is large next to the wavelength.
    */
   lineSpl: "on-axis" | "power";
   /** Vented boxes: ports as lumped air masses (like WinISD) or as pipes with their own resonances. */
@@ -444,10 +471,10 @@ export interface AppState {
    * Baffle step: the speaker free-standing (full space) with its front baffle, instead of
    * an infinite baffle. Size from the volume calculator's box when `fromBox`.
    */
-  baffle: { on: boolean; fromBox: boolean; width_cm: number; height_cm: number; x_cm: number; y_cm: number };
+  baffle: { on: boolean; fromBox: boolean; width_cm: number; height_cm: number; x_cm: number; y_cm: number; /** Outside depth (cm) of the cabinet, for the sound behind it (Directivity); absent = the woofer box's, else 30. */ depth_cm?: number };
   highPass: { on: boolean; type: HighPassType; order: number; freq: number };
-  /** Passive parts between the amplifier and the drivers: branches 1–4 (in line, across, in line, across). */
-  passive: { on: boolean; branches: PassiveBranch[] };
+  /** A subwoofer-only speaker's input low-pass (#1111): the receiver's or plate amplifier's crossover. Ignored for other speakers. */
+  lowPass: { on: boolean; type: HighPassType; order: number; freq: number };
   settings: Settings;
   eq: EqItem[];
   /** Measurements overlaid on the charts (travel with the link). */
@@ -455,6 +482,10 @@ export interface AppState {
   /** A second driver shown in every box (faint, dashed) to compare with the main one; null = none. */
   compare: CompareDriver | null;
   designs: DesignState[];
+  /** The speaker: its ways (one or more) and the crossover (speaker.ts). Every project has one; links from before v2 had none (read as one way). */
+  speaker: SpeakerBlock;
+  /** What Build makes (#1127): how many speakers (1, or 2 for a pair); the cut list, sheet layout and parts lists count for all of them. */
+  build: { speakers: 1 | 2 };
   volume: {
     /** Id of the design whose Vb follows the calculator, or "none". */
     link: string;
@@ -491,7 +522,19 @@ export interface AppState {
     other_l: number;
     /** Build sheet: driver and PR cutouts (0 = unknown), stock sheet size and saw kerf (mm). */
     driverCutout_mm: number;
+    /** Build: the driver goes in from behind the front (its rear-mount cutout), and/or sits in a recess so its frame is flush (#837). Absent: front mounted, on the surface. */
+    driverMount?: "rear";
+    driverFlush?: true;
+    /** Build: the driver's flange depth typed for a flush recess (mm), where its data only estimates it (#998). Absent: from the driver's data. */
+    driverFlange_mm?: number;
+    /** Group 1's passive radiator cutout (mm, 0 = from the cone area); kept for older links, and mirrored in `prs[0]`. */
     prCutout_mm: number;
+    /**
+     * Build: each passive-radiator group's mounting (#999), index = group (the design's first group,
+     * then its others; a bandpass box's front chamber's, then its rear's). Absent, or an entry
+     * missing: cutout from the cone area (group 1: prCutout_mm), front mounted on the surface.
+     */
+    prs?: PrMount[];
     sheetW_mm: number;
     sheetH_mm: number;
     kerf_mm: number;
@@ -603,6 +646,28 @@ const defaultDesigns = (): DesignState[] => {
 };
 
 /** The fictional example driver and PR from docs/examples. */
+
+/**
+ * A one-way speaker block: way 0 a woofer with nothing set, no other ways. Written out here, not
+ * from speaker.ts's newWayXo, so the defaults don't depend on module load order (speaker.test.ts
+ * checks they agree).
+ */
+export function oneWaySpeaker(): SpeakerBlock {
+  return {
+    ways: [
+      { id: "w1", role: "woofer", inSpeaker: null, sharesBoxWith: null, chamberIn: null, chamberShape: null, network: [], level_db: 0, invert: false, source: { kind: "sim", splice_hz: null, frd: null, zma: null, measuredOn: "half", phase: "minimum" }, x_cm: null, y_cm: null, spacing_cm: null, offset_mm: null },
+    ],
+    others: [],
+    crossover: {},
+    listening: { distance_m: 2, x_cm: null, y_cm: null },
+  };
+}
+
+/** How many speakers Build makes (#1127): 1, or 2 for a pair. Every quantity Build lists is for all of them. */
+export function buildQty(s: Pick<AppState, "build">): 1 | 2 {
+  return s.build?.speakers === 2 ? 2 : 1;
+}
+
 export const DEFAULT_STATE: AppState = {
   v: 4,
   driverName: "Example Audio EX10-4 (fictional)",
@@ -628,7 +693,8 @@ export const DEFAULT_STATE: AppState = {
   roomGain: { mode: "off", length_cm: 250, slope: 12, max_db: 18 },
   baffle: { on: false, fromBox: true, width_cm: 25, height_cm: 40, x_cm: 12.5, y_cm: 15 },
   highPass: { on: false, type: "butterworth", order: 2, freq: 18 },
-  passive: { on: false, branches: [{}, {}, {}, {}] },
+  // Linkwitz-Riley 24 dB/oct at 80 Hz when turned on (Dalius, 6 Dec: the usual receiver crossover).
+  lowPass: { on: false, type: "linkwitz-riley", order: 4, freq: 80 },
   settings: {
     units: "metric",
     air: "standard",
@@ -696,6 +762,8 @@ export const DEFAULT_STATE: AppState = {
     sheetH_mm: 1220,
     kerf_mm: 3,
   },
+  speaker: oneWaySpeaker(),
+  build: { speakers: 1 },
 };
 
 // ---------------------------------------------------------------------------
@@ -716,6 +784,8 @@ function fromBase64Url(s: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+/** A positive finite number, else the fallback. */
+const posOr = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback);
 const nonNeg = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 
 /** Long form: plain JSON in base64url. Kept for saved projects and as a fallback; always decodes synchronously. */
@@ -749,7 +819,7 @@ function measuredFrom(raw: unknown): MeasuredCurve[] {
 }
 
 export function encodeState(s: AppState): string {
-  return "s=" + toBase64Url(JSON.stringify(s));
+  return "s=" + toBase64Url(JSON.stringify(canonical(s)));
 }
 
 // Short links: values equal to their defaults are left out, then the JSON is deflated.
@@ -794,7 +864,8 @@ function roomCurveFields(raw: Raw): { mode: AppState["roomGain"]["mode"]; curve?
 }
 
 /** A link's passive network: four branches of non-negative R (Ω), L (mH), C (µF), joined in series or parallel. */
-function passiveFrom(raw: Raw): AppState["passive"] | null {
+/** A link's passive parts from before v2 (the one-way System): read only to fold them into the way's network. */
+function passiveFrom(raw: Raw): { on: boolean; branches: PassiveBranch[] } | null {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.branches)) return null;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined);
   const branches = [0, 1, 2, 3].map((k) => {
@@ -810,7 +881,7 @@ function passiveFrom(raw: Raw): AppState["passive"] | null {
   return { on: raw.on === true, branches };
 }
 
-const MERGED_TOP = new Set(["settings", "volume", "highPass", "roomGain", "baffle"]);
+const MERGED_TOP = new Set(["settings", "volume", "highPass", "lowPass", "roomGain", "baffle", "build"]);
 const MERGED_DESIGN = new Set(["front", "rear", "params", "fold"]);
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -846,8 +917,29 @@ export const NO_LOSS = { text: "None", at: NO_LOSS_Q } as const;
  */
 const LEGACY_VENTED_PORT = { diameter_cm: 10, length_cm: 30, flare_cm: 0 } as const;
 
+/** Files for a link: a database curve goes as its reference only (fetched again on open, #1085). */
+function linkFiles(files: Record<string, SpeakerFile>): Record<string, SpeakerFile | Omit<SpeakerFile, "packed">> {
+  return Object.fromEntries(Object.entries(files).map(([id, f]) => [id, f.db ? { name: f.name, kind: f.kind, db: f.db } : f]));
+}
+
 /** The state with default values left out (see above). The power is always kept (see LEGACY_POWER_W). */
-export function compactState(s: AppState): Raw {
+export function compactState(s0: AppState): Raw {
+  const { speaker, ...s } = canonical(s0);
+  const out = compactOne(s as AppState);
+  {
+    // Each other way: its fields compacted as a project of its own would be, way fields only.
+    const others = speaker.others.map((w) => {
+      const c = compactOne(withWayFields(s as AppState, w));
+      return Object.fromEntries(WAY_KEYS.filter((k) => k in c).map((k) => [k, c[k]]));
+    });
+    const l = speaker.listening;
+    const listening = l.distance_m === 2 && l.x_cm === null && l.y_cm === null ? {} : { listening: l };
+    out.speaker = { ways: speaker.ways.map(compactWayXo), ...(others.length ? { others } : {}), ...(Object.keys(speaker.crossover).length ? { crossover: speaker.crossover } : {}), ...listening, ...(speaker.cabinet?.below_cm || speaker.cabinet?.solve ? { cabinet: speaker.cabinet } : {}), ...(speaker.accepted?.length ? { accepted: speaker.accepted } : {}), ...(Object.keys(usedFiles(speaker)).length ? { files: linkFiles(usedFiles(speaker)) } : {}) };
+  }
+  return out;
+}
+
+function compactOne(s: AppState): Raw {
   const out = stripKeys({ ...s, designs: [] }, { ...DEFAULT_STATE, designs: [] }, MERGED_TOP, ["v", "driverBrand", "power"]);
   // A cold coil with a hot temperature kept for later would read back as "fixed": say so.
   if (s.settings.coilMode !== coilModeFrom(undefined, s.settings.coilTemp_C)) out.settings = { ...(out.settings ?? {}), coilMode: s.settings.coilMode };
@@ -865,9 +957,34 @@ async function deflate(text: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/**
+ * Most bytes a link may expand to. Real designs are well under 1 MB; a crafted link of a few
+ * hundred KB could otherwise inflate to gigabytes and freeze or crash the tab (or the MCP server).
+ */
+export const MAX_INFLATED_BYTES = 16 * 1024 * 1024;
+
 async function inflate(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Response(stream).text();
+  const reader = stream.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_INFLATED_BYTES) {
+      await reader.cancel();
+      throw new Error("Link expands past the size limit");
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 const bytesToB64Url = (bytes: Uint8Array) => {
@@ -909,7 +1026,6 @@ export async function decodeStateAny(hash: string): Promise<AppState | null> {
   }
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type Raw = Record<string, any>;
 
 /** Bring an older saved state up to the current version. Each step upgrades by one version. */
@@ -970,12 +1086,24 @@ function prGroupsFrom(raw: unknown): PrGroupState[] {
   return raw
     .filter((g: unknown) => g && typeof g === "object")
     .map((g: Raw) => ({
-      prName: typeof g.prName === "string" ? g.prName : "Passive radiator",
+      prName: typeof g.prName === "string" ? oneLine(g.prName) : "Passive radiator",
       ...(isDatabaseId(g.prId) ? { prId: g.prId } : {}),
-      count: Number.isFinite(g.count) && g.count >= 1 ? Math.round(g.count) : 1,
+      count: Number.isFinite(g.count) && g.count >= 1 ? Math.min(MAX_VENTS, Math.round(g.count)) : 1,
       addedMass_g: Number.isFinite(g.addedMass_g) && g.addedMass_g >= 0 ? g.addedMass_g : 0,
-      params: { ...EXAMPLE_PR, ...(g.params ?? {}) },
+      // As the first group's (fixDesign): a mass, area, Q or Vas of 0 or less takes the example PR's.
+      params: keepTypes({ ...EXAMPLE_PR, ...(g.params && typeof g.params === "object" ? g.params : {}) }, EXAMPLE_PR, BOX_POSITIVE, BOX_NON_NEGATIVE),
+      ...(ventPlaceFrom(g.vent) ? { vent: ventPlaceFrom(g.vent)! } : {}),
     }));
+}
+
+/** A port's or PR group's place from a link: a known wall and, when given, finite positive centres (cm). */
+export function ventPlaceFrom(raw: unknown): VentPlace | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Raw;
+  if (!VENT_WALLS.includes(r.wall)) return null;
+  const pos = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.min(x, 10000) : undefined);
+  const x = pos(r.x_cm), y = pos(r.y_cm);
+  return { wall: r.wall, ...(x !== undefined ? { x_cm: x } : {}), ...(y !== undefined ? { y_cm: y } : {}) };
 }
 
 /** Line fields from a link, including the first (single-piece) form of 4 Nov 2026. */
@@ -991,7 +1119,7 @@ function lineFrom(d: Raw, base: LineDesign): Partial<LineDesign> {
       taper === "conical" ? (Math.sqrt(s1) + (Math.sqrt(s2) - Math.sqrt(s1)) * t) ** 2 : taper === "exponential" ? s1 * (s2 / s1) ** t : s1 + (s2 - s1) * t;
     const fill = d.fill_kgm3 > 0 ? Math.min(L, Math.max(0, d.fillLength_cm ?? 0)) : 0;
     out.sections = [
-      ...(fill > 0 ? [{ length_cm: fill, endArea_cm2: at(fill / L), taper, fill_kgm3: d.fill_kgm3 }] : []),
+      ...(fill > 0 ? [{ length_cm: fill, endArea_cm2: at(fill / L), taper, fill_kgm3: Math.min(d.fill_kgm3, MAX_FILL_KGM3) }] : []),
       ...(L - fill > 0 ? [{ length_cm: L - fill, endArea_cm2: s2, taper, fill_kgm3: 0 }] : []),
     ];
     out.end = d.port === true ? "port" : "open";
@@ -1003,7 +1131,7 @@ function lineFrom(d: Raw, base: LineDesign): Partial<LineDesign> {
         length_cm: x.length_cm,
         endArea_cm2: x.endArea_cm2,
         taper: ["linear", "conical", "exponential"].includes(x.taper) ? x.taper : "linear",
-        fill_kgm3: x.fill_kgm3 > 0 ? x.fill_kgm3 : 0,
+        fill_kgm3: x.fill_kgm3 > 0 ? Math.min(x.fill_kgm3, MAX_FILL_KGM3) : 0,
       }));
     if (out.sections.length === 0) out.sections = base.sections;
     out.end = ["open", "port", "tapped", "horn"].includes(d.end) ? d.end : "open";
@@ -1032,8 +1160,50 @@ export function fixOpenBaffle(d: Raw, base: ObDesign): Pick<ObDesign, "frame" | 
   };
 }
 
+/** The box kinds a link or file may carry. */
+export const DESIGN_KINDS: readonly string[] = ["sealed", "vented", "pr", "bandpass", "line", "ib", "ob"];
+
+const NONE: ReadonlySet<string> = new Set();
+/** A box's values that are sizes, counts or a PR's T/S: 0 or less breaks its maths. */
+const BOX_POSITIVE: ReadonlySet<string> = new Set(["vb_l", "frontVb_l", "count", "diameter_cm", "width_cm", "height_cm", "slotWidth_cm", "slotHeight_cm", "portDiameter_cm", "mms_g", "sd_cm2", "qms", "vas_l"]);
+/** A box's lengths and masses that may be 0 but never below. */
+const BOX_NON_NEGATIVE: ReadonlySet<string> = new Set(["length_cm", "flare_cm", "addedMass_g"]);
+
+/**
+ * A decoded object with each value of a type the reference doesn't have (text or null for a
+ * number, a number for a switch, Infinity…) put back to the reference's. Keys the reference
+ * hasn't (optional fields) and null references (fields that may be empty) are left as they are.
+ * `positive`: keys whose numbers must also be above 0, `nonNegative`: 0 or above (else the reference's).
+ */
+export function keepTypes<T>(v: T, ref: unknown, positive: ReadonlySet<string> = NONE, nonNegative: ReadonlySet<string> = NONE): T {
+  if (!ref || typeof ref !== "object" || Array.isArray(ref) || !v || typeof v !== "object" || Array.isArray(v)) return v;
+  const out: Raw = { ...(v as Raw) };
+  // Keys that only matter to an attack on the object's prototype: never carried along.
+  for (const k of ["__proto__", "constructor", "prototype"]) if (Object.hasOwn(out, k)) delete out[k];
+  for (const [k, r] of Object.entries(ref as Raw)) {
+    const x = out[k];
+    if (r === null || r === undefined || !(k in out)) continue;
+    if (typeof r === "number") {
+      if (typeof x !== "number" || !Number.isFinite(x) || (positive.has(k) && x <= 0) || (nonNegative.has(k) && x < 0)) out[k] = r;
+      // How many ports or PRs: every one becomes a hole, a 3D part and a cut-list row, so a link saying a billion would use up the tab's memory.
+      else if (k === "count") out[k] = Math.min(x, MAX_VENTS);
+      // A damaged or hand-edited 1e308 (a Vb, Le, Rg, a port's length…) overflows the maths to NaN (#1597): held to a limit far above any real value.
+      else if (Math.abs(x) > MAX_LINK_NUMBER) out[k] = Math.sign(x) * MAX_LINK_NUMBER;
+    } else if (typeof r === "boolean" || typeof r === "string") {
+      if (typeof x !== typeof r) out[k] = r;
+      // Names end up in text exports' headers: one line, a sane length.
+      else if (typeof x === "string" && (k === "name" || k === "prName")) out[k] = oneLine(x);
+    } else if (Array.isArray(r)) {
+      if (!Array.isArray(x)) out[k] = r;
+    } else if (typeof r === "object") {
+      out[k] = x && typeof x === "object" && !Array.isArray(x) ? keepTypes(x, r, positive, nonNegative) : r;
+    }
+  }
+  return out as T;
+}
+
 function fixDesign(d: Raw, all: DesignState[]): DesignState | null {
-  if (!["sealed", "vented", "pr", "bandpass", "line", "ib", "ob"].includes(d?.kind)) return null;
+  if (!DESIGN_KINDS.includes(d?.kind)) return null;
   const base = newDesign(d.kind, all);
   const merged = { ...base, ...d } as DesignState;
   if (merged.kind === "pr") {
@@ -1041,6 +1211,8 @@ function fixDesign(d: Raw, all: DesignState[]): DesignState | null {
     merged.extra = prGroupsFrom(d.extra);
     if (!isDatabaseId(d.prId)) delete merged.prId;
   }
+  // A bend is for round ports only, and only one (#1113).
+  if (merged.kind === "vented" && (merged.bend !== 1 || merged.shape !== "round")) delete merged.bend;
   if (merged.kind === "line") {
     Object.assign(merged, lineFrom(d, base as LineDesign));
     for (const old of ["length_cm", "mouthArea_cm2", "taper", "fill_kgm3", "fillLength_cm", "port"]) delete (merged as Raw)[old];
@@ -1061,8 +1233,13 @@ function fixDesign(d: Raw, all: DesignState[]): DesignState | null {
   if (merged.kind === "ib" && merged.rear !== "space") merged.rear = "open";
   if (merged.kind === "ob") Object.assign(merged, fixOpenBaffle(merged, base as ObDesign));
   if (merged.kind === "vented" || merged.kind === "pr") {
-    // Side by side is the default and is left out, so links without a position stay as they were.
-    if (merged.ventAt !== "back" && merged.ventAt !== "custom") delete merged.ventAt;
+    // Before #1065 the wall was ventAt "back" / "side": now vent.wall (back / both sides).
+    const old = merged.ventAt as unknown;
+    const place = ventPlaceFrom(d.vent) ?? (old === "back" ? { wall: "back" as const } : old === "side" ? { wall: "sides" as const } : null);
+    // On the front and placed by Build is the default and is left out, so links without a position stay as they were.
+    if (place && !(place.wall === "front" && place.x_cm === undefined && place.y_cm === undefined)) merged.vent = place;
+    else delete merged.vent;
+    if (merged.ventAt !== "custom") delete merged.ventAt;
   }
   if (merged.kind === "vented" || merged.kind === "pr" || merged.kind === "bandpass") {
     const dist = merged.ventDistance_cm;
@@ -1083,8 +1260,22 @@ function fixDesign(d: Raw, all: DesignState[]): DesignState | null {
   const ql = (d as Raw).ql;
   if (stuffable(merged.kind) && typeof ql === "number" && Number.isFinite(ql) && ql >= 1) merged.ql = Math.min(ql, NO_LOSS_Q);
   else delete merged.ql;
-  return merged;
+  return keepTypes(merged, base, BOX_POSITIVE, BOX_NON_NEGATIVE);
 }
+
+/**
+ * Upper limits for numbers a link or project file carries, far above any real driver or box
+ * (#1229): a typed-in 1e300 would otherwise decode and give NaN or −∞ curves.
+ */
+export const MAX_TS_VALUE = 1e6;
+/** Any other number a link or project file carries (#1597): far above every field's real values, and far below where the maths overflows (1e12 still runs). */
+export const MAX_LINK_NUMBER = 1e9;
+/** The drive field's own maximum (W). */
+export const MAX_POWER_W = 10000;
+export const MAX_DRIVERS = 64;
+export const MAX_FILL_KGM3 = 1000;
+/** Ports in a row, or PRs in a group: the steppers' own maximum. */
+export const MAX_VENTS = 16;
 
 /**
  * T/S values from raw (decoded) data: the known parameters with positive numbers (numeric
@@ -1095,7 +1286,7 @@ function tsFrom(raw: unknown, d: TsValues): TsValues {
   const out: TsValues = {};
   for (const [k, v] of Object.entries(raw)) {
     const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
-    if (Object.hasOwn(TS_PARAMS, k) && typeof n === "number" && Number.isFinite(n) && n > 0) out[k as keyof TsValues] = n;
+    if (Object.hasOwn(TS_PARAMS, k) && typeof n === "number" && Number.isFinite(n) && n > 0) out[k as keyof TsValues] = Math.min(n, MAX_TS_VALUE);
   }
   return out;
 }
@@ -1106,12 +1297,12 @@ export const isDatabaseId = (v: unknown): v is string => typeof v === "string" &
 /** One driver's fields from raw (decoded) data, with defaults for anything missing or malformed. */
 function driverSlotFrom(raw: Raw, d: DriverSlot): DriverSlot {
   return {
-    driverName: typeof raw.driverName === "string" ? raw.driverName : d.driverName,
-    driverBrand: typeof raw.driverBrand === "string" ? raw.driverBrand : "",
+    driverName: typeof raw.driverName === "string" ? oneLine(raw.driverName) : d.driverName,
+    driverBrand: typeof raw.driverBrand === "string" ? oneLine(raw.driverBrand) : "",
     ...(isDatabaseId(raw.driverOrigin) ? { driverOrigin: raw.driverOrigin } : {}),
-    nominal_ohms: raw.nominal_ohms ?? d.nominal_ohms,
+    nominal_ohms: posOr(raw.nominal_ohms, d.nominal_ohms),
     ts: tsFrom(raw.ts, d.ts),
-    le_mh: raw.le_mh ?? d.le_mh,
+    le_mh: typeof raw.le_mh === "number" && Number.isFinite(raw.le_mh) && raw.le_mh >= 0 ? raw.le_mh : d.le_mh,
     l2_mh: nonNeg(raw.l2_mh),
     r2_ohm: nonNeg(raw.r2_ohm),
     ...(raw.fdd && typeof raw.fdd === "object" ? { fdd: { rms: nonNeg(raw.fdd.rms), ams_mm_per_n: nonNeg(raw.fdd.ams_mm_per_n) } } : {}),
@@ -1126,11 +1317,12 @@ function driverSlotFrom(raw: Raw, d: DriverSlot): DriverSlot {
           },
         }
       : {}),
-    xmax_mm: raw.xmax_mm ?? d.xmax_mm,
-    pe_w: raw.pe_w ?? d.pe_w,
+    // 0 = not given (the checks skip it).
+    xmax_mm: typeof raw.xmax_mm === "number" && Number.isFinite(raw.xmax_mm) && raw.xmax_mm >= 0 ? raw.xmax_mm : d.xmax_mm,
+    pe_w: typeof raw.pe_w === "number" && Number.isFinite(raw.pe_w) && raw.pe_w >= 0 ? raw.pe_w : d.pe_w,
     rth_k_w: rthFrom(raw.rth_k_w),
     tmax_C: tmaxFrom(raw.tmax_C),
-    drivers: raw.drivers ?? d.drivers,
+    drivers: typeof raw.drivers === "number" && Number.isFinite(raw.drivers) && raw.drivers >= 1 ? Math.min(MAX_DRIVERS, Math.round(raw.drivers)) : d.drivers,
     wiring: raw.wiring === "series" ? "series" : "parallel",
     isobaric: raw.isobaric === true,
     isoCoils: raw.isoCoils === "series" ? "series" : "parallel",
@@ -1156,16 +1348,61 @@ function compareFrom(raw: unknown): CompareDriver | null {
   return out as CompareDriver;
 }
 
+/** One PR group's mounting from a link: a cutout ≥ 0, rear / flush only when set (flush never with rear), a positive flange depth. */
+function prMountFrom(raw: unknown): PrMount {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Raw;
+  const out: PrMount = { cutout_mm: typeof r.cutout_mm === "number" && Number.isFinite(r.cutout_mm) && r.cutout_mm > 0 ? Math.min(MAX_SIZE_CM * 10, r.cutout_mm) : 0 };
+  if (r.mount === "rear") out.mount = "rear";
+  else if (r.flush === true) out.flush = true;
+  if (typeof r.flange_mm === "number" && Number.isFinite(r.flange_mm) && r.flange_mm > 0) out.flange_mm = Math.min(200, r.flange_mm);
+  return out;
+}
+
+/** The largest outside size a cabinet field takes (cm): a 5 m cabinet is already far past any speaker (Build › Box's fields stop here). */
+export const MAX_SIZE_CM = 500;
+/** The thickest wall any cabinet takes (mm): Build's wall fields allow up to 1 cm of inside across the smallest size, and that is largest at MAX_SIZE_CM. */
+export const MAX_WALL_MM = (MAX_SIZE_CM * 10 - 10) / 2;
+
+/**
+ * A size from a link or file: inside lo–hi, the default when not a number. Unbounded sizes made the
+ * cut list, the 3D view and System's baffle grow without limit (a crafted link stalled the tab, #1320).
+ */
+const sizeIn = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+
 /** A link's volume calculator: what it gives over the defaults (older links lack the wedge's fields), with the choices checked. */
 function volumeFrom(raw: Raw, d: AppState["volume"]): AppState["volume"] {
   const v = { ...d, ...raw };
+  // Outside sizes 1 cm – MAX_SIZE_CM, walls up to MAX_WALL_MM (the fields' own limit), the sheet 10 cm – 10 m (#1320).
+  for (const k of ["width_cm", "height_cm", "depth_cm", "diameter_cm"] as const) v[k] = sizeIn(v[k], 1, MAX_SIZE_CM, d[k]);
+  // A frustum's or wedge's top may be 0 (a point, like a pyramid): its fields allow it.
+  for (const k of ["topWidth_cm", "topDepth_cm"] as const) v[k] = sizeIn(v[k], 0, MAX_SIZE_CM, d[k]);
+  v.wall_mm = sizeIn(v.wall_mm, 0, MAX_WALL_MM, d.wall_mm);
+  v.portWall_mm = sizeIn(v.portWall_mm, 0, MAX_WALL_MM, d.portWall_mm);
+  v.capWall_mm = typeof v.capWall_mm === "number" && Number.isFinite(v.capWall_mm) ? Math.min(MAX_WALL_MM, Math.max(0, v.capWall_mm)) : null;
+  v.sheetW_mm = sizeIn(v.sheetW_mm, 100, 10_000, d.sheetW_mm);
+  v.sheetH_mm = sizeIn(v.sheetH_mm, 100, 10_000, d.sheetH_mm);
+  v.kerf_mm = sizeIn(v.kerf_mm, 0, 20, d.kerf_mm);
+  v.driverCutout_mm = sizeIn(v.driverCutout_mm, 0, MAX_SIZE_CM * 10, d.driverCutout_mm);
+  v.prCutout_mm = sizeIn(v.prCutout_mm, 0, MAX_SIZE_CM * 10, d.prCutout_mm);
   if (!["box", "wedge", "cylinder", "sphere", "frustum"].includes(v.shape)) v.shape = d.shape;
   if (v.slope !== "rear") v.slope = "front";
   if (v.joinery !== "miter") v.joinery = "butt";
   if (!(typeof v.slopeWall_mm === "number" && Number.isFinite(v.slopeWall_mm) && v.slopeWall_mm > 0)) v.slopeWall_mm = null;
+  else v.slopeWall_mm = Math.min(MAX_WALL_MM, v.slopeWall_mm);
   if (!(typeof v.lip_cm === "number" && Number.isFinite(v.lip_cm) && v.lip_cm >= 0)) v.lip_cm = 0;
+  else v.lip_cm = Math.min(MAX_SIZE_CM, v.lip_cm);
   if (!(typeof v.driverAt_mm === "number" && Number.isFinite(v.driverAt_mm) && v.driverAt_mm >= 0)) v.driverAt_mm = null;
+  else v.driverAt_mm = Math.min(MAX_SIZE_CM * 10, v.driverAt_mm);
   if (!(typeof v.driverDepth_mm === "number" && Number.isFinite(v.driverDepth_mm) && v.driverDepth_mm >= 0)) v.driverDepth_mm = 0;
+  else v.driverDepth_mm = Math.min(MAX_SIZE_CM * 10, v.driverDepth_mm);
+  // Mount and flush (#837): only the non-default values are kept, so older links read as front, surface mounted.
+  if (v.driverMount !== "rear") delete v.driverMount;
+  if (v.driverFlush !== true || v.driverMount === "rear") delete v.driverFlush;
+  if (!(typeof v.driverFlange_mm === "number" && Number.isFinite(v.driverFlange_mm) && v.driverFlange_mm > 0)) delete v.driverFlange_mm;
+  else v.driverFlange_mm = Math.min(200, v.driverFlange_mm);
+  const prs = Array.isArray(v.prs) ? (v.prs as unknown[]).slice(0, 16).map(prMountFrom) : [];
+  if (prs.some((p) => p.cutout_mm > 0 || p.mount || p.flush || p.flange_mm)) v.prs = prs;
+  else delete v.prs;
   return v;
 }
 
@@ -1196,12 +1433,114 @@ export function ampWattsFrom(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(10_000, Math.max(0.1, v)) : 0;
 }
 
+/** Does this URL hash carry a project (long or short form), readable or not? */
+export function hasProjectLink(hash: string): boolean {
+  return /(?:^#?|&)[sz]=/.test(hash);
+}
+
 /** Reads state from a URL hash, falling back to defaults for anything missing. */
 export function decodeState(hash: string): AppState | null {
   const m = /(?:^#?|&)s=([A-Za-z0-9_-]+)/.exec(hash);
   if (!m) return null;
+  let raw: Raw;
   try {
-    const raw = migrate(JSON.parse(fromBase64Url(m[1]!)) as Raw);
+    raw = migrate(JSON.parse(fromBase64Url(m[1]!)) as Raw);
+  } catch {
+    return null;
+  }
+  const top = stateFromRaw(raw);
+  if (!top) return null;
+  // Before v2 a one-way project had no speaker block: it becomes way 0 of one.
+  if (raw.speaker === undefined) return foldPassive(fromOneWay(top), raw);
+  // The other ways: each through the same fixers as the top level, on the shared fields.
+  const shared: Raw = { ...raw };
+  for (const k of [...WAY_KEYS, "speaker"]) delete shared[k];
+  const speaker = speakerFrom(raw.speaker, (w) => {
+    const one = stateFromRaw({ ...shared, ...w });
+    return one ? (wayFieldsOf(one) as WayState) : null;
+  });
+  return speaker ? foldPassive(migrateSpeaker({ ...top, speaker }), raw) : foldPassive(fromOneWay(top), raw);
+}
+
+/**
+ * A project read from another program's file, checked as a link is: a value of the wrong type or
+ * out of range (NaN, a negative port, no Vas) takes its default, so a damaged file never opens to
+ * NaN charts. Unchanged for a valid project.
+ */
+export function cleanState(s: AppState): AppState {
+  const back = decodeState(encodeState(s));
+  if (!back) return s;
+  // A view of another way (speaker.viewWay) stays that view.
+  const k = s.speaker?.viewWay;
+  return k ? viewOf(back, k) : back;
+}
+
+/**
+ * Passive parts from before v2 (a way's System: the top level's, and each other way's in the
+ * block) go to the driver end of that way's crossover network (a one-way project's filter that was off: as switched-off parts).
+ */
+function foldPassive(s: AppState, raw: Raw): AppState {
+  const partsOf = (r: unknown) => {
+    const p = passiveFrom(r as Raw);
+    if (!p) return [];
+    if (p.on) return partsFromPassive(p.branches);
+    // A one-way project's filter that was switched off keeps its values, as parts that are switched off.
+    return raw.speaker === undefined ? partsFromPassive(p.branches).map((x) => ({ ...x, off: true })) : [];
+  };
+  const rawOthers: unknown[] = Array.isArray((raw.speaker as Raw | undefined)?.others) ? ((raw.speaker as Raw).others as unknown[]) : [];
+  const add = [partsOf(raw.passive), ...s.speaker.others.map((_, k) => partsOf((rawOthers[k] as Raw | undefined)?.passive))];
+  if (add.every((a) => !a.length)) return s;
+  const ways = s.speaker.ways.map((w, i) => (add[i]?.length ? { ...w, network: [...w.network, ...add[i]!].slice(0, MAX_PARTS) } : w));
+  const out = { ...s, speaker: { ...s.speaker, ways } };
+  if (CONVERTED.has(s)) CONVERTED.add(out);
+  return out;
+}
+
+/**
+ * A project from before v2 (no speaker block) as a one-way speaker: the driver's place on the baffle
+ * (when its baffle step is on, or the place was changed) becomes way 0's place, the box Build was
+ * linked to becomes the box in the speaker, and a box-shaped cabinet's front is the baffle (a typed
+ * size only stays for other shapes). foldPassive moves the way's passive parts.
+ */
+/** Projects fromOneWay made (a link or file from before v2): the app names their way by the driver's type once the database is in. */
+export const CONVERTED = new WeakSet<AppState>();
+
+export function fromOneWay(top: AppState): AppState {
+  const sp = oneWaySpeaker();
+  const w = sp.ways[0]!;
+  const b = top.baffle;
+  // A place nobody set (Baffle step off, still the starting values) is left to Build's own layout.
+  if (b.on || b.x_cm !== DEFAULT_STATE.baffle.x_cm || b.y_cm !== DEFAULT_STATE.baffle.y_cm) {
+    w.x_cm = b.x_cm;
+    w.y_cm = b.y_cm;
+  }
+  if (top.volume.link !== "none" && top.designs.some((d) => d.id === top.volume.link)) w.inSpeaker = top.volume.link;
+  const out = { ...top, baffle: top.volume.shape === "box" && !b.fromBox ? { ...b, fromBox: true } : b, speaker: sp };
+  CONVERTED.add(out);
+  return out;
+}
+
+/** An EQ stage from a link or file with every number its type needs (one without would break the filter maths). */
+function eqStageOk(e: Raw): boolean {
+  const pos = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  switch (e?.type) {
+    case "linkwitz":
+      return pos(e.f0) && pos(e.q0) && pos(e.fp) && pos(e.qp);
+    case "peak":
+    case "lowshelf":
+    case "highshelf":
+      return pos(e.freq) && num(e.gain_db) && pos(e.q);
+    case "lowshelf1":
+      return pos(e.freq) && num(e.gain_db);
+    default:
+      return false;
+  }
+}
+
+/** A migrated link or file body as a project (one way; the speaker block is read by decodeState). */
+function stateFromRaw(raw: Raw): AppState | null {
+  try {
     if (raw.v !== 4) return null;
     const d = DEFAULT_STATE;
     const designs: DesignState[] = [];
@@ -1228,12 +1567,14 @@ export function decodeState(hash: string): AppState | null {
       }
     }
     const compare = compareFrom(raw.compare ?? (Array.isArray(raw.extraDrivers) ? raw.extraDrivers[0] : null));
-    return {
+    const { designs: _dd, speaker: _ds, compare: _dc, eq: _de, measured: _dm, ...typesRef } = d;
+    const top: AppState = {
       v: 4,
+      speaker: oneWaySpeaker(),
       ...driverSlotFrom(raw, d),
       // Links and saves leave out values equal to the default, and the default was 100 W until
       // 8 Nov 2026: one without a power was made at 100 W. (compactState now always writes it.)
-      power: raw.power ?? LEGACY_POWER_W,
+      power: raw.power === undefined ? LEGACY_POWER_W : Math.min(MAX_POWER_W, posOr(raw.power, d.power)),
       drive: raw.drive === "volts" ? "volts" : "watts",
       volts: typeof raw.volts === "number" && raw.volts > 0 && Number.isFinite(raw.volts) ? raw.volts : d.volts,
       roomGain: (({ curve: _unchecked, ...given }: Raw) => ({
@@ -1243,12 +1584,13 @@ export function decodeState(hash: string): AppState | null {
         slope: raw.roomGain?.slope === 6 ? 6 : 12,
       }))(raw.roomGain ?? {}),
       highPass: { ...d.highPass, ...raw.highPass },
-      passive: passiveFrom(raw.passive) ?? d.passive,
-      baffle: { ...d.baffle, ...(raw.baffle ?? {}) },
+      lowPass: { ...d.lowPass, ...raw.lowPass },
+      baffle: (({ depth_cm, ...rest }) => ({ ...d.baffle, ...rest, ...(typeof depth_cm === "number" && Number.isFinite(depth_cm) && depth_cm >= 1 && depth_cm <= 300 ? { depth_cm } : {}) }))((raw.baffle ?? {}) as Raw),
       settings: {
         ...d.settings,
         ...raw.settings,
-        losses: { ...d.settings.losses, ...raw.settings?.losses },
+        rg: typeof raw.settings?.rg === "number" && Number.isFinite(raw.settings.rg) && raw.settings.rg >= 0 ? raw.settings.rg : d.settings.rg,
+        losses: (({ ql, qa, qp, ...rest }: Raw) => ({ ...d.settings.losses, ...rest, ql: qOr(ql, d.settings.losses.ql), qa: qOr(qa, d.settings.losses.qa), qp: qOr(qp, d.settings.losses.qp) }))(raw.settings?.losses ?? {}),
         endCorrection: endCorrectionFrom(raw.settings?.endCorrection),
         airConditions: airConditionsFrom(raw.settings?.airConditions, d.settings.airConditions),
         alignments: raw.settings?.alignments === "textbook" ? "textbook" : "winisd",
@@ -1267,13 +1609,16 @@ export function decodeState(hash: string): AppState | null {
         heatBand: heatBandFrom(raw.settings?.heatBand),
       },
       eq: Array.isArray(raw.eq)
-        ? raw.eq.filter((e: Raw) => e && ["linkwitz", "peak", "lowshelf", "highshelf", "lowshelf1"].includes(e.type)).slice(0, 12)
+        ? raw.eq.filter(eqStageOk).slice(0, 12)
         : [],
       measured: measuredFrom(raw.measured),
       compare,
       designs,
       volume: volumeFrom(rawVolume, d.volume),
+      // Links and projects from before #1127 have none: one speaker.
+      build: { speakers: raw.build?.speakers === 2 ? 2 : 1 },
     };
+    return keepTypes(top, typesRef);
   } catch {
     return null;
   }

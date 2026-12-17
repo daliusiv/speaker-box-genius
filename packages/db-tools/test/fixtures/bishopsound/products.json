@@ -1,0 +1,40 @@
+{
+ "products": [
+  {
+   "id": 16353937293699,
+   "title": "BishopSound Black Logo T-Shirt",
+   "handle": "bishopsound-black-logo-t-shirt",
+   "product_type": "Merchandise"
+  },
+  {
+   "id": 15793235493251,
+   "title": "BS128 BishopSound Twin 8\" passive PA speaker",
+   "handle": "bs128",
+   "product_type": "8\u2033 Speaker Drivers"
+  },
+  {
+   "id": 15496663007619,
+   "title": "BWP15/4/V2",
+   "handle": "bishopsound-15-inch-lf-sub-bass-driver-woofer-loudspeaker-2000w-program-power-4-ohm-speaker-bwp15-4-v2",
+   "product_type": "15\u2033 Speaker Drivers"
+  },
+  {
+   "id": 15259287912835,
+   "title": "BSP12",
+   "handle": "bsp12-bass-mid-range-driver",
+   "product_type": "12\u2033 Speaker Drivers"
+  },
+  {
+   "id": 15259287126403,
+   "title": "BWP18/4",
+   "handle": "bwp18-4-sub-bass-driver",
+   "product_type": "18\u2033 Speaker Drivers"
+  },
+  {
+   "id": 15259286962563,
+   "title": "BRC135",
+   "handle": "brc135-hf-compression-driver",
+   "product_type": "1\u2033 HF Speaker Drivers"
+  }
+ ]
+}

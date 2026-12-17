@@ -14,6 +14,20 @@ export function prInUse(design: PrDesign, db: DbIndex | null): { id: string; cou
   return { id: design.prId, count: design.count, label: row?.model ?? design.prName };
 }
 
+/**
+ * Is a finder result the box as it is: the PR in use, at its count, with the added mass (and, for the
+ * flat alignment, the Vb `vb_l`) Use would set? Only then is it "In use" with nothing to apply.
+ */
+export function isFinderResultInUse(
+  r: { id: string; count: number; addedMass_g: number },
+  design: PrDesign,
+  inUse: { id: string; count: number } | null,
+  vb_l?: number,
+): boolean {
+  if (!inUse || r.id !== inUse.id || r.count !== inUse.count || design.extra.length > 0) return false;
+  return Math.round(r.addedMass_g) === design.addedMass_g && (vb_l === undefined || vb_l === design.vb_l);
+}
+
 export type ScoredPr = PrFinderResult & { tier?: SimilarTier; distance?: number };
 
 /**

@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "./Button.tsx";
 import { Icon, type IconName } from "../Icon.tsx";
+import { matchesSearch } from "./menuSearch.ts";
+import { TextField } from "./TextField.tsx";
 
 export type MenuItem =
   | {
@@ -15,6 +17,12 @@ export type MenuItem =
       checked?: boolean;
       /** Removes or clears something: drawn in the over-limit colour. */
       danger?: boolean;
+      /** Can't be picked now (its description says why); keyboard focus skips it. */
+      disabled?: boolean;
+      /** Can't be picked, but still answers a click with why (a toast): marked so for screen readers only, looks as usual. */
+      refused?: boolean;
+      /** A tooltip on the item (what it is, for a short label). */
+      title?: string;
     }
   | { kind: "link"; label: string; href: string; icon?: ReactNode }
   | { kind: "separator" }
@@ -26,13 +34,72 @@ export function MenuItemButton(props: Omit<ButtonHTMLAttributes<HTMLButtonElemen
   return <button {...props} type="button" role="menuitem" className={["ui-menu-item", props.className].filter(Boolean).join(" ")} />;
 }
 
-/**
- * A button that opens a list of actions. Arrow keys move, Home/End jump, Escape or a click
- * outside closes and puts focus back on the button.
- */
-export function Menu(props: {
+/** While a search is typed: the items whose name fits it (headings and separators leave with their groups). */
+export function searchItems(items: readonly MenuItem[], query: string): readonly MenuItem[] {
+  if (!query.trim()) return items;
+  return items.filter((it) => (it.kind === undefined || it.kind === "item" || it.kind === "link") && matchesSearch(it.label, query));
+}
+
+/** A menu's items as rows (the list of a `Menu`, and of a `MenuSelect`'s window on a phone). `close` runs before an item's own action. */
+export function MenuItems(props: { items: readonly MenuItem[]; close: () => void }) {
+  const close = props.close;
+  return (
+    <>
+      {props.items.map((it, i) =>
+        it.kind === "separator" ? (
+          <hr key={i} className="ui-menu-sep" />
+        ) : it.kind === "heading" ? (
+          <div key={i} className="ui-menu-head" role="presentation">
+            {it.label}
+          </div>
+        ) : it.kind === "link" ? (
+          <a key={i} className="ui-menu-item" role="menuitem" href={it.href} target="_blank" rel="noopener" onClick={close}>
+            {it.icon}
+            {it.label}
+          </a>
+        ) : (
+          <button
+            key={i}
+            type="button"
+            className={
+              it.description !== undefined || it.checked !== undefined ? `ui-menu-item ui-menu-item-rich${it.icon ? "" : " ui-menu-item-noicon"}` : "ui-menu-item"
+            }
+            data-tone={it.danger ? "danger" : undefined}
+            role={it.checked !== undefined ? "menuitemradio" : "menuitem"}
+            aria-checked={it.checked}
+            disabled={it.disabled}
+            aria-disabled={it.disabled || it.refused || undefined}
+            title={it.title}
+            onClick={() => {
+              close();
+              it.onSelect();
+            }}
+          >
+            {it.icon}
+            {it.description !== undefined || it.detail !== undefined ? (
+              <span className="ui-menu-item-text">
+                <span className="ui-menu-item-label">
+                  {it.label}
+                  {it.detail !== undefined && <span className="ui-menu-item-detail">{it.detail}</span>}
+                </span>
+                {it.description !== undefined && <span className="ui-menu-item-desc">{it.description}</span>}
+              </span>
+            ) : (
+              it.label
+            )}
+            {it.checked !== undefined && <span className="ui-menu-item-check">{it.checked && <Icon name="check" />}</span>}
+          </button>
+        ),
+      )}
+    </>
+  );
+}
+
+/** What `MenuBase` takes: `Menu`'s props plus the field and chart-header looks that only `MenuSelect` draws. */
+export type MenuBaseProps = {
   label: string;
-  items: readonly MenuItem[];
+  /** The list's items, or a function that makes them: called only while the list is open (for items that cost something to work out). */
+  items: readonly MenuItem[] | (() => readonly MenuItem[]);
   variant?: ButtonVariant;
   icon?: IconName;
   /** Icon-only trigger: `label` is the accessible name. */
@@ -48,31 +115,81 @@ export function Menu(props: {
   disabled?: boolean;
   /** A line at the foot of the list. */
   footer?: ReactNode;
-  /** The list pinned to the window under the trigger, as tall as fits (in a scroll box that would clip it). */
-  pinned?: boolean;
+  /**
+   * The list pinned to the window under the trigger, as tall as fits (in a scroll box that would clip it), from 768 px.
+   * `"content"`: as wide as its items, not the rich list's width. `"always"`: at every width (a trigger in a
+   * sideways scroll row on a phone too, #1554), the list's own width, kept inside the window.
+   */
+  pinned?: boolean | "content" | "always";
+  /** The list's accessible name when it differs from the trigger's (a button "Add a box", its list "Box type"). */
+  listLabel?: string;
+  /** A tooltip on the trigger. */
+  title?: string;
   className?: string;
   /** Called as the list opens (to work out what it shows only when it's needed). */
   onOpen?: () => void;
   /** A labelled trigger's accessible name when its visible label is too short to say what it is (e.g. a unit). */
   ariaLabel?: string;
-}) {
+  /** Drawn before a labelled trigger's label (a mark that isn't one of the icons). */
+  lead?: ReactNode;
+  /** The field trigger's id (with `field`), so a label can name it. */
+  id?: string;
+  /** A chart header's picker: one pill (the segmented pill's look) with a caret. `ariaLabel` names it. */
+  header?: boolean;
+  /** A labelled trigger as wide as its container: content from the left, the label takes the rest and is cut with an ellipsis, the caret at the right. */
+  fill?: boolean;
+  /** A trigger in a bar at the window's foot (the phone's bottom bar): the lead over the label, a small ▴ after the label, the list opens upward. `ariaLabel` names it. */
+  bar?: boolean;
+  /** A search field above the items (a long list of choices): typing keeps the items whose name fits; focus starts in it. */
+  search?: boolean;
+};
+
+/**
+ * A button that opens a list of actions (or switches a view). Arrow keys move, Home/End jump,
+ * Escape or a click outside closes and puts focus back on the button. It draws no field and no
+ * chart-header pill: picking one value from a list is a `MenuSelect`.
+ */
+export function Menu(props: Omit<MenuBaseProps, "field" | "value" | "id" | "header" | "search">) {
+  return <MenuBase {...props} />;
+}
+
+/**
+ * The list under a trigger, with every trigger look: what `Menu` and `MenuSelect` (the field and
+ * the chart-header pill) draw. Used inside the kit only; screens use `Menu` or `MenuSelect`.
+ */
+export function MenuBase(props: MenuBaseProps) {
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
-  const items = () => [...(root.current?.querySelectorAll<HTMLElement>("[role=menuitem], [role=menuitemradio]") ?? [])];
+  const items = () => [...(root.current?.querySelectorAll<HTMLElement>("[role=menuitem]:not(:disabled), [role=menuitemradio]:not(:disabled)") ?? [])];
   const [place, setPlace] = useState<CSSProperties | undefined>();
+  const [query, setQuery] = useState("");
+  // A search starts empty each time the list opens, with focus in it.
+  useEffect(() => {
+    if (!props.search) return;
+    if (open) root.current?.querySelector<HTMLInputElement>(".ui-menu-search input")?.focus();
+    else setQuery("");
+  }, [open, props.search]);
   useLayoutEffect(() => {
-    if (!open || !props.pinned || !matchMedia("(min-width: 861px)").matches) {
+    if (!open || !props.pinned || (props.pinned !== "always" && !matchMedia("(min-width: 768px)").matches)) {
       setPlace(undefined);
       return;
     }
     const fit = () => {
       const b = root.current?.querySelector("button")?.getBoundingClientRect();
       if (!b) return;
-      const top = b.bottom + 6;
-      const width = Math.min(360, innerWidth - 24);
-      const left = props.align === "end" ? Math.max(12, b.right - width) : b.left;
-      setPlace({ position: "fixed", left, right: "auto", top, width, maxHeight: Math.max(160, innerHeight - top - 12), overflowY: "auto" });
+      const list = root.current?.querySelector<HTMLElement>(".ui-menu-list");
+      const own = props.pinned === "content" || props.pinned === "always";
+      const width = own ? (list?.offsetWidth ?? 0) : Math.min(360, innerWidth - 24);
+      const at = props.align === "end" ? Math.max(12, b.right - width) : b.left;
+      const left = props.pinned === "always" ? Math.max(12, Math.min(at, innerWidth - 12 - width)) : at;
+      // Under the button, or over it when it doesn't fit below and there's more room above.
+      const h = list?.scrollHeight ?? 0;
+      const below = innerHeight - b.bottom - 6 - 12;
+      const above = b.top - 6 - 12;
+      const up = h > below && above > below;
+      const vert = up ? { top: "auto", bottom: innerHeight - b.top + 6 } : { top: b.bottom + 6 };
+      setPlace({ position: "fixed", left, right: "auto", ...vert, width: own ? undefined : width, maxHeight: Math.max(160, up ? above : below), overflowY: "auto" });
     };
     fit();
     addEventListener("scroll", fit, true);
@@ -97,7 +214,7 @@ export function Menu(props: {
     const right = r.right - shift;
     const vw = document.documentElement.clientWidth;
     setShift(left < margin ? margin - left : right > vw - margin ? Math.max(margin - left, vw - margin - right) : 0);
-  }, [open, place]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, place]);
   // A list that would run off the window's bottom (or under a bar fixed there, `data-bottom-bar`)
   // opens upward when there's more room above, and scrolls if it fits neither way.
   const [vertical, setVertical] = useState<CSSProperties | undefined>();
@@ -109,20 +226,29 @@ export function Menu(props: {
     const list = root.current?.querySelector<HTMLElement>(".ui-menu-list");
     const b = root.current?.querySelector("button")?.getBoundingClientRect();
     if (!list || !b) return;
+    // A bar at the window's foot: the list opens upward (CSS); here it only gets a max height when it is taller than the room above.
+    if (props.bar) {
+      const room = Math.max(120, b.top - 8 - 16);
+      return setVertical(list.scrollHeight > room ? { maxHeight: room, overflowY: "auto" } : undefined);
+    }
     const margin = 8;
     const gap = list.getBoundingClientRect().top - b.bottom;
     const bar = [...document.querySelectorAll<HTMLElement>("[data-bottom-bar]")].map((e) => e.getBoundingClientRect()).find((r) => r.height > 0);
-    const floor = Math.min(innerHeight, bar ? bar.top : innerHeight) - margin;
+    // Inside a window (a Sheet's <dialog>, which clips and scrolls) its edges are the limits, not the page's.
+    const box = root.current?.closest("dialog")?.getBoundingClientRect();
+    const floor = Math.min(innerHeight, bar ? bar.top : innerHeight, box ? box.bottom : innerHeight) - margin;
+    const ceil = Math.max(0, box ? box.top : 0) + margin;
     // Only for a button on screen (one just tapped), not a list shown open off screen (/ui catalogue).
-    if (b.top < 0 || b.bottom > floor + margin) return setVertical(undefined);
+    // A button partly under the window's foot still counts: its list opens upward (Build › Export, T-069).
+    if (b.bottom < 0 || b.top > floor + margin) return setVertical(undefined);
     const below = floor - b.bottom - Math.max(gap, 0);
-    const above = b.top - margin - Math.max(gap, 0);
+    const above = b.top - ceil - Math.max(gap, 0);
     const h = list.scrollHeight;
     if (h <= below) return setVertical(undefined);
     const up = above > below;
     const room = Math.max(120, up ? above : below);
     setVertical({ ...(up ? { top: "auto", bottom: `calc(100% + ${Math.max(gap, 0)}px)` } : {}), ...(h > room ? { maxHeight: room, overflowY: "auto" } : {}) });
-  }, [open, place]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, place, props.bar]);
   const focusTrigger = () => root.current?.querySelector<HTMLButtonElement>("button")?.focus();
 
   useEffect(() => {
@@ -138,6 +264,14 @@ export function Menu(props: {
     const list = items();
     const at = list.indexOf(document.activeElement as HTMLElement);
     const go = (i: number) => list[(i + list.length) % list.length]?.focus();
+    // In the search field Home and End move the caret, and Enter picks the first item that fits.
+    const typing = e.target instanceof HTMLInputElement;
+    if (typing && (e.key === "Home" || e.key === "End")) return;
+    if (typing && e.key === "Enter" && open) {
+      e.preventDefault();
+      list[0]?.click();
+      return;
+    }
     if (e.key === "Escape" && open) {
       e.preventDefault();
       setOpen(false);
@@ -148,13 +282,15 @@ export function Menu(props: {
         props.onOpen?.();
         setOpen(true);
         requestAnimationFrame(() => {
+          if (props.search) return;
           const all = items();
           (all.find((el) => el.getAttribute("aria-checked") === "true") ?? all[0])?.focus();
         });
       } else go(at + 1);
     } else if (e.key === "ArrowUp" && open) {
       e.preventDefault();
-      go(at - 1);
+      // From the search field (nothing focused in the list yet) ArrowUp lands on the last item.
+      go(at < 0 ? list.length - 1 : at - 1);
     } else if (e.key === "Home" && open) {
       e.preventDefault();
       go(0);
@@ -168,13 +304,17 @@ export function Menu(props: {
     setOpen(false);
     focusTrigger();
   };
+  const all = open ? (typeof props.items === "function" ? props.items() : props.items) : [];
+  const shown = props.search ? searchItems(all, query) : all;
 
   return (
-    <div className={["ui-menu", props.className].filter(Boolean).join(" ")} ref={root} data-align={props.align ?? "start"} onKeyDown={onKey}>
+    <div className={["ui-menu", props.className].filter(Boolean).join(" ")} ref={root} data-align={props.align ?? "start"} data-fill={props.fill ? "" : undefined} data-bar={props.bar ? "" : undefined} onKeyDown={onKey}>
       {props.field ? (
         <Button
+          id={props.id}
           className="ui-menu-field"
           aria-haspopup="menu"
+          title={props.title}
           aria-expanded={open}
           aria-controls={id}
           aria-label={typeof props.value === "string" ? `${props.label}: ${props.value}` : props.label}
@@ -184,71 +324,90 @@ export function Menu(props: {
             setOpen(!open);
           }}
         >
-          <span className="ui-menu-field-value">{props.value}</span>
+          <span className="ui-menu-field-value" title={typeof props.value === "string" ? props.value : undefined}>{props.value}</span>
           <Icon name="chevronDown" />
         </Button>
+      ) : props.header ? (
+        <Button
+          variant="ghost"
+          className="ui-menu-header"
+          icon={props.icon}
+          aria-label={props.ariaLabel}
+          aria-haspopup="menu"
+          title={props.title}
+          aria-expanded={open}
+          aria-controls={id}
+          disabled={props.disabled}
+          onClick={() => {
+            if (!open) props.onOpen?.();
+            setOpen(!open);
+          }}
+        >
+          {props.label}
+          <span className="ui-menu-header-caret" aria-hidden="true">
+            <Icon name="chevronDown" />
+          </span>
+        </Button>
+      ) : props.bar ? (
+        <Button
+          variant="ghost"
+          className="ui-menu-bar"
+          aria-label={props.ariaLabel}
+          aria-haspopup="menu"
+          title={props.title}
+          aria-expanded={open}
+          aria-controls={id}
+          disabled={props.disabled}
+          onClick={() => {
+            if (!open) props.onOpen?.();
+            setOpen(!open);
+          }}
+        >
+          <span className="ui-menu-bar-lead" aria-hidden="true">
+            {props.lead}
+          </span>
+          <span className="ui-menu-bar-text">
+            <span className="ui-menu-label" title={props.label}>
+              {props.label}
+            </span>
+            <Icon name="chevronUp" size={12} />
+          </span>
+        </Button>
       ) : props.iconOnly && props.icon ? (
-        <Button variant={props.variant ?? "ghost"} icon={props.icon} label={props.label} aria-haspopup="menu" aria-expanded={open} aria-controls={id} disabled={props.disabled} onClick={() => setOpen(!open)} />
+        <Button variant={props.variant ?? "ghost"} icon={props.icon} label={props.label} title={props.title} aria-haspopup="menu" aria-expanded={open} aria-controls={id} disabled={props.disabled} onClick={() => setOpen(!open)} />
       ) : (
         <Button
           variant={props.variant ?? "secondary"}
           icon={props.icon}
           aria-label={props.ariaLabel}
           aria-haspopup="menu"
+          title={props.title}
           aria-expanded={open}
           aria-controls={id}
           disabled={props.disabled}
           onClick={() => setOpen(!open)}
         >
-          {props.label}
-          {props.caret !== false && <span aria-hidden="true">▾</span>}
+          {props.lead}
+          {props.fill ? <span className="ui-menu-label">{props.label}</span> : props.label}
+          {props.caret !== false && <Icon name="chevronDown" size={16} />}
         </Button>
       )}
       {open && (
-        <div className="ui-menu-list" role="menu" id={id} aria-label={props.ariaLabel ?? props.label} style={place ?? (shift || vertical ? { ...vertical, ...(shift ? { transform: `translateX(${shift}px)` } : {}) } : undefined)}>
-          {props.items.map((it, i) =>
-            it.kind === "separator" ? (
-              <hr key={i} className="ui-menu-sep" />
-            ) : it.kind === "heading" ? (
-              <div key={i} className="ui-menu-head" role="presentation">
-                {it.label}
-              </div>
-            ) : it.kind === "link" ? (
-              <a key={i} className="ui-menu-item" role="menuitem" href={it.href} target="_blank" rel="noopener" onClick={close}>
-                {it.icon}
-                {it.label}
-              </a>
-            ) : (
-              <button
-                key={i}
-                type="button"
-                className={
-                  it.description !== undefined || it.checked !== undefined ? `ui-menu-item ui-menu-item-rich${it.icon ? "" : " ui-menu-item-noicon"}` : "ui-menu-item"
-                }
-                data-tone={it.danger ? "danger" : undefined}
-                role={it.checked !== undefined ? "menuitemradio" : "menuitem"}
-                aria-checked={it.checked}
-                onClick={() => {
-                  close();
-                  it.onSelect();
-                }}
-              >
-                {it.icon}
-                {it.description !== undefined || it.detail !== undefined ? (
-                  <span className="ui-menu-item-text">
-                    <span className="ui-menu-item-label">
-                      {it.label}
-                      {it.detail !== undefined && <span className="ui-menu-item-detail">{it.detail}</span>}
-                    </span>
-                    {it.description !== undefined && <span className="ui-menu-item-desc">{it.description}</span>}
-                  </span>
-                ) : (
-                  it.label
-                )}
-                {it.checked !== undefined && <span className="ui-menu-item-check">{it.checked && <Icon name="check" />}</span>}
-              </button>
-            ),
+        <div className="ui-menu-list" role="menu" id={id} aria-label={props.listLabel ?? props.ariaLabel ?? props.label} style={place ?? (shift || vertical ? { ...vertical, ...(shift ? { transform: `translateX(${shift}px)` } : {}) } : undefined)}>
+          {props.search && (
+            <TextField
+              className="ui-menu-search"
+              icon="search"
+              placeholder="Search"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label={`Search: ${props.ariaLabel ?? props.label}`}
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+            />
           )}
+          <MenuItems items={shown} close={close} />
+          {props.search && !shown.some((it) => it.kind === undefined || it.kind === "item" || it.kind === "link") && <p className="ui-menu-empty">No matches</p>}
           {props.footer && <p className="ui-menu-foot">{props.footer}</p>}
         </div>
       )}

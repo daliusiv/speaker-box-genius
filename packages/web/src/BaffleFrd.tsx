@@ -1,16 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { Fixed, KitFields, Num, Select } from "./components.tsx";
+import { Fixed, Num } from "./components.tsx";
 import { Icon } from "./Icon.tsx";
 import { LogChart } from "./LogChart.tsx";
 import { baffleOnly, baffleOnlyDownload, baffleTrustedTo, coneFromSd, fitProblem, frdDownload, onBaffle, readFrd, withCone, type FrdFile } from "./baffleFrd.ts";
 import { downloadFile } from "./formats/download.ts";
 import { baffleGeometry, driverOffBaffle, hasOpenBaffle, OB_BAFFLE_HINT } from "./sim.ts";
 import type { AppState } from "./state.ts";
-import { Button, FieldRow, FileButton, Menu, Sheet, type MenuItem } from "./ui/index.ts";
+import { Button, FileButton, Menu, type MenuItem, Notice, Sheet } from "./ui/index.ts";
 import "./baffleFrd.css";
-
-export const DRIVER_CURVE_HELP =
-  "Put a driver's half-space curve (.frd, from a datasheet or a ground-plane measurement) on your baffle and save the result for a crossover tool such as VituixCAD or XSim. Also in Save & Export → Crossover tools, and when you open an .frd.";
 
 export const FRD_ACCEPT = ".frd,.txt,.csv,.dat";
 
@@ -25,19 +22,6 @@ export async function loadFrd(file: File): Promise<{ file: FrdFile | null; error
   } catch (e) {
     return { file: null, error: `Couldn't read ${file.name}: ${(e as Error).message}.` };
   }
-}
-
-/** Signal → Baffle step → Driver curve: the row that opens the window (shown with the step on or off). */
-export function BaffleFrdRow(props: { fileName: string | null; onOpen: () => void }) {
-  return (
-    <FieldRow label="Driver curve" help={DRIVER_CURVE_HELP}>
-      {(id) => (
-        <Button id={id} className="bfrd-open" title={props.fileName ?? "Put a driver's .frd on your baffle"} onClick={props.onOpen}>
-          <span className="bfrd-open-label">{props.fileName ?? "Open .frd…"}</span>
-        </Button>
-      )}
-    </FieldRow>
-  );
 }
 
 /**
@@ -59,7 +43,8 @@ export function BaffleFrdSheet(props: {
   const s = props.state;
   const sb = s.baffle;
   const isBox = s.volume.shape === "box";
-  const useBox = sb.fromBox && isBox;
+  // A box-shaped cabinet's front is the baffle; other shapes type a size.
+  const useBox = isBox;
   const b = baffleGeometry(s, props.sd_cm2);
   const f = props.file;
   const [typedCone, setTypedCone] = useState<number | null>(null);
@@ -138,7 +123,7 @@ export function BaffleFrdSheet(props: {
           )}
         </div>
         <div className="bfrd-side">
-          <KitFields>
+          <>
           {f ? (
             <div className="bfrd-file">
               <Icon name="file" />
@@ -177,23 +162,11 @@ export function BaffleFrdSheet(props: {
               </FileButton>
             </span>
           )}
-          {props.error && <p className="warn">{props.error}</p>}
-          {isBox && (
-            <Select<"box" | "own">
-              label="Baffle size"
-              help="Take the baffle (front panel) size from the volume calculator's box, or type it in. The same as Baffle step's."
-              value={useBox ? "box" : "own"}
-              options={[
-                { value: "box", text: "From the box" },
-                { value: "own", text: "Enter here" },
-              ]}
-              onChange={(x) => props.onBaffle({ fromBox: x === "box" })}
-            />
-          )}
+          {props.error && <Notice tone="warn">{props.error}</Notice>}
           {useBox && b ? (
             <>
-              <Fixed label="Width" unit="cm" value={(b.width * 100).toFixed(1)} title="Outside width of the box (volume calculator)" />
-              <Fixed label="Height" unit="cm" value={(b.height * 100).toFixed(1)} title="Outside height of the box (volume calculator)" />
+              <Fixed label="Width" unit="cm" value={(b.width * 100).toFixed(1)} title="Outside width of the cabinet (Build)" />
+              <Fixed label="Height" unit="cm" value={(b.height * 100).toFixed(1)} title="Outside height of the cabinet (Build)" />
             </>
           ) : (
             <>
@@ -201,8 +174,8 @@ export function BaffleFrdSheet(props: {
               <Num label="Height" q="len" value={sb.height_cm} min={1} help="Height of the front panel." onChange={(height_cm) => props.onBaffle({ height_cm })} />
             </>
           )}
-          <Num label="From left" q="len" value={sb.x_cm} min={0} help="Driver centre, from the left edge." onChange={(x_cm) => props.onBaffle({ x_cm })} />
-          <Num label="From top" q="len" value={sb.y_cm} min={0} help="Driver centre, from the top edge." onChange={(y_cm) => props.onBaffle({ y_cm })} />
+          <Num label="From left" q="len" value={b ? Math.round(b.x * 1000) / 10 : sb.x_cm} min={0} help="Driver centre, from the left edge (its place on the front in Build)." onChange={(x_cm) => props.onBaffle({ x_cm })} />
+          <Num label="From top" q="len" value={b ? Math.round(b.y * 1000) / 10 : sb.y_cm} min={0} help="Driver centre, from the top edge (its place on the front in Build)." onChange={(y_cm) => props.onBaffle({ y_cm })} />
           <Num
             label="Cone diameter"
             unit="mm"
@@ -212,14 +185,14 @@ export function BaffleFrdSheet(props: {
             onChange={setTypedCone}
           />
           <Fixed label="Distance" value={String(b?.distance ?? 1)} unit="m" help="Listening distance on axis, as the baffle step uses." />
-          {problem && <p className="warn">{problem}</p>}
+          {problem && <Notice tone="warn">{problem}</Notice>}
           <p className="hint">{sb.on ? "Same baffle as Baffle step on the charts." : "The charts stay in a wall (half space): this window doesn't turn the baffle step on."}</p>
           {hasOpenBaffle(s) && <p className="hint">{OB_BAFFLE_HINT}</p>}
           <p className="hint">Expects a half-space (infinite-baffle) curve. Curves measured on a test baffle already include some of its diffraction.</p>
           <p className="hint">Approximate above {kHz(trusted)}: the cone&rsquo;s beaming isn&rsquo;t modelled (ripple there is usually ≤ 1 dB).</p>
           {f && !f.curve.phase && <p className="hint">No phase in this file: the export carries only the baffle&rsquo;s phase. Use minimum phase in your crossover tool.</p>}
           {!f && <p className="hint">Load a driver curve to export it on this baffle. ⋯ → Export baffle only saves the baffle effect by itself.</p>}
-          </KitFields>
+          </>
         </div>
       </div>
     </Sheet>

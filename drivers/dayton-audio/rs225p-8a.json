@@ -20,21 +20,44 @@
   },
   "physical": {
     "cutout_mm": 184,
+    "depth_overall_mm": 89,
+    "frame_od_mm": 223,
+    "vc_mm": 38.6,
+    "weight_kg": 2.722,
+    "bolt_holes": 6,
+    "materials": {
+      "cone": "composite",
+      "surround": "rubber",
+      "frame": "cast"
+    },
     "depth_mm": 89
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/RS225P-8A_data(2).zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1420/rs225p-8a-8-reference-paper-woofer-8-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-577--dayton-audio-rs225p-8a-reference-series-specifications.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "traced": {
+    "url": "https://www.daytonaudio.com/product/1420/rs225p-8a-8-reference-paper-woofer-8-ohm",
+    "page": 1,
+    "retrieved": "2026-12-05",
+    "frd": "g-539.953.9hgCAgECAAABAgMCBAAAAQAAAwICAAECAwAEAAEAAQQCAQAAAwICAQAAAgECAQAAAAIBAAIAAAABAAIBAAAAAgECAQACAQABBAABAAIBAAAAAAQAAQEAAAIBAAAAAgEAAAIAAQAAAAIDAgEBBAECAAIAAwAAAAAAAAAAAAAAAgAAAgMAAAAAAAAAAAACAAIBAAACAQAAAQABAgIBAAEEAQAAAAAAAgACAQEAAAAAAgEGAwECAQIAAgEAAQAAAAACAgEBAgEAAAAAAgACAQIDAAAAAAAAAAAAAAAAAAECAgEAAAAAAAAAAAAAAAAAAgIBAQACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQQBAAAAAAAAAAAAAAAAAAAAAQQBAAAAAAAAAAAAAQIAAAIAAAACAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgACAQICAQAAAAAAAAAAAAAAAAAAAAAAAAECAAIEAwABAAAAAAAAAAABAAAABgEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAACAgAAAwABAgIAAAAAAAAAAQABAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAAACAgAAAAAAAAAAAAAAAAAAAAAAAAEBAgIAAAMCAwIAAgADAAECAAEAAAICBAACAQUEAgAEAQQAAQEBAQEBBAAAAgAAAAECAAIAAAEAAAABAAIAAgICAQACAQQBAAAEAAABAQABAAAAAgEBAQAAAAAAAAAAAAIEAQEAAgABAgIBAAEBAgACBwAEAAEBAAEAAAQAAAADBAACAAEAAQAAAQABAgAAAAICAAIBAAAAAAIDAAABAgAAAgEIAQIBAQAAAAIAAgACAgICAQICAgICAAICAAEBAAMDAwMBAQABAwMAAgECAAACAAAGAQIBBgICAAYBAgEKAQABBQAFAAUBBQAFAAABAwIBAgAAAgIAAgAEAAYEBAIAAAAACQUBBwIFAgYAAgQEAgYABAIBAgMAAQEBAQkAAAACAQQBAAACAQQABAIAAAAEAgEAAwMAAQIBAgECAQADAAUCAwIFAAcCAwACAgAEDAAIBAIEAAABAQUCAwICAgQCAgMABQMDAQsJAQsAGAAbAS4CEgACAQEDAQEDAQMABwIBAgAGCAIEAgEDAAMDAwUBAQQEBAgCBAIABwEBAwAGAggCAgADAAkABQADAAIAAgECAQEGCAIDAQcAAAEAAQECAgYGBgQBAAcFBwEB"
+  }
 }

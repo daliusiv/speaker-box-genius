@@ -371,6 +371,10 @@ export const FULL_MODEL_TOP_HZ = 1200;
 const NODE_SPACING_M = 0.05;
 const CONE = { nr: 4, nth: 12 };
 const MAX_NODES = 400;
+/** Most rings in the cone average above the grid (24 is within 0.015 dB of the full ka + 2 to 40 kHz, and much faster; #1360). */
+const MAX_CONE_RINGS = 24;
+/** Above the grid, results kept per frequency and board (a speaker's sums run the same grid again and again; #1360). */
+const MAX_KEPT_HF = 4096;
 /** An edge closer to the driver than this many node spacings gets nodes crowded at the driver's foot point. */
 const NEAR_EDGE = 3;
 
@@ -406,6 +410,7 @@ function build(b: FlatBoard, c: number): FlatBaffleModel {
   const sLin = [spline(xLin, gr.slice(nLog)), spline(xLin, gi.slice(nLog))];
   // Above the grid: orders ≤ 2 (within ~0.2 dB there), nodes λ/6 apart, built per octave.
   const hf = new Map<number, { point: Kernels; cone: Kernels }>();
+  const kept = new Map<number, Complex>();
   const perim = 2 * (b.w + b.h);
   return {
     d_m: gr[0]!,
@@ -415,12 +420,14 @@ function build(b: FlatBoard, c: number): FlatBaffleModel {
         const [r, i] = f <= f1 ? sLog.map((s) => s(Math.log(Math.max(f, 1)))) : sLin.map((s) => s(f));
         return { re: -k * i!, im: k * r! };
       }
+      const seen = kept.get(f);
+      if (seen) return seen;
       const band = Math.ceil(Math.log2(f / FULL_MODEL_TOP_HZ));
       let K2 = hf.get(band);
       if (!K2) {
         const top = FULL_MODEL_TOP_HZ * 2 ** band;
         const h = Math.max(c / (6 * top), perim / MAX_NODES);
-        const nr = Math.max(CONE.nr, Math.ceil(k * b.a) + 2);
+        const nr = Math.min(MAX_CONE_RINGS, Math.max(CONE.nr, Math.ceil(k * b.a) + 2));
         K2 = { point: kernels(b, h, false, null), cone: kernels(b, h, false, { nr, nth: 3 * nr }, false) };
         hf.set(band, K2);
       }
@@ -428,7 +435,10 @@ function build(b: FlatBoard, c: number): FlatBaffleModel {
       const both = evaluate(K2.point, k, 0, 2);
       const p1 = firstOrder(K2.point, k);
       const c1 = firstOrder(K2.cone, k);
-      return { re: both.re - p1.re + c1.re, im: both.im - p1.im + c1.im };
+      const F = { re: both.re - p1.re + c1.re, im: both.im - p1.im + c1.im };
+      if (kept.size >= MAX_KEPT_HF) kept.clear();
+      kept.set(f, F);
+      return F;
     },
   };
 }

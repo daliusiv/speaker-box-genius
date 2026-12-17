@@ -6,7 +6,7 @@
  */
 import { C } from "./constants.ts";
 import type { DriverInput, EnclosureInput } from "./model.ts";
-import { simulate, type LimitKind, type SimulationOptions } from "./simulate.ts";
+import { simulate, type LimitKind, type SimulationOptions, type SimulationResult } from "./simulate.ts";
 
 /** One driver as the scoring sees it. Optional values that aren't published are left out, never guessed. */
 export interface SimilarInput {
@@ -249,6 +249,15 @@ const octaveKinds = (freq: ArrayLike<number>, kinds: readonly LimitKind[], lo: n
   return out;
 };
 
+/** The options simDelta runs both drivers with: the design's own, at 2.83 V and SIM_DELTA_POINTS points. */
+const simDeltaOptions = (opts: SimulationOptions): SimulationOptions => ({ ...opts, power: 2.83, convention: "volts", points: SIM_DELTA_POINTS, frequencies: undefined, eq: [], highPass: null, passive: null });
+
+/**
+ * The target's own run in a box, as simDelta makes it. It depends on neither the candidate nor
+ * `at`, so a caller comparing many candidates in one box can make it once and pass it to each.
+ */
+export const simDeltaTarget = (target: DriverInput, box: EnclosureInput, opts: SimulationOptions = {}): SimulationResult => simulate(target, box, simDeltaOptions(opts));
+
 /**
  * Both drivers in the target's box (same volume, port or PRs and their mass), each at its own
  * power rating (the target's when the candidate has none, flagged): ΔF3, Δmax SPL over the octave
@@ -258,11 +267,11 @@ const octaveKinds = (freq: ArrayLike<number>, kinds: readonly LimitKind[], lo: n
  * unlimited cone would look better than it is). `at` (Hz) also reads both max SPL curves there,
  * for a table that quotes them at one frequency.
  */
-export function simDelta(target: DriverInput, candidate: DriverInput, box: EnclosureInput, opts: SimulationOptions = {}, at?: number): SimDelta {
+export function simDelta(target: DriverInput, candidate: DriverInput, box: EnclosureInput, opts: SimulationOptions = {}, at?: number, targetRun?: SimulationResult): SimDelta {
   const peFromTarget = !pos(candidate.pe_w) && pos(target.pe_w);
   const c = peFromTarget ? { ...candidate, pe_w: target.pe_w } : candidate;
-  const o: SimulationOptions = { ...opts, power: 2.83, convention: "volts", points: SIM_DELTA_POINTS, frequencies: undefined, eq: [], highPass: null, passive: null };
-  const rt = simulate(target, box, o);
+  const o = simDeltaOptions(opts);
+  const rt = targetRun ?? simDeltaTarget(target, box, opts);
   const rc = simulate(c, box, o);
   const f3Target = rt.summary.f3;
   const f3Candidate = rc.summary.f3;

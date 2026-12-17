@@ -4,7 +4,7 @@
  * (engine `simDelta`): ΔF3, Δmax SPL, level at 2.83 V. A much different F3 or much less max SPL
  * in the page's lead box moves a substitute down a tier; static pages leave out "risky" ones.
  */
-import { demoteTier, rankSimilar, simDelta, type DriverInput, type SimDelta, type SimilarInput, type SimilarResult, type SimilarTier } from "../packages/engine/src/index.ts";
+import { demoteTier, rankSimilar, simDelta, simDeltaTarget, type DriverInput, type EnclosureInput, type SimulationOptions, type SimulationResult, type SimDelta, type SimilarInput, type SimilarResult, type SimilarTier } from "../packages/engine/src/index.ts";
 import { doubtsXmax } from "../packages/db-tools/src/plausibility.ts";
 import { variantFamilies } from "../packages/db-tools/src/variants.ts";
 import { actingFactor, builtVbOf, driverInputOf, enclosureOf, enclosureOptsOf, lossesFor, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
@@ -61,20 +61,33 @@ export function pageDriver(p: DriverPage): DriverInput {
 }
 
 /** Same-box check of `c` in each of `p`'s boxes, in page order; `at` (Hz) also reads both max SPL curves there. */
+type TargetBox = { kind: DesignState["kind"]; box: EnclosureInput; run: SimulationResult };
+
+/** Each page's boxes and the target driver's run in each, made once per target driver object. */
+const targetBoxes = new WeakMap<DriverPage, WeakMap<DriverInput, TargetBox[]>>();
+
+function boxesOf(p: DriverPage, t: DriverInput, opts: SimulationOptions): TargetBox[] {
+  let byDriver = targetBoxes.get(p);
+  if (!byDriver) targetBoxes.set(p, (byDriver = new WeakMap()));
+  let boxes = byDriver.get(t);
+  if (!boxes) {
+    const s = p.state;
+    boxes = p.designs
+      .filter((d) => !d.compare)
+      .map(({ design: ds }) => {
+        const box = enclosureOf(ds, builtVbOf(s, ds) * actingFactor(s, ds), lossesFor(s, ds), s.volume.wall_mm, s.volume, enclosureOptsOf(s));
+        return { kind: ds.kind, box, run: simDeltaTarget(t, box, opts) };
+      });
+    byDriver.set(t, boxes);
+  }
+  return boxes;
+}
+
 export function boxDeltas(p: DriverPage, c: DriverPage, drivers: { t?: DriverInput; c?: DriverInput } = {}, at?: number): Substitute["boxes"] {
-  const s = p.state;
   const t = drivers.t ?? pageDriver(p);
   const cd = drivers.c ?? pageDriver(c);
-  const opts = simOptionsOf(s);
-  const out: Substitute["boxes"] = [];
-  for (const d of p.designs) {
-    if (d.compare) continue;
-    const ds = d.design;
-    const vb = builtVbOf(s, ds) * actingFactor(s, ds);
-    const box = enclosureOf(ds, vb, lossesFor(s, ds), s.volume.wall_mm, s.volume, enclosureOptsOf(s));
-    out.push({ kind: ds.kind, delta: simDelta(t, cd, box, opts, at) });
-  }
-  return out;
+  const opts = simOptionsOf(p.state);
+  return boxesOf(p, t, opts).map(({ kind, box, run }) => ({ kind, delta: simDelta(t, cd, box, opts, at, run) }));
 }
 
 const cache = new WeakMap<readonly DriverPage[], { inputs: SimilarInput[]; byId: Map<string, DriverPage>; drivers: Map<string, DriverInput> }>();

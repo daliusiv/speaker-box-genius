@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./spice": "./validation/spice/netlist.ts"
+    "./spice": "./validation/spice/netlist.ts",
+    "./curveCodec": "./src/curveCodec.ts"
   }
 }

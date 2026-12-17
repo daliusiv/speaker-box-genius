@@ -17,6 +17,18 @@
     "mms_g": 18.5,
     "pe_w": 50
   },
+  "physical": {
+    "frame_od_mm": 259,
+    "cutout_mm": 231.1,
+    "bolt_circle_mm": 245,
+    "bolt_holes": 8,
+    "flange_mm": 1.7,
+    "depth_mm": 98.7,
+    "magnet_h_mm": 27,
+    "magnet_od_mm": 121,
+    "vc_mm": 38,
+    "weight_kg": 2.2
+  },
   "sources": [
     {
       "kind": "datasheet",

@@ -1,4 +1,4 @@
-import { COIL_ALPHA } from "./model.ts";
+import { COIL_ALPHA, coilHeatFactor } from "./model.ts";
 
 /**
  * Voice-coil heating: one thermal node, steady state. The coil settles where the heat it takes,
@@ -46,8 +46,12 @@ export interface ThermalModel {
   ambient_C: number;
 }
 
-/** Coil resistance at T (°C), copper. */
-export const reAt = (re20: number, tempC: number) => re20 * (1 + COIL_ALPHA * (tempC - 20));
+/**
+ * Coil resistance at T (°C), copper. Below 20 °C it stays at the datasheet's 20 °C value, the
+ * same rule as the simulation's coil (model.ts coilHeatFactor): a coil in cold air is never
+ * counted as louder than the datasheet's, so compression stays ≤ 0 (#1229).
+ */
+export const reAt = (re20: number, tempC: number) => re20 * coilHeatFactor(tempC);
 
 /**
  * The coil's thermal resistance (K/W): the one typed in, else from the power rating, taken as the
@@ -66,6 +70,8 @@ export function rthOf(pe: number | null | undefined, tmax_C = DEFAULT_TMAX_C, rt
  */
 export function coilTempForCurrent(iRms: number, re20: number, rth: number, ambient_C = 20): { tempC: number; runaway: boolean } {
   const k = rth * iRms * iRms * re20;
+  // Settles at or below 20 °C (cold air, little current): Re is the datasheet's there.
+  if (ambient_C + k <= 20) return { tempC: ambient_C + k, runaway: false };
   const den = 1 - k * COIL_ALPHA;
   if (den <= 0) return { tempC: COIL_TEMP_CAP_C, runaway: true };
   const t = (ambient_C + k * (1 - 20 * COIL_ALPHA)) / den;

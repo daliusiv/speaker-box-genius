@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Button, FieldRow, NumberField, Popover, Select, Sheet, Switch } from "./ui/index.ts";
+import { Button, FieldRow, MenuSelect, NumberField, Popover, Sheet, Switch } from "./ui/index.ts";
 import { Icon } from "./Icon.tsx";
 import {
   clampCrest,
@@ -30,14 +30,14 @@ export function ProgramControl(props: { signal: ProgramSignal; onChange: (s: Pro
   if (props.narrow) {
     return (
       <>
-        <Button variant="ghost" className="program-button" aria-haspopup="dialog" aria-label={full} onClick={() => {
+        <Button variant="ghost" className="program-button ui-menu-header" aria-haspopup="dialog" aria-label={full} onClick={() => {
           track("tool_opened", { tool: "program" });
           setOpen(true);
         }}>
           <Icon name="wave" />
           {signal.program ? `${fmtCrest(signal.crest_dB)} dB` : "Sine"}
           <span className="program-caret" aria-hidden="true">
-            ▾
+            <Icon name="chevronDown" />
           </span>
         </Button>
         <Sheet
@@ -64,7 +64,7 @@ export function ProgramControl(props: { signal: ProgramSignal; onChange: (s: Pro
       trigger={(id) => (
         <Button
           variant="ghost"
-          className="program-button"
+          className="program-button ui-menu-header"
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
@@ -74,7 +74,7 @@ export function ProgramControl(props: { signal: ProgramSignal; onChange: (s: Pro
           <Icon name="wave" />
           Program: {label}
           <span className="program-caret" aria-hidden="true">
-            ▾
+            <Icon name="chevronDown" />
           </span>
         </Button>
       )}
@@ -97,10 +97,12 @@ export function ProgramFields(props: { signal: ProgramSignal; onChange: (s: Prog
       </FieldRow>
       <FieldRow label="Signal">
         {(id) => (
-          <Select<SignalPreset>
+          <MenuSelect<SignalPreset>
             id={id}
+            label="Signal"
+            helpOptions={false}
             value={preset}
-            options={[...SIGNAL_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: "custom", label: "Custom" }]}
+            options={[...SIGNAL_PRESETS.map((p) => ({ value: p.id, label: p.label, description: p.hint })), { value: "custom", label: "Custom", description: "Your own crest factor" }]}
             onChange={(v) => {
               setCustom(v === "custom");
               const p = SIGNAL_PRESETS.find((x) => x.id === v);

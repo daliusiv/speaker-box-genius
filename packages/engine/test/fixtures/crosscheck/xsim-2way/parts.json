@@ -1,0 +1,66 @@
+{
+ "WOOF": [
+  {
+   "pos": "series",
+   "kind": "L",
+   "L": 1.5,
+   "rL": 0.4
+  },
+  {
+   "pos": "shunt",
+   "kind": "C",
+   "C": 10
+  },
+  {
+   "pos": "shunt",
+   "kind": "RC",
+   "R": 6.8,
+   "C": 12
+  },
+  {
+   "pos": "series",
+   "kind": "RLCp",
+   "R": 10,
+   "L": 0.33,
+   "rL": 0.2,
+   "C": 8.2
+  },
+  {
+   "pos": "shunt",
+   "kind": "RLC",
+   "R": 2,
+   "L": 1,
+   "rL": 0.3,
+   "C": 22
+  }
+ ],
+ "TWEET": [
+  {
+   "pos": "series",
+   "kind": "C",
+   "C": 4.7
+  },
+  {
+   "pos": "shunt",
+   "kind": "L",
+   "L": 0.5,
+   "rL": 0.25
+  },
+  {
+   "pos": "series",
+   "kind": "RCp",
+   "R": 4,
+   "C": 2.2
+  },
+  {
+   "pos": "series",
+   "kind": "R",
+   "R": 2.2
+  },
+  {
+   "pos": "shunt",
+   "kind": "R",
+   "R": 8.2
+  }
+ ]
+}

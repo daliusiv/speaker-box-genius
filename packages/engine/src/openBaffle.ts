@@ -54,8 +54,10 @@ export function flatModel(b: OpenBaffleInput, sd_m2: number, air: Air = STANDARD
     d_m: bass.d_m,
     at(f: number): Complex {
       const w = 1 / (1 + (f / ft) ** 2);
-      const p = bass.at(f);
       const q = peak.at(f);
+      // Far above the blend the bass board weighs < 0.1 %: leave it out (< 0.01 dB; its high-frequency sum is most of the cost, #1360).
+      if (w < 1e-3) return q;
+      const p = bass.at(f);
       return { re: w * p.re + (1 - w) * q.re, im: w * p.im + (1 - w) * q.im };
     },
   };

@@ -1,8 +1,10 @@
+import { memo } from "react";
+
 /**
  * A tiny response curve (no axes): relative SPL against log frequency, with the 0 dB and −3 dB
  * lines, for a menu item or a summary. Decorative: the numbers beside it carry the meaning.
  */
-export function MiniResponse(props: { freq: readonly number[]; db: readonly number[]; color?: string; width?: number; height?: number }) {
+export const MiniResponse = memo(function MiniResponse(props: { freq: readonly number[]; db: readonly number[]; color?: string; width?: number; height?: number }) {
   const w = props.width ?? 64;
   const h = props.height ?? 32;
   const lo = -24;
@@ -19,4 +21,4 @@ export function MiniResponse(props: { freq: readonly number[]; db: readonly numb
       <polyline points={pts} className="ui-mini-response-line" />
     </svg>
   );
-}
+});

@@ -22,6 +22,7 @@
  *   --dvc-wiring series|parallel     how DVC values were measured, when the sheet doesn't say
  *   --decimal-comma       numbers use a decimal comma (detected for ; separated files)
  *   --website URL --country CC       for a new brand's _brand.json
+ *   --licence TEXT                   a new brand's own terms (LICENSE-DATA "Exceptions")
  *   --report PATH         where to write the report (default: <brand-slug>-import-report.md)
  *   --dry-run             report only, write nothing
  *
@@ -42,7 +43,8 @@ import {
   type PassiveRadiator,
 } from "../../schema/src/index.ts";
 import { BRANDS, convertRecord, DIRECT_BRANDS, sizeInches, type DbRecord } from "./driverbase.ts";
-import { keepExisting, slugOf } from "./dayton.ts";
+import { fixPhysical, keepExisting, slugOf } from "./dayton.ts";
+import { materialsOf } from "./mechanical.ts";
 import { loadDatabase, REPO_ROOT } from "./load.ts";
 import { readSheet, type Rows } from "./sheet.ts";
 
@@ -71,7 +73,27 @@ export const FIELDS = [
   "xmech",
   "pe",
   "cutout",
+  "cutout_rear",
+  "cutout_w",
+  "cutout_h",
   "depth",
+  "depth_overall",
+  "frame_od",
+  "frame_w",
+  "frame_h",
+  "flange",
+  "magnet_od",
+  "magnet_h",
+  "bolt_circle",
+  "bolt_holes",
+  "bolt_hole",
+  "dome",
+  "vc",
+  "weight",
+  "vented_pole",
+  "cone_material",
+  "surround_material",
+  "frame_material",
   "displacement",
   "added_mass",
   "coils",
@@ -79,13 +101,36 @@ export const FIELDS = [
 ] as const;
 export type Field = (typeof FIELDS)[number];
 
+/** The mechanical columns: number fields of `physical` (name → its `physical` key), and the text ones. */
+const PHYSICAL_COLUMNS = {
+  cutout_rear: "cutout_rear_mm",
+  cutout_w: "cutout_w_mm",
+  cutout_h: "cutout_h_mm",
+  depth_overall: "depth_overall_mm",
+  frame_od: "frame_od_mm",
+  frame_w: "frame_w_mm",
+  frame_h: "frame_h_mm",
+  flange: "flange_mm",
+  magnet_od: "magnet_od_mm",
+  magnet_h: "magnet_h_mm",
+  bolt_circle: "bolt_circle_mm",
+  bolt_holes: "bolt_holes",
+  bolt_hole: "bolt_hole_mm",
+  dome: "dome_mm",
+  vc: "vc_mm",
+  weight: "weight_kg",
+} as const;
+const MECHANICAL_FIELDS: Field[] = [...(Object.keys(PHYSICAL_COLUMNS) as Field[]), "vented_pole", "cone_material", "surround_material", "frame_material"];
+
 /**
  * Header names → field. Tested against the header with any unit in brackets removed,
  * lower-cased. First match wins, so the specific patterns come first.
  */
 const ALIASES: [RegExp, Field | null][] = [
   // Ignored on purpose: program/peak power, cone displacement volume, efficiency, etc.
-  [/program|peak|music|max(imum)? power|^pmax|^vd\b|displacement volume|cone volume|sensitivity|\bspl\b|efficiency|^no\b|^eta|weight|^price|\bean\b|\bupc\b/, null],
+  [/program|peak|music|max(imum)? power|^pmax|^vd\b|displacement volume|cone volume|sensitivity|\bspl\b|efficiency|^no\b|^eta|^price|\bean\b|\bupc\b/, null],
+  // Weights other than the driver's own: shipping and gross weight, the magnet's.
+  [/gross|shipping|packed|packing|carton|magnet (assembly )?(weight|mass)|magnet$|weight.*(magnet|ship|gross)/, null],
   // A voice coil's winding depth and the magnetic gap's depth aren't the driver's depth.
   [/winding depth|gap depth|coil depth/, null],
   // B&C: "Air Volume Occupied by Driver" is the driver's own displacement.
@@ -110,7 +155,28 @@ const ALIASES: [RegExp, Field | null][] = [
   [/^x ?(mech|lim|max ?mech|damage)|mechanical (excursion|limit)/, "xmech"],
   [/^x ?max|linear (excursion|travel|displacement)|max(imum)? linear/, "xmax"],
   [/aes|^p ?e$|rated power|nominal power|power handling|continuous power|rms power|^power$/, "pe"],
+  // Mechanical drawing: more specific than the cutout and depth below.
+  [/rear.*cut ?-?out|cut ?-?out.*rear/, "cutout_rear"],
+  [/cut ?-?out (width|w)\b/, "cutout_w"],
+  [/cut ?-?out (height|h|length)\b/, "cutout_h"],
+  [/bolt circle|pitch circle|\bpcd\b|mounting hole circle/, "bolt_circle"],
+  [/^(number of |no\.? of |#)?(bolt|screw|mounting) ?holes$|^(number of |no\.? of )(bolts|holes|screws)$|^(bolts|holes)$|bolt count|hole count/, "bolt_holes"],
+  [/^(bolt|screw) hole( (diameter|dia|size))?$/, "bolt_hole"],
+  [/overall (outside )?(diameter|dia)|(outer|outside|frame|basket) (diameter|dia|od)|^(frame|basket|overall) (od|size)$/, "frame_od"],
+  [/^(frame|overall) (width|w)$/, "frame_w"],
+  [/^(frame|overall) (height|h|length)$/, "frame_h"],
+  [/flange/, "flange"],
+  [/^magnet (o\.?d\.?|diameter|dia|outside diameter|outer diameter)$/, "magnet_od"],
+  [/^magnet (height|h|thickness)$/, "magnet_h"],
+  [/^dome( (diameter|dia|size))?$|diaphragm (diameter|dia|size)/, "dome"],
+  [/^(voice ?coil|vc)( (diameter|dia|size|od))?$|voice ?coil (diameter|dia)|^coil diameter/, "vc"],
+  [/^(net |driver |unit |product )?weight$|^net weight|^driver weight/, "weight"],
+  [/vented (pole|back ?plate)|vent(ed)? pole|pole vent/, "vented_pole"],
+  [/(cone|diaphragm|dome)( \/ (cone|diaphragm|dome))? (material|type)$/, "cone_material"],
+  [/^surround( (material|type))?$/, "surround_material"],
+  [/^(frame|basket|chassis)( (material|type))?$/, "frame_material"],
   [/cut ?-?out|baffle (hole|opening|cut)|mounting (hole|diameter)/, "cutout"],
+  [/overall depth|total depth|depth (overall|total)/, "depth_overall"],
   [/depth/, "depth"],
   [/displacement/, "displacement"],
   [/voice coils|coil count|^dvc$|^coils$|single.?dual/, "coils"],
@@ -129,6 +195,22 @@ const UNITS: Partial<Record<Field, [RegExp, number][]>> = {
   xmech: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
   cutout: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
   depth: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  cutout_rear: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  cutout_w: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  cutout_h: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  depth_overall: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  frame_od: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  frame_w: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  frame_h: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  flange: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  magnet_od: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  magnet_h: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  bolt_circle: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  bolt_hole: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  dome: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  vc: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
+  // kg before g ("kg" contains g); a bare weight is kg.
+  weight: [[/kg/, 1], [/lb|pound/, 0.45359237], [/oz/, 0.0283495], [/g/, 0.001]],
   size: [[/in|"/, 25.4], [/cm/, 10], [/mm/, 1]],
   displacement: [[/ft|cu/, 28.3168], [/cm3|cm³|cc/, 0.001], [/l|dm/, 1]],
   added_mass: [[/kg/, 1000], [/g/, 1]],
@@ -189,7 +271,7 @@ export function findLayout(rows: Rows, maps: Map<string, { field: Field; unit?: 
   for (const r of candidates) {
     const row = rows[r] ?? [];
     const fields = row.map((h) => maps.get(h.toLowerCase())?.field ?? fieldOf(h));
-    const ts = fields.filter((f) => f && !["model", "url", "kind", "size", "impedance"].includes(f)).length;
+    const ts = fields.filter((f) => f && !["model", "url", "kind", "size", "impedance", ...MECHANICAL_FIELDS].includes(f)).length;
     if (headerRow === undefined && (!fields.includes("model") || ts < 3)) continue;
     // A units row: short non-numeric cells under T/S headers ("Hz", "L", "cm²").
     const next = rows[r + 1] ?? [];
@@ -292,6 +374,25 @@ export type Result =
 
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
+/** The mechanical columns of a row as `physical` values (not yet checked: fixPhysical does that). */
+function mechanical(
+  row: string[],
+  num: (row: string[], f: Field) => number | undefined,
+  text: (row: string[], f: Field) => string | undefined,
+): NonNullable<Driver["physical"]> {
+  const out: Record<string, unknown> = {};
+  for (const [field, key] of Object.entries(PHYSICAL_COLUMNS)) {
+    const v = num(row, field as Field);
+    if (v !== undefined && v > 0) out[key] = round(v, key === "weight_kg" ? 3 : 1);
+  }
+  const pole = text(row, "vented_pole")?.toLowerCase();
+  if (pole && /^(yes|y|true|vented|ja|1|x)\b/.test(pole)) out.vented_pole = true;
+  else if (pole && /^(no|n|false|solid|nein|0)\b/.test(pole)) out.vented_pole = false;
+  const materials = materialsOf(text(row, "cone_material"), text(row, "surround_material"), text(row, "frame_material"));
+  if (materials) out.materials = materials;
+  return out as NonNullable<Driver["physical"]>;
+}
+
 export function convertRows(rows: Rows, layout: Layout, opts: Options): Result[] {
   const col = (f: Field) => layout.columns.find((c) => c.field === f);
   const text = (row: string[], f: Field) => {
@@ -342,7 +443,7 @@ export function convertRows(rows: Rows, layout: Layout, opts: Options): Result[]
     }
 
     if (k.kind === "passive-radiator") {
-      results.push(toPassiveRadiator(model, url, row, num, opts));
+      results.push(toPassiveRadiator(model, url, row, num, text, opts));
       continue;
     }
 
@@ -413,6 +514,12 @@ export function convertRows(rows: Rows, layout: Layout, opts: Options): Result[]
         c.notes.push(`Published displacement ${disp} L is Sd × Xmax (the air the cone moves), not the driver's size, so it's left out.`);
       } else if (disp > 0.0001 && disp < 100) d.physical = { ...d.physical, displacement_l: round(disp, 3) };
     }
+    // The mechanical columns: written only where they agree with each other and with the cutout and depth.
+    const extra = mechanical(row, num, text);
+    if (Object.keys(extra).length) {
+      d.physical = { ...d.physical, ...extra };
+      fixPhysical(d.physical, c.notes, d.size_in);
+    }
     c.notes.unshift(...derived);
     if (c.notes.length) d.notes = c.notes.join(" ");
     else delete d.notes;
@@ -426,6 +533,7 @@ function toPassiveRadiator(
   url: string,
   row: string[],
   num: (row: string[], f: Field) => number | undefined,
+  text: (row: string[], f: Field) => string | undefined,
   opts: Options,
 ): Result {
   const notes: string[] = [];
@@ -461,6 +569,8 @@ function toPassiveRadiator(
   const depth = num(row, "depth");
   if (cutout !== undefined) physical.cutout_mm = round(cutout, 1);
   if (depth !== undefined) physical.depth_mm = round(depth, 1);
+  Object.assign(physical, mechanical(row, num, text));
+  fixPhysical(physical, notes, size_in);
 
   const pr: PassiveRadiator = {
     brand: opts.brand.name,
@@ -527,7 +637,7 @@ function main() {
   const brandFile = join(REPO_ROOT, "drivers", brandSlug, "_brand.json");
   const brand: Brand = existsSync(brandFile)
     ? JSON.parse(readFileSync(brandFile, "utf8"))
-    : (known?.brand ?? { name: brandName, ...(arg("website") ? { website: arg("website") } : {}), ...(arg("country") ? { country: arg("country") } : {}) });
+    : (known?.brand ?? { name: brandName, ...(arg("website") ? { website: arg("website") } : {}), ...(arg("country") ? { country: arg("country") } : {}), ...(arg("licence") ? { licence: arg("licence") } : {}) });
   const brandErrs = validateBrand(brand);
   if (brandErrs.length) throw new Error(`_brand.json: ${brandErrs.join("; ")}`);
 
@@ -582,7 +692,8 @@ function main() {
     const line = `${data.model} (${tree}/${brandSlug}/${name})`;
     if (existsSync(path)) {
       const old = JSON.parse(readFileSync(path, "utf8"));
-      keepExisting(data, old);
+      const unfit = keepExisting(data, old);
+      if (unfit) adjusted.push(`${line} — ${unfit}`);
       const fresh = data as unknown as Record<string, Record<string, unknown> | undefined>;
       const lost = ["ts", "params", "physical"].flatMap((g) =>
         Object.keys(old[g] ?? {}).filter((k) => fresh[g]?.[k] === undefined),

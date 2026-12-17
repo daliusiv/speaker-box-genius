@@ -1,0 +1,553 @@
+/* ---- Checks: markers, badge and panel (Checks.tsx, #798) ---- */
+
+/* The marker beside a value: an icon button, its tap area wider than it looks. */
+.ck-mark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--size-icon) + var(--space-1) / 2);
+  height: calc(var(--size-icon) + var(--space-1) / 2);
+  padding: 0;
+  margin: 0 var(--space-1) 0 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  vertical-align: text-bottom;
+  cursor: pointer;
+}
+
+/* The marker's triangle a little heavier than a line icon, so the "!" reads at 16 px (#1345 item 31). */
+.ck-mark:not([data-tone="accepted"]) .icon-svg {
+  stroke-width: 2.6;
+  stroke-linejoin: miter;
+}
+
+.ck-mark::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-3));
+}
+
+.ck-mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ck-mark[data-tone="over"],
+.ck-row[data-tone="over"] .ck-ico,
+.ck-badge[data-tone="over"] svg {
+  color: var(--over);
+}
+
+.ck-mark[data-tone="warn"],
+.ck-row[data-tone="warn"] .ck-ico,
+.ck-badge[data-tone="warn"] svg {
+  color: var(--warn);
+}
+
+.ck-mark[data-tone="missing"],
+.ck-row[data-tone="missing"] .ck-ico,
+.ck-badge[data-tone="missing"] svg {
+  color: var(--accent);
+}
+
+.ck-mark[data-tone="accepted"],
+.ck-row[data-tone="accepted"] .ck-ico {
+  color: var(--inactive);
+}
+
+/* In the summary table: in the cell's leading space, so columns keep their width. A second value's
+   marker on the same line (Peak cone's deep-bass note) stays in the text, beside it (#1509). */
+.summary td > .ck-mark,
+.summary .below-line > .ck-mark {
+  position: absolute;
+  margin-inline-start: calc(-1 * (var(--size-icon) + var(--space-1)));
+}
+
+/* Summary › Peak cone: the below-the-floor line, its marker before it. */
+.summary .below-line {
+  display: block;
+  text-align: end;
+}
+
+.summary .below-line .below-link {
+  display: inline;
+}
+
+/* The badge: open issues, coloured by the worst. */
+.speaker-bar-end {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.ck-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ck-badge[data-tone="over"] {
+  border-color: var(--over-edge);
+  background: var(--over-fill);
+}
+
+.ck-badge[data-tone="warn"] {
+  border-color: var(--warn);
+}
+
+.ck-badge .n {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--size-icon) + var(--space-1) / 2);
+  height: calc(var(--size-icon) + var(--space-1) / 2);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--over);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.ck-badge[data-tone="warn"] .n {
+  background: var(--warn);
+}
+
+.ck-badge[data-tone="missing"] .n {
+  background: var(--accent);
+}
+
+/* Phones: in the summary line, the count only; taps across a full row. */
+.ck-badge.sm {
+  position: relative;
+  height: calc(var(--size-control) - var(--space-2));
+  padding: 0 var(--space-2);
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+}
+
+.ck-badge.sm::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) 0;
+}
+
+/* The panel: a side panel on desktop, over the charts column. */
+.ck-panel {
+  position: fixed;
+  z-index: var(--z-menu);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--size-side-panel), 100vw);
+  border-left: var(--border-hairline) solid var(--border);
+  background-color: var(--card);
+  color: var(--fg);
+}
+
+.ck-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--divider);
+}
+
+.ck-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.ck-panel .counts,
+.ck-sheet .counts {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.ck-body {
+  overflow: auto;
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
+.ck-sheet .ck-body {
+  padding: 0;
+}
+
+.ck-none {
+  margin: var(--space-4) 0;
+  color: var(--muted);
+}
+
+.ck-group {
+  margin-top: var(--space-3);
+}
+
+.ck-group > h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ck-group > h3 .here {
+  margin-inline-start: auto;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ck-sub {
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: var(--border-hairline) solid var(--divider);
+}
+
+.ck-row {
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.ck-row.is-open {
+  border-color: var(--border);
+  background-color: var(--well);
+}
+
+.ck-row.is-hit {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ck-line {
+  display: grid;
+  grid-template-columns: var(--size-icon) minmax(0, 1fr) auto var(--size-icon);
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-row);
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ck-line:hover {
+  background-color: var(--hover);
+}
+
+.ck-line:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Two lines: what, then where (the box, the frequency). Titles wrap; nothing is cut off. */
+.ck-line .tt {
+  display: grid;
+  gap: calc(var(--space-1) / 2);
+  min-width: 0;
+}
+
+.ck-line .t {
+  font-size: var(--text-md);
+  line-height: var(--leading-tight);
+}
+
+.ck-line .s {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+/* A row for several boxes: each box (dot, name, value) wraps as a whole item. */
+.ck-line .ck-where-boxes {
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+
+.ck-wbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.ck-wbox .n {
+  font-variant-numeric: var(--font-numeric);
+}
+
+.ck-row[data-tone="accepted"] .t {
+  color: var(--muted);
+}
+
+.ck-line .v {
+  align-self: start;
+  padding-top: calc(var(--space-1) / 2);
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-numeric);
+}
+
+.ck-line .ck-ico,
+.ck-line .chev {
+  align-self: start;
+  padding-top: calc(var(--space-1) / 2);
+}
+
+.ck-line .chev {
+  display: grid;
+  color: var(--muted);
+}
+
+.ck-more {
+  padding: 0 var(--space-2) var(--space-3) calc(var(--size-icon) + var(--space-2) * 2);
+}
+
+.ck-more p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-base);
+}
+
+.ck-more .was {
+  margin-bottom: var(--space-2);
+}
+
+.ck-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* An issue's buttons: one per row, the full width (#1345 item 53). */
+.ck-acts.ck-acts-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* "Other boxes": a section that folds (the boxes that aren't the one in the speaker). */
+.ck-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-row);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.ck-fold:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Boxes compared in one row: each box's value. */
+.ck-boxes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.ck-boxes li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ck-boxes .n {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-variant-numeric: var(--font-numeric);
+}
+
+/* The fix card: one plan for what the drive causes. Top of Checks; it scrolls with the list. */
+.ck-fix {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--well);
+}
+
+.ck-fix[data-kind="fix"] {
+  border-color: var(--accent);
+}
+
+.ck-fix[data-busy] > :not(.m) {
+  opacity: 0.6;
+}
+
+.ck-fix .k {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ck-fix .h {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.ck-fix p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-base);
+}
+
+.ck-fix .m {
+  color: var(--muted);
+}
+
+.ck-cmp {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: var(--font-numeric);
+}
+
+.ck-cmp th,
+.ck-cmp td {
+  padding: calc(var(--space-1) / 2) 0;
+  font-weight: var(--weight-regular);
+  text-align: end;
+}
+
+/* A gap before each value column, so the heads never run together (#1105). */
+.ck-cmp th + th,
+.ck-cmp th + td,
+.ck-cmp td + td {
+  padding-inline-start: var(--space-3);
+}
+
+.ck-cmp td {
+  white-space: nowrap;
+}
+
+.ck-cmp thead th {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  vertical-align: bottom;
+  /* The high-pass head may take two lines on a narrow card (#1105). */
+  white-space: normal;
+}
+
+.ck-cmp tbody th {
+  text-align: start;
+}
+
+/* A long box name is cut with an ellipsis (full name in its title), so the values keep their room. */
+.ck-nm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: var(--size-col-control);
+}
+
+.ck-nm-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Phones: the sheet's body pads the card. */
+.ck-sheet .ck-fix {
+  margin: 0;
+}
+
+.ck-sheet .ck-fix .ck-acts .ui-button {
+  flex: 1 1 auto;
+}
+
+/* Where a notice was: the marker and the issue's title on one line (IssueLine). */
+.ck-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+/* In a kit Stack the Stack spaces it. */
+.ui-stack > .ck-inline {
+  margin: 0;
+}
+
+.ck-inline .ck-mark {
+  margin: 0;
+}
+
+.ck-inline-text {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ck-inline[data-tone="over"] .ck-inline-text {
+  color: var(--over);
+  font-weight: var(--weight-semibold);
+}
+
+.ck-inline-text:hover {
+  text-decoration: underline;
+}
+
+.ck-inline-acts {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A box card's check chip with its marker (Designs.tsx CheckChips). */
+.check-chip {
+  display: inline-flex;
+  align-items: center;
+}

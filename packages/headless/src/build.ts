@@ -6,7 +6,7 @@
  */
 import { estimateDriverDisplacement, evaluatePrCandidates, portLengthForFb, rankPrResults, type PrCandidate, type TsParam, type TsValues } from "@sbg/engine";
 import { decodeState, newDesign, type AppState, type DesignKind, type PrDesign, type VentedDesign } from "../../web/src/state.ts";
-import { airOf, driverInputOf, endCorrectionOf, portOf, simOptionsOf, solveDriver, vbOf } from "../../web/src/sim.ts";
+import { airOf, driverInputOf, endCorrectionOf, portOf, simOptionsOf, solveDriver, subOnly, vbOf } from "../../web/src/sim.ts";
 import { bestVentedPort, prTuning, sizeAllForDriver } from "../../web/src/presets.ts";
 import { loadDriverFrom, loadPrFrom, type Database, type LoadedDriver } from "./database.ts";
 import { TS_KEYS, type DesignSpec, type DriverSpec, type SimRequest } from "./request.ts";
@@ -120,6 +120,41 @@ function rawDesign(spec: DesignSpec, i: number, pr: { name: string; params: obje
   return out;
 }
 
+/**
+ * Fields this module fills in itself, not taken from the request as such, and names (the reader
+ * moves an old-style preset out of a name, "Ported QB3": a label, not the design).
+ */
+const OWN_KEYS = new Set(["power", "drive", "id", "on", "params", "prId", "prName", "extra", "name"]);
+
+const same = (a: unknown, b: unknown) =>
+  typeof a === "number" && typeof b === "number" ? a === b || Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b)) : a === b;
+
+/**
+ * Each value of the request (as handed to the app's reader) that the built state doesn't hold as
+ * given: the reader replaced it with a default or a limit. One note per field, naming what was used.
+ * Lists are left alone (the reader may sort or trim them).
+ */
+export function unusedFields(raw: Record<string, unknown>, built: object): string[] {
+  const out: string[] = [];
+  const walk = (asked: unknown, got: unknown, path: string) => {
+    if (Array.isArray(asked)) return;
+    if (asked !== null && typeof asked === "object") {
+      for (const [k, v] of Object.entries(asked as Record<string, unknown>)) {
+        if (v === undefined || OWN_KEYS.has(k)) continue;
+        walk(v, got !== null && typeof got === "object" ? (got as Record<string, unknown>)[k] : undefined, path ? `${path}.${k}` : k);
+      }
+      return;
+    }
+    if (!same(asked, got)) out.push(`\`${path}\`: ${JSON.stringify(asked)} wasn't used; the simulation used ${got === undefined ? "nothing (the field isn't one the app reads)" : JSON.stringify(got)}.`);
+  };
+  for (const [k, v] of Object.entries(raw)) {
+    if (OWN_KEYS.has(k)) continue;
+    if (k === "designs" && Array.isArray(v)) v.forEach((d, i) => walk(d, (built as { designs: unknown[] }).designs[i], `designs[${i}]`));
+    else walk(v, (built as Record<string, unknown>)[k], k);
+  }
+  return out;
+}
+
 export async function buildState(req: SimRequest, opts: BuildOptions = {}): Promise<Built> {
   const notes: string[] = [];
   const db = opts.db;
@@ -149,7 +184,7 @@ export async function buildState(req: SimRequest, opts: BuildOptions = {}): Prom
   if (missing.length) throw new RequestError(missing.map((m) => `${m.kind === "driver" ? "Driver" : "Passive radiator"} "${m.id}" isn't in the database`).join("; "), missing);
 
   const raw: Record<string, unknown> = { power: 1, drive: "watts" };
-  for (const k of ["settings", "highPass", "roomGain", "baffle", "passive", "volume", "eq", "measured", "compare"] as const) {
+  for (const k of ["settings", "highPass", "lowPass", "roomGain", "baffle", "passive", "volume", "eq", "measured", "compare"] as const) {
     if (req[k] !== undefined) raw[k] = req[k];
   }
   const before: { id: string; name: string; kind: DesignKind }[] = [];
@@ -158,6 +193,15 @@ export async function buildState(req: SimRequest, opts: BuildOptions = {}): Prom
   if (!parsed) throw new RequestError("The app couldn't read these settings");
   let s: AppState = parsed;
   if (s.designs.length !== req.designs.length) throw new RequestError("The app couldn't read one of the designs: check its fields against the app's");
+  // A field the app's reader didn't take as given (a wrong type, out of range) says so (#1209).
+  notes.push(...unusedFields(raw, parsed));
+
+  // What the way does, as a link's way carries it: the app picks its frequency range by it (#1605).
+  const { role } = req;
+  if (role !== undefined) s = { ...s, speaker: { ...s.speaker, ways: s.speaker.ways.map((w, i) => (i === 0 ? { ...w, role } : w)) } };
+  // The app's rule (sim.ts lowPassOf): the low-pass acts on a subwoofer only (#1715).
+  if (s.lowPass?.on && !subOnly(s))
+    notes.push(`\`lowPass\` wasn't used: it acts only with \`role\` "subwoofer", and this request's role is ${role === undefined ? `"${s.speaker.ways[0]?.role ?? "woofer"}" (the default)` : `"${role}"`}.`);
 
   // Driver.
   if (loaded) s = withLoadedDriver(s, loaded);

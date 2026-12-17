@@ -1,6 +1,522 @@
 # Changelog
 
-What's new in Speaker Box Genius. Each numbered section below is one update of the live site: a new minor version (1.1.0) adds features, a new patch (1.0.1) has only changes and fixes. The dated sections are from before 1.0.
+What's new in Speaker Box Genius. Each numbered section below is one update of the live site: a new major version (2.0.0) changes saved projects or links, a new minor version (1.1.0) adds features, a new patch (1.0.1) has only changes and fixes. The dated sections are from before 1.0.
+
+## 2.0.0 (2026-12-17)
+
+### Breaking
+- Multi-way projects from the dev preview join the one cabinet when opened: each way keeps its place on the front, the lowest way keeps the volume it was simulated in, and the depth is worked out again.
+- Speaker Box Genius becomes a design studio for the whole speaker. Saved projects and share links from earlier versions open and convert; ones saved now need this version.
+- Baffle step: a box cabinet's front is the baffle, and the driver sits where Build puts it. A baffle size typed for a box now follows the box (other shapes keep theirs).
+- A speaker of two or more ways is built as a **Box**: other shapes turn into a box of the same net volume when a second way is added or a link opens.
+- **One layout for one driver or many**: the Speaker bar (ways, System, Build) is always there. Signal and Settings moved into System; the passive filter is the way's parts.
+
+### Added
+- Windows fade at the bottom edge while there is more to scroll to, so a long one on a phone doesn't look finished.
+- Driver data: traced datasheet curves for 6 more Beyma and SEAS drivers: Beyma 8WR300; SEAS C16NX001-X, CA22RNX, ML15RCY-TP, U18RNX-P and W19NX004.
+- Response chart **Edit**: sliders for the picked box's tuning (Fb), EQ point and high-pass, a chip per ported or PR box, and the first one picked when Edit opens.
+- Calculators: the port-length and box-volume dropdowns are the app's (a list under the field, or a window in the middle of a phone's screen).
+- Dropdowns: on a phone the choices open in a window in the middle of the screen, and a list of more than ten (the driver database's brands) has a search field.
+- Dropdowns explain their choices: a line under each option that needs one (bandpass types, filters, tapers, DSP formats and more), and a short name in the box where the full one was cut off.
+- Checks: a sum dip that flipping one way's polarity takes away offers that flip ("Invert the tweeter").
+- **System › Settings › General ⋯ › Reset settings**: every setting and remembered view (charts, panels, export options, folds, usage stats) back to its default, after asking. Projects and drafts are kept.
+- Checks: a crossover gap offers loading the lower way's FRD and crossing at the gap's edge, and a way on the box model alone is listed with its fixes.
+- **System › Schematic**: every way's network drawn together, first among System's charts. Click a part to go to its value on the way's card; the part you're editing is lit up in the drawing. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/)
+- System › Schematic fits a phone screen: each way is drawn compact, and the magnifier in its header shows a long network full size.
+- A [questions and answers page](https://speakerboxgenius.com/faq/): what it costs, how accurate it is, which boxes and files it handles, the driver data and your designs. Linked from About and every page's footer.
+- System › Response: Reverse nulls also draws each crossover pair's sum with the upper way flipped (thin, dashed), so a null's depth, width and place show.
+- A multi-way speaker's way shows its **Response** data in the Driver card too: the field opens the window that loads FRD and ZMA files.
+- **Build a pair**: Speakers (1 or 2) on Build › Box counts the cut list, the sheet layout, the assembly list and the parts list for both speakers.
+- A round port can be bent once (Port › Bend): Build works out the two legs, draws them and lists them with the elbow in the cut list. [Guide](https://speakerboxgenius.com/guides/port-chuffing/)
+- Checks say when the drive is above the driver's rated power, and "Clean up to" stops at the rating, with the cone, port and PRs' own room after it.
+- A subwoofer-only speaker gets an input **Low-pass** (System › Input): the receiver's or plate amplifier's crossover, in the charts, the DSP export and the hard-load check.
+- Design assistant: a heading marks where the designs within their limits end, and opening a box that is over a limit says so, with Show.
+- **Datasheet curves built in**: a picked driver brings its response, impedance and off-axis curves, traced from its datasheet (15 brands so far, Dayton Audio, SB Acoustics and SEAS among them).
+- Ports and passive radiators on the back or sides are heard from where Build cuts them, each PR group from its own place. [Guide](https://speakerboxgenius.com/guides/passive-radiator-box/)
+- Build places ports and passive radiators like drivers: any wall, a typed centre or a drag, and a Back view. [Guide](https://speakerboxgenius.com/guides/passive-radiator-box/)
+- **One cabinet for every way**: each way's box gets its own space in the cabinet at its Vb, and the depth is worked out. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/)
+- System shows VituixCAD's six charts, two a row on wide screens; each chart's title picks what it shows, phones too. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/)
+- **Charts per row** on System too: two charts a row on a wide screen, the same choice as a way's charts.
+- System's **Filter** chart shows what each driver gets from the amplifier (network, level, polarity), with Phase and Targets. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/)
+- A home page at [speakerboxgenius.com](https://speakerboxgenius.com/) shows what the app does, with examples and validation numbers; the app moves to [/app/](https://speakerboxgenius.com/app/). Old share links and the installed app still open it.
+- A next-step line on the lowest way's view: your power, protect the driver, choose the box, build, share. One button does the step; "Hide the steps" removes it for good.
+- Every way's box in the speaker is picked on its box cards (the one in use says **In the speaker**) or System's Box menu, a mid's chamber too; Build shows it per way.
+- The summary's Peak PR shows the passive radiator's travel beside its Xmax (23 / 30 mm).
+- Port speeds also read as Mach (chips and the Port speed chart); a big port says how much of the cabinet it takes; turning a flared port into a slot says why its air speed reads higher.
+- Build's open-baffle and infinite-baffle boards carry every way's driver (an MTM's two spaced), and Checks measures cutouts against the board.
+- Build for an infinite baffle: a mounting board set into the wall, in front, side and 3D views, with its size and thickness beside them and a one-board cut list.
+- Build for an open baffle: the board and its U/H frame in front, side and 3D views, its fields beside them, a drag moves the driver, and a cut list of board and walls.
+- Build for a transmission line: the folded line's front, side, 3D and size, a mid's chamber above the line, its fold fields beside them; the cut list opens on the line.
+- Bandpass boxes are built whole: a divider on the box with the driver firing up, the front chamber and its ports above; cut list, Front, Side, 3D, FreeCAD and the clearance check.
+- Car wedges and folded lines draw the driver at its real size (frame, depth) in Build and in the forum image.
+- Driver pages list each driver's mechanical sizes; the submit form takes them too (optional).
+- Build: mount a driver from behind or flush in a recess; the cut list gives the recess, bolt holes and weight, and Checks warn when a magnet is too close to the back.
+- Build draws each driver from its datasheet sizes (frame, basket, magnet) in the Side view and 3D, with the room behind the motor; Checks warn when frames overlap or run past the front.
+- 12 Lowther Concert full-range drive units in the driver database (8 or 15 Ω, aluminium or silver voice coil), from Lowther's T/S sheets with its permission.
+- Purifi's new PTT1.3T04-HAG-10 tweeter in the driver database, from its product page and datasheet on purifi-audio.com (with Purifi's permission), linked to Purifi's FRD/ZMA files.
+- Driver database: optional mechanical fields (frame, flange, magnet, bolt circle, rear-mount and rectangular cutouts, overall depth, dome, voice coil, weight, vented pole, materials).
+- PRs and ports that don't fit beside the driver or on the back go one per side: cut list, Side view, 3D and FreeCAD. **Position → On the sides** asks for it. [Guide](https://speakerboxgenius.com/guides/passive-radiator-box/#where-to-put-the-prs)
+- Build folds a slot port that's longer than the box is deep: along the floor, up the back and under the top, one board per leg in the cut list.
+- **Size all ▾** asks for a goal: Balanced, Compact, Deep (as the subwoofer calculator) or To a tuning…; the PR finder searches at a tuning you type.
+- Pick the box in the speaker where it matters: Build's **Built for** and a **Box** row on each System way card (as well as the way's In the speaker card).
+- With no high-pass, the summary shows a cone passing Xmax below 20 Hz under its peak, Checks offers a subsonic high-pass in one click, and the summary says when a PR box sags.
+- **Checks**: every problem in the project in one list, from the badge or a marker beside the value, with its fixes; **Accept** greys one out until it gets 10 % worse.
+- Checks: rows say at what frequency; a port too long even folded is red, with **Fit a port for this tuning**; a way with no crossover yet is asked for one instead of failing full-range limits.
+- Checks plans **one fix** for everything the drive causes (a high-pass, the drive the speaker is clean up to), sorts issues worst first, and counts only the box picked for the speaker.
+- **System → Input → DSP export** for any speaker, and a **Baffle step** row under Listening with Compensate (a low shelf into EQ).
+- **Your work is kept**: your last 5 projects are saved in this browser by themselves, and the app reopens the last one. Find them in **Open / Import → Recent**; **Keep…** names one.
+- **+ New** opens Start a new project in the same tab, with your **Recent** projects and **Open a file…** under the tiles.
+- System › Response: phase drawn under the curves (its own scale) instead of replacing them, a Check reverse nulls list per crossing, and a way's model-only part dashed.
+- A hard amplifier load names the way that's loudest there and offers to add a Zobel to it.
+- **Workshop pack (PDF)** on a multi-way speaker's Build: front and side views, every way's schematic and parts to buy, response and impedance, then the cut list and sheets, with a QR code.
+- A dome simulated without the maker's FRD says it's a piston model above 3 kHz and offers Load FRD/ZMA or a traced curve; a way with no T/S yet offers the same instead of a dead end.
+- **Start with a driver**: pick what it does (subwoofer, woofer, full-range, tweeter…), then the driver or its T/S. Each way is named by what it does.
+- **One Build** for a multi-way speaker, on the Speaker bar: the cabinet built for the woofer's box, its front with every driver, a side section, the 3D view and one cut list.
+- **Multi-way speakers with a passive crossover**: add a tweeter or midrange to your box, load the makers' curves, and design the crossover with a starting point, a parts list and ratings. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/)
+- **Directivity** for multi-way speakers: spinorama (CTA-2034), horizontal and vertical polar maps and off-axis curves, from a simulated cabinet, the maker's angles or your polar set. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/#off-axis-and-spinorama)
+- **One cabinet** for multi-way speakers: the mid as a chamber inside the woofer's box (a shelf or a box inside the box), with one cut list, 3D view and FreeCAD model. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/#one-cabinet)
+- **Open / Import** opens an XSim design (.dxo) as a multi-way speaker, parts, files, polarity, level and delay included, after a review. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/#bring-an-xsim-design)
+- **Save & Export → Crossover tools → Speaker response** saves a multi-way speaker's response and impedance, and each way's before the crossover.
+- **Trace a chart**: read a response or impedance curve off a maker's datasheet (PDF, picture or pasted screenshot) when there's no FRD file. Find it in the Measured card. [How](https://speakerboxgenius.com/guides/baffle-step/#no-frd-from-the-maker-trace-the-datasheet)
+- **Save & Export → Crossover tools → Box response** saves each box's simulated response (.frd) and impedance (.zma) for VituixCAD, XSim or another crossover tool. [How](https://speakerboxgenius.com/guides/baffle-step/#your-box-in-a-crossover-tool)
+- MCP server: the driver database carries a format number; a server older than the database says to update (`npx -y speaker-box-genius@latest`) and uses its cached copy meanwhile.
+- Checks › Build · Cabinet: a passage behind or round a box tuned inside the main way's band (it and the air beyond the box form a resonator) gets its own row.
+
+### Fixed
+- Match levels counts every driver of a way: a pair played about 6 dB louder than the other ways after it, four drivers about 12 dB.
+- System › Crossover: after a reload or from a link, the Zobels and Baffle step switches show the parts that are there, and Apply starting point keeps them.
+- Build: a port on the back of a multi-way cabinet keeps clear of the other ways' boxes and the drivers' motors behind it, and Checks says so when there is no free place.
+- A speaker of several ways keeps every way's datasheet curves after a reload or from a link: when they arrived together, only one way got them and the sum and Checks were wrong.
+- Match levels brings every way to the same level: what an L-pad leaves over (up to 3.5 dB) goes in the way's level trim.
+- Driver pages leave out Max SPL when the maker gives no Xmax or no power rating; it came from the app's default values.
+- Power slider: the arrow keys move it from 1 W; below about 2 W each step used to round back to the same power.
+- Saving the app for offline use skips two PDF helper files it never uses.
+- Screen readers: the Summary table's box column has a name, the file buttons are real buttons, and the footer's link groups are headings; on a phone, an open panel is the page's main landmark.
+- MCP server: a request can carry the way's `role` (mid-bass, mid, tweeter and so on), so a one-way speaker that was part of a multi-way one gives the app's F3. `read_share_link` fills it in.
+- MCP server: a request can carry a subwoofer's `lowPass` (the receiver's or plate amplifier's crossover), so its F3 is the app's. `read_share_link` fills it in.
+- MCP server: a `lowPass` on a way that isn't a subwoofer gets a note saying it wasn't used and why.
+- MCP server and headless `simulate`: a note names request fields the app didn't use and what it used instead; the Submit form refuses an oversized body before reading it.
+- Start a new project › Recent on a phone: a long name no longer pushes the time off the screen, and each row says whether it's autosaved or saved.
+- Getting started tips: a tip on adding ways, System and Build.
+- ☰ menu: New project… loses its “assistant” note (it opens Start a new project), and Save / Export… is named Save & Export…, as its window is.
+- Save in this browser asks before a name already holding a different project replaces it.
+- Design assistant: the progress bar's Stop is written out beside its ×.
+- Design assistant: when nothing matches with a brand filter on, the advice suggests more brands.
+- Windows on wider screens (Export, Open, Response data, the curve tracer and the rest) open in the middle of the screen again, not in the top-left corner.
+- System › Input › EQ Help points to ✎ Edit on a way's Response chart, where it is.
+- Build: a lone driver on a front only just big enough for it is centred on it, not drawn past the bottom edge.
+- Response chart Edit: the Add menu shows again in full when it opens upward, on phones and desktop.
+- Add a way: a new box starts at the least its space in the cabinet can be built at, when that is more than its driver's size; the toast says so, with Undo.
+- System: with a coil set hot (Settings), each way plays at its own tab's level, Rg and the WinISD-style watts included.
+- Driver data: the REDCATT 30FF's Xmax is 1.25 mm, worked out from its datasheet's coil and plate (it said 19 mm).
+- Driver database: 14 Dayton Audio tweeters have the voice-coil values fitted to the maker's impedance files again, and eight of them (ND25TA-4, ND25FA-4, DC28F-8 and more) simulate again.
+- Build › Cut list › Export: Workshop pack (PDF) and Cut list only (PDF) save a .pdf file instead of opening the print dialog.
+- MCP server: with Baffle step on, a one-way speaker's request puts the woofer where the app does, not at Baffle step's old typed spot (its response above the baffle step differed).
+- Size this box (6th-order bandpass): a bigger total volume finds the band a smaller one did (a 12″ isobaric pair sized in 40 L but not in 150 L).
+- Build › Move drivers: a tap on a driver that doesn't move it no longer places its way or adds an undo step.
+- Power chart: efficiency never passes 100 % (an extreme, very efficient driver in a lossless box showed up to 205 %).
+- Driver database re-imports keep each record's fields in the file's order, so a run that changes no value changes no line.
+- Sealed and vented presets count the amplifier's Rg, so a single driver's "Qtc 0.707" box reads 0.707 at any Rg (textbook presets stay lossless).
+- Apply starting point no longer flips a way's polarity to fill a dip with a bigger hump.
+- Checks' "Build makes … L" rounds like Build's Net volume; Use still rounds up.
+- Build: a placed MTM pair no longer makes Add a way grow the front by about 9 cm.
+- Boxes: a hidden box that is in the speaker keeps its "In the speaker" tag.
+- Driver › Loading: switching to Isobaric halves an even driver count (2 drivers → 1 pair), and back doubles it.
+- Add a way: only a tweeter way lists the tweeters that have files but no T/S; "Not sure" lists the Driver tab's drivers.
+- A line's Vb in the Boxes table and Share is its air less the drivers, as on its card.
+- H- and U-frame open baffles show an Fc (the impedance peak) instead of "–".
+- Line presets start usable: lighter stuffing and the driver further along (Classic TL can be tuned on big woofers; TQWT and MLTL ripple far less).
+- Add a way › Woofer lists 5″ and up first, with Show all for the rest.
+- Response data: Measured starts empty; the datasheet's curves stay with Datasheet and Simulated.
+- At 8 boxes and 5 ways a line says that is the most; a speaker with a second woofer is a 2.5-way in System.
+- System's first open is a little quicker (the baffle step's inner loop).
+- Build › Cabinet: when the boxes inside leave the main space a little over its box, the depth line says the boxes hold it, not "every way's box gets its Vb".
+- System › Schematic is the first chart for every speaker, a single driver with no crossover parts included; it used to be swapped for the next chart (often Cone excursion).
+- A share link or project file with an absurdly large value (Vb, Le, power, Rg, a port's size) opens with it held to a limit, so its charts are drawn.
+- Chart editor on a phone: each filter chip stays on one line and the row scrolls sideways; chart header pills on touch screens are one height; the share note reads "moves" with one measured file.
+- Size to volume and linking a box stop at 5 m a side, as typed sizes do, keeping the box's proportions.
+- Chart editor: the filter chips use System › EQ's names (Peaking, Low shelf, High-pass); a phone's tweeter with no box reads "No box"; the Design assistant names a passive-radiator box "PR".
+- Chart editor: in a short window it opens with Cancel and Done in view. Start with a driver: the buttons and lists say "mid-bass" and "midrange", as Add a way does.
+- Build: a woofer's box in the one cabinet is never narrower than its cutout, and a box sharing its bottom with the box below lists that board at the size the 3D view draws.
+- Removing ways down to one sizes the cabinet for the box left, so its Vb and tuning don't jump; adding a way to a tube or tapered box that was a multi-way gives a box of the same volume.
+- Guides' multi-way examples set their levels as System's Match levels does (a band-pass way was up to 1 dB off).
+- Apply starting point on a speaker of three or more ways keeps the middle ways' own band-pass level fix the first time (it was taken off, leaving holes in the sum).
+- Vented presets and Size all boxes cut the port for the box's volume as built (rounded to 0.1 L), so a small box tunes where the preset says (a 2.6 L box was ~0.5 Hz high).
+- System: a way's impedance file is wired like its simulation (dual voice coils, isobaric pairs), so the impedance no longer steps at 3 × Fs or turns negative.
+- Phones: Response chart Edit handles no longer stop when the finger moves up or down, and move a third as far as the finger, so they stay in sight.
+- Find best line › **Smoothest** on a new transmission line: **Use it** no longer says "Couldn't retune afterwards"; the result shown is a pick whose length can be retuned, so it is what Use it leaves.
+- Website calculators on phones: the dropdown window's close button takes taps across 44 px.
+- Build: a box too small to hold its driver at the volume set (a 12″ in 12.8 L) is now sized to carry the driver, a little bigger than asked, instead of too narrow for it.
+- Checks: while Build's box isn't linked, such a box gets a line saying Build makes it bigger and the charts still use the volume set.
+- Build › Move drivers: a driver grabbed off its centre no longer jumps to the pointer, so a sideways drag stays sideways; To next is the distance between centres.
+- Air distortion: no empty chart for a way with no box (a tweeter) or an open baffle, which have no box air.
+- System › Ways: an old link's switched-off crossover parts are faded rows marked "off", under "Parts switched off: the driver straight from the amplifier"; they looked like parts in use.
+- Phones: a check's Show… (and Cross at…) opens System's charts after a Settings visit, as picking System does, instead of Settings again.
+- Summary table: with a Program set, one hairline above the column titles again, not two.
+- Summary table: a box row's warning mark in the Limits column lines up with the OK ticks and the compare rows' marks (it sat 8 px to the left).
+- A multi-way speaker's subwoofer way charts its bass range (10–500 Hz, up to 1 kHz with the baffle step), like a 1-way project, instead of up to 20 kHz.
+- Checks: "Fit a port for this tuning" on another way's box now refits that way's port; it could change the box of the way that was open.
+- Installed app: on a slow connection, a new version that arrives after the saved copy has opened is now kept for the next visit every time; before, its files were sometimes not saved.
+- Driver picker: Sort by, Brand and the Find similar box use the app's own dropdowns, not the browser's.
+- Phones: System › Charts has a tab for every chart, not only the six the desktop shows; Cone excursion, the directivity maps and Off-axis curves could not be opened.
+- Phones: drop-down fields (Solve for, Used by, Port shape and others) have rounded corners again, like the number fields beside them.
+- Charts: a compared driver's dashed curves are brighter, so they stay readable on a phone.
+- Phones: two-choice switches (Loading, Voice coils and others) are as tall as the number fields beside them.
+- Phones: the boxes card no longer gets wider padding when it is opened.
+- Phones: Driver › Compare › **Its drivers** is a rounded menu field like **Used as** above it, and reads "Same (N)" instead of being cut off.
+- Phones: System's directivity maps show their "+180°" and "+120°" angle labels whole (the "+" was cut off at the left edge).
+- Checks: **Show the port** or **Show the line** on another way's box now scrolls to that box and flashes it, instead of leaving its way's Boxes panel at the top.
+- MCP server: arguments have size limits, `read_share_link` checks `output` as `simulate` does, and a result that isn't a number is an error, not `null`.
+- MCP server: it only downloads brand files the driver index lists; any other id is "not found" without a request to the site.
+- The installed Android app: no lighter square behind the icon at start, and on a slow connection the loading screen appears after 1 s, not 4 s.
+- Checks on a phone: opening it from a warning line scrolls to that warning, and a sum dip opened from the Response chart no longer offers "Show the response".
+- Submit driver: when the human check fails, its box no longer overlaps the notice; only the notice with the GitHub form link stays.
+- Build › Side section: the length behind each driver is drawn on a background, so a box or a driver under it no longer hides its digits.
+- Transmission line › Hornresp: the notes in **Values to type in** wrap, so the list fits the card instead of running off its right edge.
+- Phones: a long value in a box's details (F10 from the peak, a bandpass's two tunings) wraps inside its column instead of running into the next.
+- Phones: a box's details in the summary are in regular weight again, like the rest of the app's labelled values.
+- Phones: one gap, not two, between the header and the charts.
+- Start with a driver: the hint now says to add more ways later with Add a way (phones have no Speaker bar).
+- The "You opened a design from a link" note closes by itself on your first change, instead of following you onto a way you just added.
+- Phones: charts no longer grow and shrink as you scroll, when the browser's address bar slides away and back.
+- Build › 3D shrinks with the window again: folding a phone (or narrowing the window) no longer leaves the 3D view and its controls at the old width, off the side of the card.
+- Autosave: when the browser's storage is full, the app now says once that it can't save, and to save a project file instead; before, the change looked kept.
+- Checks: a check opened from its marker shows whole with its fixes, the card at the top scrolls with the list, and Show the impedance goes to System's impedance chart.
+- Dragging the power or voltage slider no longer lags: the charts follow the drag a few times a second and land on where you let go.
+- Open baffle: System and Build no longer freeze for half a minute; switching back to either is instant.
+- Add a way › Subwoofer lists subwoofers 8″ and up with Fs under 50 Hz, best fit first, the rest behind Show all, like the mid and tweeter lists (it listed every woofer A–Z).
+- Paste from datasheet without an Le estimates it from database drivers of the same size and Re, and the paste report says so (it set Le to 0 mH, so the model had no coil inductance).
+- System › Parts: a coil rounded to E12 or E24 (Use the values, Round to E12) gets a DCR for its new value (7.22 → 6.8 mH kept the 7.22 mH coil's 1.47 Ω; now 1.42 Ω).
+- Checks' count is right as soon as a multi-way project opens (it left out System's findings for a second or more: 2, then 5).
+- Autosave: with the browser's storage full, a project picked on the start screen opens in a new tab, so the one in use isn't replaced before it is kept.
+- A share link or project file with an out-of-range cabinet size opens with the size kept to 1 cm – 5 m instead of stalling the page.
+- MCP server: a database cache folder that can't be written no longer stops it answering.
+- A damaged project link opened in a new tab opens your last project, as the plain address does, and still says the link couldn't be opened (it showed a new default project).
+- A damaged link pasted into an open tab right after an edit says it couldn't be opened; it could say "Opened the design from the link" with Undo and reopen the project in use.
+- A toast offers Undo only when what it reports changed the project (not on "Cut list copied", a saved file, "Levels already matched" or a link that couldn't be opened).
+- System › Crossover: a second woofer's starting point stops it below the first woofer (2.5-way), in a speaker of any number of ways; in a 4- or 5-way it was cut as a band above the first.
+- Add a way sizes the one cabinet so every box is at its volume and every driver has room behind its motor (a 5-way's main space was 4.6 L over its box; a mid's magnet sat 3 mm from it).
+- System no longer jumps while it loads: its loading cards are as tall as the charts they stand in for, and Listening shows once Crossover is in instead of being pushed off the screen.
+- A ported preset no longer cuts a flared port shorter than its two flares (the box tuned low: 13.0 Hz for a 14.9 Hz alignment); it picks a port that fits instead.
+- Sizing a 6th-order bandpass box in a big total volume (150 L with the default driver) tries smaller boxes within it, instead of saying none fits and to try a bigger box.
+- A datasheet response traced at 1 W / 1 m plays at 2.83 V like every other curve: 3 dB up for a 4 Ω driver, 3 dB down for 16 Ω.
+- Switching ways, System and Build is faster on multi-way speakers: going back to System or Build no longer works out the whole speaker again.
+- Max SPL holds a flared port's throat to twice the chuffing line, as Checks does, so the chart and Checks agree on when the port is over (it read 1.4 dB high on the default box).
+- System's responses include the amplifier and cable resistance (Settings › Amp + cable) ahead of the crossover, as each way's charts do (they read up to 1 dB high at 0.5 Ω).
+- Small fixes on Boxes and Driver: one line per preset in help, open baffle thickness in mm, a pasted Vas rounded, an open infinite baffle's Qts.
+- The installed app opens from its saved copy when the network stalls or the site answers with an error, and updated pictures on the home page and guides show on the next visit.
+- Build: a menu at the window's foot opens upward; exports and the FreeCAD macro are named for the project, and the macro says it saved.
+- Build › Box: a new shape keeps the box's volume and resizes the outside to hold it; the box's volume no longer changes with the shape.
+- System draws each simulated way with the cone air load chosen in Settings, as its own tab does; a way of several drivers read up to 0.5 dB lower in System.
+- The charts, Checks and System › Directivity no longer fall behind while you drag: work for an edit that a newer one replaced is dropped.
+- One-way projects: opening Build no longer links the cabinet to the box (which made its Vb read-only); Build shows the cabinet for the box, and the link is made when you edit it there.
+- Boxes: hiding the box in the speaker only hides its curves; the speaker keeps it instead of switching to another box. The Boxes tab counts hidden boxes too.
+- Add a way › Second woofer starts on the main woofer's driver and adds a copy of it and the box it plays in, instead of an unrelated driver in a small sealed box.
+- Boxes: 6th-order bandpass boxes can be sized: series ones get **Size this bandpass** (and Size all) too, and a low-Fs driver no longer gets "Couldn't size" in a parallel one.
+- Removing a way removes the crossover filters its neighbours had towards it; a lone way keeps none, and Reverse nulls no longer shows an empty heading.
+- Screen readers: Tab follows the header as drawn, focus returns after Getting started tips, charts read only the values at the cursor, and roles out of order are marked.
+- A multi-way speaker's share table and forum post give the crossover points you set, not where the ways' levels happen to cross.
+- Reopening the app says how long ago your last project was open, not when it last changed.
+- Links to /crossover/ keep their ?internal=1 or ?ref= on the way to the app.
+- PR finder: a result is "In use" only when it matches the box as it is (same added mass, and the same Vb for Flat alignment), so Use stays available otherwise.
+- Box presets: a ported or passive radiator preset's row shows the tuning the box gets once applied (it could read 0.1 Hz off).
+- Checks: a lone woofer with no crossover parts no longer gains a "hard load" finding once System has been opened; the count is the same either way.
+- The "Port re-cut … to keep … Hz" note under Fb goes away when Undo brings the old box back.
+- Driver lists: tweeters without a listed size show their dome size (from the voice coil) instead of "–".
+- Driver database: Dayton PCS115-4 Vas 1.77 L (was 625 L); Dayton CE28N-4 and CE140-30S-8 listed as full-range, not woofers; an Eminence name no longer ends "-Speaker".
+- Driver card: the box chip under the T/S values uses the datasheet's own Qts, the one in the Qts field, not one worked out from Qes and Qms.
+- Undo of a pasted or imported driver also takes away its "values assumed" report, which stayed under the driver before.
+- Bandpass: Size this bandpass on a box it already sized gives the same box again (it used to shrink it every time).
+- Bandpass: the response chart's F3 dots match the F3 in the table when the band has a dip in it (they used to mark the dip).
+- Transmission line: Best line's preview gives the F3 and ripple of the line after its length is retuned, as Use leaves it (it used to show them before the retune).
+- Design assistant: drivers too big for the box volume asked for (their frame and depth alone need more) are left out instead of being listed as sized to it.
+- Starting point: crossover points stay at least 1.5 octaves apart, so a way between two others keeps a band; a dip is listed once.
+- A multi-way speaker with a way built inside the cabinet no longer grows its woofer's box each time it is opened; share links open it as it was saved.
+- A link that can't be read, pasted into an open tab, now says it couldn't be opened; the "You opened a design from a link" note no longer shows after one.
+- Session replays leave out the curve tracer's picture and PDF page thumbnails, as the privacy page says.
+- Names from a link or project file stay on one line in exported SPICE, Equalizer APO, CamillaDSP, WinISD and CSV files.
+- Damaged links and import files (absurd port counts, section counts or values) are refused or capped instead of freezing the page.
+- Opening a damaged WinISD project (.wpr) no longer freezes the page.
+- A tapped horn whose tap is typed past the mouth, or before the driver, stays on the charts (the tap is held inside the horn).
+- An edit made in the last moment before the tab closes is kept in Recent.
+- Undo: a driver's curves arriving from the database no longer add an undo step of their own, so one undo takes back the change that brought them.
+- A link with absurdly large driver values opens with them capped instead of empty charts.
+- Voice coil in air below 20 °C: the heated coil's compression is never shown above 0 dB.
+- A view that fails to load (System charts, Build, Settings, 3D, the tracer) shows **Try again** in its place, and any other error offers **Reload**, instead of a blank page.
+- Checks counts System's findings (crossover gap, levels, sum dips, a hard load, parts ratings) on every tab, not only while System is open, so the badge shows the same number everywhere.
+- One cabinet: the 3D view and FreeCAD macro match the cut list (higher ways' ports and passive radiators, the dividers under the spaces, boxes that reach the back).
+- One cabinet: a way's box keeps off the next driver's cutout (Checks offers a move when it can't); ports and passive radiators open only into their own way's space.
+- One cabinet: sections stack without crossing and reach their Vb; Checks says when a box is too small, a board would cross a cutout, or the main air squeezes round a box.
+- MCP server: a database it can't reach or read is no longer reported as a missing driver; wrong argument types are errors; a multi-way link says only its lowest way is simulated.
+- Where a calculation helper can't load (a dropped connection, an old browser), the charts and Directivity work on the page instead of freezing on the last result.
+- A driver brand or the driver list that failed to download is tried again (when the connection is back) instead of staying missing until a reload.
+- Curve tracer: picking PDF pages quickly, or a picture while a PDF is still opening, shows the last one picked.
+- The page no longer goes blank when the Save & Export window's code can't be downloaded.
+- System › Response no longer shows a "past Xmax" note for a way with no crossover parts yet: like Checks, it asks for the crossover first.
+- One cabinet: no section reaches past another driver, and boxes between close drivers share a board (Checks offers a move when they can't).
+- **Match levels** reads each way through its own crossover parts (coil resistance, baffle step part), so the ways come out level as the Response chart shows them.
+- A traced datasheet impedance gets its own phase, not the box model's: a dome tweeter no longer shows a false hard load or a too-low minimum on System › Impedance.
+- Build › Cut list of a multi-way speaker: a bolt-holes line for each way in the cabinet ("Woofer: 8 holes, …"), and the weight lines count every way's drivers, not only the woofer's.
+- Landing page: the Hi-fi speakers card says it opens a 2-way walk-through and that the 3-way example is further down.
+- A link or file with a bad value in a second passive radiator group, or a line piece kilometres long by a typo, opens to working charts (no empty chart, no frozen page).
+- Undo right after Add a way, with the new way showing, no longer stops the app.
+- Build › 3D draws a driver whose cutout isn't known (such as a dome tweeter) at its frame size, as Front does, instead of leaving it out.
+- Checks' "Clean up to" table fits its card with long box names: the name is cut with an ellipsis and the values stay whole.
+- A cabinet the app sizes leaves room for the driver's cutout (15 mm of wood each side), and the cutout warning says how much wider the box must be.
+- "Open with ported too" (or "sealed + ported") in the Design assistant puts the box of the card you clicked in the speaker.
+- A new multi-way speaker with datasheet curves no longer shows the "files in this speaker are the link's packed copies" banner: only your own files count.
+- System's Phase and Reverse nulls switches, and the impedance chart's Phase, stay on when you leave System and come back.
+- Checks markers on closed rows in Build (a way's space, a section) are drawn again; clicking one opens Checks without opening the row.
+- Build › Ways counts a way's space that is bigger than its box as one to check and marks the way's row; the cabinet depth toast's Show opens it in Checks.
+- Opening another project (Recent, Open, a link, New, the example) no longer shows a "Cabinet depth" toast comparing it with the last project.
+- Save in this browser and the project file offer a 2-way or 3-way project's full name ("A + B 2-way", as in Recent), not the woofer's, so a save of that woofer alone is not replaced.
+- The suggested crossover no longer sits at 5.7 kHz when a woofer has a datasheet curve: a cone is counted only up to where it starts to beam (a 6½" woofer and a dome: about 2.1 kHz).
+- Checks hold a flared port's throat to twice the chuffing line, as the Design assistant does: a port with big flares can no longer be clean with its throat far past it.
+- Build's 3D view zooms with Ctrl (Cmd) + wheel or a pinch; a plain wheel scrolls the page down to the cut list.
+- A subwoofer-only speaker's hard-load check looks only at the band a subwoofer is fed (to 200 Hz).
+- Design assistant: changing the sort re-orders the designs found instead of searching again, so no design comes and goes with the sort.
+- A share link or project file with a bad number (text, empty, a negative power, Ql 0, a port of 0 cm) opens with that value's default instead of empty charts.
+- A damaged WinISD, OpenISD or Hornresp file (no port size, a negative count, a PR without Vas) opens with defaults instead of empty charts.
+- Driver pages for drivers rated under 1 W open at their rating (in volts), not at 0 W with −∞ dB.
+- WinISD export notes that a hot voice coil isn't written (WinISD simulates the coil cold).
+- A way can't share a box that is itself shared; a link with such a chain gives that way its own box.
+- 3-way Build: drivers stack tweeter, mid, woofer from the top and stay centred when the width changes; a dome is drawn at its faceplate size, and a drag follows the pointer.
+- System: a new crossover starting point keeps your levels, and a hole in the sum near a crossover is flagged.
+- Checks: a high-pass suggested for a passive speaker says it goes before the amplifier.
+- Add a way: 5″ woofers are offered as midranges, and an empty search offers Show all.
+- System: a way of three or more drivers is no longer drawn several dB too quiet, and its cone excursion now follows the way's EQ and level trim.
+- Ports and PRs: radiated-power SPL counts PR groups at their real spacing; overlapping side rows and walls a box can't use get Checks rows; Hornresp and SPICE exports note mixed group distances.
+- Build ports and PRs: a higher way's fields show where Build cuts them, Back is off when its box can't reach it, a right-side row shows in Side, facing side tubes get half the width.
+- A 3-way's mid starting point is the textbook band-pass: it no longer peaks up to 7 dB and drops to 1.3 Ω near the upper point.
+- Adding a part to a way keeps its L-pad: the Level field no longer reads 0 dB or builds a second pad.
+- Baffle step: the coil sits at the step Listening shows, on the way whose band holds it; a coil plus Compensate is flagged.
+- Opening Build no longer resizes the cabinet: it follows the woofer's box in the speaker from the start, and System flags levels after a change.
+- Crossover points must be in order; the gap note clears once crossed at its edge; System's lengths follow Imperial units.
+- One undo takes back a whole typed number in a crossover part or any other box, however slowly it was typed (it went back a keystroke at a time).
+- System: the Zobels and Baffle step switches stay on when you open Parts or a way and come back; removing a way from System stays on System.
+- System: "Cross at" in a gap between two ways no longer offers a point below where the tweeter (or mid) is safe; crossover points stop at 20 kHz, and Apply waits for a valid point.
+- System: the sum's dips and a network's extra cone travel go to Checks with their line under the chart they're about, so the charts no longer jump down as they come and go.
+- System: a coil, capacitor or resistor far outside a crossover part's range (a 100 H coil) shows in Checks, one-way speakers too; the response chart no longer cuts off a peak below 50 Hz.
+- The input high-pass takes 5–500 Hz; Height on the baffle stays on the baffle; a typed −3 W is refused rather than read as 3 W.
+- Parts: the baffle step is B1 (no "0 µF"); the schematic's values no longer overlap each other or the driver; three or more ways are picked from a list (the third was cut off).
+- The Speaker bar's box volumes follow Imperial units; a size summary no longer shows on another project's boxes; undoing a new project from the launcher goes back to the project you had.
+- Small fixes: "model only" labels on narrow bands, a one-row table's scrollbar, the driver list's sort arrow in a search, tweeters' Vas and Vd as 0, group delay with every way muted.
+- Build: picking what happens **when the size changes** now updates the cabinet at once (it waited for the next size change); right after a resize, flipping the choice shows each outcome.
+- Build: the note on a cabinet resize goes away after Undo or another edit (it kept describing a size that was gone).
+- Build: turning a slim box into a **Car wedge** gives a wedge that can be built (its top came out deeper than its bottom).
+- Build: on a car wedge, a tweeter with no box is no longer called "its own box": Mounting and the cut list say Build places it on a Box cabinet only.
+- A mid's box inside the box against the cabinet's top (or bottom, or a side) uses that wall instead of a board of its own, in the cut list, 3D and FreeCAD; the mid's volume stays the same.
+- 3D: a mid's chamber no longer shows through the cabinet's walls from some angles.
+- Build → a multi-way cabinet's outside size applies once typed, not per keystroke: typing 70 over 54 no longer passed through 7 cm and closed off a 0 L woofer box.
+- Build no longer goes blank when the parts take all of a box's air: the box is simulated at its least size and Checks says there is no room left.
+- Build: the sealed space below can't put the divider above the drivers (resizing stops at the drivers, Checks flags a typed one), and is limited to the cabinet's height.
+- The woofer's chip and Build's Built for show the volume as built, not the box's old value; Size for a volume's target follows the box.
+- Number fields put back the value in use when what's typed can't be used (0, negative, text), and the cabinet's sizes, walls and kerf have limits.
+- Build: a driver dragged on the front keeps its whole cutout on it, From left and From top stay on the front, and a new way steps round a driver placed by hand.
+- Build: holes off the middle of the front say how far from the left; a cutout smaller than the cone, and frames that collide, are flagged.
+- Car wedge: the top can't be deeper than the bottom, and Driver at keeps the cutout on the baffle.
+- Build: a very narrow cabinet no longer squeezes the Views headings, and the 3D view shows each warning once.
+- Listening → Baffle step → **Compensate** is a setting now: Off, +3 dB or +6 dB, showing the one in use. Picking again replaces its low shelf in Input → EQ instead of adding another, and Off removes it.
+- Menus at the foot of a window (⋯ in Driver curve on this baffle) open upward when there is no room below, instead of being cut off.
+- A multi-way speaker's forum image and posts show every way and System's charts from any tab, not just the woofer's boxes.
+- On phones, chart rows for dashed curves show a short line and the curve's name, not a wide coloured bar.
+- System's Group delay chart scales to the bass delay (up to 60 ms) instead of cutting it off at 10 ms.
+- Checks counts Build's cut list, 3D and line-fold warnings on every screen, not only while Build is open.
+- The lines between groups in open menus can be seen again.
+- System on a three-way: the crossover points on the response chart no longer upset the page's updates.
+- Build's cut list gives the panel area in ft² with imperial units.
+- The summary table's colour dots sit centred on each box's name, with a gap between them.
+- Home page: the header's Open the app button keeps its spaces, and the three steps (Box, Crossover, Build) put their pictures right under the titles so they line up, with the text below.
+- Open menus (Size all, for one) draw over the charts, stand out on a lighter surface with a shadow, and open upward or scroll when short of room.
+- Files without phase: a curve still rolling off at 20 kHz lost up to 26° of phase at the top. Now within 0.35° of VituixCAD 3's minimum phase.
+- Pick-one fields (Preset, Used as and other menus) are as tall and wide as the number fields beside them; on phones they were 2 px smaller.
+- Checks: an issue on several boxes lists each box (its colour, name and value) as one item, so the list no longer breaks with a stray "·" at a line end.
+- Easier to read and tap: transmission-line drawings label at 12 px, sliders and text links take a full tap on phones, and the line's choices no longer get cut off.
+- Transmission line card: the fold, air-speed and Hornresp rows run the card's full width below the fields, like other boxes' sections.
+- Checks' one-tap fix tries three subsonic high-passes (0.8, 0.9 and 1 × the tuning) and offers the one that gives up least: a slightly higher filter can keep the whole drive.
+- A box you're only comparing has its port checked, and its slot folded, in the cabinet Build would size for it. It was a cube before, which called a slot that folds "too long to fit".
+- The port's speed on its chip matches the summary table; the side panel opens at its top on System and Build; the 3D view no longer adds a check for holes Build moved.
+- The forum image says "in the room" when room gain is on (it said "half space"); the drive slider is read out as its watts or volts.
+- The 3D view and the curve tracer open in a tab left open across an update: the page reloads once for the new version, with your project as it was (they failed to load).
+- Offline (installed app or a saved tab), the 3D view, the curve tracer and the background calculations now work after one online visit: they were never kept for offline use.
+- Build no longer draws a bandpass front above a transmission line, infinite or open baffle, and a line's driver at its closed end sits where it fits instead of poking out of the top.
+- A one-way speaker's 3D view, cut list and FreeCAD model cut the driver where you place it on Build's Front, with its PRs or ports below it (or on the back or sides).
+- Build's Front and Side views draw the passive radiators (and round ports) cut in the front or back, where the cut list and 3D put them; only side cutouts were drawn.
+- A box sized for its volume gets a front that carries its drivers (a small two-way's woofer was wider than its box); the volume calculator keeps the proportions you ask for.
+- On a phone, a tap on the drive slider while scrolling no longer jumps the drive: drag it sideways.
+- System's response at a vertical angle moves a way measured with timing by its change of path, as the Directivity charts do (it stayed as on axis).
+- A way behind a high-pass (a coil across the driver) gets its real passband level: F3 is the filter's corner and the relative response sits at 0 dB (it read as low as −73 dB with F3 at 10 Hz).
+- Older links and files: a baffle size typed for a box follows the box from the first open (it changed on the next save).
+- Older links and files: a passive filter that was switched off is kept, as switched-off parts.
+- A project file with an infinite baffle or an open baffle no longer says a box was left out.
+- A link that can't be read says so instead of quietly opening the example.
+- A link whose EQ stage lacks its numbers opens without that stage (System stopped working).
+- A one-driver speaker's forum image shows its boxes' charts even when shared from System or Build, and the image and posts list open build warnings (a port that doesn't fit).
+- After loading another driver, the Boxes panel keeps a line, "Boxes are still sized for…" with **Size all**, until the boxes are sized or edited (the toast's offer used to be the only cue).
+- Driver and PR search lists the best matches first ("UM15" puts UMII15-22 at the top) until you sort by a column.
+- A port flared at both ends says its speed is taken at the flares, and the Port section shows its throat speed too.
+- The port fit check and Build's size use the cabinet Build makes for the box in the speaker, before Build is opened.
+- Hiding the box in the speaker says which box the speaker uses now, with Undo.
+- System's response includes room / cabin gain, and the Size all summary hides once a box is edited.
+- Copying the cut list and load errors show in the toast; a toast's button ignores the click that opened it.
+- Switching ways or opening System on a phone paints at once (was 0.5–1.3 s): the screens follow on a deferred render, and baffle curves are remembered.
+- Build: the 3D view and the FreeCAD macro now draw the slot port wall, lined up with its opening.
+- Switching a port between Round and Slot keeps its area and the box's tuning, instead of retuning the box with the slot's old size.
+- **Tune to** shows the box's tuning now (after a Vb or port edit) instead of the last value asked for, and the PR finder's "your box" uses it too.
+- Long-port advice fits the port: the cut list says bend it along the height or width, or fold a slot; the Boxes note says if it checked the real cabinet or a cube.
+- Driver search: a number matches whole numbers only ("15" finds 15″ drivers and SS15-22, not DA115), and when nothing matches, letters typed in order still find it ("UM15" finds UMII15-22).
+- The peak table's air column is called **Air HD2** (the air's distortion, not port speed).
+- System's response and each way's curve there now include Input's high-pass and EQ (they were left out of the sum).
+- Save & Export on phones: the format pills are 44 px tall, so each takes a tap across the whole pill.
+- Chart legends: small grey text in faded rows (the comparison driver) is readable again (contrast 2.6:1 → 5:1).
+- Response chart, EQ edit: the Limits ribbon's name is 12 px (was 9) and sits at the start of its key, so it's no longer cut off on phones.
+- Chart axis labels and limit labels are 12 px; on phones the frequency labels thin out so 200, 300 and 500 Hz no longer run together.
+- Share, Open / Import, Save & Export and the phone Power sheet are the same window as the rest of the app (one backdrop, one footer style, Cancel and Done as app buttons).
+- Site pages: Open the app is a quieter button next to each page's own call to action; driver page charts are readable; the site name no longer wraps.
+- Every window has the same header and close button; legacy windows fill the screen on phones; Download and other window buttons are compact on wide screens; text arrows are icons.
+- Warnings across the app are one kind of notice; three-way speakers fit the phone's speaker bar; System chart switches flip from their names; sheet layout names are readable.
+- Header, chart switches, drive bar and toast use one control size; Share is no longer a second primary; the drive is called Power everywhere; chart minus signs match.
+- Warnings read in normal text with their buttons in one row under them; pick-one fields share one chevron; small buttons on phones no longer steal each other's taps.
+- Multi-way → Crossover point: the box can now be cleared and retyped; it no longer refills with the suggested point on Backspace. An empty box shows the suggestion and uses it.
+- The Impulse and Step chart no longer freezes the app with an open baffle; the open baffle is worked out in the background, about 20× faster.
+- The driver and passive radiator lists answer typing, filter taps and picks at once on phones; rows load as you scroll.
+- On a phone, tapping the empty space of **Start a new project** closes it (it fills the screen, so there was no backdrop to tap).
+- Multi-way: level cuts build a real L-pad; Apply starting point can add Zobels and a baffle-step part; System shows phase and group delay; "Use in speaker" picks a way's box.
+- Build → "Size for <design>" now counts that design's port or passive radiators, so linking the box afterwards keeps the design's volume.
+- Build → Used by now sizes the box for the design you pick, so its volume and tuning don't change when you link it.
+- Multi-way Layout: a dome tweeter's default place leaves room for its frame; moving a driver clear of a chamber never puts it off the baffle, and a driver past the edge is flagged.
+- Multi-way: when two ways' usable ranges don't meet, a notice says the crossover point falls in the gap, with a fix.
+- A driver picked from "I have a speaker driver" also resizes Build's box for it; way tabs no longer overflow on mid-size screens.
+- Build › Side section: an MTM's two depth labels no longer drawn over each other.
+### Changed
+- Calmer fields: the edges of number fields, dropdowns, steppers and switches are dimmer, so the values stand out.
+- The transmission line and MLTL guides are worked through on the lines the app's presets make now, with how much stuffing trades bass for smoothness.
+- Privacy page: lists the count for giving a port a bend in Boxes (it was already sent). Three guides: small text corrections.
+- Guides, questions and answers, and the README name this version's controls, and their pictures show the new theme.
+- The privacy page lists more of what the usage stats count, such as which setting is changed. What is sent hasn't changed.
+- The share pictures of driver pages carry the new logo.
+- New graphite theme: calmer dark panels, teal accents, clearer inputs and stronger curves.
+- A new logo: the app icon has a bigger, brighter speaker, and the browser tab, the app and the website header show a flat version that stays clear at small sizes.
+- The app's first download is about 40 kB smaller (14 kB zipped): the submit form and the XSim importer load when they're used.
+- Page titles in search results fit in about 60 characters: driver pages lead with the driver (B&C, not B&C Speakers), calculators and guides with the topic, and the site's name only where it fits.
+- Usage stats tell apart opening the app from a calculator, a driver page or a guide, a driver page's Compare in the app link, Find similar drivers picks and arrow-key nudges ([privacy](https://speakerboxgenius.com/privacy/)).
+- System charts of a bass-only speaker run 10–500 Hz; the summary lists a bandpass's front chamber first and shortens long box names; phone charts fit wider y labels.
+- Driver database: the data check fails a brand or model name over 80 characters, a note over 500, or a line break or tab in any field.
+- Spreadsheet and parts list CSV files: a name starting with =, +, -, @, a tab or a carriage return is written with a leading ' so spreadsheets read it as text, and the # header line is one quoted cell.
+- Dropdown menus: new colours for the open list, its edge, group headings, text, the picked row and its tick.
+- Scrollbars are thin and drawn in the app's colours instead of the browser's default look.
+- Build no longer suggests window braces: the cut list, drawings, 3D view, PDFs and FreeCAD macro leave bracing to you. **Bracing** in the volume calculator still sets the volume it takes.
+- System opens about twice as fast on a multi-way speaker: it shows the sum Checks already worked out in the background, and the baffle step is worked out with the sum.
+- Build: a way of two drivers sits either side of the way above it (an MTM pair) by default, and the drivers' table lists both drivers.
+- System › Apply starting point sets each way's polarity to whichever sums flatter through the crossover: the demo woofer + SB29RDAC tweeter no longer dips 12 dB at it.
+- On phones, every picker opens as a window in the middle of the screen: presets (with their curves), sheet sizes, a way's box and role, port walls and the charts' Show pickers.
+- System › Response: the Link view toggle is gone. Share now checks a link's smoothed file copies itself and says by how much they move the sum, only when that's over 0.5 dB.
+- Guides draw every chart full width, one per row, where charts sat side by side too small to read.
+- The app's footer is a card: logo and name, one line on what it is, the licence, and four link columns (Start here, Learn, Project, Help) with the same links.
+- The model's limits moved from the footer into System › Settings › Simulation ⋯ › Help (Model); the footer no longer repeats the box losses.
+- Phones: the **Share this design** card at the end of the page is gone; Share is in the Menu.
+- Chart headers: dropdowns look like pills and show just their value ("Watts", "mm"); Air distortion reads **Power | Max SPL**; on phones, System charts are picked with the tabs.
+- System › Response: Phase, Reverse nulls and Targets are one joined pill (the look of the Relative | dB SPL switch), so they fit one line on a phone.
+- A part added from a way's **Add part…** menu lights up for a moment, so you see where it went.
+- A more compact layout: smaller fields and rows, a narrower side panel (more room for charts), chips in chart headers, a tighter results table. Touch keeps 44 px tap areas.
+- Add a way and Start with a driver are two short steps: what it does, then the driver and its box. Each fits a phone screen.
+- Transmission line: **Compare types** opens in its own window: a table with a bar under each value (cards on a phone) and **Apply** on every row.
+- Transmission line: the **Find best line** result is a framed block with value rows and **Use it** beside its title. Stuffing: **Fit to a measured impedance sweep** says what it does and has full-width buttons.
+- One driver: while its box is the untouched default, baffle step, diffraction and directivity use the cabinet Build would make, not the default 40 × 50 × 45 cm box.
+- Each card's help is in its ⋯ menu (Help, last before Delete), listing every fold row's fields; explanation lines moved there, so cards show only values and state.
+- A problem beside a field is a marker before its label, with its text and fixes in Checks; Checks lists each fix on its own row, and Accept is now Ignore.
+- System › Parts lists every way's parts, under each way's name; the network drawing moved to Ways' Schematic chart. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/)
+- Directivity horizontal is no longer one of System's first six charts: pick it from any chart's title.
+- The tweeter and super-tweeter driver picker shows **Sens dB** (2.83 V / 1 m, the datasheet's or from T/S) in place of EBP, Vas and Vd.
+- The tagline names VituixCAD too, and the site footer calls it a loudspeaker design studio. The app menu's Roadmap link is gone.
+- System: the hard-load note reads "EPDR 0.5 Ω"; Match levels says what it changed, with Undo; a shallow reverse null has a Show button to the upper way's Acoustic offset.
+- Add a way grows a cabinet whose front is too small for its drivers (height, and width if needed), works out the depth again and says so in the toast, with Undo.
+- Checks' card reads "Drive · No drive limit is passed" instead of "All clear · Nothing over a limit" while another red row (a port that can't fit…) is open.
+- A tweeter's Response chart has no Edit button: nothing on it can be dragged.
+- Faster redraws: transmission lines about twice as fast (six times with port compression on), and System about four times after a crossover or box edit.
+- System's Crossover card is live: a new point, filter type, Zobels or baffle step remakes the parts at once until you change a part by hand; then a line says what the parts are for.
+- The app starts sooner on slow phones and tablets, with a loading bar in place of a page of text while it loads.
+- After you pick a driver, its button says "Loading …" with a turning ring until the driver is in, so a slow tablet doesn't look stuck.
+- The driver picker on a mid, tweeter, full-range or mid-bass way opens on that way's driver types; the chip shows every driver, and a search counts the ones it hides.
+- Speaker bar: tabs are one width with short second lines (a way's box, the driver in its tooltip), and **+ Add** sits before System.
+- System's impedance chart (What the amplifier sees) has a Phase switch: the impedance phase, dashed, on a −90…90° scale on the right.
+- Build's Front view is drawn like the Side section: the cabinet's outline on a dark panel, square corners, drivers as light outlines, and both views at one scale.
+- Build fits any screen from a phone to 4K: front and side section side by side, the sheet layout beside the cut list, layout warnings next to the drawings.
+- The cut list names each part's cutouts and where to mark them, lists assembly steps, and picks the sheet size from a menu; Export sits in its head.
+- Build's new Mounting card sets each way's cutout, mount and flush (and the flange depth where the data only estimates it), the passive radiators' position and each group's mounting.
+- A little more space between a field and the note under it.
+- Build's front: a **Move drivers** switch unlocks dragging, so phones scroll over the drawing and nothing moves by accident.
+- The way's **In the speaker** card is gone: **Used as** is in the Driver card, **Remove the …** on the way's System card; the way buttons keep the box name whole.
+- Box cards: the colour dot shows or hides a box on the charts, a speaker icon puts it in the speaker, and the chevron sits at the end, as on the rows under it.
+- Every card's content starts the same distance under its title band (8 px), and ends the same distance above the card's edge.
+- Every card's title row sits on a band, like the folding rows under it, so where each card starts is easier to see: the charts and System's way cards too.
+- Build: the 3D view is only in the Views card; the 3D switch in Box › Outside size (and the car wedge's Drawing › 3D) is gone.
+- Easier to read: darker canvas, softer white text, grey labels so values lead, visible field edges, darker section headers, plain-case card titles, 14 px inputs and clearer chart ticks.
+- Charts, Checks and the summary follow the kit: unit switches, the chart editor (filters as chips, Add as a menu), the status strip and over-limit links.
+- The desktop drive value is a number box beside the slider; type a value and press Enter.
+- Line profile, 3D view and directivity controls come from the kit: sliders, chips and switches like the rest.
+- A port or PRs that don't fit the wall their Position asks for: the box card says where Build puts them and sets that Position in one tap, so the charts match the cabinet.
+- On desktop the Speaker bar (ways, System, Build, Checks) stays at the top of the window while the charts scroll; the drive bar and the side panel sit under it.
+- The transmission line card lines up like the other box cards: presets as chips, Set line length under Tune to, and Fold, Pressure and Hornresp as folding rows.
+- System's way cards line up too: Driver and Response are rows on the controls' edge, the crossover has its heading, and Baffle FRD… sits in Add part….
+- The driver and passive-radiator pickers open from a field like the other choices, and the database list's spacing and tags follow the rest of the app.
+- T/S editor: the datasheet paste box and its buttons follow the kit, and a datasheet's small rounding differences fold into one row.
+- Find a PR and Best tuning: the goal and box choices are one switch, the tuning and options are rows like Settings, results sit in even cards, and "Why not the others" folds like the other sections.
+- Phones: the drive sheet's Watts | Volts is a switch like the others, with the quick choices under "Set the drive to".
+- Start a new project and the design assistant follow the rest of the app: big tiles, chips for box types and brands, switches for Sort by and Show.
+- Open / Import: Choose a file is one button at the foot of the window, and the recent list and drop zone follow the kit.
+- Getting started and the opened-from-a-link note use the app's card and note styles.
+- Measure from an impedance sweep: rows like the T/S editor, fitted values as readouts, and one Use these values button.
+- XSim import: a way's parts list, cut short on narrow screens, shows in full on hover.
+- Submit to database: "send it anyway" is a switch like the app's other on/off choices.
+- Trace from datasheet: Next is the main button only once it can be used, so the window shows one main action at a time.
+- A multi-way way's In the speaker card: Box, Crossover and Built in are rows that wrap a long value, and Add a box… is a button.
+- Save & Export: the box list uses switches, the options are rows like Settings, and the format list is a kit part (a side list on wide screens, pills on phones).
+- Share design follows the kit: one button style throughout, the copy buttons say Copied with a tick, and Save & Export is a button in the footer.
+- The drive bar's W | V is a switch like the others and its slider and phone value button come from the kit.
+- Tab bars (controls, phone bottom bar, chart tabs) share one kit tab and the app's spacing and text sizes.
+- System's drive bar asks first: **Charts at: Your drive | 2.83 V**; at 2.83 V the drive's controls step aside. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/#what-the-app-simulates-for-each-way)
+- System › Mounting says why a new single-driver project starts **In a wall** (as WinISD and Hornresp) and that speakers with a crossover start **Free-standing**.
+- System's charts follow the **Power** bar, now above them too, as on the way tabs; **2.83 V reference** shows them at 2.83 V. Every way gets one amplifier voltage. [Guide](https://speakerboxgenius.com/guides/box-to-crossover/#what-the-app-simulates-for-each-way)
+- **Fb is typed**: press Enter and the port is cut (or the PRs' mass set) for it; out of reach, it says why. **Tune to** and **Set length/mass** are gone.
+- A new **Vb keeps the box's tuning**, as in WinISD: the port is re-cut (or the PRs' mass re-set) and a line under Fb says what changed.
+- A new port size, flare or number of ports, or a new PR model or count, keeps the tuning too; typing the Length or Added mass still sets it by hand.
+- **Size all** gives a PR box still holding the example PR the best PR in the database for the box, and says when your own PRs move less air than the driver.
+- The passive radiator database shows each PR's **Vd** (Sd × Xmax), sortable.
+- Driver database: the driver-base entries were checked against its newest version (6 Nov 2026); no values changed.
+- The logo and name at the top of the app open **Start a new project**, like **+ New**.
+- Measured card: one Add menu (response, impedance, trace a chart), an eye to show or hide each curve, and Level / Match to rows like every other panel; tap-sized on phones.
+- Site pages: on phones the section links fold into a **Menu** next to Open the app; calculator fields are compact with a mouse and right-align their numbers.
+- Build: the front, side section and 3D view share one **Views** card (Front · Side · 3D), and the 3D controls are full-width rows with a **Reset view** button.
+- A port check (pipe resonance, chuffing, room to fit) sits right under the value it checks.
+- Phones: messages sit above the bottom bar with their buttons in a row under the text; Share's **Copy link** and Open's **Choose a file** stay pinned at the bottom of the window.
+- Tablets from 768 px get the desktop layout with a narrower panel; on wide screens notes keep a readable width and the Power slider stops stretching.
+- Multi-way: a way's **Box in the speaker** is picked at the top of its In the speaker card (it left the Speaker bar); a tweeter with no box shows its name, not a one-tab row.
+- On phones the header keeps Undo, Redo and the Menu; New project and **Share** are in the Menu, and Share also sits under the charts.
+- Add a way: a midrange now starts in a chamber in the woofer's box (one cabinet, one cut list); its own sealed box is still one tap away.
+- A dome with Le above 0.3 mH gets a check-the-datasheet warning; the coil model no longer calls every Le "Datasheet values".
+- A way of a multi-way speaker shows Driver · Boxes (Driver only for a dome with no box, with "Add a box…") and an In the speaker card: its box, crossover and where it's built.
+- Multi-way **System & crossover** is now Ways · Parts · Settings: Input (high-pass, EQ) → crossover → ways (with acoustic offset, polarity) → Listening; one set of settings for the speaker.
+- One click into a number box selects the number, so typing replaces it; clicking its unit goes to the box too.
+- System → Parts: the amplifier is labelled "Your amplifier (for part ratings)"; the power at the top drives the charts only.
+- Usage stats also say what slowed the page, which start option was picked, whether a driver search found anything and if this browser visited before ([privacy](https://speakerboxgenius.com/privacy/)).
+- Fitting parameters from an impedance file now works for tweeters (resonance above 500 Hz).
+- BishopSound drivers are re-read from BishopSound's datasheets every month, so they follow BishopSound's own updates.
+- Nine Dayton Audio tweeters that only played their files now simulate, fitted to Dayton's own impedance and response files (this also fixes the DC28FS-8's Le).
+- Add a way: a tweeter or super-tweeter no longer shows "Usual" on "In the cabinet" (no box is usual for them).
+- System's first open shows a loading bar in its charts' places ("Working out the speaker") instead of a blank page until the charts arrive.
+- Save & Export has a Build group: Workshop pack, Cut list, Parts list and FreeCAD macro, each the same export as in Build and System › Parts.
+- Driver lists show an Xmax under 1 mm with two decimals (a tweeter's 0.25 mm no longer reads 0.3).
+- **Less clutter**: every row is a label and one control. Help lives in each card's ⋯ menu, with every fold row's fields; menus end with Delete or Remove.
+- Problems beside a value are markers that open Checks. Checks' buttons sit one per row, and **Accept** is now **Ignore**.
+- Option cards (Settings, Mounting, Shape, Coil model and more) are dropdowns that keep each choice's tag and line; a port's notes are notices at the foot of its fold.
+- A way's card: Response is one field, Level, Acoustic offset and Polarity fold into **Alignment**, and Round to E12 and Remove are in its ⋯.
+- Transmission line: a **Preset** dropdown at the top, and **Fb** is the tuning you type (it rescales the line); Compare types and Find best line sit under it.
+- Chart headers: **Show: mm ▾** and **Show: SPL ▾** pickers, the drive's unit switches W ↔ V, and System's Response options are toggle chips.
+- On a phone, System's charts show the first chart, the Power bar, then one chart at a time by tab, as a way's do.
+- Phones: the ways, Add a way, System, Build and Settings are one switcher at the start of the bottom bar, in reach while you scroll; the summary's table is tidier and fits the screen.
+- Build: line, open-baffle and infinite-baffle builds have **Speakers** 1 / 2 on their Box card, and the board cut lists count for both.
+- Crossover parts .csv: a **Qty** column (2 for a pair), the value as one part's.
 
 ## 1.4.0 (2026-11-25)
 

@@ -33,3 +33,15 @@ test("frequency labels thicken as a decade gets more room", () => {
   assert.deepEqual(wide.minor, [60, 80, 90, 600, 700, 800, 900].filter((f) => f <= 500));
   assert.deepEqual(freqTicks(20, 20000, 200).labels.slice(-4), [3000, 5000, 10000, 20000]);
 });
+
+test("frequency labels on a phone's shrunk drawing leave room for the scaled-up text", () => {
+  // A 360 px phone chart: the 640-unit drawing with its text 1.78 × bigger.
+  const phone = freqTicks(10, 20000, 175, 1.78).labels;
+  const x = (f: number) => Math.log10(f) * 175;
+  const text = (f: number) => (f >= 1000 ? `${f / 1000}k` : String(f)).length;
+  for (let i = 1; i < phone.length; i++) {
+    const [a, b] = [phone[i - 1]!, phone[i]!];
+    assert.ok(x(b) - x(a) >= ((text(a) + text(b)) / 2) * 7.6 * 1.78, `${a} and ${b} touch`);
+  }
+  assert.ok(phone.includes(100) && phone.includes(1000) && phone.includes(10000));
+});

@@ -13,6 +13,13 @@ import { driverExtras } from "./importReport.ts";
 /** The fields a driver slot has (the main driver's, or the comparison driver's). */
 export type DriverFields = Pick<AppState, "driverName" | "driverOrigin" | "nominal_ohms" | "ts" | "le_mh" | "l2_mh" | "r2_ohm" | "semi" | "fdd" | "xmax_mm" | "pe_w" | "dvc">;
 
+/**
+ * Two states show different drivers in a slot (another name or database entry): after an undo or
+ * redo that does this, the last import's report is about a driver no longer shown (#1254).
+ */
+export const otherDriver = (a: Pick<AppState, "driverName" | "driverOrigin">, b: Pick<AppState, "driverName" | "driverOrigin">): boolean =>
+  a.driverName !== b.driverName || a.driverOrigin !== b.driverOrigin;
+
 /** What the app needs of a database driver while it's in use: its name, published values and specs link. */
 export interface DriverSource {
   id: string;

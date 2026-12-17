@@ -152,7 +152,7 @@ async function update() {
   keep.innerHTML = keepUpHtml(i, r);
   open.hidden = false;
   const s = { ...driverState(), designs: [prDesignOf(i, r, prName === "your passive radiator" ? "Passive radiator" : prName)] };
-  open.href = `/#${await encodeStateShort(s)}`;
+  open.href = `/app/#${await encodeStateShort(s)}`;
   query.save({ r: prId, d: driver?.id ?? "" }, prId ? PR_FIELDS : []);
 }
 

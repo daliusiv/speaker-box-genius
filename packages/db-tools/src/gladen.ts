@@ -130,6 +130,11 @@ export function parsePage(html: string, url: string): SheetRow | { skip: string 
   const subSize = sub ? model.match(/(?:SSWX?|GS|ZETA|PRO|AERO)\s*0?(\d{1,3})/)?.[1] : undefined;
   const named = INCHES[Number(model.match(/(\d{2,3})/)?.[1])]; // "GAMMA GW165", "ZETA ZM 80"
   const size_in = mm ? INCHES[mm] ?? Math.round((mm / 25.4) * 2) / 2 : subSize ? (subSize === "65" ? 6.5 : Number(subSize)) : named;
+  // "Material: Staubschutzkappe: Aluminium Schwingspulenträger: CFK Spider: Conex Membran: Aluminium Sicke: NBR Korb: Aluminum Daten: …"
+  const material = (label: string) => sec.match(new RegExp(`${label}:\\s*([^:]+?)(?=\\s+[A-ZÄÖÜ][\\wäöüß-]*:)`))?.[1]?.trim();
+  const cone = material("Membran");
+  const surround = material("Sicke");
+  const frame = material("Korb");
   return {
     model,
     url,
@@ -157,7 +162,13 @@ export function parsePage(html: string, url: string): SheetRow | { skip: string 
       return m ? Math.min(Number(m[1]), Number(m[2] ?? m[1])) : undefined;
     })(),
     cutout_mm: firstNumber(sec.match(/(?:Einbau-?Ø|Einbaudurchmesser|Installation diameter)\s*:\s*(\d+(?:[.,]\d+)?)/i)?.[1]),
+    // Einbautiefe: the depth behind the mounting surface, so the mounting depth.
     depth_mm: firstNumber(sec.match(/(?:Einbautiefe|Installation depth)\s*:\s*(\d+(?:[.,]\d+)?)/i)?.[1]),
+    frame_od_mm: firstNumber(sec.match(/(?:Außendurchmesser|Outer diameter)\s*:\s*(\d+(?:[.,]\d+)?)\s*mm/i)?.[1]),
+    vc_mm: firstNumber(sec.match(/(?:Schwingspulendurchmesser|Voice coil diameter)\s*:\s*(\d+(?:[.,]\d+)?)\s*mm/i)?.[1]),
+    ...(cone ? { cone_material: cone } : {}),
+    ...(surround ? { surround_material: surround } : {}),
+    ...(frame ? { frame_material: frame } : {}),
     ...(note ? { note } : {}),
   } as SheetRow;
 }

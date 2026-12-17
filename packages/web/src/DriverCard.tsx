@@ -1,9 +1,12 @@
-import { useRef, type ReactNode } from "react";
+import { useContext, useRef, type ReactNode } from "react";
+import { withLoading } from "./loading.ts";
+import { ChecksContext, IssueLine } from "./Checks.tsx";
 import type { AppState } from "./state.ts";
+import { unusualDomeLe } from "./speaker.ts";
 import type { NameKind } from "./driverName.ts";
 import { ModifiedLine } from "./ModifiedLine.tsx";
 import { Icon } from "./Icon.tsx";
-import { Button, ButtonLink, Chip, collectHelp, FieldRow, HelpButton, Menu, Notice, NumberField, RadioCards, Readout, Section, Segmented, Select, Sheet, Stepper, TextField, type MenuItem } from "./ui/index.ts";
+import { Button, ButtonLink, CardHead, cardMenu, collectHelp, FieldRow, HelpButton, HelpScope, Menu, MenuSelect, useCardHelp, Notice, NumberField, Readout, Section, Segmented, Sheet, Stepper, TextField, type MenuItem } from "./ui/index.ts";
 
 /**
  * The Driver tab's card: the driver, how many, then one row per group of settings (each shows
@@ -18,10 +21,14 @@ export interface DriverCardProps {
   phone: boolean;
   /** The manufacturer's page, when the driver came from the database. */
   specs?: { url: string; title: string };
+  /** The card's own ⋯ items, before Help (Find similar drivers). */
+  menu?: readonly MenuItem[];
   /** The database picker for the main driver (DriverBrowser). */
   picker: ReactNode;
   /** Plausibility flag and other notes about the driver itself. */
   notes?: ReactNode;
+  /** The way's place in the speaker, under the picker: Used as, and Add a box for a way with none. */
+  inSpeaker?: ReactNode;
   /** A database driver whose values were changed: what changed, and a reset to the database's values. */
   modified?: Modified | null;
   /** The driver's name, first in Edit T/S: fixed for a database driver, editable otherwise. */
@@ -65,8 +72,13 @@ const num = (v: number) => String(Number(v.toPrecision(4)));
 
 export function DriverCard(p: DriverCardProps) {
   const { state: s, set } = p;
+  const checks = useContext(ChecksContext);
+  // T/S still missing is a Checks issue (the editor still says what's needed while it's open).
+  const missingId = checks?.issues.some((i) => i.id === `missing_ts:${checks.wayId}`) ? `missing_ts:${checks.wayId}` : null;
   const card = useRef<HTMLElement>(null);
   const tsBox = useRef<HTMLDivElement>(null);
+  // ⋯ › Help: the whole card, each fold row under its title; the phone's T/S sheet keeps its own ⓘ (#1345 items 2, 30).
+  const help = useCardHelp({ root: card, title: "Driver", icon: "speaker", only: (el) => !el.closest(".ui-sheet") });
   const tsOpen = p.ts.open;
   // One row: the typed / calculated key, then every action in one menu (fill from, submit, clear).
   const tools = (
@@ -117,27 +129,48 @@ export function DriverCard(p: DriverCardProps) {
   const unitsLabel = s.isobaric ? "Pairs" : "Number of drivers";
 
   return (
+    <HelpScope.Provider value>
     <section ref={card} className="ui-card dv-card" aria-labelledby="dv-title">
-      <div className="ui-card-head">
-        <h2 className="ui-card-title" id="dv-title">
-          Driver
-        </h2>
-        {p.specs && <ButtonLink href={p.specs.url} target="_blank" icon="datasheet" label={p.specs.title} />}
-        <Button variant="ghost" icon="sliders" aria-expanded={tsOpen} onClick={() => p.ts.onOpenChange(!tsOpen)}>
-          Edit T/S
-        </Button>
-        <HelpButton className="ui-card-help" title="Driver" icon="speaker" collect={() => collectHelp(card.current, { skipRows: true, only: (el) => !el.closest(".ui-sheet") })} />
-      </div>
-
-      <div className="dv-body">
-        {p.picker}
-        {p.notes}
-        {p.ts.attention && !tsOpen && (
-          <Notice tone="warn">
-            {p.ts.attention}{" "}
-            <Button variant="ghost" size="sm" onClick={() => p.ts.onOpenChange(true)}>
+      <CardHead
+        title={
+          <h2 className="ui-card-title" id="dv-title">
+            Driver
+          </h2>
+        }
+        actions={
+          <>
+            {p.specs && <ButtonLink href={p.specs.url} target="_blank" icon="datasheet" label={p.specs.title} />}
+            <Button variant="ghost" icon="sliders" aria-expanded={tsOpen} onClick={() => p.ts.onOpenChange(!tsOpen)}>
               Edit T/S
             </Button>
+            <Menu label="More for Driver" icon="more" iconOnly align="end" items={() => cardMenu({ items: p.menu, help: help.item() })} />
+          </>
+        }
+      />
+
+      <div className="dv-body">
+        <div>
+          {p.picker}
+          {p.inSpeaker}
+        </div>
+        {p.notes}
+        {missingId && !tsOpen && (
+          <IssueLine id={missingId}>
+            <Button size="sm" onClick={() => p.ts.onOpenChange(true)}>
+              Edit T/S
+            </Button>
+          </IssueLine>
+        )}
+        {p.ts.attention && !missingId && !tsOpen && (
+          <Notice
+            tone="warn"
+            actions={
+              <Button size="sm" onClick={() => p.ts.onOpenChange(true)}>
+                Edit T/S
+              </Button>
+            }
+          >
+            {p.ts.attention}
           </Notice>
         )}
       </div>
@@ -191,7 +224,7 @@ export function DriverCard(p: DriverCardProps) {
         </FieldRow>
         <FieldRow
           label="Thermal resistance"
-          help="How many °C the voice coil rises per watt it takes (R_th, K/W), to the air around the driver. Leave it empty to work it out from Pe: the power that holds the coil at its max temperature, (max − 20) / Pe. Used by Settings → Voice coil (Heated by the drive, and Power rating vs Coil temperature)."
+          help="How many °C the voice coil rises per watt it takes (R_th, K/W), to the air around the driver. Leave it empty to work it out from Pe: the power that holds the coil at its max temperature, (max − 20) / Pe. Used by System → Settings → Voice coil (Heated by the drive, and Power rating vs Coil temperature)."
         >
           {(id) => (
             <NumberField
@@ -213,17 +246,22 @@ export function DriverCard(p: DriverCardProps) {
         <FieldRow label="Le" help="Voice-coil inductance from the datasheet. It makes the impedance rise with frequency and rolls off the top end; Settings can leave it out, like WinISD.">
           {(id) => <NumberField id={id} value={s.le_mh} unit="mH" min={0} onChange={(v) => v !== undefined && set("le_mh", v)} />}
         </FieldRow>
-        <div data-help="How the voice coil's inductance is modelled. Le (with the optional L2 and R2) is the usual datasheet way. Semi-inductance is Hornresp's model (Thorborg and Futtrup): Re + Leb + (Le ∥ Rss ∥ Ke·√jω), which follows a real coil's impedance from a measured sweep more closely; its values come from fitting tools or forum posts." data-help-title="Coil model">
-          <RadioCards<"le" | "semi">
-            legend="Coil model"
-            value={s.semi ? "semi" : "le"}
-            options={[
-              { value: "le", title: "Le (+ L2/R2)", description: "Datasheet values", aside: <Chip>Default</Chip> },
-              { value: "semi", title: "Semi-inductance", description: "Fitted, like Hornresp" },
-            ]}
-            onChange={(m) => set("semi", m === "semi" ? (s.semi ?? { leb_mh: 0, le_mh: s.le_mh, ke: 0, rss_ohm: 0 }) : undefined)}
-          />
-        </div>
+        {unusualDomeLe(s) && <IssueLine id={`le_dome:${checks?.wayId ?? ""}`} />}
+        <FieldRow label="Coil model">
+          {(id) => (
+            <MenuSelect<"le" | "semi">
+              id={id}
+              label="Coil model"
+              help="How the voice coil's inductance is modelled. Le (with the optional L2 and R2) is the usual datasheet way. Semi-inductance is Hornresp's model (Thorborg and Futtrup): Re + Leb + (Le ∥ Rss ∥ Ke·√jω), which follows a real coil's impedance from a measured sweep more closely; its values come from fitting tools or forum posts."
+              value={s.semi ? "semi" : "le"}
+              options={[
+                { value: "le", label: "Le (+ L2/R2)", tag: "Default", description: "The usual model: from the datasheet or fitted to an impedance curve" },
+                { value: "semi", label: "Semi-inductance", description: "Fitted, like Hornresp" },
+              ]}
+              onChange={(m) => set("semi", m === "semi" ? (s.semi ?? { leb_mh: 0, le_mh: s.le_mh, ke: 0, rss_ohm: 0 }) : undefined)}
+            />
+          )}
+        </FieldRow>
         {s.semi ? (
           <>
             <FieldRow label="Re′" help="Semi-inductance model: the coil's resistance in this model (Hornresp's Re′), when fitted apart from Re. 0 = Re. Bl stays as the T/S give it.">
@@ -252,17 +290,21 @@ export function DriverCard(p: DriverCardProps) {
             </FieldRow>
           </>
         )}
-        <div data-help="How the suspension's losses are modelled. From Qms: one resistance (Rms), the usual T/S way. Frequency-dependent damping is Hornresp's FDD model: the suspension's compliance becomes complex (Cms − j·Ams), a loss that stays the same fraction of its stiffness at every frequency, as rubber and foam surrounds behave, plus its own Rms. It mostly changes the impedance peak and the response near Fs." data-help-title="Suspension losses">
-          <RadioCards<"qms" | "fdd">
-            legend="Suspension losses"
-            value={s.fdd ? "fdd" : "qms"}
-            options={[
-              { value: "qms", title: "From Qms", description: "One resistance, the T/S way", aside: <Chip>Default</Chip> },
-              { value: "fdd", title: "Frequency-dependent", description: "FDD, like Hornresp" },
-            ]}
-            onChange={(m) => set("fdd", m === "fdd" ? (s.fdd ?? { rms: 0, ams_mm_per_n: 0 }) : undefined)}
-          />
-        </div>
+        <FieldRow label="Suspension losses">
+          {(id) => (
+            <MenuSelect<"qms" | "fdd">
+              id={id}
+              label="Suspension losses"
+              help="How the suspension's losses are modelled. From Qms: one resistance (Rms), the usual T/S way. Frequency-dependent damping is Hornresp's FDD model: the suspension's compliance becomes complex (Cms − j·Ams), a loss that stays the same fraction of its stiffness at every frequency, as rubber and foam surrounds behave, plus its own Rms. It mostly changes the impedance peak and the response near Fs."
+              value={s.fdd ? "fdd" : "qms"}
+              options={[
+                { value: "qms", label: "From Qms", tag: "Default", description: "One resistance, the T/S way" },
+                { value: "fdd", label: "Frequency-dependent", description: "FDD, like Hornresp" },
+              ]}
+              onChange={(m) => set("fdd", m === "fdd" ? (s.fdd ?? { rms: 0, ams_mm_per_n: 0 }) : undefined)}
+            />
+          )}
+        </FieldRow>
         {s.fdd && (
           <>
             <FieldRow label="Rms (FDD)" help="FDD model: the suspension's viscous resistance, in place of the Rms from Qms.">
@@ -291,7 +333,11 @@ export function DriverCard(p: DriverCardProps) {
                 { value: "standard", label: "Normal" },
                 { value: "isobaric", label: "Isobaric" },
               ]}
-              onChange={(x) => set("isobaric", x === "isobaric")}
+              onChange={(x) => {
+                const l = withLoading(s, x === "isobaric");
+                set("isobaric", l.isobaric);
+                if (l.drivers !== s.drivers) set("drivers", l.drivers);
+              }}
             />
           )}
         </FieldRow>
@@ -329,12 +375,14 @@ export function DriverCard(p: DriverCardProps) {
           <>
             <FieldRow label="Values are for" help="Datasheets for DVC drivers give T/S values for one coil or for both coils wired a certain way. Say which, so the wiring below is calculated correctly.">
               {(id) => (
-                <Select<"one" | "parallel" | "series">
+                <MenuSelect<"one" | "parallel" | "series">
                   id={id}
+                  label="Values are for"
+                  helpOptions={false}
                   value={s.dvc.entered}
                   options={[
-                    { value: "parallel", label: "Both coils in parallel" },
-                    { value: "series", label: "Both coils in series" },
+                    { value: "parallel", label: "Both coils in parallel", short: "Parallel" },
+                    { value: "series", label: "Both coils in series", short: "Series" },
                     { value: "one", label: "One coil" },
                   ]}
                   onChange={(entered) => set("dvc", { ...s.dvc, entered })}
@@ -410,16 +458,18 @@ export function DriverCard(p: DriverCardProps) {
                 Stop comparing
               </Button>
             </div>
-            <FieldRow label="Its drivers" help="How many of the comparison driver share each box: the same as the main driver (like for like), or its own number, to compare one 15″ with two 10″.">
+            <FieldRow label="Its drivers">
               {(id) => {
                 const c = s.compare!;
                 const counts = [1, 2, 3, 4, 6, 8];
                 return (
-                  <Select<string>
+                  <MenuSelect<string>
                     id={id}
+                    label="Its drivers"
+                    help="How many of the comparison driver share each box: the same as the main driver (like for like), or its own number, to compare one 15″ with two 10″."
                     value={c.drivers === undefined ? "same" : String(c.drivers)}
                     options={[
-                      { value: "same", label: `Same as main (${s.drivers})` },
+                      { value: "same", label: `Same as main (${s.drivers})`, short: `Same (${s.drivers})` },
                       ...counts.map((n) => ({ value: String(n), label: `${n}` })),
                       ...(c.drivers !== undefined && !counts.includes(c.drivers) ? [{ value: String(c.drivers), label: String(c.drivers) }] : []),
                     ]}
@@ -452,6 +502,8 @@ export function DriverCard(p: DriverCardProps) {
           <p className="hint dv-note">Shown as faint dashed curves in every box.</p>
         )}
       </Section>
+    {help.sheet}
     </section>
+    </HelpScope.Provider>
   );
 }

@@ -21,6 +21,33 @@ import { prBody, prTitle } from "./prBody.ts";
 import { verifyTurnstile } from "./turnstile.ts";
 
 export const MAX_BODY = 16 * 1024;
+/** The most bytes MAX_BODY characters can take in UTF-8 (3 per UTF-16 unit): no body the character limit lets through is refused by bytes. */
+export const MAX_BYTES = MAX_BODY * 3;
+
+/** The request's body as text, or null once it passes `max` bytes (the rest is never read). */
+export async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(n);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
 
 export interface Deps {
   fetch: typeof fetch;
@@ -93,8 +120,13 @@ export async function handle(req: Request, env: Env, deps: Deps = defaultDeps): 
   if (req.method !== "POST") return json(405, { ok: false, code: "method" });
   if (!okOrigin) return fail(403, "origin", `Submissions from ${origin || "this page"} aren't allowed.`, origin || "*");
 
-  const text = await req.text();
-  if (text.length > MAX_BODY) return fail(413, "too-large", "The submission is too large.", okOrigin);
+  // Never read more than a submission can be (#1209): a declared length over the limit is refused
+  // before reading, and a body without one is read only up to the limit.
+  const tooLarge = () => fail(413, "too-large", "The submission is too large.", okOrigin);
+  const declared = Number(req.headers.get("content-length") ?? NaN);
+  if (declared > MAX_BYTES) return tooLarge();
+  const text = await readCapped(req, MAX_BYTES);
+  if (text === null || text.length > MAX_BODY) return tooLarge();
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -156,9 +188,8 @@ export async function handle(req: Request, env: Env, deps: Deps = defaultDeps): 
       // A new brand changes "N brands" in the README and docs: same pull request, or CI's counts check fails.
       const all = await gh.paths();
       const totals = totalsFromPaths([...all, ...files.map((f) => f.path)]);
-      for (const p of all.filter(isCountFile)) {
-        const before = await gh.fileText(p);
-        if (before === null) continue;
+      // All the count files in one request (#1321): one each ran past Workers Free's 50 requests.
+      for (const [p, before] of await gh.filesText(all.filter(isCountFile))) {
         const after = fixCounts(before, totals);
         if (after !== before) files.push({ path: p, content: after });
       }

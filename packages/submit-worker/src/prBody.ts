@@ -49,6 +49,22 @@ const LABELS: Record<string, string> = {
   displacement_l: "Displacement (L)",
   cutout_mm: "Cutout (mm)",
   depth_mm: "Mounting depth (mm)",
+  cutout_rear_mm: "Rear-mount cutout (mm)",
+  cutout_w_mm: "Cutout width (mm)",
+  cutout_h_mm: "Cutout height (mm)",
+  depth_overall_mm: "Overall depth (mm)",
+  frame_od_mm: "Frame ⌀ (mm)",
+  frame_w_mm: "Frame width (mm)",
+  frame_h_mm: "Frame height (mm)",
+  flange_mm: "Flange (mm)",
+  magnet_od_mm: "Magnet ⌀ (mm)",
+  magnet_h_mm: "Magnet height (mm)",
+  bolt_circle_mm: "Bolt circle ⌀ (mm)",
+  bolt_holes: "Mounting holes",
+  bolt_hole_mm: "Hole ⌀ (mm)",
+  dome_mm: "Dome ⌀ (mm)",
+  vc_mm: "Voice coil ⌀ (mm)",
+  weight_kg: "Weight (kg)",
 };
 
 export function prTitle(b: BuiltRecord): string {

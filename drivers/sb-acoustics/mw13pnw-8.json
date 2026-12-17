@@ -18,17 +18,31 @@
     "xmax_mm": 5,
     "pe_w": 40
   },
+  "physical": {
+    "vc_mm": 30.5,
+    "weight_kg": 0.78,
+    "frame_od_mm": 132,
+    "cutout_mm": 110.6,
+    "bolt_circle_mm": 121,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 7.05,
+    "depth_mm": 63.5,
+    "depth_overall_mm": 73.6,
+    "magnet_od_mm": 63,
+    "vented_pole": true
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/5-satori-mw13pnw-8/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2021/01/5in-SATORI-MW13PNW-8.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

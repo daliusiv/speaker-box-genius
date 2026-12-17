@@ -1,0 +1,35 @@
+{
+  "brand": "GLADEN",
+  "model": "GAMMA GW130 SLIM",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 5.25,
+  "ts": {
+    "fs": 96.2,
+    "qms": 4.64,
+    "qes": 1.25,
+    "vas_l": 4,
+    "re": 2.75,
+    "sd_cm2": 87,
+    "qts": 0.98,
+    "bl": 3.09,
+    "mms_g": 7.2,
+    "pe_w": 80
+  },
+  "physical": {
+    "depth_mm": 34,
+    "vc_mm": 25.5,
+    "materials": {
+      "cone": "aramid"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-gamma-lautsprecher/gladen-gamma-gw130-slim",
+      "retrieved": "2026-12-08",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

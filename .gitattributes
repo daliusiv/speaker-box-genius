@@ -1,0 +1,4 @@
+# CHANGELOG.md: parallel pull requests each add a line under Unreleased, which conflicted on
+# every merge of main into a branch. The union driver keeps both sides' lines (local merges;
+# the changelog lint then flags a ### heading that ended up twice).
+CHANGELOG.md merge=union

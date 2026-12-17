@@ -22,7 +22,9 @@ import { validateDriver, type Driver } from "../../schema/src/index.ts";
 import { checkConsistency } from "../../engine/src/ts.ts";
 import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
 import { dropImplausible, keepExisting, reconcile, slugOf } from "./dayton.ts";
+import { coneMaterial } from "./mechanical.ts";
 import { disallowed } from "./seas.ts";
+import { getText } from "./http.ts";
 
 export const SITE = "https://accuton.com";
 export const PERMISSION_NOTE =
@@ -56,6 +58,8 @@ export interface Page {
   title: string;
   /** The features table's "Application": "Bass-Midrange", "MIDRANGE", "Passive Radiator" … */
   application: string;
+  /** The features table's "Dome material" (or cone, diaphragm): "CerAMIC", "Diamond" … */
+  domeMaterial?: string;
   /** Spec table rows: [name, symbol, value, unit]. */
   rows: string[][];
   car?: boolean;
@@ -112,7 +116,8 @@ export function parsePage(html: string, url: string, car = false): Page {
   const features = tableRows(html, /featuresTable/);
   const application = features.find((r) => /^application$/i.test(r[0] ?? ""))?.[1] ?? "";
   const rows = tableRows(html, /table-striped/).filter((r) => r.length >= 3 && r[0] && !/^specification$/i.test(r[0]));
-  return { url, title, application, rows, ...(car ? { car } : {}) };
+  const domeMaterial = features.find((r) => /^(dome|cone|diaphragm) material$/i.test(r[0] ?? ""))?.[1];
+  return { url, title, application, ...(domeMaterial ? { domeMaterial } : {}), rows, ...(car ? { car } : {}) };
 }
 
 /**
@@ -238,8 +243,15 @@ export function parseProduct(p: Page, retrieved: string): Parsed {
   const physical: NonNullable<Driver["physical"]> = {};
   const cutout = num(s.get("cutout diameter"));
   if (cutout !== undefined) physical.cutout_mm = cutout;
+  // Accuton measures from the front-most point; no mounting depth is given.
   const depth = num(s.get("overall depth"));
-  if (depth !== undefined) physical.depth_mm = depth;
+  if (depth !== undefined) physical.depth_overall_mm = depth;
+  if (overall !== undefined) physical.frame_od_mm = overall;
+  // "DIN 7984 / Ø 4.50": the screw's head and hole size, in mm.
+  const hole = num(s.get("screwfitting")?.match(/[ØO⌀]\s*(\d+(?:[.,]\d+)?)/)?.[1]);
+  if (hole !== undefined) physical.bolt_hole_mm = hole;
+  const dome = coneMaterial(p.domeMaterial);
+  if (dome) physical.materials = { cone: dome };
   dropImplausible(ts, physical, notes, size_in);
 
   let nominal = nominalOf(model);
@@ -272,14 +284,7 @@ export function parseProduct(p: Page, retrieved: string): Parsed {
 const UA = "SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with Accuton's permission)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchText(url: string): Promise<string> {
-  for (let attempt = 1; ; attempt++) {
-    const r = await fetch(url, { headers: { "User-Agent": UA } });
-    if (r.ok) return r.text();
-    if (attempt >= 3 || r.status === 404 || r.status === 403) throw new Error(`${r.status} ${url}`);
-    await sleep(5000 * attempt);
-  }
-}
+const fetchText = (url: string) => getText(url, { headers: { "User-Agent": UA } });
 
 async function crawl(delay: number): Promise<Page[]> {
   let robots = "";

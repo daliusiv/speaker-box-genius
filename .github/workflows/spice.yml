@@ -2,8 +2,10 @@ name: SPICE check
 
 # Every SPICE validation case in ngspice, against mna.py (solver agreement) and the engine.
 # docs/validation.md "Independent circuit check (SPICE)".
+# Not while a pull request is a draft or labelled `wip`: marking it ready or removing `wip` starts it.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
     paths:
       - "packages/engine/**"
       - ".github/workflows/spice.yml"
@@ -12,23 +14,30 @@ on:
     paths:
       - "packages/engine/**"
   schedule:
-    - cron: "17 4 * * 1"
+    # Late evening (UTC), so the runners are free for the PM's night runs and its 00:51 run reviews the result.
+    - cron: "17 22 * * 0"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 # A new push to a pull request cancels its run still going; pushes to main each run to the end.
+# Removing a label other than `wip` gets a group of its own so it can't cancel a real run.
 concurrency:
-  group: spice-${{ github.event.pull_request.number || github.sha }}
+  group: spice-${{ (github.event.action == 'unlabeled' && github.event.label.name != 'wip') && github.run_id || github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ngspice:
+    name: ${{ (github.event.action == 'unlabeled' && github.event.label.name != 'wip') && 'ngspice (label change)' || 'ngspice' }}
+    if: >-
+      ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'wip') &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'wip')) }}
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install ngspice

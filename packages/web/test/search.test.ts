@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { evaluatePrCandidates } from "@sbg/engine";
 import { DEFAULT_STATE, newDesign, type LineDesign, type PrDesign } from "../src/state.ts";
 import { alignmentDriver, driverInputOf, simOptionsOf, solveDriver } from "../src/sim.ts";
-import { SHOWN_PRESETS, bestLine } from "../src/lineopt.ts";
+import { SHOWN_PRESETS, bestLine, driverTextOf, lineTuning, makePreset, scoreLine, stuffingTextOf } from "../src/lineopt.ts";
 import { PROGRESS_MS, searchTicks, startSearch, type SearchJob, type SearchStep } from "../src/search.ts";
 import { checkTicks } from "./ticks.ts";
 import { loadDatabase } from "../../db-tools/src/load.ts";
@@ -96,5 +96,48 @@ test("passive radiator best tuning as a job: 0 of 1, then bestPrTuning's own ans
     const ticks = [...searchTicks(job)];
     checkTicks(ticks);
     assert.deepEqual(ticks.at(-1)!.step, { kind: "prTuning", result: bestPrTuning(driver, options) });
+  }
+});
+
+test("Best line's preview is the line as Use leaves it: retuned, and its F3 and ripple (#1254 T-043)", () => {
+  for (const id of ["tl", "otl"] as const) {
+    const start = makePreset(id, driver, line, sim, alignmentDriver(solved, s), 1, 18);
+    assert.ok(typeof start !== "string", String(start));
+    for (const goal of ["smooth", "deep"] as const) {
+      const r = bestLine(driver, start, sim, goal, 18);
+      assert.ok(r, `${id} ${goal}`);
+      const fb = lineTuning(driver, r.design, sim, 18);
+      assert.ok(r.retuned && fb !== null && Math.abs(fb / start.targetFb - 1) < 0.02, `${id} ${goal}: tuned to ${fb}, wanted ${start.targetFb}`);
+      assert.deepEqual(r.score, scoreLine(driver, r.design, sim, 18));
+    }
+  }
+});
+
+test("Best line's value rows: where the driver sits and what is stuffed, in words (#1411 B3)", () => {
+  assert.equal(driverTextOf(0, false), "At the closed end");
+  assert.equal(driverTextOf(0.15, false), "15 % along");
+  assert.equal(driverTextOf(0.33, true), null, "a tapped horn has no Driver row");
+  assert.equal(stuffingTextOf(0, 12, 2), "None");
+  assert.equal(stuffingTextOf(1, 12, 2), "12 kg/m³ in section 1");
+  assert.equal(stuffingTextOf(2, 12, 2), "12 kg/m³ in the whole line");
+  assert.equal(stuffingTextOf(1, 8, 1), "8 kg/m³ in the whole line");
+  assert.equal(stuffingTextOf(3, 16, 4), "16 kg/m³ in sections 1–3");
+  const r = bestLine(driver, line, sim, "smooth", 18);
+  assert.ok(r);
+  // The rows describe the line the result leaves: its driver place and its stuffed sections from the closed end.
+  const length = r.design.sections.reduce((a, x) => a + x.length_cm, 0);
+  const stuffed = r.design.sections.findIndex((x) => !(x.fill_kgm3 > 0));
+  const k = stuffed === -1 ? r.design.sections.length : stuffed;
+  assert.equal(r.driverText, driverTextOf(r.design.driverAt_cm / length, r.design.end === "tapped"));
+  assert.equal(r.stuffingText, stuffingTextOf(k, k > 0 ? r.design.sections[0]!.fill_kgm3 : 0, r.design.sections.length));
+});
+
+test("#1428: Find best line's answer on a new line is retuned for both goals, and keeps its goal's limit", () => {
+  for (const goal of ["smooth", "deep"] as const) {
+    const r = bestLine(driver, line, sim, goal, 18)!;
+    assert.equal(r.retuned, true, `${goal}: shown result is what Use leaves`);
+    const before = r.before!;
+    if (goal === "smooth") assert.ok(r.score.f3 <= 1.1 * before.f3 + 1e-9, `smooth F3 ${r.score.f3} vs ${before.f3}`);
+    else assert.ok(r.score.ripple <= before.ripple + 1 + 1e-9, `deep ripple ${r.score.ripple} vs ${before.ripple}`);
   }
 });

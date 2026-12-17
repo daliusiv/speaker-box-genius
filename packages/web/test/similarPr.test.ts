@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PrFinderResult } from "@sbg/engine";
-import { orderFinderResults, prInUse } from "../src/similarPr.ts";
+import { isFinderResultInUse, orderFinderResults, prInUse } from "../src/similarPr.ts";
 import type { DbIndex } from "../src/library.ts";
 import type { PrDesign, PrParams } from "../src/state.ts";
 
@@ -42,4 +42,16 @@ test("prInUse: a database PR still under its own name; renamed or typed in → n
   assert.deepEqual(prInUse(d, db), { id: "dayton-audio/rss390-pr", count: 1, label: "RSS390-PR" });
   assert.equal(prInUse({ ...d, prName: "My PR" }, db), null);
   assert.equal(prInUse({ ...d, prId: undefined }, db), null);
+});
+
+test("#1254 T-034: the PR finder's flat alignment isn't 'In use' when Use would change the added mass or the box", () => {
+  const design = { kind: "pr", prId: "dayton/rss210-pr", prName: "Dayton RSS210-PR", count: 4, addedMass_g: 73, vb_l: 40, extra: [] } as unknown as PrDesign;
+  const inUse = { id: "dayton/rss210-pr", count: 4 };
+  const r = { id: "dayton/rss210-pr", count: 4, addedMass_g: 209.4 };
+  assert.equal(isFinderResultInUse(r, design, inUse, 61.2), false, "209 g in a 61.2 L box is not the 73 g box in use");
+  assert.equal(isFinderResultInUse({ ...r, addedMass_g: 73.2 }, design, inUse, 61.2), false, "same mass, another Vb");
+  assert.equal(isFinderResultInUse({ ...r, addedMass_g: 73.2 }, design, inUse, 40), true);
+  assert.equal(isFinderResultInUse({ ...r, addedMass_g: 72.6 }, design, inUse), true, "your box: same PR, count and mass");
+  assert.equal(isFinderResultInUse({ ...r, count: 2, addedMass_g: 73 }, design, inUse), false);
+  assert.equal(isFinderResultInUse({ ...r, addedMass_g: 73 }, design, null), false);
 });

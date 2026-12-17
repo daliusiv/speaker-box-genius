@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openBuild, openSystem, pickView } from "./nav.ts";
 
 /**
  * A page the browser translates must keep working everywhere, not only where #406 crashed.
@@ -62,12 +63,25 @@ function translator() {
   else start();
 }
 
-const TABS = ["Driver", "Boxes", "Signal", "Build", "Settings"];
+/** The way's tabs, then System's Ways and Settings, then Build: how to open each, and its panel. */
+const TABS: [string, (page: Page) => Promise<void>, string][] = [
+  ["Driver", (page) => wayTab(page, "Driver"), "driver"],
+  ["Boxes", (page) => wayTab(page, "Boxes"), "boxes"],
+  ["System", (page) => openSystem(page), "system"],
+  ["Settings", (page) => openSystem(page, "Settings"), "settings"],
+  ["Build", (page) => openBuild(page), "build"],
+];
+
+/** Back on the way (the Speaker bar's first tab), then one of its tabs. */
+async function wayTab(page: Page, tab: string) {
+  await pickView(page, 0);
+  await page.getByRole("tab", { name: new RegExp(tab) }).locator("visible=true").first().click();
+}
 
 /** Open every row of the tab's panel and try each of its radio choices, then close the row. */
-async function driveTab(page: Page, tab: string) {
-  await page.getByRole("tab", { name: new RegExp(tab) }).locator("visible=true").first().click();
-  const panel = page.locator(`#panel-${tab.toLowerCase()}`);
+async function driveTab(page: Page, [, open, id]: (typeof TABS)[number]) {
+  await open(page);
+  const panel = page.locator(`#panel-${id}`);
   await expect(panel).toBeVisible();
   const rows = panel.locator(".ui-section");
   const count = await rows.count();
@@ -95,7 +109,7 @@ test("Translated page: every tab, row and choice keeps working", async ({ page }
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(translator);
-  await page.goto("/");
+  await page.goto("/app/");
   await page.evaluate(() => document.fonts.ready);
   await page.keyboard.press("Escape");
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => (d as HTMLDialogElement).close()));
@@ -103,10 +117,10 @@ test("Translated page: every tab, row and choice keeps working", async ({ page }
   await expect.poll(() => page.locator("#root font").count()).toBeGreaterThan(20);
   for (const tab of TABS) {
     await driveTab(page, tab);
-    expect(errors, `after the ${tab} tab`).toEqual([]);
+    expect(errors, `after the ${tab[0]} tab`).toEqual([]);
   }
   // Still rendered: back on the first tab, its cards are there.
-  await page.getByRole("tab", { name: /Driver/ }).locator("visible=true").first().click();
+  await wayTab(page, "Driver");
   await expect(page.locator("#panel-driver .ui-card-title").first()).toBeVisible();
   expect(errors).toEqual([]);
 });

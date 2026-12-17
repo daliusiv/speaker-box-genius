@@ -1,5 +1,6 @@
 ---
 title: "Infinite baffle subwoofer: drivers in the wall, the attic as the box"
+short_title: "Infinite baffle subwoofer: drivers in the wall"
 description: How an infinite baffle (IB) subwoofer works, how big the space behind it must be, what EQ and a subsonic filter cost, and which forum rules hold up, with numbers from four 18-inch drivers in a ceiling at 2000 W.
 path: guides/infinite-baffle
 image: chart:ib-example/response
@@ -33,7 +34,7 @@ Three designs share the chart: the drivers with an **open attic** behind them ({
 
 ![The open attic ({{color:ib-example/1}}) rolls off gently from well above Fs: F3 {{num:ib-example/1/f3}} Hz. The Linkwitz Transform ({{color:ib-example/2}}) takes F3 to {{num:ib-example/2/f3}} Hz. The 2000 L closed space ({{color:ib-example/3}}) has a slightly fuller corner and less deep bass.](chart:ib-example/response)
 
-With the open attic the system resonates at the driver's own Fs, with Qtc {{num:ib-example/1/qtc}}: the driver's Qts plus a little from the amplifier and cable resistance (**Settings → Simulation → Amplifier & cable → Amp + cable**, 0.1 Ω). A Qtc that low starts rolling off well above Fs, which is why IB builds are nearly always equalised.
+With the open attic the system resonates at the driver's own Fs, with Qtc {{num:ib-example/1/qtc}}: the driver's Qts plus a little from the amplifier and cable resistance (**System → Settings → Simulation → Amplifier & cable → Amp + cable**, 0.1 Ω). A Qtc that low starts rolling off well above Fs, which is why IB builds are nearly always equalised.
 
 ## What "infinite" means
 
@@ -109,8 +110,8 @@ The driver database has a filter for this: **Driver → Browse drivers → Filte
 1. **Driver tab:** pick the driver, set **Number of drivers**, and for a dual-coil driver set **Voice coils → Dual**, then **Coils wired** and **Drivers wired**. **Amp load** shows what the amplifier sees (here 4 Ω, Re 4.20 Ω).
 2. **Boxes → + Box → Infinite baffle**, then **Rear space**: **Open** for an attic, garage or outdoors, or **Closed space** with its **Volume** for a room, a cupboard or a car boot. The card shows Fc, Qtc and Rear ÷ Vas.
 3. Set the power on the **Power bar** (above the charts; on a phone, under the response chart).
-4. **Signal → High-pass:** Filter **Linkwitz-Riley**, Slope 24 dB/oct, and a frequency below the lowest note you want.
-5. **Signal → EQ → + Filter → Linkwitz Transform**, set **Applies to** the IB design, then **fp** and **Qp**. f0 and Q0 come from the design (**Match the box** fills them again after a change).
+4. **System → Input → High-pass:** Filter **Linkwitz-Riley**, Slope 24 dB/oct, and a frequency below the lowest note you want.
+5. **System → Input → EQ → + Filter → Linkwitz Transform**, set **Applies to** the IB design, then **fp** and **Qp**. f0 and Q0 come from the design (**Match the box** fills them again after a change).
 6. Check the **Cone excursion** chart (the **Excursion** tab on a phone) and **Max SPL** with **Volts** for what the amplifier must deliver.
 
 ## Building it

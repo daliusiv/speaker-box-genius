@@ -2,18 +2,19 @@
   "name": "Speaker Box Genius",
   "short_name": "Box Genius",
   "description": "Loudspeaker enclosure and passive radiator simulator. A modern WinISD.",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/",
+  "start_url": "/app/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#11141a",
-  "theme_color": "#1a1e26",
+  "background_color": "#10141b",
+  "theme_color": "#1b212b",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "file_handlers": [
-    { "action": "./", "accept": { "application/vnd.speakerboxgenius+json": [".sbgenius"] } }
+    { "action": "/app/", "accept": { "application/vnd.speakerboxgenius+json": [".sbgenius"] } }
   ],
   "launch_handler": { "client_mode": "focus-existing" }
 }

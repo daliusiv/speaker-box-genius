@@ -48,7 +48,7 @@ It's listed in the official [MCP Registry](https://registry.modelcontextprotocol
 
 | Tool | What it does |
 | --- | --- |
-| `search_drivers` | Searches about 2,070 drivers by name, size, Fs, Qts and Xmax |
+| `search_drivers` | Searches about 2,210 drivers by name, size, Fs, Qts and Xmax |
 | `get_driver` | A driver's full T/S values, where they came from and the data's licence |
 | `simulate` | Up to eight boxes of any type: F3, tuning, cone and PR excursion, port air speed, max SPL and what limits it, with a share link |
 | `suggest_boxes` | Sizes sealed, ported and passive radiator boxes as the app's **Size all boxes** does, and picks a passive radiator |
@@ -57,6 +57,8 @@ It's listed in the official [MCP Registry](https://registry.modelcontextprotocol
 | `box_volume` | The volume calculator: net volume of a box, wedge, tapered box, tube or sphere |
 
 It only reads: it can't change anything on your computer or anywhere else.
+
+`read_share_link` and `simulate` work on one driver and its boxes. A link from a speaker with several ways is read for its first way (the lowest), with that way's crossover parts. Links made by the app from 2.0.0 on need the server's 2.0.0 or later: `npx -y speaker-box-genius` fetches the latest.
 
 ## Good to know
 

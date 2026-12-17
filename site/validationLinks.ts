@@ -18,8 +18,9 @@ import { parseWpr } from "../packages/engine/src/index.ts";
 import { WINISD_CASES } from "../packages/engine/validation/winisd.ts";
 import { HORNRESP_AIR, HORNRESP_DRIVER, hornrespDriver, readBoxCase } from "../packages/engine/validation/hornresp.ts";
 import type { EnclosureInput, PassiveRadiatorInput, PortInput } from "../packages/engine/src/index.ts";
-import { DEFAULT_STATE, encodeStateShort, newDesign, NO_LOSS_Q, type AppState, type BandpassDesign, type DesignState, type LineDesign, type PortFields, type PrDesign, type PrGroupState, type PrParams, type VentedDesign } from "../packages/web/src/state.ts";
+import { DEFAULT_STATE, encodeStateShort, newDesign, NO_LOSS_Q, type AppState, type BandpassDesign, type DesignState, type IbDesign, type LineDesign, type PortFields, type PrDesign, type PrGroupState, type PrParams, type VentedDesign } from "../packages/web/src/state.ts";
 import { applyWpr } from "../packages/web/src/wprImport.ts";
+import { partsFromPassive } from "../packages/web/src/speaker.ts";
 import { fromHornresp } from "../packages/web/src/hornresp.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -127,7 +128,7 @@ function boxDesign(input: EnclosureInput, name: string): { design: DesignState; 
     case "sealed":
       return { design: { ...newDesign("sealed", []), name, vb_l: input.vb_l }, losses };
     case "infinite-baffle":
-      return { design: { ...newDesign("ib", []), name, ...(input.rear_l ? { rear: "space" as const, vb_l: input.rear_l } : { rear: "open" as const }) }, losses };
+      return { design: { ...(newDesign("ib", []) as IbDesign), name, ...(input.rear_l ? { rear: "space" as const, vb_l: input.rear_l } : { rear: "open" as const }) }, losses };
     case "vented": {
       const v = newDesign("vented", []) as VentedDesign;
       return { design: { ...v, ...portFields(input.port, input.portCount ?? 1, v), name, vb_l: input.vb_l, targetFb: v.targetFb, ...at }, losses };
@@ -205,7 +206,8 @@ export function hornrespBoxState(id: string): AppState | null {
     wiring: c.wiring ?? "parallel",
     highPass: c.highPass ? { on: true, type: c.highPass.type, order: c.highPass.order, freq: c.highPass.freq } : { ...EMPTY.highPass, on: false },
     eq: (c.eq ?? []).map((e, i) => ({ ...e, id: `e${i + 1}`, on: true, target: "all" })),
-    passive: c.passive ? { on: true, branches: [0, 1, 2, 3].map((i) => ({ ...(c.passive!.branches[i] ?? {}) })) } : EMPTY.passive,
+    // Hornresp's passive filter: the way's crossover parts.
+    speaker: c.passive ? { ...EMPTY.speaker, ways: [{ ...EMPTY.speaker.ways[0]!, network: partsFromPassive([0, 1, 2, 3].map((i) => ({ ...(c.passive!.branches[i] ?? {}) }))) }] } : EMPTY.speaker,
     settings: {
       ...EMPTY.settings,
       air: "hornresp",
@@ -231,7 +233,7 @@ export interface CaseLink {
 /** Links for every case that has one, keyed by the page's anchor ("winisd-ported", "hornresp-05-mltl"). */
 export async function validationLinks(site: string, cases: { winisd: { id: string }[]; hornresp: { id: string; title: string }[]; boxes?: { id: string }[] }): Promise<Record<string, CaseLink>> {
   const out: Record<string, CaseLink> = {};
-  const link = async (s: AppState, note?: string): Promise<CaseLink> => ({ href: `${site}/#${await encodeStateShort(s)}`, ...(note ? { note } : {}) });
+  const link = async (s: AppState, note?: string): Promise<CaseLink> => ({ href: `${site}/app/#${await encodeStateShort(s)}`, ...(note ? { note } : {}) });
   for (const c of cases.winisd) {
     const s = winisdCaseState(c.id);
     if (s) out[`winisd-${c.id}`] = await link(s);

@@ -1,0 +1,56 @@
+/* Save & Export (ExportWindow.tsx): formats down the side, the chosen one's settings beside them. */
+
+.ui-sheet.export-window {
+  width: min(calc(var(--size-col-control) * 5.5), calc(100vw - var(--space-8)));
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: calc(var(--size-col-control) * 2) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.export-grid > .ui-rail {
+  padding-inline-end: var(--space-5);
+  border-inline-end: var(--border-hairline) solid var(--border);
+}
+
+.format-ext {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.export-error {
+  margin: 0;
+  color: var(--over);
+}
+
+/* Wide screens: a compact button at the end of the footer. */
+@media (min-width: 768px) {
+  .ui-sheet-foot:has(> .export-go) {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+/* Phones: full screen, the formats as pills above the settings, the button across the footer. */
+@media (max-width: 640px) {
+  .ui-sheet.export-window {
+    width: 100%;
+  }
+
+  .export-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .export-grid > .ui-rail {
+    padding-inline-end: 0;
+    border-inline-end: 0;
+  }
+
+  .export-go {
+    width: 100%;
+  }
+}

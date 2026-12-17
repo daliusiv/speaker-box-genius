@@ -1,10 +1,11 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { Dot, Tab, useTabKeys } from "./ui/index.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 
 export type PanelId = "driver" | "boxes" | "signal" | "build" | "settings";
 
 export const PANELS: { id: PanelId; label: string; icon: IconName }[] = [
-  { id: "driver", label: "Driver", icon: "speaker" },
+  { id: "driver", label: "Driver", icon: "driver" },
   { id: "boxes", label: "Boxes", icon: "box" },
   { id: "signal", label: "Signal", icon: "signal" },
   { id: "build", label: "Build", icon: "wrench" },
@@ -36,10 +37,12 @@ export function rememberPanel(p: PanelId) {
  * Tab bar for the controls column. `badges` adds a small count or dot per tab
  * (designs shown, signal processing switched on). Arrow keys move between tabs.
  */
-export function PanelTabs(props: {
-  value: PanelId;
-  onChange: (p: PanelId) => void;
-  badges?: Partial<Record<PanelId, ReactNode>>;
+export function PanelTabs<T extends string = PanelId>(props: {
+  value: T;
+  onChange: (p: T) => void;
+  badges?: Partial<Record<T, ReactNode>>;
+  /** The tabs (default: the box simulator's panels). `controls`: the id of the element a tab shows when it isn't `panel-<id>`; null when that has no id. */
+  items?: readonly { id: T; label: string; icon: IconName; controls?: string | null }[];
   /** Extra tab before the panels (the phone layout's Charts view). */
   lead?: { id: string; label: string; selected: boolean; onSelect: () => void };
   className?: string;
@@ -47,55 +50,38 @@ export function PanelTabs(props: {
   idPrefix?: string;
 }) {
   const pre = props.idPrefix ?? "tab-";
-  const ref = useRef<HTMLDivElement>(null);
-  const onKey = (e: KeyboardEvent) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    const tabs = [...(ref.current?.querySelectorAll<HTMLButtonElement>("[role=tab]") ?? [])];
-    const i = tabs.findIndex((t) => t === document.activeElement);
-    if (i < 0) return;
-    e.preventDefault();
-    const n = tabs.length;
-    const j = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
-    tabs[j]!.focus();
-    tabs[j]!.click();
-  };
+  const { ref, onKeyDown: onKey } = useTabKeys();
   const leadSelected = props.lead?.selected ?? false;
+  const list = props.items ?? (PANELS as unknown as NonNullable<typeof props.items>);
+  // No tab selected (Settings open from the view switcher): the first tab is the bar's tab stop.
+  const none = !leadSelected && !list.some((p) => p.id === props.value);
   return (
     <div className={`panel-tabs ${props.className ?? ""}`} role="tablist" aria-label="Controls" ref={ref} onKeyDown={onKey}>
       {props.lead && (
-        <button
-          role="tab"
-          id={`${pre}${props.lead.id}`}
-          aria-selected={leadSelected}
-          tabIndex={leadSelected ? 0 : -1}
-          className={leadSelected ? "on" : ""}
-          onClick={props.lead.onSelect}
-        >
+        <Tab id={`${pre}${props.lead.id}`} selected={leadSelected} stop={none} onClick={props.lead.onSelect}>
           <span className="tab-icon" aria-hidden="true">
             <Icon name="charts" size={22} filled={leadSelected} />
           </span>
           {props.lead.label}
-        </button>
+        </Tab>
       )}
-      {PANELS.map((p) => {
+      {list.map((p, i) => {
         const on = !leadSelected && p.id === props.value;
         return (
-          <button
+          <Tab
             key={p.id}
-            role="tab"
             id={`${pre}${p.id}`}
-            aria-selected={on}
-            aria-controls={`panel-${p.id}`}
-            tabIndex={on ? 0 : -1}
-            className={`${on ? "on" : ""}${p.id === "settings" ? " tab-settings" : ""}`}
+            selected={on}
+            stop={none && !props.lead && i === 0}
+            aria-controls={p.controls === null ? undefined : (p.controls ?? `panel-${p.id}`)}
             onClick={() => props.onChange(p.id)}
           >
-            <span className={`tab-icon${p.id === "settings" ? " tab-gear" : ""}`} aria-hidden="true">
+            <span className="tab-icon" aria-hidden="true">
               <Icon name={p.icon} size={22} filled={on} />
             </span>
             {p.label}
             {props.badges?.[p.id] !== undefined && <span className="tab-badge">{props.badges[p.id]}</span>}
-          </button>
+          </Tab>
         );
       })}
     </div>
@@ -113,18 +99,7 @@ export function TabRow<T extends string>(props: {
   /** Id of the element each tab controls. */
   controls?: (id: T) => string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const onKey = (e: KeyboardEvent) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-    const tabs = [...(ref.current?.querySelectorAll<HTMLButtonElement>("[role=tab]") ?? [])];
-    const i = tabs.findIndex((t) => t === document.activeElement);
-    if (i < 0) return;
-    e.preventDefault();
-    const n = tabs.length;
-    const j = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
-    tabs[j]!.focus();
-    tabs[j]!.click();
-  };
+  const { ref, onKeyDown: onKey } = useTabKeys();
   // One scrolling row: the picked tab scrolled into view, and a fade on each side that has more.
   const edges = () => {
     const el = ref.current;
@@ -150,23 +125,14 @@ export function TabRow<T extends string>(props: {
       {props.tabs.map((t) => {
         const on = t.id === props.selected;
         return (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={on}
-            aria-controls={props.controls?.(t.id)}
-            tabIndex={on ? 0 : -1}
-            className={on ? "on" : ""}
-            onClick={() => props.onSelect(t.id)}
-            title={t.alert}
-          >
+          <Tab key={t.id} selected={on} aria-controls={props.controls?.(t.id)} onClick={() => props.onSelect(t.id)} title={t.alert}>
             {t.label}
             {t.alert && (
               <span className="tab-alert" role="img" aria-label={t.alert}>
-                ●
+                <Dot color={on ? "currentColor" : "var(--over)"} />
               </span>
             )}
-          </button>
+          </Tab>
         );
       })}
     </div>

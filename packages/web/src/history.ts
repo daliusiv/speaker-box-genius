@@ -11,6 +11,8 @@ export interface History<S> {
   lastAt: number;
   /** Whether the last change may absorb the next one (false right after undo/redo or a marked step). */
   open: boolean;
+  /** The field edit the last change came from (one focus of one box), if any. */
+  group?: number;
 }
 
 export type HistoryAction<S> =
@@ -23,6 +25,19 @@ export type HistoryAction<S> =
       start?: boolean;
       /** Joins the open step however long ago it changed (the rest of a drag, even after a pause). */
       hold?: boolean;
+      /**
+       * Not the user's change: something the app adds to the state as it stands (a driver's
+       * curves arriving from the database). It becomes part of the present step, whatever that
+       * is, and leaves undo and redo as they were: one undo takes back the change that asked
+       * for it too, and an undo that lands on a state still waiting for it isn't trapped there
+       * by a new step (#1215).
+       */
+      amend?: boolean;
+      /**
+       * The field edit this change comes from (one focus of one box): changes in the same group
+       * merge however slowly they are typed, so one undo takes back the whole number.
+       */
+      group?: number;
     }
   | { type: "undo" }
   | { type: "redo" };
@@ -38,14 +53,19 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
     case "set": {
       const next = a.update(h.present);
       if (Object.is(next, h.present)) return h;
+      if (a.amend) return { ...h, present: next };
       // `step` forces a step of its own (deleting a design right after typing must stay separately undoable).
-      const merge = !a.step && !a.start && h.open && h.past.length > 0 && (a.hold || a.now - h.lastAt < MERGE_MS);
+      // Typed in a box (`group`): one step per focus of that box, even where the screen marks each
+      // change a step (a crossover part's value), and never merged with another box's changes.
+      const grouped = a.group !== undefined;
+      const merge = !a.start && h.open && h.past.length > 0 && (grouped ? a.group === h.group : !a.step && (a.hold || a.now - h.lastAt < MERGE_MS));
       return {
         past: merge ? h.past : [...h.past, h.present].slice(-MAX_STEPS),
         present: next,
         future: [],
         lastAt: a.now,
-        open: !a.step,
+        open: grouped || !a.step,
+        group: a.group,
       };
     }
     case "undo": {
@@ -56,6 +76,7 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
         future: [h.present, ...h.future],
         lastAt: 0,
         open: false,
+        group: undefined,
       };
     }
     case "redo": {
@@ -66,6 +87,7 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
         future: h.future.slice(1),
         lastAt: 0,
         open: false,
+        group: undefined,
       };
     }
   }

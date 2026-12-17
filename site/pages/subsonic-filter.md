@@ -72,12 +72,12 @@ A steep filter adds some **group delay** (in the example, from {{num:subsonic-of
 
 Most subwoofer plate amplifiers, car amplifiers and DSPs have a "subsonic" or "high-pass" setting; some have a fixed one. If yours has a fixed filter, enter its frequency and slope in the app to see whether it protects the driver.
 
-On a PC (Equalizer APO), a Raspberry Pi (CamillaDSP) or a miniDSP, the app can write the filter for you: **Export to DSP** at the bottom of the **Signal** tab saves it as biquads at your sample rate, with any EQ.
+On a PC (Equalizer APO), a Raspberry Pi (CamillaDSP) or a miniDSP, the app can write the filter for you: **System → Input → DSP export** saves it as biquads at your sample rate, with any EQ.
 
 ## Doing it in the app
 
 1. Set the power you'll use on the Power bar (above the charts; on a phone, under the response chart).
-2. On the **Signal** tab, open **High-pass** and pick a filter type, then its slope and frequency.
+2. In **System → Input**, open **High-pass** and pick a filter type, then its slope and frequency.
 3. Check the **Cone excursion** chart (and the **PR excursion** chart for a PR box): every curve should stay under its red Xmax line.
 4. Check the response: the filter's cost in bass shows straight away.
 

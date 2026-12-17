@@ -17,6 +17,9 @@ export interface Curve {
   phase?: number[];
 }
 
+/** Rows with a frequency, level, impedance or phase beyond this are dropped as damaged. */
+const MAX_CURVE_VALUE = 1e6;
+
 /**
  * Parse two or more numeric columns (frequency first). Accepts spaces, tabs, commas or
  * semicolons as separators and comma decimals ("20,0;-3,5"). Lines that don't start with
@@ -34,6 +37,8 @@ export function parseCurve(text: string, kind: CurveKind, minRows = 10, opts: { 
     else tokens = line.split(",");
     const nums = tokens.map((t) => Number(t.trim().replace(",", "."))).filter((x) => Number.isFinite(x));
     if (nums.length < 2 || !(nums[0]! > 0)) continue;
+    // Not a level, an impedance or a phase: a damaged row (1e308) that no curve can hold.
+    if (Math.abs(nums[1]!) > MAX_CURVE_VALUE || Math.abs(nums[2] ?? 0) > MAX_CURVE_VALUE || nums[0]! > MAX_CURVE_VALUE) continue;
     if (kind === "impedance" && !(nums[1]! > 0)) continue;
     rows.push([nums[0]!, nums[1]!, nums[2]]);
   }

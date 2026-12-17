@@ -69,11 +69,11 @@ export interface Scene {
   cache?: { explode: number; planes: Plane[] };
 }
 
-/** Piece j lies beyond plane (n, d) of piece i. */
+/** Pieces i and j, with every face plane of either that has the other wholly beyond it: normals from i towards j. */
 interface Plane {
   i: number;
   j: number;
-  n: Vec3;
+  ns: Vec3[];
 }
 
 /** Panel table (x depth, y up, z width) → render frame, centred. */
@@ -119,17 +119,19 @@ const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const offsetOf = (p: Part, t: number, gap: number): Vec3 => [p.dir[0] * t * gap, p.dir[1] * t * gap, p.dir[2] * t * gap];
 
 /**
- * For every pair of pieces, a face plane of one with the whole other piece outside it, when
- * there is one (always, for panels that only touch). Depends on the take-apart amount, not on
- * the view, so it is worked out once per slider move.
+ * For every pair of pieces, the face planes of either with the whole other piece outside them
+ * (always one, for panels that only touch). Depends on the take-apart amount, not on the view, so
+ * it is worked out once per slider move.
  */
 function planesFor(scene: Scene, t: number): Plane[] {
   if (scene.cache && scene.cache.explode === t) return scene.cache.planes;
   const all = scene.cavity ? [...scene.parts, scene.cavity] : scene.parts;
   const offs = all.map((p) => offsetOf(p, t, scene.gap));
   const eps = 1e-3 * scene.radius;
-  const beyond = (i: number, j: number): Vec3 | null => {
+  // Normals of a's faces with all of b on their outer side.
+  const beyond = (i: number, j: number): Vec3[] => {
     const a = all[i]!, b = all[j]!, oa = offs[i]!, ob = offs[j]!;
+    const out: Vec3[] = [];
     for (const f of a.faces) {
       const d = f.v[0]! * f.n[0] + f.v[1]! * f.n[1] + f.v[2]! * f.n[2] + dot(oa, f.n);
       let ok = true;
@@ -139,19 +141,15 @@ function planesFor(scene: Scene, t: number): Plane[] {
           break;
         }
       }
-      if (ok) return f.n;
+      if (ok) out.push(f.n);
     }
-    return null;
+    return out;
   };
   const planes: Plane[] = [];
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
-      const n = beyond(i, j);
-      if (n) planes.push({ i, j, n });
-      else {
-        const m = beyond(j, i);
-        if (m) planes.push({ i: j, j: i, n: m });
-      }
+      const ns = [...beyond(i, j), ...beyond(j, i).map((n): Vec3 => [-n[0], -n[1], -n[2]])];
+      if (ns.length) planes.push({ i, j, ns });
     }
   }
   scene.cache = { explode: t, planes };
@@ -169,6 +167,9 @@ export interface DrawItem {
 
 type RGB = [number, number, number];
 /** Wood-like tones by role, dark enough for the dark theme. */
+/** The cabinet's own walls: drawn see-through when assembled with the inside shown. */
+const OUTER = new Set<PartRole>(["side", "top", "bottom", "back", "front", "baffle", "cap", "shell"]);
+
 const TONE: Record<PartRole, RGB> = {
   side: [176, 138, 98],
   top: [190, 152, 108],
@@ -176,12 +177,17 @@ const TONE: Record<PartRole, RGB> = {
   back: [140, 108, 76],
   front: [160, 122, 86],
   baffle: [124, 96, 72],
+  chamber: [204, 172, 128],
   cap: [176, 138, 98],
   tube: [150, 140, 124],
   shell: [176, 138, 98],
   cavity: [120, 170, 230],
+  // A driver's frame, basket and motor: metal grey, not wood.
+  driver: [118, 122, 132],
+  // The cone ring in front of the frame: dark, like the hole's cone disc.
+  cone: [40, 40, 46],
 };
-const ACCENT: RGB = [251, 146, 60];
+const ACCENT: RGB = [234, 148, 68];
 const LIGHT: Vec3 = (() => {
   const l: Vec3 = [-0.35, 0.6, 0.72];
   const k = Math.hypot(...l);
@@ -210,19 +216,34 @@ export function frame(scene: Scene, view: View, t: number, w: number, h: number,
   const s = (view.zoom * Math.min(w, h)) / (2 * scene.radius);
   const ox = w / 2, oy = h / 2;
   const showCavity = !!(opt.ghost && scene.cavity && t > INSIDE_FROM);
+  // Assembled with the inside shown (#1052 D13): the outer walls see-through, so the boxes inside show.
+  const seeThrough = !!opt.ghost && t <= INSIDE_FROM;
   const all = showCavity ? [...scene.parts, scene.cavity!] : scene.parts;
   const offs = all.map((p) => offsetOf(p, t, scene.gap));
   const depth = all.map((p, k) => rot(p.center[0] + offs[k]![0], p.center[1] + offs[k]![1], p.center[2] + offs[k]![2])[2]);
 
-  // Back-to-front order of the pieces: "i before j" from each separating plane, then a
-  // topological sort, farthest first among the free ones.
+  // Back-to-front order of the pieces: "i before j" from the separating planes, then a
+  // topological sort, farthest first among the free ones. Two pieces that overlap on screen are
+  // ordered the same way by every plane between them; planes that disagree (or one seen edge-on)
+  // mean they can't hide each other, so they're left unordered: ordering them anyway made cycles
+  // (a side, the top, the baffle, a driver's flange) whose breaking drew a wall before a chamber
+  // it hides.
   const before: number[][] = all.map(() => []);
   const indeg = all.map(() => 0);
   for (const pl of planesFor(scene, t)) {
     if (pl.i >= all.length || pl.j >= all.length) continue;
-    const nz = rot(pl.n[0], pl.n[1], pl.n[2])[2];
-    if (Math.abs(nz) < 1e-9) continue;
-    const [a, b] = nz > 0 ? [pl.i, pl.j] : [pl.j, pl.i];
+    let sign = 0;
+    for (const n of pl.ns) {
+      const nz = rot(n[0], n[1], n[2])[2];
+      const k = nz > 1e-9 ? 1 : nz < -1e-9 ? -1 : 0;
+      if (k === 0 || (sign !== 0 && k !== sign)) {
+        sign = 0;
+        break;
+      }
+      sign = k;
+    }
+    if (sign === 0) continue;
+    const [a, b] = sign > 0 ? [pl.i, pl.j] : [pl.j, pl.i];
     before[a]!.push(b);
     indeg[b]!++;
   }
@@ -268,6 +289,10 @@ export function frame(scene: Scene, view: View, t: number, w: number, h: number,
         out.push({ pts: project(f.v, o), fill: rgb(base, 0.16 * t), stroke: null, part: -1 });
         continue;
       }
+      if (seeThrough && OUTER.has(p.role)) {
+        out.push({ pts: project(f.v, o), fill: rgb(c, 0.18), stroke: hot ? rgb(ACCENT) : rgb(shade(c, 0.6), 0.7), part: index });
+        continue;
+      }
       // Faceted curves: edges in the face's own colour, to close the seams.
       out.push({ pts: project(f.v, o), fill: rgb(c), stroke: f.smooth ? rgb(c) : hot ? rgb(ACCENT) : rgb(shade(c, 0.45)), part: index });
     }
@@ -305,7 +330,7 @@ export function pick(items: DrawItem[], x: number, y: number): number {
 }
 
 /** The same picture as an SVG document (for tests and checking the drawing without a browser). */
-export function svgOf(items: DrawItem[], w: number, h: number, background = "#1a1e26"): string {
+export function svgOf(items: DrawItem[], w: number, h: number, background = "#1b212b"): string {
   const polys = items.map((it) => {
     const pts = [];
     for (let k = 0; k < it.pts.length; k += 2) pts.push(`${it.pts[k]!.toFixed(1)},${it.pts[k + 1]!.toFixed(1)}`);

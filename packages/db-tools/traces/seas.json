@@ -1,0 +1,5826 @@
+{
+ "source": "seas datasheets, recipes proposed by traces-propose.ts and checked by the quality gate.",
+ "templates": {},
+ "drivers": {
+  "a26re4": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1411_A26RE4_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 89,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     720,
+     806,
+     1079
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9943,
+     "p2": 773.5,
+     "v2": 10005.6702,
+     "log": true
+    },
+    "y": {
+     "p1": 716.5,
+     "v1": 100.003,
+     "p2": 1082,
+     "v2": 49.9908,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     233,
+     977
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      694,
+      946
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      700,
+      1070
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     720,
+     806,
+     1079
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9943,
+     "p2": 773.5,
+     "v2": 10005.6702,
+     "log": true
+    },
+    "y": {
+     "p1": 717.7414301952606,
+     "v1": 50.0152,
+     "p2": 1083.5954505202603,
+     "v2": -0.0152,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     368,
+     1027
+    ]
+   }
+  },
+  "c16n001-f": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/c16n001_f-e0051.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     182,
+     721,
+     783,
+     1059
+    ],
+    "x": {
+     "p1": 179,
+     "v1": 9.9759,
+     "p2": 752,
+     "v2": 9993.9394,
+     "log": true
+    },
+    "y": {
+     "p1": 717.5,
+     "v1": 99.9834,
+     "p2": 1062,
+     "v2": 49.9968,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     368,
+     840
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      775,
+      785
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      290,
+      1028
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     182,
+     721,
+     783,
+     1059
+    ],
+    "x": {
+     "p1": 179,
+     "v1": 9.9759,
+     "p2": 752,
+     "v2": 9993.9394,
+     "log": true
+    },
+    "y": {
+     "p1": 718.7616145833332,
+     "v1": 50.0154,
+     "p2": 1063.3288671875002,
+     "v2": -0.0154,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     302,
+     965
+    ]
+   }
+  },
+  "c16nx001-f": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/E0080-04_06_C16NX001_F_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     152,
+     694,
+     760,
+     1068
+    ],
+    "x": {
+     "p1": 148.5,
+     "v1": 10,
+     "p2": 729,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 690.5,
+     "v1": 100.0089,
+     "p2": 1070.5,
+     "v2": 50.0628,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     536,
+     771
+    ]
+   },
+   "impedance": {
+    "box": [
+     152,
+     694,
+     760,
+     1068
+    ],
+    "x": {
+     "p1": 148.5,
+     "v1": 10,
+     "p2": 729,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 691,
+     "v1": 50.0039,
+     "p2": 1071,
+     "v2": 0.018,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     458,
+     1045
+    ]
+   }
+  },
+  "c18en002-a": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/E0060-08_06_C18EN002_A_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     164,
+     721,
+     801,
+     1080
+    ],
+    "x": {
+     "p1": 160.5,
+     "v1": 10.0059,
+     "p2": 745.5,
+     "v2": 10023.6183,
+     "log": true
+    },
+    "y": {
+     "p1": 717.5,
+     "v1": 100.0092,
+     "p2": 1083,
+     "v2": 49.9721,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     486,
+     806
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      742,
+      883
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      688,
+      861
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     164,
+     721,
+     801,
+     1080
+    ],
+    "x": {
+     "p1": 160.5,
+     "v1": 10.0059,
+     "p2": 745.5,
+     "v2": 10023.6183,
+     "log": true
+    },
+    "y": {
+     "p1": 718.8223047629106,
+     "v1": 50.0152,
+     "p2": 1084.3573668821607,
+     "v2": -0.0152,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     176,
+     1035
+    ]
+   }
+  },
+  "ca12rcy": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1152_ca12rcy_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     715,
+     806,
+     1071
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9943,
+     "p2": 773.5,
+     "v2": 10005.6702,
+     "log": true
+    },
+    "y": {
+     "p1": 712,
+     "v1": 100.0313,
+     "p2": 1074,
+     "v2": 49.9687,
+     "log": false
+    },
+    "rgb": [
+     16,
+     16,
+     16
+    ],
+    "heavier": true,
+    "seed": [
+     508,
+     826
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      16,
+      16,
+      16
+     ],
+     "heavier": false,
+     "seed": [
+      782,
+      945
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      16,
+      16,
+      16
+     ],
+     "heavier": false,
+     "seed": [
+      756,
+      987
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     715,
+     806,
+     1071
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9943,
+     "p2": 773.5,
+     "v2": 10005.6702,
+     "log": true
+    },
+    "y": {
+     "p1": 713.5150818858003,
+     "v1": 50.0152,
+     "p2": 1075.3051455030504,
+     "v2": -0.0153,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     172,
+     1017
+    ]
+   }
+  },
+  "ca15rly": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1216_CA15RLY_SRA_Datasheet_.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     720,
+     806,
+     1074
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 716.5,
+     "v1": 99.9905,
+     "p2": 1077,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     31,
+     31,
+     31
+    ],
+    "heavier": true,
+    "seed": [
+     508,
+     810
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      31,
+      31,
+      31
+     ],
+     "heavier": false,
+     "seed": [
+      746,
+      881
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      31,
+      31,
+      31
+     ],
+     "heavier": false,
+     "seed": [
+      756,
+      1001
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     720,
+     806,
+     1074
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 717.7835624700742,
+     "v1": 49.9851,
+     "p2": 1078.1905016405742,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     1028
+    ]
+   }
+  },
+  "ca18rly": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1217_CA18RLY_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 90,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     718,
+     807,
+     1073
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 715,
+     "v1": 99.981,
+     "p2": 1076,
+     "v2": 50.0316,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     478,
+     814
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      742,
+      1066
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      780,
+      1049
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     718,
+     807,
+     1073
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 716.3285318020867,
+     "v1": 49.9851,
+     "p2": 1077.1683874660866,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     1027
+    ]
+   }
+  },
+  "ca18rnx": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1215_CA18RNX_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     183,
+     721,
+     822,
+     1075
+    ],
+    "x": {
+     "p1": 180,
+     "v1": 10,
+     "p2": 789,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 717.5,
+     "v1": 99.962,
+     "p2": 1077.5,
+     "v2": 50.0632,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     524,
+     805
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      782,
+      1052
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      742,
+      1018
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     183,
+     721,
+     822,
+     1075
+    ],
+    "x": {
+     "p1": 180,
+     "v1": 10,
+     "p2": 789,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 718.6689787825744,
+     "v1": 49.9853,
+     "p2": 1079.0759179530742,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     186,
+     1017
+    ]
+   }
+  },
+  "ca22rny": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1471_CA22RNY_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 91,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     760,
+     807,
+     1079
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 9.9943,
+     "p2": 773.5,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 757,
+     "v1": 94.9923,
+     "p2": 1082,
+     "v2": 50.0353,
+     "log": false
+    },
+    "rgb": [
+     3,
+     4,
+     3
+    ],
+    "heavier": true,
+    "seed": [
+     570,
+     786
+    ]
+   }
+  },
+  "ca26re4x": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1316_ca26re4x_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 91,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     719,
+     806,
+     1075
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9882,
+     "p2": 750.5,
+     "v2": 10011.7727,
+     "log": true
+    },
+    "y": {
+     "p1": 715.5,
+     "v1": 100.0313,
+     "p2": 1077.5,
+     "v2": 49.9687,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     448,
+     782
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      704,
+      1068
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      676,
+      1060
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     719,
+     806,
+     1075
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9882,
+     "p2": 750.5,
+     "v2": 10011.7727,
+     "log": true
+    },
+    "y": {
+     "p1": 716.9963304933003,
+     "v1": 100.0196,
+     "p2": 1078.7828524453003,
+     "v2": -0.0192,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     171,
+     1031
+    ]
+   }
+  },
+  "ca26rfx": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1305_ca26rfx_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 90.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     720,
+     806,
+     1076
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9943,
+     "p2": 773.5,
+     "v2": 10005.6702,
+     "log": true
+    },
+    "y": {
+     "p1": 716.5,
+     "v1": 100.0282,
+     "p2": 1078.5,
+     "v2": 49.9844,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     229,
+     1015
+    ]
+   }
+  },
+  "cd22rn4x": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1192_cd22rn4x_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     720,
+     806,
+     1074
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 10,
+     "p2": 772.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 716.5,
+     "v1": 99.9777,
+     "p2": 1076.5,
+     "v2": 50.0601,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     570,
+     810
+    ]
+   }
+  },
+  "er15rly": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1455_ER15RLY_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     710,
+     806,
+     1064
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 706.5,
+     "v1": 100.0062,
+     "p2": 1066.5,
+     "v2": 50.0443,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     226,
+     1063
+    ]
+   }
+  },
+  "er18rnx": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1456_ER18RNX_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     720,
+     807,
+     1074
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 716.5,
+     "v1": 99.9905,
+     "p2": 1077,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     508,
+     800
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      764,
+      1056
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      798,
+      1035
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     720,
+     807,
+     1074
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 717.7056145845868,
+     "v1": 49.9851,
+     "p2": 1078.5463035815865,
+     "v2": 0.0148,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     172,
+     1017
+    ]
+   }
+  },
+  "exotic-f8-x1-04": {
+   "url": "https://www.seas.no/images/stories/exotic/pdf_datasheet/X1-04_Exotic-F8_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 96,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     153,
+     765,
+     793,
+     1120
+    ],
+    "x": {
+     "p1": 150.5,
+     "v1": 9.9941,
+     "p2": 737,
+     "v2": 9976.4464,
+     "log": true
+    },
+    "y": {
+     "p1": 762,
+     "v1": 109.981,
+     "p2": 1123,
+     "v2": 60.0316,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     482,
+     870
+    ]
+   }
+  },
+  "exotic-f8-x1-08": {
+   "url": "https://www.seas.no/images/stories/exotic/pdf_datasheet/X1-08_Exotic-F8_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 93,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     153,
+     766,
+     794,
+     1126
+    ],
+    "x": {
+     "p1": 149.5,
+     "v1": 9.9942,
+     "p2": 737.5,
+     "v2": 9976.5064,
+     "log": true
+    },
+    "y": {
+     "p1": 762.5,
+     "v1": 109.9938,
+     "p2": 1128.5,
+     "v2": 60.0062,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     214,
+     1083
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      746,
+      909
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      622,
+      980
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     153,
+     766,
+     794,
+     1126
+    ],
+    "x": {
+     "p1": 149.5,
+     "v1": 9.9942,
+     "p2": 737.5,
+     "v2": 9976.5064,
+     "log": true
+    },
+    "y": {
+     "p1": 763.7878274016942,
+     "v1": 49.9853,
+     "p2": 1129.9566392674444,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     435,
+     1077
+    ]
+   }
+  },
+  "exotic-w8": {
+   "url": "https://www.seas.no/images/stories/exotic/pdf_datasheet/x2-08_exotic-w8.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     153,
+     765,
+     781,
+     1114
+    ],
+    "x": {
+     "p1": 150,
+     "v1": 9.994,
+     "p2": 726,
+     "v2": 9976.017,
+     "log": true
+    },
+    "y": {
+     "p1": 762,
+     "v1": 109.9999,
+     "p2": 1117,
+     "v2": 60.0129,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     269,
+     1014
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      663,
+      928
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      625,
+      958
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     153,
+     765,
+     781,
+     1114
+    ],
+    "x": {
+     "p1": 150,
+     "v1": 9.994,
+     "p2": 726,
+     "v2": 9976.017,
+     "log": true
+    },
+    "y": {
+     "p1": 763.2976869727505,
+     "v1": 199.9211,
+     "p2": 1118.378524107025,
+     "v2": 0.0992,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     212,
+     1091
+    ]
+   }
+  },
+  "fa22rcz": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1597-08_FA22RCZ_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 94,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     725,
+     807,
+     1084
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9706,
+     "p2": 750.5,
+     "v2": 9970.5535,
+     "log": true
+    },
+    "y": {
+     "p1": 722,
+     "v1": 109.95,
+     "p2": 1087,
+     "v2": 60.05,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     250,
+     989
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      778,
+      859
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      642,
+      926
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     725,
+     807,
+     1084
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9706,
+     "p2": 750.5,
+     "v2": 9970.5535,
+     "log": true
+    },
+    "y": {
+     "p1": 723.1503436566941,
+     "v1": 49.9851,
+     "p2": 1088.5595724929444,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     272,
+     742
+    ]
+   }
+  },
+  "fea18rcz": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/FEA18RCZ-H1794-08_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 89.7,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     191,
+     725,
+     790,
+     1070
+    ],
+    "x": {
+     "p1": 187.5,
+     "v1": 10.0063,
+     "p2": 738,
+     "v2": 10025.0986,
+     "log": true
+    },
+    "y": {
+     "p1": 721.5,
+     "v1": 109.9838,
+     "p2": 1072.5,
+     "v2": 59.9903,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     294,
+     999
+    ]
+   },
+   "impedance": {
+    "box": [
+     191,
+     725,
+     790,
+     1070
+    ],
+    "x": {
+     "p1": 187.5,
+     "v1": 10.0063,
+     "p2": 738,
+     "v2": 10025.0986,
+     "log": true
+    },
+    "y": {
+     "p1": 722.8304167013317,
+     "v1": 50.0001,
+     "p2": 1073.8225679710818,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     313,
+     751
+    ]
+   }
+  },
+  "fu10rb-h1600-04": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1600-04_FU10RB_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     725,
+     807,
+     1084
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9706,
+     "p2": 750.5,
+     "v2": 9970.5535,
+     "log": true
+    },
+    "y": {
+     "p1": 722,
+     "v1": 99.95,
+     "p2": 1087,
+     "v2": 50.05,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     411,
+     843
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      776,
+      945
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      738,
+      934
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     725,
+     807,
+     1084
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9706,
+     "p2": 750.5,
+     "v2": 9970.5535,
+     "log": true
+    },
+    "y": {
+     "p1": 723.1503436566941,
+     "v1": 49.9851,
+     "p2": 1088.5595724929444,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     175,
+     1061
+    ]
+   }
+  },
+  "fu10rb-h1600-08": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/FU10RB-H1600-08.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 82.1,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     166,
+     725,
+     808,
+     1085
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 10.0235,
+     "p2": 751.5,
+     "v2": 10005.8427,
+     "log": true
+    },
+    "y": {
+     "p1": 722,
+     "v1": 99.9596,
+     "p2": 1088,
+     "v2": 50.0156,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     497,
+     865
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      776,
+      927
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      752,
+      936
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     166,
+     725,
+     808,
+     1085
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 10.0235,
+     "p2": 751.5,
+     "v2": 10005.8427,
+     "log": true
+    },
+    "y": {
+     "p1": 723.1503436566941,
+     "v1": 49.9851,
+     "p2": 1089.3191555224444,
+     "v2": 0.0148,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     174,
+     1040
+    ]
+   }
+  },
+  "l12rcy-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1207_l12rcy_p_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     706,
+     806,
+     1060
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9887,
+     "p2": 772.5,
+     "v2": 9982.9752,
+     "log": true
+    },
+    "y": {
+     "p1": 703,
+     "v1": 99.9999,
+     "p2": 1063,
+     "v2": 50.0631,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     509,
+     819
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      794,
+      942
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      790,
+      1053
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     706,
+     806,
+     1060
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9887,
+     "p2": 772.5,
+     "v2": 9982.9752,
+     "log": true
+    },
+    "y": {
+     "p1": 704.4827188320804,
+     "v1": 49.985,
+     "p2": 1064.6056997828302,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     1013
+    ]
+   }
+  },
+  "l12re-xfc": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1602_L12RE_XFC_Datasheet--2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     162,
+     721,
+     802,
+     1080
+    ],
+    "x": {
+     "p1": 159.5,
+     "v1": 9.9941,
+     "p2": 746,
+     "v2": 9976.4464,
+     "log": true
+    },
+    "y": {
+     "p1": 717.5,
+     "v1": 99.9998,
+     "p2": 1083,
+     "v2": 50.0437,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     426,
+     856
+    ]
+   },
+   "impedance": {
+    "box": [
+     162,
+     721,
+     802,
+     1080
+    ],
+    "x": {
+     "p1": 159.5,
+     "v1": 9.9941,
+     "p2": 746,
+     "v2": 9976.4464,
+     "log": true
+    },
+    "y": {
+     "p1": 719.1149286041941,
+     "v1": 49.9851,
+     "p2": 1084.5241574404442,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     167,
+     1051
+    ]
+   }
+  },
+  "l15rly-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1141_L15RLY_P_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     708,
+     807,
+     1063
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 705,
+     "v1": 99.981,
+     "p2": 1066,
+     "v2": 50.0316,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     508,
+     810
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      730,
+      886
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      774,
+      1006
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     708,
+     807,
+     1063
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 706.4847857395869,
+     "v1": 49.9852,
+     "p2": 1067.3275580690865,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     1012
+    ]
+   }
+  },
+  "l16rn-sl": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1480-08_L16RN-SL_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 84,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     172,
+     718,
+     812,
+     1077
+    ],
+    "x": {
+     "p1": 169.5,
+     "v1": 10.017,
+     "p2": 779.5,
+     "v2": 10011.3171,
+     "log": true
+    },
+    "y": {
+     "p1": 714.5,
+     "v1": 99.9906,
+     "p2": 1080,
+     "v2": 50.0156,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     515,
+     835
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      754,
+      1070
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      794,
+      1034
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     172,
+     718,
+     812,
+     1077
+    ],
+    "x": {
+     "p1": 169.5,
+     "v1": 10.017,
+     "p2": 779.5,
+     "v2": 10011.3171,
+     "log": true
+    },
+    "y": {
+     "p1": 715.9524298691942,
+     "v1": 49.9851,
+     "p2": 1081.3595753729444,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     180,
+     1025
+    ]
+   }
+  },
+  "l16rnx-h1488-04": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1488-04_l16rnx_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     172,
+     718,
+     809,
+     1072
+    ],
+    "x": {
+     "p1": 169,
+     "v1": 10.0114,
+     "p2": 776,
+     "v2": 9988.5964,
+     "log": true
+    },
+    "y": {
+     "p1": 714.5,
+     "v1": 99.962,
+     "p2": 1074.5,
+     "v2": 49.9875,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     513,
+     801
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      754,
+      916
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      680,
+      897
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     172,
+     718,
+     809,
+     1072
+    ],
+    "x": {
+     "p1": 169,
+     "v1": 10.0114,
+     "p2": 776,
+     "v2": 9988.5964,
+     "log": true
+    },
+    "y": {
+     "p1": 715.6664862335718,
+     "v1": 49.9851,
+     "p2": 1075.7823838538218,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     513,
+     1046
+    ]
+   }
+  },
+  "l16rnx-h1488-08": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1488-08_l16rnx_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 85,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     171,
+     717,
+     784,
+     1057
+    ],
+    "x": {
+     "p1": 168,
+     "v1": 10.0059,
+     "p2": 752,
+     "v2": 9994.0795,
+     "log": true
+    },
+    "y": {
+     "p1": 713.5,
+     "v1": 100.0064,
+     "p2": 1060,
+     "v2": 50.0263,
+     "log": false
+    },
+    "rgb": [
+     7,
+     7,
+     7
+    ],
+    "heavier": true,
+    "seed": [
+     498,
+     811
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      7,
+      7,
+      7
+     ],
+     "heavier": false,
+     "seed": [
+      688,
+      862
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      7,
+      7,
+      7
+     ],
+     "heavier": false,
+     "seed": [
+      778,
+      1044
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     171,
+     717,
+     784,
+     1057
+    ],
+    "x": {
+     "p1": 168,
+     "v1": 10.0059,
+     "p2": 752,
+     "v2": 9994.0795,
+     "log": true
+    },
+    "y": {
+     "p1": 715.0225010744992,
+     "v1": 49.9851,
+     "p2": 1061.5300708047491,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     498,
+     1011
+    ]
+   }
+  },
+  "l18rcy-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1085_L18RCY_P_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     701,
+     807,
+     1056
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 774.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 697.5,
+     "v1": 99.9716,
+     "p2": 1058.5,
+     "v2": 50.0032,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     222,
+     1050
+    ]
+   }
+  },
+  "l18rnx-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1224_l18rnx_p_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     172,
+     727,
+     814,
+     1082
+    ],
+    "x": {
+     "p1": 169.5,
+     "v1": 10.0057,
+     "p2": 780.5,
+     "v2": 9994.3414,
+     "log": true
+    },
+    "y": {
+     "p1": 723.5,
+     "v1": 99.9653,
+     "p2": 1085,
+     "v2": 50.0032,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     510,
+     823
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      803,
+      953
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      801,
+      1044
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     172,
+     727,
+     814,
+     1082
+    ],
+    "x": {
+     "p1": 169.5,
+     "v1": 10.0057,
+     "p2": 780.5,
+     "v2": 9994.3414,
+     "log": true
+    },
+    "y": {
+     "p1": 724.6336618133668,
+     "v1": 49.9852,
+     "p2": 1086.2858088191172,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     176,
+     1025
+    ]
+   }
+  },
+  "l19rnx-t": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1878-08_L19RNX_T_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     158,
+     731,
+     805,
+     1080
+    ],
+    "x": {
+     "p1": 154.5,
+     "v1": 10.0169,
+     "p2": 771,
+     "v2": 9983.1417,
+     "log": true
+    },
+    "y": {
+     "p1": 727.5,
+     "v1": 94.9826,
+     "p2": 1082.5,
+     "v2": 50.0047,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     566,
+     792
+    ]
+   },
+   "impedance": {
+    "box": [
+     158,
+     731,
+     805,
+     1080
+    ],
+    "x": {
+     "p1": 154.5,
+     "v1": 10.0169,
+     "p2": 771,
+     "v2": 9983.1417,
+     "log": true
+    },
+    "y": {
+     "p1": 767.5,
+     "v1": 39.9746,
+     "p2": 1083.5,
+     "v2": -0.0252,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     484,
+     1027
+    ]
+   }
+  },
+  "l22rn4x-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1208_l22rn4x_p_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 86.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     718,
+     806,
+     1073
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 715,
+     "v1": 99.9905,
+     "p2": 1075.5,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     216,
+     1073
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      694,
+      877
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      754,
+      1073
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     718,
+     806,
+     1073
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 716.3064797275742,
+     "v1": 49.9852,
+     "p2": 1076.7146688975743,
+     "v2": 0.0151,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     247,
+     727
+    ]
+   }
+  },
+  "l22rnx-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1252_l22rnx_p_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     716,
+     807,
+     1071
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 774.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 713,
+     "v1": 99.981,
+     "p2": 1074,
+     "v2": 50.0316,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     221,
+     1062
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      801,
+      1005
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      767,
+      1041
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     716,
+     807,
+     1071
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 774.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 714.4693585874229,
+     "v1": 49.9852,
+     "p2": 1075.560047484423,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     984
+    ]
+   }
+  },
+  "l22roy2-xm011-04": {
+   "url": "https://www.seas.no/images/stories/extreme/pdf_datasheet/L22ROY2_XM011-04_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     149,
+     768,
+     767,
+     1050
+    ],
+    "x": {
+     "p1": 146,
+     "v1": 9.9816,
+     "p2": 561,
+     "v2": 998.1478,
+     "log": true
+    },
+    "y": {
+     "p1": 800.5,
+     "v1": 85,
+     "p2": 1052.5,
+     "v2": 50,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     561,
+     909
+    ]
+   },
+   "impedance": {
+    "box": [
+     149,
+     768,
+     767,
+     1050
+    ],
+    "x": {
+     "p1": 146,
+     "v1": 9.9816,
+     "p2": 561,
+     "v2": 998.1478,
+     "log": true
+    },
+    "y": {
+     "p1": 763.5,
+     "v1": 40.0081,
+     "p2": 1051.75,
+     "v2": -0.0081,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     479,
+     1025
+    ]
+   }
+  },
+  "l26rfx-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1209_l26rfx_p_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     720,
+     806,
+     1074
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 716.5,
+     "v1": 99.9905,
+     "p2": 1077,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     464,
+     804
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      701,
+      832
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      739,
+      1021
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     720,
+     806,
+     1074
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10,
+     "p2": 773,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 717.7835624700742,
+     "v1": 49.9851,
+     "p2": 1078.1905016405742,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     958
+    ]
+   }
+  },
+  "l26ro4y": {
+   "url": "https://www.seas.no/images/stories/design/pdf_datasheet/L26RO4Y-XM004-04_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     722,
+     806,
+     1080
+    ],
+    "x": {
+     "p1": 165.5,
+     "v1": 10.0228,
+     "p2": 773,
+     "v2": 10005.6561,
+     "log": true
+    },
+    "y": {
+     "p1": 718.5,
+     "v1": 99.9968,
+     "p2": 1083,
+     "v2": 50.0094,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     237,
+     944
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      664,
+      889
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      738,
+      1052
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     722,
+     806,
+     1080
+    ],
+    "x": {
+     "p1": 165.5,
+     "v1": 10.0228,
+     "p2": 773,
+     "v2": 10005.6561,
+     "log": true
+    },
+    "y": {
+     "p1": 719.763439803123,
+     "v1": 50.0152,
+     "p2": 1084.6482938491229,
+     "v2": -0.0152,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     783,
+     752
+    ]
+   }
+  },
+  "l26roy": {
+   "url": "https://www.seas.no/images/stories/extreme/pdf_datasheet/L26ROY-XM001-04_Datasheet_v2.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     722,
+     806,
+     1080
+    ],
+    "x": {
+     "p1": 165.5,
+     "v1": 10.0228,
+     "p2": 773,
+     "v2": 10005.6561,
+     "log": true
+    },
+    "y": {
+     "p1": 718.5,
+     "v1": 99.9968,
+     "p2": 1083,
+     "v2": 50.0094,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     695,
+     752
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      686,
+      832
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      182,
+      937
+     ]
+    }
+   ]
+  },
+  "l26roy3": {
+   "url": "https://www.seas.no/images/L26ROY3_XM007-04_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     151,
+     727,
+     790,
+     995
+    ],
+    "x": {
+     "p1": 148,
+     "v1": 10.112,
+     "p2": 793,
+     "v2": 15049.899,
+     "log": true
+    },
+    "y": {
+     "p1": 723.5,
+     "v1": 99.9851,
+     "p2": 998,
+     "v2": 60.0876,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     554,
+     801
+    ]
+   },
+   "impedance": {
+    "box": [
+     151,
+     727,
+     790,
+     995
+    ],
+    "x": {
+     "p1": 148,
+     "v1": 10.112,
+     "p2": 793,
+     "v2": 15049.899,
+     "log": true
+    },
+    "y": {
+     "p1": 723,
+     "v1": 50.0435,
+     "p2": 998.5,
+     "v2": 10.0292,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     473,
+     1041
+    ]
+   }
+  },
+  "m15ch002": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0043_m15ch002_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     135,
+     725,
+     775,
+     1080
+    ],
+    "x": {
+     "p1": 131.5,
+     "v1": 9.9831,
+     "p2": 742.5,
+     "v2": 9988.6873,
+     "log": true
+    },
+    "y": {
+     "p1": 722,
+     "v1": 99.981,
+     "p2": 1083,
+     "v2": 50.0316,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     393,
+     795
+    ]
+   }
+  },
+  "mca12rc": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1304_mca12rc_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     708,
+     809,
+     1066
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9887,
+     "p2": 776.5,
+     "v2": 9983.0587,
+     "log": true
+    },
+    "y": {
+     "p1": 705,
+     "v1": 100.0249,
+     "p2": 1068.5,
+     "v2": 50.0064,
+     "log": false
+    },
+    "rgb": [
+     32,
+     32,
+     32
+    ],
+    "heavier": true,
+    "seed": [
+     426,
+     801
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      32,
+      32,
+      32
+     ],
+     "heavier": false,
+     "seed": [
+      760,
+      878
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      32,
+      32,
+      32
+     ],
+     "heavier": false,
+     "seed": [
+      728,
+      911
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     708,
+     809,
+     1066
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9887,
+     "p2": 776.5,
+     "v2": 9983.0587,
+     "log": true
+    },
+    "y": {
+     "p1": 706.521270099993,
+     "v1": 50.0153,
+     "p2": 1070.057166352243,
+     "v2": -0.0153,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     172,
+     1021
+    ]
+   }
+  },
+  "mr18rex-xf": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1699_MR18REX_XF_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 89,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     163,
+     721,
+     801,
+     1080
+    ],
+    "x": {
+     "p1": 160.5,
+     "v1": 10,
+     "p2": 745.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 717.5,
+     "v1": 99.9874,
+     "p2": 1082.5,
+     "v2": 49.9627,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     490,
+     788
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      636,
+      898
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      778,
+      1076
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     163,
+     721,
+     801,
+     1080
+    ],
+    "x": {
+     "p1": 160.5,
+     "v1": 10,
+     "p2": 745.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 718.7921474833065,
+     "v1": 50.0153,
+     "p2": 1083.7149181808065,
+     "v2": -0.0151,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     176,
+     1036
+    ]
+   }
+  },
+  "mu10rb-sl": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1658-04_MU10RB-SL_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 84.7,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     725,
+     806,
+     1085
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9882,
+     "p2": 750.5,
+     "v2": 10011.7727,
+     "log": true
+    },
+    "y": {
+     "p1": 721.5,
+     "v1": 99.9968,
+     "p2": 1087.5,
+     "v2": 49.9784,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     497,
+     841
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      780,
+      884
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      732,
+      947
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     725,
+     806,
+     1085
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9882,
+     "p2": 750.5,
+     "v2": 10011.7727,
+     "log": true
+    },
+    "y": {
+     "p1": 722.8705948102604,
+     "v1": 50.0152,
+     "p2": 1088.7246151352604,
+     "v2": -0.0152,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     191,
+     1062
+    ]
+   }
+  },
+  "t18rex-xfc": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1353_T18REX_XFC_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     186,
+     721,
+     785,
+     1066
+    ],
+    "x": {
+     "p1": 183,
+     "v1": 10.0315,
+     "p2": 733.5,
+     "v2": 10031.3681,
+     "log": true
+    },
+    "y": {
+     "p1": 717.5,
+     "v1": 99.9838,
+     "p2": 1068.5,
+     "v2": 49.9903,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     492,
+     808
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      781,
+      879
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      781,
+      998
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     186,
+     721,
+     785,
+     1066
+    ],
+    "x": {
+     "p1": 183,
+     "v1": 10.0315,
+     "p2": 733.5,
+     "v2": 10031.3681,
+     "log": true
+    },
+    "y": {
+     "p1": 718.7950016488318,
+     "v1": 50.0001,
+     "p2": 1069.7871529185818,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     265,
+     776
+    ]
+   }
+  },
+  "u16rcy-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1520_u16rcy_p_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     172,
+     718,
+     807,
+     1082
+    ],
+    "x": {
+     "p1": 169,
+     "v1": 9.9943,
+     "p2": 774.5,
+     "v2": 10005.6983,
+     "log": true
+    },
+    "y": {
+     "p1": 715,
+     "v1": 99.9783,
+     "p2": 1085,
+     "v2": 50.0585,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     511,
+     814
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      787,
+      1074
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      753,
+      1052
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     172,
+     718,
+     807,
+     1082
+    ],
+    "x": {
+     "p1": 169,
+     "v1": 9.9943,
+     "p2": 774.5,
+     "v2": 10005.6983,
+     "log": true
+    },
+    "y": {
+     "p1": 716.18971875,
+     "v1": 49.9851,
+     "p2": 1086.5898017499999,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     511,
+     1033
+    ]
+   }
+  },
+  "u22rex-p-sl": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1659-08_U22REX_P-SL_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 90.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     169,
+     721,
+     807,
+     1081
+    ],
+    "x": {
+     "p1": 165.5,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6702,
+     "log": true
+    },
+    "y": {
+     "p1": 718,
+     "v1": 100.0061,
+     "p2": 1083.5,
+     "v2": 50.025,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     571,
+     788
+    ]
+   }
+  },
+  "w12cy001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0021_w12cy001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 84,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     140,
+     713,
+     779,
+     1068
+    ],
+    "x": {
+     "p1": 137.5,
+     "v1": 10,
+     "p2": 746.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 710,
+     "v1": 99.9905,
+     "p2": 1070.5,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     482,
+     840
+    ]
+   }
+  },
+  "w12cy003": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0044_w12cy003_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     142,
+     718,
+     784,
+     1074
+    ],
+    "x": {
+     "p1": 139,
+     "v1": 9.9887,
+     "p2": 750.5,
+     "v2": 9983.0587,
+     "log": true
+    },
+    "y": {
+     "p1": 714.5,
+     "v1": 100.0093,
+     "p2": 1076.5,
+     "v2": 50.0409,
+     "log": false
+    },
+    "rgb": [
+     16,
+     16,
+     16
+    ],
+    "heavier": true,
+    "seed": [
+     485,
+     828
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      16,
+      16,
+      16
+     ],
+     "heavier": false,
+     "seed": [
+      725,
+      885
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      16,
+      16,
+      16
+     ],
+     "heavier": false,
+     "seed": [
+      687,
+      927
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     142,
+     718,
+     784,
+     1074
+    ],
+    "x": {
+     "p1": 139,
+     "v1": 9.9887,
+     "p2": 750.5,
+     "v2": 9983.0587,
+     "log": true
+    },
+    "y": {
+     "p1": 716.0818766924156,
+     "v1": 49.9851,
+     "p2": 1078.0661068986656,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     147,
+     1027
+    ]
+   }
+  },
+  "w12cy004": {
+   "url": "https://www.seas.no/images/E0070-08_W12CY004_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     156,
+     691,
+     803,
+     1080
+    ],
+    "x": {
+     "p1": 357.5,
+     "v1": 99.7216,
+     "p2": 769,
+     "v2": 9971.9596,
+     "log": true
+    },
+    "y": {
+     "p1": 696,
+     "v1": 100.0221,
+     "p2": 1044.5,
+     "v2": 54.9824,
+     "log": true
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     564,
+     794
+    ]
+   },
+   "impedance": {
+    "box": [
+     156,
+     691,
+     803,
+     1080
+    ],
+    "x": {
+     "p1": 357.5,
+     "v1": 99.7216,
+     "p2": 769,
+     "v2": 9971.9596,
+     "log": true
+    },
+    "y": {
+     "p1": 688.25,
+     "v1": 99.9768,
+     "p2": 1083.25,
+     "v2": -0.0689,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     482,
+     1058
+    ]
+   }
+  },
+  "w12cy006": {
+   "url": "https://www.seas.no/images/E0091-08_W12CY006_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     156,
+     731,
+     803,
+     1080
+    ],
+    "x": {
+     "p1": 152.5,
+     "v1": 10.0169,
+     "p2": 769,
+     "v2": 9983.1417,
+     "log": true
+    },
+    "y": {
+     "p1": 727.5,
+     "v1": 94.9826,
+     "p2": 1082.5,
+     "v2": 50.0047,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     564,
+     796
+    ]
+   },
+   "impedance": {
+    "box": [
+     156,
+     731,
+     803,
+     1080
+    ],
+    "x": {
+     "p1": 152.5,
+     "v1": 10.0169,
+     "p2": 769,
+     "v2": 9983.1417,
+     "log": true
+    },
+    "y": {
+     "p1": 767.25,
+     "v1": 39.9746,
+     "p2": 1083.25,
+     "v2": -0.0252,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     482,
+     1032
+    ]
+   }
+  },
+  "w15ch001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0037_w15ch001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     709,
+     807,
+     1063
+    ],
+    "x": {
+     "p1": 164.5,
+     "v1": 9.983,
+     "p2": 774,
+     "v2": 9988.6595,
+     "log": true
+    },
+    "y": {
+     "p1": 705.5,
+     "v1": 99.9525,
+     "p2": 1065.5,
+     "v2": 50.0349,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     509,
+     828
+    ]
+   },
+   "impedance": {
+    "box": [
+     168,
+     709,
+     807,
+     1063
+    ],
+    "x": {
+     "p1": 164.5,
+     "v1": 9.983,
+     "p2": 774,
+     "v2": 9988.6595,
+     "log": true
+    },
+    "y": {
+     "p1": 706.6189836025742,
+     "v1": 49.985,
+     "p2": 1067.0259227730744,
+     "v2": 0.0147,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     171,
+     1017
+    ]
+   }
+  },
+  "w15cy001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0015_w15cy001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     713,
+     806,
+     1068
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10.0057,
+     "p2": 773.5,
+     "v2": 9994.3274,
+     "log": true
+    },
+    "y": {
+     "p1": 710,
+     "v1": 99.9905,
+     "p2": 1070.5,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     508,
+     823
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      766,
+      868
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      714,
+      1065
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     713,
+     806,
+     1068
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 10.0057,
+     "p2": 773.5,
+     "v2": 9994.3274,
+     "log": true
+    },
+    "y": {
+     "p1": 711.3106483925742,
+     "v1": 49.9849,
+     "p2": 1071.7188375625742,
+     "v2": 0.0148,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     1021
+    ]
+   }
+  },
+  "w15ly001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/E0041_W15LY001_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     714,
+     807,
+     1073
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 711,
+     "v1": 99.9937,
+     "p2": 1075.5,
+     "v2": 50.025,
+     "log": false
+    },
+    "rgb": [
+     31,
+     31,
+     31
+    ],
+    "heavier": true,
+    "seed": [
+     510,
+     812
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      31,
+      31,
+      31
+     ],
+     "heavier": false,
+     "seed": [
+      715,
+      819
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      31,
+      31,
+      31
+     ],
+     "heavier": false,
+     "seed": [
+      709,
+      913
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     167,
+     714,
+     807,
+     1073
+    ],
+    "x": {
+     "p1": 164,
+     "v1": 9.9943,
+     "p2": 774,
+     "v2": 10005.6563,
+     "log": true
+    },
+    "y": {
+     "p1": 712.4113364939653,
+     "v1": 49.9851,
+     "p2": 1076.878482373715,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     1028
+    ]
+   }
+  },
+  "w16nx001-e0049-04s": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0049-04_w16nx001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     141,
+     713,
+     779,
+     1067
+    ],
+    "x": {
+     "p1": 138,
+     "v1": 10.0057,
+     "p2": 746,
+     "v2": 9994.3134,
+     "log": true
+    },
+    "y": {
+     "p1": 709.5,
+     "v1": 99.9999,
+     "p2": 1069.5,
+     "v2": 50.0127,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     482,
+     802
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      731,
+      930
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      677,
+      882
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     141,
+     713,
+     779,
+     1067
+    ],
+    "x": {
+     "p1": 138,
+     "v1": 10.0057,
+     "p2": 746,
+     "v2": 9994.3134,
+     "log": true
+    },
+    "y": {
+     "p1": 710.962018323693,
+     "v1": 49.985,
+     "p2": 1070.715624422193,
+     "v2": 0.0148,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     146,
+     1039
+    ]
+   }
+  },
+  "w16nx001-e0049-08s": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0049-08_w16nx001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     140,
+     714,
+     778,
+     1067
+    ],
+    "x": {
+     "p1": 137,
+     "v1": 10.0057,
+     "p2": 745,
+     "v2": 9994.3134,
+     "log": true
+    },
+    "y": {
+     "p1": 710.5,
+     "v1": 99.9715,
+     "p2": 1070,
+     "v2": 50.0475,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     480,
+     818
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      720,
+      918
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      676,
+      887
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     140,
+     714,
+     778,
+     1067
+    ],
+    "x": {
+     "p1": 137,
+     "v1": 10.0057,
+     "p2": 745,
+     "v2": 9994.3134,
+     "log": true
+    },
+    "y": {
+     "p1": 711.8057679861931,
+     "v1": 49.985,
+     "p2": 1071.559374084693,
+     "v2": 0.0148,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     145,
+     1012
+    ]
+   }
+  },
+  "w16nx005": {
+   "url": "https://www.seas.no/images/E0115-08_W16NX005_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     156,
+     752,
+     803,
+     1062
+    ],
+    "x": {
+     "p1": 152.5,
+     "v1": 9.9944,
+     "p2": 769,
+     "v2": 9977.5924,
+     "log": true
+    },
+    "y": {
+     "p1": 749,
+     "v1": 89.9703,
+     "p2": 1064.5,
+     "v2": 50.0085,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     564,
+     907
+    ]
+   },
+   "impedance": {
+    "box": [
+     156,
+     752,
+     803,
+     1062
+    ],
+    "x": {
+     "p1": 152.5,
+     "v1": 9.9944,
+     "p2": 769,
+     "v2": 9977.5924,
+     "log": true
+    },
+    "y": {
+     "p1": 750,
+     "v1": 79.9435,
+     "p2": 1066,
+     "v2": -0.056,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     482,
+     1037
+    ]
+   }
+  },
+  "w18e001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0018_w18e001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 86,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     698,
+     800,
+     1061
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 10.0172,
+     "p2": 767.5,
+     "v2": 10011.4579,
+     "log": true
+    },
+    "y": {
+     "p1": 695,
+     "v1": 100.0246,
+     "p2": 1063.5,
+     "v2": 50.0063,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     502,
+     811
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      693,
+      800
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      685,
+      895
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     698,
+     800,
+     1061
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 10.0172,
+     "p2": 767.5,
+     "v2": 10011.4579,
+     "log": true
+    },
+    "y": {
+     "p1": 696.6519355060616,
+     "v1": 50.0152,
+     "p2": 1064.9349131928116,
+     "v2": -0.0152,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     171,
+     1004
+    ]
+   }
+  },
+  "w18ex001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0017_w18ex001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     159,
+     714,
+     800,
+     1069
+    ],
+    "x": {
+     "p1": 156,
+     "v1": 10,
+     "p2": 766.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 711,
+     "v1": 99.9748,
+     "p2": 1072,
+     "v2": 50.0252,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     502,
+     809
+    ]
+   },
+   "impedance": {
+    "box": [
+     159,
+     714,
+     800,
+     1069
+    ],
+    "x": {
+     "p1": 156,
+     "v1": 10,
+     "p2": 766.5,
+     "v2": 10000,
+     "log": true
+    },
+    "y": {
+     "p1": 712.188109499923,
+     "v1": 49.985,
+     "p2": 1073.276923397673,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     162,
+     1005
+    ]
+   }
+  },
+  "w18ex003": {
+   "url": "https://www.seas.no/images/E0074-08_W18EX003_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     154,
+     732,
+     801,
+     1081
+    ],
+    "x": {
+     "p1": 150.5,
+     "v1": 10.0281,
+     "p2": 562,
+     "v2": 1002.7915,
+     "log": true
+    },
+    "y": {
+     "p1": 728.5,
+     "v1": 94.9826,
+     "p2": 1083.5,
+     "v2": 50.0047,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     562,
+     784
+    ]
+   },
+   "impedance": {
+    "box": [
+     154,
+     732,
+     801,
+     1081
+    ],
+    "x": {
+     "p1": 150.5,
+     "v1": 10.0281,
+     "p2": 562,
+     "v2": 1002.7915,
+     "log": true
+    },
+    "y": {
+     "p1": 728.75,
+     "v1": 89.963,
+     "p2": 1084.25,
+     "v2": -0.0643,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     480,
+     1056
+    ]
+   }
+  },
+  "w18nx001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0042_w18nx001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     714,
+     809,
+     1071
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9887,
+     "p2": 776.5,
+     "v2": 9983.0587,
+     "log": true
+    },
+    "y": {
+     "p1": 710.5,
+     "v1": 100.0249,
+     "p2": 1074,
+     "v2": 50.0064,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     509,
+     804
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      789,
+      1002
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      681,
+      898
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     714,
+     809,
+     1071
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 9.9887,
+     "p2": 776.5,
+     "v2": 9983.0587,
+     "log": true
+    },
+    "y": {
+     "p1": 712.115017862493,
+     "v1": 50.0152,
+     "p2": 1075.6484141157428,
+     "v2": -0.0152,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     172,
+     1010
+    ]
+   }
+  },
+  "w18nx003": {
+   "url": "https://www.seas.no/images/E0096-08_W18NX003_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     156,
+     691,
+     803,
+     1079
+    ],
+    "x": {
+     "p1": 152.5,
+     "v1": 10.0056,
+     "p2": 769.5,
+     "v2": 9994.3965,
+     "log": true
+    },
+    "y": {
+     "p1": 688,
+     "v1": 99.9767,
+     "p2": 1081.5,
+     "v2": 50.0175,
+     "log": false
+    },
+    "rgb": [
+     31,
+     31,
+     31
+    ],
+    "heavier": true,
+    "seed": [
+     564,
+     779
+    ]
+   },
+   "impedance": {
+    "box": [
+     156,
+     691,
+     803,
+     1079
+    ],
+    "x": {
+     "p1": 152.5,
+     "v1": 10.0056,
+     "p2": 769.5,
+     "v2": 9994.3965,
+     "log": true
+    },
+    "y": {
+     "p1": 688,
+     "v1": 100.0216,
+     "p2": 1083.25,
+     "v2": -0.0213,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     482,
+     1055
+    ]
+   }
+  },
+  "w19nx001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0076-08_W19NX001_Datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 85.6,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     152,
+     691,
+     806,
+     1082
+    ],
+    "x": {
+     "p1": 148.5,
+     "v1": 10.0334,
+     "p2": 771.5,
+     "v2": 10022.1486,
+     "log": true
+    },
+    "y": {
+     "p1": 687.5,
+     "v1": 100.0314,
+     "p2": 1085,
+     "v2": 50.0201,
+     "log": false
+    },
+    "rgb": [
+     12,
+     12,
+     12
+    ],
+    "heavier": true,
+    "seed": [
+     564,
+     802
+    ]
+   }
+  },
+  "w22ex001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/e0022_w22ex001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     713,
+     805,
+     1067
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 10.0171,
+     "p2": 772,
+     "v2": 10011.345,
+     "log": true
+    },
+    "y": {
+     "p1": 709.5,
+     "v1": 99.9872,
+     "p2": 1069.5,
+     "v2": 50.0128,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     569,
+     796
+    ]
+   }
+  },
+  "w22nx001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0077-08_W22NX001_EN_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     155,
+     732,
+     794,
+     1077
+    ],
+    "x": {
+     "p1": 152,
+     "v1": 10.0171,
+     "p2": 761,
+     "v2": 9982.9335,
+     "log": true
+    },
+    "y": {
+     "p1": 728.5,
+     "v1": 95.0033,
+     "p2": 1079.5,
+     "v2": 50.0351,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     558,
+     781
+    ]
+   },
+   "impedance": {
+    "box": [
+     155,
+     732,
+     794,
+     1077
+    ],
+    "x": {
+     "p1": 152,
+     "v1": 10.0171,
+     "p2": 761,
+     "v2": 9982.9335,
+     "log": true
+    },
+    "y": {
+     "p1": 729.125,
+     "v1": 89.9684,
+     "p2": 1080.375,
+     "v2": 0.006,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     477,
+     1052
+    ]
+   }
+  },
+  "w22ny001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/e0045_w22ny001_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 90,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     141,
+     821,
+     781,
+     1067
+    ],
+    "x": {
+     "p1": 137.5,
+     "v1": 10.017,
+     "p2": 747.5,
+     "v2": 10011.3171,
+     "log": true
+    },
+    "y": {
+     "p1": 818,
+     "v1": 85.0228,
+     "p2": 1070,
+     "v2": 50.0985,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     544,
+     782
+    ]
+   }
+  },
+  "w22ny003": {
+   "url": "https://www.seas.no/images/E0097-08_W22NY003_datasheet_v3.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     175,
+     693,
+     783,
+     1054
+    ],
+    "x": {
+     "p1": 172,
+     "v1": 10.0207,
+     "p2": 544,
+     "v2": 1002.0598,
+     "log": true
+    },
+    "y": {
+     "p1": 690,
+     "v1": 100.0123,
+     "p2": 1056.5,
+     "v2": 50.0063,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     544,
+     764
+    ]
+   },
+   "impedance": {
+    "box": [
+     175,
+     693,
+     783,
+     1054
+    ],
+    "x": {
+     "p1": 172,
+     "v1": 10.0207,
+     "p2": 544,
+     "v2": 1002.0598,
+     "log": true
+    },
+    "y": {
+     "p1": 708,
+     "v1": 95.0162,
+     "p2": 1056.5,
+     "v2": -0.0159,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     470,
+     1029
+    ]
+   }
+  },
+  "w26fx001": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0026_w26fx001_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 87,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     167,
+     713,
+     806,
+     1067
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 9.983,
+     "p2": 773,
+     "v2": 9988.6595,
+     "log": true
+    },
+    "y": {
+     "p1": 709.5,
+     "v1": 99.9905,
+     "p2": 1070,
+     "v2": 50.0158,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     216,
+     1063
+    ]
+   },
+   "impedance": {
+    "box": [
+     167,
+     713,
+     806,
+     1067
+    ],
+    "x": {
+     "p1": 163.5,
+     "v1": 9.983,
+     "p2": 773,
+     "v2": 9988.6595,
+     "log": true
+    },
+    "y": {
+     "p1": 710.8106485925741,
+     "v1": 49.9851,
+     "p2": 1071.2175877630743,
+     "v2": 0.015,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     170,
+     943
+    ]
+   }
+  },
+  "w26fx002": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdataheet/e0046_w26fx002_datasheet.pdf",
+   "retrieved": "2026-12-08",
+   "dpi": 150,
+   "sensitivity_db": 89,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     141,
+     715,
+     799,
+     1079
+    ],
+    "x": {
+     "p1": 138.5,
+     "v1": 10.0166,
+     "p2": 765,
+     "v2": 10011.0193,
+     "log": true
+    },
+    "y": {
+     "p1": 711.5,
+     "v1": 99.9908,
+     "p2": 1082,
+     "v2": 50.0154,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     489,
+     770
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      676,
+      920
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      0
+     ],
+     "heavier": false,
+     "seed": [
+      762,
+      1048
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     141,
+     715,
+     799,
+     1079
+    ],
+    "x": {
+     "p1": 138.5,
+     "v1": 10.0166,
+     "p2": 765,
+     "v2": 10011.0193,
+     "log": true
+    },
+    "y": {
+     "p1": 712.7093457497616,
+     "v1": 49.9851,
+     "p2": 1083.608572390012,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     146,
+     1011
+    ]
+   }
+  },
+  "c16nx001-x": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0121-04_06_C16NX001_X_Datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     142,
+     696,
+     769,
+     1050
+    ],
+    "x": {
+     "p1": 139,
+     "v1": 20.045,
+     "p2": 772,
+     "v2": 40364.9071,
+     "log": true
+    },
+    "y": {
+     "p1": 692.5,
+     "v1": 100,
+     "p2": 1052.5,
+     "v2": 50,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     464,
+     755
+    ]
+   },
+   "impedance": {
+    "box": [
+     142,
+     696,
+     769,
+     1050
+    ],
+    "x": {
+     "p1": 139,
+     "v1": 20.045,
+     "p2": 772,
+     "v2": 40364.9071,
+     "log": true
+    },
+    "y": {
+     "p1": 691.625,
+     "v1": 100,
+     "p2": 1051.625,
+     "v2": 0,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     388,
+     1039
+    ]
+   }
+  },
+  "ca22rnx": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1288_ca22rnx_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 89.5,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     724,
+     806,
+     935
+    ],
+    "x": {
+     "p1": 165,
+     "v1": 10.0588,
+     "p2": 809,
+     "v2": 15058.6302,
+     "log": true
+    },
+    "y": {
+     "p1": 721,
+     "v1": 99.99,
+     "p2": 938,
+     "v2": 69.9705,
+     "log": false
+    },
+    "rgb": [
+     4,
+     5,
+     4
+    ],
+    "heavier": true,
+    "seed": [
+     570,
+     797
+    ]
+   }
+  },
+  "ml15rcy-tp": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H2009-04_ML15RCY_TP_Datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     141,
+     696,
+     769,
+     1050
+    ],
+    "x": {
+     "p1": 138,
+     "v1": 20.0085,
+     "p2": 772,
+     "v2": 19986.7828,
+     "log": true
+    },
+    "y": {
+     "p1": 692.5,
+     "v1": 100,
+     "p2": 1052.5,
+     "v2": 50,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     497,
+     755
+    ]
+   },
+   "impedance": {
+    "box": [
+     141,
+     696,
+     769,
+     1050
+    ],
+    "x": {
+     "p1": 138,
+     "v1": 20.0085,
+     "p2": 772,
+     "v2": 19986.7828,
+     "log": true
+    },
+    "y": {
+     "p1": 691.375,
+     "v1": 50.0126,
+     "p2": 1051.75,
+     "v2": -0.0047,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     413,
+     1027
+    ]
+   }
+  },
+  "u18rnx-p": {
+   "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/H1571-08_U18RNX_P_Datasheet_v2.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "sensitivity_db": 88,
+   "ref": "2.83V/1m",
+   "measured_on": "test-box",
+   "page": 1,
+   "spl": {
+    "box": [
+     168,
+     722,
+     808,
+     1077
+    ],
+    "x": {
+     "p1": 165.0342559814453,
+     "v1": 9.9887,
+     "p2": 810.9192504882812,
+     "v2": 15027.9152,
+     "log": true
+    },
+    "y": {
+     "p1": 718.5,
+     "v1": 99.981,
+     "p2": 1079.5,
+     "v2": 50.0316,
+     "log": false
+    },
+    "rgb": [
+     8,
+     8,
+     8
+    ],
+    "heavier": true,
+    "seed": [
+     510,
+     809
+    ]
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      8,
+      8,
+      8
+     ],
+     "heavier": false,
+     "seed": [
+      731,
+      891
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      8,
+      8,
+      8
+     ],
+     "heavier": false,
+     "seed": [
+      805,
+      1077
+     ]
+    }
+   ],
+   "impedance": {
+    "box": [
+     168,
+     722,
+     808,
+     1077
+    ],
+    "x": {
+     "p1": 165.0342559814453,
+     "v1": 9.9887,
+     "p2": 810.9192504882812,
+     "v2": 15027.9152,
+     "log": true
+    },
+    "y": {
+     "p1": 719.8703793436803,
+     "v1": 49.9851,
+     "p2": 1080.6952350136805,
+     "v2": 0.0149,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     510,
+     1028
+    ]
+   }
+  },
+  "w19nx004": {
+   "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0117-08_W19NX004_datasheet.pdf",
+   "retrieved": "2026-12-14",
+   "dpi": 150,
+   "measured_on": "test-box",
+   "impedance": {
+    "box": [
+     142,
+     696,
+     768,
+     1050
+    ],
+    "x": {
+     "p1": 139,
+     "v1": 20.0707,
+     "p2": 771,
+     "v2": 20022.7356,
+     "log": true
+    },
+    "y": {
+     "p1": 692,
+     "v1": 100.0126,
+     "p2": 1051.5,
+     "v2": 0.0126,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "seed": [
+     413,
+     1027
+    ]
+   },
+   "page": 1,
+   "spl": {
+    "box": [
+     142,
+     696,
+     768,
+     1050
+    ],
+    "x": {
+     "p1": 139,
+     "v1": 20.0707,
+     "p2": 771,
+     "v2": 20022.7356,
+     "log": true
+    },
+    "y": {
+     "p1": 693,
+     "v1": 99.962,
+     "p2": 1052.5,
+     "v2": 49.9558,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true,
+    "seed": [
+     497,
+     781
+    ]
+   }
+  }
+ }
+}

@@ -21,6 +21,7 @@ group: ported
 ```
 
 - **title**: the question or topic in the reader's words, ideally the phrase they'd search for. Put it in quotes if it has a colon.
+- **short_title** (optional): a shorter title for the browser tab and search results, for a title longer than 60 characters. The build test fails on a guide whose tab title is longer than that.
 - **description**: one or two sentences: what the guide covers and the worked example it uses. It shows on the guides list and in search results.
 - **path**: `guides/<slug>`. The slug is short, lower case and hyphenated, and it names the picture file.
 - **image**: the share card for a guide without a picture, usually the chart that answers the question (`chart:example/kind`). Every guide needs one; the build test checks this. A guide with a picture is shared with the picture instead (drawn as a 1200 × 630 JPEG at build).
@@ -35,7 +36,7 @@ group: ported
 4. **`## The short answer`**: 3–6 bullets a reader can act on without reading further. Each one has its number from the example.
 5. **The body**: sections titled by the question they answer ("Why ports chuff", "Which one runs out first"), each built on the example and its charts. Use `> **Rule of thumb:**` and `> **Common trap:**` notes sparingly, one idea each.
 6. **`## The forum claims, checked`**: a table with Claim and Verdict columns. The verdict starts with a bold one-line answer, then the number and the chart that proves it.
-7. **`## Doing it in the app`**: the exact path to every control used, written as `Settings → <card> → <row> → <field>`.
+7. **`## Doing it in the app`**: the exact path to every control used, written as `System → Settings → <card> → <row> → <field>`.
 8. **`## Sources`**: the last section, a numbered list (the page sets it smaller and muted), cited in the text as `[1]`. Datasheets, papers, the other tools' manuals, the forum threads the claims came from. Don't put citations in figure captions; they break the image.
 
 Not every guide needs every section, but keep the order.
@@ -77,7 +78,9 @@ Draw it last, once the guide is written, so it shows what the guide is really ab
 
 Calculators get a picture too, for their card on the `/calculators/` hub (not shown on the calculator page itself): `site/img/calculators/<slug>.svg`, where the slug is the calculator's path (`/calculators/port-length/` → `port-length.svg`), drawn to the same rules. It's also the calculator page's share card (drawn as a 1200 × 630 JPEG at build), so a shared link previews with it. Orange is the thing the calculator works out (the port's length, the PR's added mass, the air left in the box).
 
-`site/guideArt.test.ts` checks the canvas, colours, stroke widths, banned elements, size and that `art:` is a full sentence. Look at the picture at full size and as a 96 px thumbnail before you commit (`rsvg-convert -w 96 file.svg -o thumb.png`).
+`site/guideArt.test.ts` checks the canvas, colours, stroke widths, banned elements, size and that `art:` is a full sentence. A guide can also show the app itself: those pictures are in `site/img/` and are taken by `pnpm shots:guides` from the guide's own example, so add new ones to `packages/web/scripts/guideShots.ts` instead of taking them by hand.
+
+Look at the picture at full size and as a 96 px thumbnail before you commit (`rsvg-convert -w 96 file.svg -o thumb.png`).
 
 ## Before you open the pull request
 
@@ -85,7 +88,7 @@ Calculators get a picture too, for their card on the `/calculators/` hub (not sh
 - [ ] The intro paragraph comes first, then the open buttons, then "The short answer".
 - [ ] Every number is a placeholder, and every claim has a test.
 - [ ] Forum claims each have a verdict and the chart that proves it.
-- [ ] Every app path is written as `Settings → card → row → field` and works.
+- [ ] Every app path is written as `System → Settings → card → row → field` and works.
 - [ ] Sources are numbered and cited.
 - [ ] The picture follows the rules above and reads as a thumbnail.
 - [ ] `pnpm build:site` and `pnpm test` pass; the page looks right at phone and desktop width.

@@ -521,7 +521,7 @@ export function validationContent(rep: Report, info: BuildInfo, spiceRep: SpiceR
   const hornrespSummary = h
     .map(
       (k) =>
-        `<tr><td><a href="#hornresp-${k.id}">${esc(k.title)}</a>${k.version ? ` <small>(${esc(k.version)})</small>` : ""}</td><td>${k.stats.splMean.toFixed(2)} / ${k.stats.splP95.toFixed(2)} dB</td><td>${k.stats.zeMean.toFixed(2)} / ${k.stats.zeWorst.toFixed(2)} %</td><td>${k.stats.xdMean.toFixed(2)} %</td><td>${ok(k.pass)}</td></tr>`,
+        `<tr><td><a href="#hornresp-${k.id}">${esc(k.title)}</a></td><td>${k.stats.splMean.toFixed(2)} / ${k.stats.splP95.toFixed(2)} dB</td><td>${k.stats.zeMean.toFixed(2)} / ${k.stats.zeWorst.toFixed(2)} %</td><td>${k.stats.xdMean.toFixed(2)} %</td><td>${ok(k.pass)}</td></tr>`,
     )
     .join("");
   const boxSummary = b
@@ -556,7 +556,7 @@ export function validationContent(rep: Report, info: BuildInfo, spiceRep: SpiceR
 <li><strong>Max SPL and the port.</strong> WinISD's maximum SPL is limited only by the driver's power rating and Xmax; the app's is also limited by port air speed (the chuffing line in Settings), on purpose. Where the port sets the limit, the two differ.</li>
 <li><strong>6th-order bandpass, series.</strong> WinISD's only 6th-order bandpass has both chambers ported to the room. The app's series kind (rear chamber ported into the front) has no WinISD equivalent and isn't written to WinISD projects.</li>
 <li><strong>Level on the DSA215-8 projects.</strong> On the hand-made projects below the level sits a uniform ~0.04 dB above WinISD (cone excursion and port speed 0.5 %): their driver record isn't self-consistent (its Bl, Mms and Cms give Fs 35.18 Hz, not 35). On the full run, whose projects carry a consistent record, the level matches to 0.01 dB.</li>
-<li><strong>Conventions, not differences.</strong> WinISD applies the amplifier resistance to each driver (each coil of an isobaric pair) and plots one driver's impedance; the app shares it between the drivers and shows what the amplifier sees. The comparisons use WinISD's conventions, and importing a WinISD project converts automatically. WinISD's watts go into the voice coil and the amp + cable resistance together; the app does the same with Settings → Watts “Into coil + cable”, which the WinISD preset and opening a WinISD project set (the default counts watts from the amplifier, a few hundredths of a dB apart at 0.1 Ω).</li>
+<li><strong>Conventions, not differences.</strong> WinISD applies the amplifier resistance to each driver (each coil of an isobaric pair) and plots one driver's impedance; the app shares it between the drivers and shows what the amplifier sees. The comparisons use WinISD's conventions, and importing a WinISD project converts automatically. WinISD's watts go into the voice coil and the amp + cable resistance together; the app does the same with System → Settings → Watts “Into coil + cable”, which the WinISD preset and opening a WinISD project set (the default counts watts from the amplifier, a few hundredths of a dB apart at 0.1 Ω).</li>
 <li><strong>Deep nulls in lines and horns.</strong> Against Hornresp, nulls fall at the same frequency but differ in depth, so SPL is held to its mean and 95th percentile.</li>
 </ul>
 

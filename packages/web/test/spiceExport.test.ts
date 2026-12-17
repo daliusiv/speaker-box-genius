@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { simulate, type EqStage } from "@sbg/engine";
 import { outputs, runMnaText } from "../../engine/validation/spice/run.ts";
 import { DEFAULT_STATE, newDesign, type AppState, type DesignState } from "../src/state.ts";
-import { builtVbOf, driverInputOf, enclosureOf, lossesFor, runDesigns, simOptionsOf, solveDriver } from "../src/sim.ts";
+import { builtVbOf, driverInputOf, enclosureOf, lossesFor, runDesigns, simOptionsOf, solveDriver, wayNetworkOf } from "../src/sim.ts";
 import { spiceFor } from "../src/spiceExport.ts";
+import { canonical, partsFromPassive } from "../src/speaker.ts";
 import { stuffFactor } from "../src/stuffing.ts";
 
 const LINK = "https://speakerboxgenius.com/#s=test";
@@ -12,10 +13,10 @@ const LINK = "https://speakerboxgenius.com/#s=test";
 /** The app's own result for a design at the given frequencies (as runDesigns builds it). */
 function app(s: AppState, d: DesignState, frequencies: number[]) {
   const eq = s.eq.filter((e) => e.on && (e.target === "all" || e.target === d.id)).map(({ id: _i, on: _o, target: _t, ...st }) => st as EqStage);
-  return simulate(driverInputOf(s, solveDriver(s)), enclosureOf(d, builtVbOf(s, d) * stuffFactor(d), lossesFor(s, d), s.volume.wall_mm, s.volume), { ...simOptionsOf(s), eq, frequencies });
+  return simulate(driverInputOf(s, solveDriver(s)), enclosureOf(d, builtVbOf(s, d) * stuffFactor(d), lossesFor(s, d), s.volume.wall_mm, s.volume), { ...simOptionsOf(s), network: wayNetworkOf(s), eq, frequencies });
 }
 
-/** Every box design of a state, exported, solved by the test solver (mna.py), against the app. */
+/** Every box design of a state, exported, solved by the test solver (mna.py), against the app (its charts' options: the shown way's crossover network included). */
 function check(s: AppState) {
   const designs = s.designs.filter((d) => d.on && d.kind !== "line");
   const outs = designs.map((d) => spiceFor(s, d, LINK, new Date("2026-11-10T12:00:00Z")));
@@ -73,7 +74,7 @@ test("SPICE export: filters, EQ, passive parts, two isobaric pairs in series and
   const base: AppState = { ...DEFAULT_STATE, power: 100 };
   const bp4 = newDesign("bandpass", base.designs);
   const bp6 = { ...newDesign("bandpass", [...base.designs, bp4]), order: "6s" as const };
-  const s: AppState = {
+  const s0: AppState = {
     ...base,
     drivers: 2,
     wiring: "series",
@@ -84,10 +85,13 @@ test("SPICE export: filters, EQ, passive parts, two isobaric pairs in series and
       { id: "e1", on: true, target: "all", type: "peak", freq: 40, gain_db: -3, q: 2 },
       { id: "e2", on: true, target: base.designs[0]!.id, type: "linkwitz", f0: 40, q0: 0.7, fp: 25, qp: 0.6 },
     ],
-    passive: { on: true, branches: [{ r: 0.3 }, {}, {}, {}] },
     designs: [...base.designs, bp4, bp6],
   };
+  // A 0.3 Ω resistor in line: the way's crossover network (#1336; it was an old \`passive\` field the app no longer read).
+  const c = canonical(s0);
+  const s: AppState = { ...c, speaker: { ...c.speaker!, ways: c.speaker!.ways.map((w, i) => (i === 0 ? { ...w, network: partsFromPassive([{ r: 0.3 }]) } : w)) } };
   const texts = check(s);
+  assert.ok(texts.every((t) => /^R\S*\s.*\b0\.3\b/m.test(t)), "the resistor is in every netlist");
   assert.match(texts[0]!, /^E\d+ \S+ 0 \S+ 0 Laplace=/m);
   assert.match(texts[0]!, /ahead of the filters and EQ/);
   assert.match(texts[3]!, /Front chamber:\s+V\(/);

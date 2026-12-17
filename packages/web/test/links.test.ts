@@ -13,6 +13,7 @@ import {
   type PrDesign,
   type VentedDesign,
 } from "../src/state.ts";
+import { partsFromPassive } from "../src/speaker.ts";
 
 /** What a long-form link decodes to: the reference every short link must match. */
 const viaLong = (s: AppState) => decodeState(encodeState(s));
@@ -29,7 +30,7 @@ function variants(): [string, AppState][] {
       "compared with a second driver",
       {
         ...d,
-        compare: { driverName: "Other 12", driverBrand: "", nominal_ohms: 4, ts: { fs: 24, qms: 4, qes: 0.35, vas_l: 120, re: 3.2, sd_cm2: 480 }, le_mh: 1, l2_mh: 0, r2_ohm: 0, xmax_mm: 15, pe_w: 400, dvc: d.dvc },
+        compare: { driverName: "Other 12", driverBrand: "", nominal_ohms: 4, ts: { fs: 24, qms: 4, qes: 0.35, vas_l: 120, re: 3.2, sd_cm2: 480 }, le_mh: 1, l2_mh: 0, r2_ohm: 0, xmax_mm: 15, pe_w: 400, dvc: d.dvc } as NonNullable<AppState["compare"]>,
       },
     ],
     ["a value cleared from the T/S editor stays cleared", { ...d, ts: noFs }],
@@ -46,7 +47,7 @@ function variants(): [string, AppState][] {
       volume: { ...d.volume, link: ported.id, wall_mm: 25 },
       roomGain: { ...d.roomGain, mode: "car" },
       highPass: { ...d.highPass, on: true, freq: 20 },
-      passive: { on: true, branches: [{ l_mH: 2, r: 0.3 }, { c_uF: 200 }, {}, { r: 6, l_mH: 1, join: "parallel" }] },
+      speaker: { ...d.speaker, ways: [{ ...d.speaker.ways[0]!, network: partsFromPassive([{ l_mH: 2, r: 0.3 }, { c_uF: 200 }, {}, { r: 6, l_mH: 1, join: "parallel" }]) }] },
       eq: [{ id: "e1", on: true, target: "all", type: "peak", freq: 30, gain_db: 3, q: 1 } as AppState["eq"][0], { id: "e2", on: true, target: "all", type: "highshelf", freq: 120, gain_db: -4, q: 0.7 } as AppState["eq"][0]],
     }],
     ["designs edited, reordered, hidden, plus bandpass and mixed PRs", {
@@ -61,7 +62,7 @@ function variants(): [string, AppState][] {
     ["port and PR positions", {
       ...d,
       designs: [
-        { ...ported, ventAt: "back" },
+        { ...ported, vent: { wall: "back" as const } },
         { ...pr, ventAt: "custom", ventDistance_cm: 24.5 },
         { ...(newDesign("bandpass", d.designs) as BandpassDesign), id: "d7", order: "6p", ventDistance_cm: 40 },
       ],
@@ -129,7 +130,8 @@ test("short links decode to exactly what the long form gives", async () => {
 test("short links are much shorter", async () => {
   const short = await encodeStateShort(DEFAULT_STATE);
   const long = encodeState(DEFAULT_STATE);
-  assert.ok(short.length < 200, `default: ${short.length} characters`);
+  // (Under 220 since v2: every link carries its speaker block, one way included.)
+  assert.ok(short.length < 220, `default: ${short.length} characters`);
   for (const [name, s] of variants()) {
     const a = (await encodeStateShort(s)).length, b = encodeState(s).length;
     assert.ok(a < b / 2, `${name}: ${a} vs ${b}`);
@@ -167,18 +169,18 @@ test("measured curves travel with the link, and the link stays postable", async 
   assert.deepEqual(bad!.measured, []);
 });
 
-test("passive parts, new settings and a high shelf survive a link exactly", async () => {
+test("crossover parts, new settings and a high shelf survive a link exactly", async () => {
   const s = variants().find(([name]) => name === "driver, settings and volume changed")![1];
   const back = (await decodeStateAny(await encodeStateShort(s)))!;
-  assert.deepEqual(back.passive, s.passive);
+  assert.deepEqual(back.speaker.ways[0]!.network, s.speaker.ways[0]!.network);
   assert.equal(back.settings.leakage, "absorbed");
   assert.equal(back.settings.coneLoad, "piston");
   assert.deepEqual(back.eq, s.eq);
-  // Bad values in a link are dropped, not passed to the engine.
-  const raw = JSON.parse(JSON.stringify(s));
+  // An old link's passive filter joins way 0's parts; its bad values are dropped, not passed to the engine.
+  const raw = JSON.parse(JSON.stringify(DEFAULT_STATE));
   raw.passive = { on: true, branches: [{ r: -1, l_mH: "x", c_uF: 10, join: "sideways" }] };
-  const fixed = decodeState(encodeState(raw))!;
-  assert.deepEqual(fixed.passive, { on: true, branches: [{ c_uF: 10 }, {}, {}, {}] });
+  const fixed = decodeState(`s=${Buffer.from(JSON.stringify(raw)).toString("base64url")}`)!;
+  assert.deepEqual(fixed.speaker.ways[0]!.network, partsFromPassive([{ c_uF: 10 }, {}, {}, {}]));
 });
 
 test("the example's ported box has a port that fits and tunes it; older links keep their old port", async () => {
@@ -232,4 +234,80 @@ test("port positions: side by side stays out of links; odd values are dropped", 
   const v = odd.designs.find((x) => x.id === ported.id) as VentedDesign;
   assert.equal(v.ventAt, undefined);
   assert.equal(v.ventDistance_cm, undefined);
+});
+
+test("#1065: a port's or PR group's place is kept in links; old back / side positions become walls", () => {
+  const [, ported, pr] = DEFAULT_STATE.designs as [AppState["designs"][0], VentedDesign, PrDesign];
+  const placed = {
+    ...DEFAULT_STATE,
+    designs: DEFAULT_STATE.designs.map((x) =>
+      x.id === ported.id
+        ? { ...ported, vent: { wall: "back" as const, x_cm: 12, y_cm: 37.5 } }
+        : x.id === pr.id
+          ? { ...pr, vent: { wall: "sides" as const, y_cm: 25 }, extra: [{ prName: "Other PR", count: 1, addedMass_g: 0, params: pr.params, vent: { wall: "bottom" as const } }] }
+          : x,
+    ),
+  };
+  const back = decodeState(encodeState(placed))!;
+  assert.deepEqual((back.designs.find((x) => x.id === ported.id) as VentedDesign).vent, { wall: "back", x_cm: 12, y_cm: 37.5 });
+  const p = back.designs.find((x) => x.id === pr.id) as PrDesign;
+  assert.deepEqual(p.vent, { wall: "sides", y_cm: 25 });
+  assert.deepEqual(p.extra[0]!.vent, { wall: "bottom" });
+  // Before #1065: ventAt "back" / "side".
+  const old = (at: string) => decodeState(encodeState({ ...DEFAULT_STATE, designs: DEFAULT_STATE.designs.map((x) => (x.id === ported.id ? ({ ...ported, ventAt: at } as unknown as VentedDesign) : x)) }))!.designs.find((x) => x.id === ported.id) as VentedDesign;
+  assert.deepEqual(old("back").vent, { wall: "back" });
+  assert.equal(old("back").ventAt, undefined);
+  assert.deepEqual(old("side").vent, { wall: "sides" });
+  // An unknown wall or negative centres are dropped; the front with no centre is the default and left out.
+  const odd = decodeState(encodeState({ ...DEFAULT_STATE, designs: DEFAULT_STATE.designs.map((x) => (x.id === ported.id ? ({ ...ported, vent: { wall: "roof", x_cm: 3 } } as unknown as VentedDesign) : x)) }))!;
+  assert.equal((odd.designs.find((x) => x.id === ported.id) as VentedDesign).vent, undefined);
+  const neg = decodeState(encodeState({ ...DEFAULT_STATE, designs: DEFAULT_STATE.designs.map((x) => (x.id === ported.id ? ({ ...ported, vent: { wall: "left", x_cm: -3, y_cm: 4 } } as unknown as VentedDesign) : x)) }))!;
+  assert.deepEqual((neg.designs.find((x) => x.id === ported.id) as VentedDesign).vent, { wall: "left", y_cm: 4 });
+});
+
+test("a link with absurdly large numbers opens with them capped, and its curves stay finite (#1229)", async () => {
+  const { runDesigns: run, solveDriver: solve } = await import("../src/sim.ts");
+  const { MAX_TS_VALUE, MAX_DRIVERS, MAX_FILL_KGM3 } = await import("../src/state.ts");
+  const finite = (s: AppState, what: string) => {
+    const designs = run(s, solve(s));
+    assert.ok(designs.length > 0, `${what}: simulated`);
+    for (const d of designs) assert.ok(d.result.spl.every(Number.isFinite), `${what}: ${d.label} SPL is finite`);
+  };
+  for (const k of Object.keys(DEFAULT_STATE.ts) as (keyof AppState["ts"])[]) {
+    const s = decodeState(encodeState({ ...DEFAULT_STATE, ts: { ...DEFAULT_STATE.ts, [k]: 1e300 } }))!;
+    assert.equal(s.ts[k], MAX_TS_VALUE, k);
+    finite(s, `ts.${k}`);
+  }
+  const many = decodeState(encodeState({ ...DEFAULT_STATE, drivers: 1e300 }))!;
+  assert.equal(many.drivers, MAX_DRIVERS);
+  finite(many, "drivers");
+  const line = newDesign("line", DEFAULT_STATE.designs) as LineDesign;
+  const stuffed = decodeState(encodeState({ ...DEFAULT_STATE, designs: [{ ...line, sections: line.sections.map((x) => ({ ...x, fill_kgm3: 100000 })) }] }))!;
+  assert.ok((stuffed.designs[0] as LineDesign).sections.every((x) => x.fill_kgm3 === MAX_FILL_KGM3));
+  finite(stuffed, "fill");
+});
+
+test("a link with a 1e308 Vb, Le, power, Rg or port size opens with it held to a limit, and its curves stay finite (#1597)", async () => {
+  const { runDesigns: run, solveDriver: solve } = await import("../src/sim.ts");
+  const { MAX_LINK_NUMBER, MAX_POWER_W } = await import("../src/state.ts");
+  const finite = (s: AppState, what: string) => {
+    for (const d of run(s, solve(s))) assert.ok(d.result.spl.every(Number.isFinite), `${what}: ${d.label} SPL is finite`);
+  };
+  const huge = 1e308;
+  const ported = DEFAULT_STATE.designs.find((x) => x.kind === "vented") as VentedDesign;
+  const cases: [string, AppState, (s: AppState) => number][] = [
+    ["vb_l", { ...DEFAULT_STATE, designs: DEFAULT_STATE.designs.map((x) => ({ ...x, vb_l: huge })) }, (s) => s.designs[0]!.vb_l],
+    ["le_mh", { ...DEFAULT_STATE, le_mh: huge }, (s) => s.le_mh],
+    ["xmax_mm", { ...DEFAULT_STATE, xmax_mm: huge }, (s) => s.xmax_mm],
+    ["settings.rg", { ...DEFAULT_STATE, settings: { ...DEFAULT_STATE.settings, rg: huge } }, (s) => s.settings.rg],
+    ["port length", { ...DEFAULT_STATE, designs: DEFAULT_STATE.designs.map((x) => (x.id === ported.id ? { ...ported, length_cm: huge } : x)) }, (s) => (s.designs.find((x) => x.id === ported.id) as VentedDesign).length_cm],
+  ];
+  for (const [what, s, read] of cases) {
+    const back = decodeState(encodeState(s))!;
+    assert.equal(read(back), MAX_LINK_NUMBER, what);
+    finite(back, what);
+  }
+  const loud = decodeState(encodeState({ ...DEFAULT_STATE, power: huge }))!;
+  assert.equal(loud.power, MAX_POWER_W);
+  finite(loud, "power");
 });

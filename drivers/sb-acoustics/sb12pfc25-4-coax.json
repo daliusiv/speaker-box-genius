@@ -18,17 +18,29 @@
     "xmax_mm": 5,
     "pe_w": 30
   },
+  "physical": {
+    "vc_mm": 25.4,
+    "weight_kg": 0.86,
+    "cutout_mm": 102,
+    "bolt_circle_mm": 112.5,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 7,
+    "depth_mm": 59,
+    "depth_overall_mm": 71.3,
+    "magnet_od_mm": 80
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/4in-sb12pfc25-4-coax-paper/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2020/11/4in-SB12PFC25-4-COAX-OEM-only.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

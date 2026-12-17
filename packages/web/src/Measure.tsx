@@ -7,7 +7,8 @@ import {
   type ImpedanceData,
   type TsValues,
 } from "@sbg/engine";
-import { Card, Num, Select } from "./components.tsx";
+import { Choose, Num } from "./components.tsx";
+import { ActionRow, Button, Card, FileButton, Hint, Notice, Readout, Stack, Subheading } from "./ui/index.ts";
 
 type CoilModel = "le" | "lr2";
 /** L2R2 keeps fs, Qms and Qes from the fit around the resonance, so the T/S values don't depend on the coil model. */
@@ -117,98 +118,90 @@ export function MeasurePanel(props: Props) {
 
   return (
     <Card title="Measure from an impedance sweep">
-      <p className="hint">
-        Load a free-air sweep from DATS, REW, ARTA, etc. (.zma, .txt or .csv: frequency, ohms and phase if you have it).
-      </p>
-      <div className="fields">
-        <Num help="DC resistance of the voice coil, measured with a meter (or the sweep's lowest value). The fit depends on it." label="Re (DC)" unit="Ω" value={reDc} min={0} onChange={(re) => refit(re, coil)} />
-        <Select<CoilModel> help="How the coil's inductance is modelled in the fit: Le + L2/R2 matches a real sweep better; Le only matches WinISD."
-          label="Coil model"
-          value={coil}
-          options={[
-            { value: "lr2", text: "Le + L2/R2 (fits the whole sweep)" },
-            { value: "le", text: "Le only (like WinISD)" },
-          ]}
-          onChange={(c) => refit(reDc, c)}
-        />
-      </div>
-      <p className="hint">
-        Re (DC): optional, your meter's reading; leave at 0 to fit it. Le + L2/R2 follows the impedance rise of real
-        voice coils up to 20 kHz; Fs, Qms and Qes come out the same either way.
-      </p>
-      <div className="row">
-        <label className="file-button secondary">
-          {m ? "Load a different sweep" : "Load free-air sweep"}
-          <input type="file" accept=".zma,.txt,.csv,.dat,.frd" hidden onChange={(e) => {
-            const f = e.currentTarget.files?.[0];
-            if (f) load(f);
-            e.currentTarget.value = "";
-          }} />
-        </label>
-        <button className="secondary" onClick={props.onClose}>
-          Close
-        </button>
-      </div>
-      {msg && <p className="warn">{msg}</p>}
-
-      {m && (
+      <Stack gap="3">
+        <Hint>Load a free-air sweep from DATS, REW, ARTA, etc. (.zma, .txt or .csv: frequency, ohms and phase if you have it).</Hint>
         <>
-          <table className="breakdown">
-            <tbody>
-              <tr><th>Fs</th><td>{m.fit.fs.toFixed(2)} Hz</td></tr>
-              <tr><th>Qms</th><td>{m.fit.qms.toFixed(3)}</td></tr>
-              <tr><th>Qes</th><td>{m.fit.qes.toFixed(3)}</td></tr>
-              <tr><th>Qts</th><td>{m.fit.qts.toFixed(3)}</td></tr>
-              <tr><th>Re</th><td>{m.fit.re.toFixed(2)} Ω{reDc > 0 ? " (fixed)" : ""}</td></tr>
-              <tr><th>Le</th><td>{m.fit.le_mh.toFixed(3)} mH</td></tr>
+          <Num help="DC resistance of the voice coil, measured with a meter (or the sweep's lowest value). The fit depends on it." label="Re (DC)" unit="Ω" value={reDc} min={0} onChange={(re) => refit(re, coil)} />
+          <Choose<CoilModel>
+            help="How the coil's inductance is modelled in the fit: Le + L2/R2 matches a real sweep better; Le only matches WinISD."
+            helpOptions={false}
+            label="Coil model"
+            value={coil}
+            options={[
+              { value: "lr2", label: "Le + L2/R2", description: "Fits the whole sweep" },
+              { value: "le", label: "Le only", description: "Like WinISD" },
+            ]}
+            onChange={(c) => refit(reDc, c)}
+          />
+        </>
+        <Hint>
+          Re (DC): optional, your meter&apos;s reading; leave at 0 to fit it. Le + L2/R2 follows the impedance rise of real voice coils up to 20 kHz; Fs, Qms and Qes come out
+          the same either way.
+        </Hint>
+        <ActionRow>
+          <FileButton accept=".zma,.txt,.csv,.dat,.frd" onFile={(f) => void load(f)}>
+            {m ? "Load a different sweep" : "Load free-air sweep"}
+          </FileButton>
+          <Button variant="ghost" onClick={props.onClose}>
+            Close
+          </Button>
+        </ActionRow>
+        {msg && <Notice tone="warn">{msg}</Notice>}
+
+        {m && (
+          <>
+            <div>
+              <Readout label="Fs" value={`${m.fit.fs.toFixed(2)} Hz`} />
+              <Readout label="Qms" value={m.fit.qms.toFixed(3)} />
+              <Readout label="Qes" value={m.fit.qes.toFixed(3)} />
+              <Readout label="Qts" value={m.fit.qts.toFixed(3)} />
+              <Readout label="Re" value={`${m.fit.re.toFixed(2)} Ω`} note={reDc > 0 ? "(fixed)" : undefined} />
+              <Readout label="Le" value={`${m.fit.le_mh.toFixed(3)} mH`} />
               {m.fit.l2_mh !== undefined && m.fit.r2_ohm !== undefined && (
                 <>
-                  <tr><th>L2</th><td>{m.fit.l2_mh.toFixed(3)} mH</td></tr>
-                  <tr><th>R2</th><td>{m.fit.r2_ohm.toFixed(2)} Ω</td></tr>
+                  <Readout label="L2" value={`${m.fit.l2_mh.toFixed(3)} mH`} />
+                  <Readout label="R2" value={`${m.fit.r2_ohm.toFixed(2)} Ω`} />
                 </>
               )}
-              <tr className="total"><th>Fit error</th><td>{pct(m.fit.rmsError)}</td></tr>
-            </tbody>
-          </table>
-          <p className="hint">
-            {m.name}: fitted {m.fit.range[0].toFixed(0)}–{m.fit.range[1].toFixed(0)} Hz using{" "}
-            {m.fit.usedPhase ? "magnitude and phase" : "magnitude only"}. It's shown dashed on the impedance chart.
-            {m.fit.rmsError > 0.05 && " The fit error is high: check the sweep is free-air and covers the resonance."}
-          </p>
+              <Readout label="Fit error" value={pct(m.fit.rmsError)} tone={m.fit.rmsError > 0.05 ? "over" : undefined} />
+            </div>
+            <Hint>
+              {m.name}: fitted {m.fit.range[0].toFixed(0)}–{m.fit.range[1].toFixed(0)} Hz using {m.fit.usedPhase ? "magnitude and phase" : "magnitude only"}. It&apos;s shown dashed on
+              the impedance chart.
+              {m.fit.rmsError > 0.05 && " The fit error is high: check the sweep is free-air and covers the resonance."}
+            </Hint>
 
-          <h3>Vas by added mass (optional)</h3>
-          <div className="fields">
-            <Num help="Mass you added to the cone for the second sweep (grams). The drop in resonance gives Vas." label="Mass" unit="g" value={mass} onChange={setMass} />
-            <Num help="Cone area used for Vas. Taken from the T/S values; type it if they're missing." label="Sd" unit="cm²" value={sdUsed ?? 0} min={0} onChange={(v) => setSd(v > 0 ? v : null)} />
-          </div>
-          <div className="row">
-            <label className="file-button secondary">
-              {massFit ? "Load a different added-mass sweep" : "Load sweep with mass added"}
-              <input type="file" accept=".zma,.txt,.csv,.dat,.frd" hidden onChange={(e) => {
-                const f = e.currentTarget.files?.[0];
-                if (f) loadMass(f);
-                e.currentTarget.value = "";
-              }} />
-            </label>
-          </div>
-          {massFit && added && (
-            <p className="hint">
-              Fs with mass {massFit.fs.toFixed(2)} Hz → Mms {added.mms_g.toFixed(1)} g, Cms {added.cms_mm_per_n.toFixed(3)} mm/N
-              {added.vas_l !== undefined ? `, Vas ${added.vas_l.toFixed(1)} L` : ". Enter Sd to get Vas."}
-            </p>
-          )}
-          {addedErr && <p className="warn">{addedErr}</p>}
+            <Subheading>Vas by added mass (optional)</Subheading>
+            <>
+              <Num help="Mass you added to the cone for the second sweep (grams). The drop in resonance gives Vas." label="Mass" unit="g" value={mass} onChange={setMass} />
+              <Num help="Cone area used for Vas. Taken from the T/S values; type it if they're missing." label="Sd" unit="cm²" value={sdUsed ?? 0} min={0} onChange={(v) => setSd(v > 0 ? v : null)} />
+            </>
+            <ActionRow>
+              <FileButton accept=".zma,.txt,.csv,.dat,.frd" onFile={(f) => void loadMass(f)}>
+                {massFit ? "Load a different added-mass sweep" : "Load sweep with mass added"}
+              </FileButton>
+            </ActionRow>
+            {massFit && added && (
+              <Hint>
+                Fs with mass {massFit.fs.toFixed(2)} Hz → Mms {added.mms_g.toFixed(1)} g, Cms {added.cms_mm_per_n.toFixed(3)} mm/N
+                {added.vas_l !== undefined ? `, Vas ${added.vas_l.toFixed(1)} L` : ". Enter Sd to get Vas."}
+              </Hint>
+            )}
+            {addedErr && <Notice tone="warn">{addedErr}</Notice>}
 
-          <div className="row">
-            <button onClick={use}>Use these values</button>
-          </div>
-          <p className="hint">
-            Replaces the driver's Fs, Qms, Qes, Re and Le{m.fit.l2_mh !== undefined ? " (with L2 and R2)" : ""}{added ? ", and adds Mms from the added-mass test" : ""}. Without an
-            added-mass sweep, the driver's Mms is kept and Vas follows from it and Sd: moving mass hardly changes from
-            sample to sample or with break-in, while Vas changes with the suspension, as Fs does.
-          </p>
-        </>
-      )}
+            <ActionRow align="end">
+              <Button variant="primary" onClick={use}>
+                Use these values
+              </Button>
+            </ActionRow>
+            <Hint>
+              Replaces the driver&apos;s Fs, Qms, Qes, Re and Le{m.fit.l2_mh !== undefined ? " (with L2 and R2)" : ""}
+              {added ? ", and adds Mms from the added-mass test" : ""}. Without an added-mass sweep, the driver&apos;s Mms is kept and Vas follows from it and Sd: moving mass hardly
+              changes from sample to sample or with break-in, while Vas changes with the suspension, as Fs does.
+            </Hint>
+          </>
+        )}
+      </Stack>
     </Card>
   );
 }

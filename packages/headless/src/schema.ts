@@ -3,6 +3,7 @@
  * the authority (it knows every field of the app's designs); this describes the friendly parts
  * and lets the rest through, so a client never rejects what the server would take.
  */
+import { WAY_ROLES } from "../../web/src/speaker.ts";
 import { DEFAULT_OUTPUT, CURVES, DESIGN_KINDS, MAX_CURVE_POINTS } from "./request.ts";
 
 const num = (description: string, extra: Record<string, unknown> = {}) => ({ type: "number", description, ...extra });
@@ -77,6 +78,7 @@ export const simRequestSchema = {
   type: "object",
   properties: {
     driver: driverSchema,
+    role: { type: "string", enum: [...WAY_ROLES], description: "What the driver does in the speaker (default woofer). It sets the frequency range simulated, as in the app: subwoofer, woofer and driver the bass, midbass 10 Hz to 5 kHz, fullrange 10 Hz to 20 kHz, mid 20 Hz to 20 kHz, tweeter and supertweeter 100 Hz to 20 kHz." },
     count: { type: "integer", minimum: 1, maximum: 16, description: "Drivers per box (default 1)." },
     wiring: { type: "string", enum: ["parallel", "series"] },
     isobaric: { type: "boolean" },
@@ -91,9 +93,10 @@ export const simRequestSchema = {
     designs: { type: "array", minItems: 1, maxItems: 8, items: designSchema },
     settings: { type: "object", description: "The app's Settings (e.g. losses {ql, qa, qp}, air, portLimit_ms, inductance, ampVolts/ampAmps). Defaults match WinISD.", additionalProperties: true },
     highPass: { type: "object", description: "High-pass filter: {on, type, order, freq}.", additionalProperties: true },
+    lowPass: { type: "object", description: "A subwoofer's input low-pass (the receiver's or plate amplifier's crossover): {on, type, order, freq}. As in the app, it acts only with role \"subwoofer\".", additionalProperties: true },
     roomGain: { type: "object", description: "Room or cabin gain: {mode: off|car|room, length_cm, slope, max_db}.", additionalProperties: true },
-    baffle: { type: "object", description: "Baffle step (free-standing speaker): {on, width_cm, height_cm, x_cm, y_cm}.", additionalProperties: true },
-    passive: { type: "object", additionalProperties: true },
+    baffle: { type: "object", description: "Baffle step (free-standing speaker): {on, width_cm, height_cm, x_cm, y_cm}. A box cabinet's front is the baffle; x_cm/y_cm place the driver on it.", additionalProperties: true },
+    passive: { type: "object", description: "Passive parts in line with the driver: {on, branches: four {r, l_mH, c_uF, join}, in line / across in turn}. They become the driver's crossover parts.", additionalProperties: true },
     eq: { type: "array" },
     measured: { type: "array" },
     volume: { type: "object", additionalProperties: true },

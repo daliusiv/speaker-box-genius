@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { NUDGE_KEYS, nudgeKey } from "./nudge.ts";
+import { focusInputIn, selectOnFocus } from "./numberInput.ts";
 
 /** typed = the user's value (bold, accent edge); calculated = worked out (dashed, shown as a placeholder). */
 export type NumberState = "plain" | "typed" | "calculated";
@@ -22,9 +23,15 @@ export function NumberField(props: {
   positive?: boolean;
   "aria-label"?: string;
   inputMode?: "decimal" | "numeric";
+  /** Told when the typed text turns invalid or valid again (an action that uses the value can wait for it). */
+  onValidity?: (ok: boolean) => void;
 }) {
   const [text, setText] = useState(props.value === undefined ? "" : String(props.value));
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalidNow] = useState(false);
+  const setInvalid = (v: boolean) => {
+    setInvalidNow(v);
+    props.onValidity?.(!v);
+  };
   useEffect(() => {
     const shown = text.trim() === "" ? undefined : Number(text.replace(",", "."));
     if (shown !== props.value) {
@@ -46,8 +53,9 @@ export function NumberField(props: {
     if (ok) props.onChange(v);
   };
   return (
-    <span className="ui-number" data-state={props.state ?? "plain"} data-invalid={invalid || undefined}>
+    <span className="ui-number" data-ph-capture-attribute-ui_part="number" data-state={props.state ?? "plain"} data-invalid={invalid || undefined} onMouseDown={focusInputIn}>
       <input
+        {...selectOnFocus}
         id={props.id}
         inputMode={props.inputMode ?? "decimal"}
         value={text}

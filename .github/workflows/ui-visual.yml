@@ -1,9 +1,11 @@
 name: UI visual
 
 # Screenshot tests of the app (packages/web/e2e). On a pull request they run only when something
-# that can change how the app looks has changed; pushes to main always run them.
+# that can change how the app looks has changed, and not while it's a draft or labelled `wip`
+# (marking it ready or removing `wip` starts them); pushes to main always run them.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
     paths:
       - "packages/**"
       - "drivers/**"
@@ -20,8 +22,9 @@ permissions:
   contents: read
 
 # A new push to a pull request cancels its run still going; pushes to main each run to the end.
+# Removing a label other than `wip` gets a group of its own so it can't cancel a real run.
 concurrency:
-  group: ui-visual-${{ github.event.pull_request.number || github.sha }}
+  group: ui-visual-${{ (github.event.action == 'unlabeled' && github.event.label.name != 'wip') && github.run_id || github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -30,18 +33,42 @@ jobs:
     # A pull request whose latest commit message contains [update-ui-baselines] instead rewrites the
     # baselines on the runner and commits them to the branch (fonts render a little differently per
     # machine, so the baselines must come from these runners). Push again to run the check.
+    # Draft or `wip` PR: the screenshots are skipped (the job ends after the Mode step), except a
+    # baseline update, which still runs.
+    name: ${{ (github.event.action == 'unlabeled' && github.event.label.name != 'wip') && 'ui-visual (label change)' || 'ui-visual' }}
+    if: github.event.action != 'unlabeled' || github.event.label.name == 'wip'
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The branch itself (not the merge commit), so updated baselines can be pushed to it.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - uses: pnpm/action-setup@v4
+      - name: Mode
+        id: mode
+        env:
+          WIP: ${{ github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'wip') }}
+          # Branch and repo names come from the pull request: read them from the environment, never
+          # pasted into the script (a fork's branch name could otherwise run as a command).
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if git log -1 --format=%B | grep -q '\[update-ui-baselines\]' && [ -n "$HEAD_REF" ] && [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+            echo "mode=update" >> "$GITHUB_OUTPUT"
+          elif [ "$WIP" = "true" ]; then
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            echo "Draft or \`wip\` PR: screenshots skipped. They run when it's marked ready or \`wip\` is removed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "mode=test" >> "$GITHUB_OUTPUT"
+          fi
 
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.mode.outputs.mode != 'skip'
+
+      - uses: actions/setup-node@v7
+        if: steps.mode.outputs.mode != 'skip'
         with:
           node-version: 22
           # GitHub's runners download the pnpm store; a self-hosted runner keeps its own on disk
@@ -52,44 +79,47 @@ jobs:
       # (the work folder doesn't), so installs reuse packages and an npm outage only matters when
       # the lockfile changes. --prefer-offline skips re-checking packages already there.
       - name: Keep the pnpm store on the runner
-        if: github.event.repository.private
+        if: steps.mode.outputs.mode != 'skip' && github.event.repository.private
         run: echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
 
       - run: pnpm install --frozen-lockfile --prefer-offline
+        if: steps.mode.outputs.mode != 'skip'
 
       - name: Install Chromium
+        if: steps.mode.outputs.mode != 'skip'
         # The self-hosted runners have no sudo: Chromium's system libraries are installed there by
         # root (apt). GitHub's runners use --with-deps.
         run: pnpm --filter @sbg/web exec playwright install ${{ github.event.repository.private && 'chromium' || '--with-deps chromium' }}
 
-      - name: Update baselines?
-        id: mode
-        run: |
-          if git log -1 --format=%B | grep -q '\[update-ui-baselines\]' && [ -n "${{ github.head_ref }}" ] && [ "${{ github.event.pull_request.head.repo.full_name }}" = "${{ github.repository }}" ]; then
-            echo "update=true" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Build the app
+        if: steps.mode.outputs.mode != 'skip'
+        # The tests run against the built app (playwright.config.ts): much quicker page loads than
+        # the dev server. No `pnpm build:db`: the tests expect an app without the driver database
+        # (the picker tests bring their own index; the real one changes cards and counts).
+        run: pnpm --filter @sbg/web build
 
       - name: Visual tests
-        if: steps.mode.outputs.update != 'true'
+        if: steps.mode.outputs.mode == 'test'
         run: pnpm test:ui
         env:
           CI: "1"
 
       - name: Rewrite and commit the baselines
-        if: steps.mode.outputs.update == 'true'
+        if: steps.mode.outputs.mode == 'update'
         run: |
           pnpm test:ui:update
           git add packages/web/e2e/__screenshots__
           if git diff --cached --quiet; then echo "Baselines unchanged."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "UI baselines from the CI runner"
-          git push origin "HEAD:${{ github.head_ref }}"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
         env:
           CI: "1"
+          HEAD_REF: ${{ github.head_ref }}
 
       - name: Upload the diff report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: packages/web/playwright-report

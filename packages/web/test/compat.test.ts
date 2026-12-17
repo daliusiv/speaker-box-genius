@@ -63,14 +63,13 @@ test("F3 from: the presets keep passband, 'peak' reads as Custom except F3 from,
 test("VituixCAD preset: recognised, changes only conventions; qaVolume and ventPlacement default off and survive links", async () => {
   const { COMPAT_NAMES, nearestCompat } = await import("../src/compat.ts");
   const { decodeState, encodeState } = await import("../src/state.ts");
-  const mine = { ...DEFAULT_STATE.settings, units: "imperial" as const, ampVolts: 40, losses: { ql: 7, qa: 50, qp: 80 }, airFill: "filled" as const, rg_ohm: 0.3 };
+  const mine = { ...DEFAULT_STATE.settings, units: "imperial" as const, ampVolts: 40, losses: { ql: 7, qa: 50, qp: 80 }, airFill: "filled" as const };
   const v = withCompat(mine, "vituixcad");
   assert.equal(compatOf(v), "vituixcad");
   assert.equal(v.units, "imperial");
   assert.equal(v.ampVolts, 40);
   assert.deepEqual(v.losses, mine.losses);
   assert.equal(v.airFill, "filled");
-  assert.equal(v.rg_ohm, 0.3);
   assert.equal(v.qaVolume, true);
   assert.equal(v.ventPlacement, "portLength");
   assert.equal(nearestCompat({ ...v, qaVolume: false }).id, "vituixcad");

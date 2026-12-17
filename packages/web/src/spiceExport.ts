@@ -1,6 +1,7 @@
 import { buildNetlist, type SpiceCase } from "@sbg/engine/spice";
 import type { EqStage } from "@sbg/engine";
-import { airOf, driverInputOf, enclosureOf, enclosureOptsOf, lossesFor, simOptionsOf, solveDriver, vbOf, ventDistanceOf } from "./sim.ts";
+import { ventDistancesOf } from "./ventPlace.ts";
+import { airOf, driverInputOf, enclosureOf, enclosureOptsOf, lossesFor, passiveForExport, simOptionsOf, solveDriver, vbOf, ventDistanceOf } from "./sim.ts";
 import type { AppState, DesignState } from "./state.ts";
 
 /** Lines and horns aren't lumped boxes: Hornresp opens those. */
@@ -25,19 +26,25 @@ export function spiceFor(s: AppState, d: DesignState, shareUrl: string, date = n
   if (semi) notes.push("the semi-inductance voice-coil model (the coil is written with its plain Le)");
   if (fdd) notes.push("frequency-dependent damping");
   const o = simOptionsOf(s, true);
-  if (o.coneLoad === "piston") notes.push("the cone's piston air load (Settings → Cone air load; the datasheet's moving mass is used)");
-  if (o.portModel === "pipe") notes.push("ports as pipes (Settings → Ports; written as lumped masses)");
+  // The way's crossover parts as the netlist's four in-line / across branches, when they fit them.
+  const parts = s.speaker.ways[s.speaker.viewWay ?? 0]?.network.filter((p) => !p.off) ?? [];
+  const passive = passiveForExport(s);
+  if (parts.length && !passive) notes.push("the crossover parts (more than four in line / across branches, or a coil's resistance in a trap) aren't written");
+  if (o.coneLoad === "piston") notes.push("the cone's piston air load (System → Settings → Cone air load; the datasheet's moving mass is used)");
+  if (o.portModel === "pipe") notes.push("ports as pipes (System → Settings → Ports; written as lumped masses)");
   if (o.portCompression) notes.push("port compression");
   if (o.leakage === "absorbed") notes.push("leakage that's absorbed (the leak's air is heard, as in WinISD)");
-  if (ventDistanceOf(d, s.volume) > 0 && s.settings.lineSpl === "power")
-    notes.push("the port's position from radiated power (Settings → SPL; the netlist delays the port's sound on axis instead)");
+  if (ventDistanceOf(d, s.volume, s) > 0 && s.settings.lineSpl === "power")
+    notes.push("the port's position from radiated power (System → Settings → SPL; the netlist delays the port's sound on axis instead)");
+  const groups = ventDistancesOf(s, d);
+  if (groups && groups.some((x) => x !== groups[0])) notes.push("each passive radiator group's own distance from the cone (the netlist puts every group at the first group's)");
   if (s.baffle.on) notes.push("the baffle step");
   if (s.roomGain.mode !== "off") notes.push(s.roomGain.mode === "car" ? "cabin gain" : "room gain");
   const eq = s.eq
     .filter((e) => e.on && (e.target === "all" || e.target === d.id))
     .map(({ id: _id, on: _on, target: _t, ...stage }) => stage as EqStage);
   const vb = vbOf(s, d);
-  const dist = ventDistanceOf(d, s.volume);
+  const dist = ventDistanceOf(d, s.volume, s);
   const air = airOf(s);
   const c: SpiceCase = {
     id: "export",
@@ -56,7 +63,7 @@ export function spiceFor(s: AppState, d: DesignState, shareUrl: string, date = n
       isobaric: o.isobaric,
       highPass: o.highPass,
       eq,
-      passive: o.passive,
+      passive,
     },
     air: { rho: air.rho, c: air.c },
     sweep: SPICE_SWEEP,

@@ -5,21 +5,22 @@
   "nominal_ohms": 3,
   "size_in": 3,
   "ts": {
-    "fs": 190,
-    "qms": 3.07,
-    "qes": 1.74,
-    "vas_l": 0.42,
-    "re": 2.54,
-    "sd_cm2": 33.2,
-    "qts": 1.11,
-    "mms_g": 2.59,
+    "fs": 106.9,
+    "qms": 3.38,
+    "qes": 0.71,
+    "vas_l": 1.23,
+    "re": 2.48,
+    "sd_cm2": 37.4,
+    "qts": 0.59,
+    "bl": 2.89,
+    "mms_g": 3.55,
     "pe_w": 50
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-gamma-lautsprecher/gladen-gamma-gm80",
-      "retrieved": "2026-11-24",
+      "retrieved": "2026-11-30",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],

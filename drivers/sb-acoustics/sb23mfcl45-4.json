@@ -18,17 +18,30 @@
     "xmax_mm": 12,
     "pe_w": 150
   },
+  "physical": {
+    "vc_mm": 45.5,
+    "weight_kg": 4.7,
+    "frame_od_mm": 234.25,
+    "bolt_circle_mm": 219,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 8.5,
+    "depth_mm": 122.1,
+    "depth_overall_mm": 137.7,
+    "cutout_mm": 203,
+    "magnet_od_mm": 130
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/8in-sb23mfcl45-4/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2026/05/8-inch-SB23MFCL45-4.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

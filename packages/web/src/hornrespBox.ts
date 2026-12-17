@@ -3,7 +3,7 @@ import { fromHornresp, HORNRESP_TAIL, mechanicalFromTs, signalNotes, type Hornre
 import { withCompat } from "./compat.ts";
 import { driverExtras } from "./importReport.ts";
 import { portOf, solveDriver } from "./sim.ts";
-import { EXAMPLE_PR, MAX_DESIGNS, newDesign, NO_LOSS_Q, type AppState, type DesignState, type IbDesign, type LineDesign, type PrDesign, type SealedDesign, type VentedDesign } from "./state.ts";
+import { cleanState, EXAMPLE_PR, MAX_DESIGNS, newDesign, NO_LOSS_Q, type AppState, type DesignState, type IbDesign, type LineDesign, type PrDesign, type SealedDesign, type VentedDesign } from "./state.ts";
 import { stuffable } from "./stuffing.ts";
 
 /**
@@ -144,7 +144,7 @@ export function toHornrespBox(
   lines.push("");
   // The port's or PRs' distance from the cone: Hornresp's Path, two sources that far apart.
   put("Acoustic Path Length", o.distance_cm.toFixed(1), "cm, the port's or PRs' distance from the cone");
-  if (o.distance_cm > 0) warnings.push("The port's distance from the cone is Hornresp's Acoustic Path Length, which sets the level from radiated power: compare with Settings → SPL → From radiated power.");
+  if (o.distance_cm > 0) warnings.push("The port's distance from the cone is Hornresp's Acoustic Path Length, which sets the level from radiated power: compare with System → Settings → SPL → From radiated power.");
   head("MAXIMUM SPL PARAMETER VALUES");
   fixed("Pamp", "100");
   fixed("Vamp", "25");
@@ -161,8 +161,8 @@ export function toHornrespBox(
   const leakFree = "ql" in d && d.ql !== undefined && d.ql >= 1e6;
   warnings.push(
     leakFree
-      ? "Hornresp's ordinary boxes have no absorption or port loss: set Settings → Box → Absorb Qa and Port Qp to none to compare."
-      : "Hornresp's ordinary boxes have no leakage or absorption: set this box's Leakage to its own Ql of none, and Settings → Box → Absorb Qa and Port Qp to none, to compare.",
+      ? "Hornresp's ordinary boxes have no absorption or port loss: set System → Settings → Box → Absorb Qa and Port Qp to none to compare."
+      : "Hornresp's ordinary boxes have no leakage or absorption: set this box's Leakage to its own Ql of none, and System → Settings → Box → Absorb Qa and Port Qp to none, to compare.",
   );
   lines.push(
     ...HORNRESP_TAIL.map((l) =>
@@ -209,7 +209,7 @@ export function fromHornrespBox(text: string, existing: DesignState[], name: str
   const warnings = line.warnings.filter((w) => /semi-inductance|damping|without P or S|radiates into/i.test(w));
   const path = get("Acoustic Path Length") ?? 0;
   const at = path > 0 ? { ventAt: "custom" as const, ventDistance_cm: Math.round(path * 10) / 10 } : {};
-  if (path > 0) warnings.push(`Acoustic Path Length ${at.ventDistance_cm} cm is the port's or PR's distance from the cone; it matches Hornresp with Settings → SPL → From radiated power.`);
+  if (path > 0) warnings.push(`Acoustic Path Length ${at.ventDistance_cm} cm is the port's or PR's distance from the cone; it matches Hornresp with System → Settings → SPL → From radiated power.`);
   const vb_l = Math.round(vrc * 1000) / 1000;
   const assumed: Assumed[] = [];
   let design: HornrespBoxDesign;
@@ -291,7 +291,7 @@ export function applyHornresp(s: AppState, text: string, fileName: string): { st
   const leakNote: string[] = [];
   if (stuffable(design.kind)) {
     design = { ...design, ql: NO_LOSS_Q };
-    leakNote.push("Ql set to none on this box (Hornresp's boxes have no leak); set Settings → Box → Absorb Qa and Port Qp to none for an exact match.");
+    leakNote.push("Ql set to none on this box (Hornresp's boxes have no leak); set System → Settings → Box → Absorb Qa and Port Qp to none for an exact match.");
   }
   const x = imp.driver;
   // Hornresp always has Le; Xmax and Pmax when the record has them; never a nominal impedance.
@@ -321,5 +321,5 @@ export function applyHornresp(s: AppState, text: string, fileName: string): { st
   };
   const what = design.kind === "ib" ? "infinite baffle (open rear)" : design.kind === "line" ? "line" : design.kind === "pr" ? "passive radiator box" : design.kind === "vented" ? "ported box" : "sealed box";
   const message = [`Opened ${fileName} as a ${what}${x ? " with its driver" : ""}; Settings now match Hornresp's conventions.`, ...imp.warnings, ...leakNote].join(" ");
-  return { state, message, assumed: [...(extras?.assumed ?? []), ...(imp.assumed ?? [])] };
+  return { state: cleanState(state), message, assumed: [...(extras?.assumed ?? []), ...(imp.assumed ?? [])] };
 }

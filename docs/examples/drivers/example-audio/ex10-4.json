@@ -20,7 +20,24 @@
   "physical": {
     "displacement_l": 1.8,
     "cutout_mm": 232,
-    "depth_mm": 135
+    "cutout_rear_mm": 240,
+    "depth_mm": 135,
+    "depth_overall_mm": 148,
+    "frame_od_mm": 260,
+    "flange_mm": 8,
+    "magnet_od_mm": 156,
+    "magnet_h_mm": 62,
+    "bolt_circle_mm": 246,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 5.5,
+    "vc_mm": 50,
+    "weight_kg": 4.2,
+    "vented_pole": true,
+    "materials": {
+      "cone": "paper",
+      "surround": "rubber",
+      "frame": "cast"
+    }
   },
   "sources": [
     {

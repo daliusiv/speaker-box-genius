@@ -25,9 +25,10 @@ export function Popover(props: {
     const away = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) onClose();
     };
-    // Escape closes it only from inside (focus in the panel or on its button), never another open menu's Escape.
+    // Escape closes it only from inside (focus in the panel or on its button), never another open menu's Escape:
+    // a dropdown open inside the panel handles its own Escape first (it marks the key as handled).
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !root.current?.contains(document.activeElement)) return;
+      if (e.key !== "Escape" || e.defaultPrevented || !root.current?.contains(document.activeElement)) return;
       e.preventDefault();
       onClose();
       back();

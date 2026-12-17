@@ -18,17 +18,31 @@
     "xmax_mm": 5.5,
     "pe_w": 60
   },
+  "physical": {
+    "vc_mm": 35.5,
+    "weight_kg": 1.56,
+    "frame_od_mm": 171,
+    "cutout_mm": 144.9,
+    "bolt_circle_mm": 159,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 6.5,
+    "depth_mm": 75,
+    "depth_overall_mm": 86,
+    "magnet_od_mm": 100,
+    "vented_pole": true
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/6in-sb17nbac35-4/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2025/12/6-inch-SB17NBAC35-4.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

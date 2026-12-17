@@ -19,19 +19,28 @@
   },
   "physical": {
     "cutout_mm": 67,
+    "depth_overall_mm": 19.5,
+    "frame_od_mm": 70,
+    "vc_mm": 13,
+    "weight_kg": 0.029,
+    "bolt_holes": 4,
+    "materials": {
+      "cone": "paper",
+      "surround": "foam"
+    },
     "depth_mm": 19.5
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1146/ce70-30p-8-1-1-4-x-2-3-4-full-range-speaker-driver-8-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/285-119-dayton-audio-ce70-30p-8-spec-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],

@@ -1,0 +1,448 @@
+{
+ "dayton-audio": {
+  "pages": [
+   1
+  ],
+  "layout": "split",
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "impedance": [
+   30,
+   30,
+   255
+  ],
+  "off": [
+   {
+    "rgb": [
+     255,
+     0,
+     0
+    ],
+    "deg": 15,
+    "plane": "hor",
+    "legend": "Red\\s*=\\s*15"
+   },
+   {
+    "rgb": [
+     0,
+     191,
+     127
+    ],
+    "deg": 30,
+    "plane": "hor",
+    "legend": "Green\\s*=\\s*30"
+   },
+   {
+    "rgb": [
+     0,
+     0,
+     255
+    ],
+    "deg": 45,
+    "plane": "hor",
+    "legend": "Blue\\s*=\\s*45"
+   }
+  ],
+  "sensitivity": "(\\d{2,3}(?:\\.\\d+)?)\\s*dB\\s*@\\s*2\\.83\\s*V\\s*/\\s*1\\s*m",
+  "raster": true,
+  "rasterTol": 0.25,
+  "keepGridImpedance": true
+ },
+ "sb-acoustics": {
+  "pages": [
+   1
+  ],
+  "layout": "shared",
+  "spl": [
+   0,
+   0,
+   255
+  ],
+  "impedance": [
+   0,
+   0,
+   255
+  ],
+  "off": [
+   {
+    "rgb": [
+     0,
+     153,
+     0
+    ],
+    "deg": 30,
+    "plane": "hor",
+    "legend": "\\(\\s*Green\\s*\\)\\s*:\\s*30"
+   },
+   {
+    "rgb": [
+     255,
+     0,
+     0
+    ],
+    "deg": 60,
+    "plane": "hor",
+    "legend": "\\(\\s*Red\\s*\\)\\s*:\\s*60"
+   }
+  ],
+  "measured_on": "iec-baffle",
+  "sensitivity": "Sensitivity\\s*\\(2\\.83\\s*V\\s*/\\s*1\\s*m\\)\\s*([\\d.]+)\\s*dB",
+  "altColours": [
+   [
+    30,
+    36,
+    84
+   ],
+   [
+    0,
+    0,
+    153
+   ]
+  ]
+ },
+ "phl-audio": {
+  "pages": [
+   2
+  ],
+  "layout": "shared",
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "impedance": [
+   127,
+   127,
+   255
+  ],
+  "sensitivity1w": "sensitivity \\(1W@1m\\)[^\\d]*?([\\d]{2,3}(?:\\.\\d)?)\\b",
+  "dotted": true,
+  "impedanceTol": 0.2,
+  "seed": true
+ },
+ "faital-pro": {
+  "layout": "split",
+  "spl": [
+   0,
+   0,
+   255
+  ],
+  "impedance": [
+   0,
+   0,
+   255
+  ],
+  "off": [
+   {
+    "rgb": [
+     255,
+     0,
+     0
+    ],
+    "deg": 45,
+    "plane": "hor",
+    "legend": "response\\s*45\\s*degree"
+   }
+  ],
+  "sensitivity1w": "-\\s*(\\d{2,3}(?:\\.\\d)?)\\s*dB\\s*-",
+  "stacked": true
+ },
+ "beyma": {
+  "pages": [
+   2
+  ],
+  "layout": "shared",
+  "spl": [
+   27,
+   187,
+   233
+  ],
+  "impedance": [
+   0,
+   0,
+   0
+  ],
+  "sensitivity1w": "(\\d{2,3}(?:[.,]\\d)?)\\s*dB\\s*\\(?1\\s*W\\s*/\\s*1\\s*m"
+ },
+ "18-sound": {
+  "pages": [
+   1,
+   2,
+   3
+  ],
+  "layout": "split",
+  "raster": true,
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "impedance": [
+   0,
+   0,
+   0
+  ],
+  "sensitivity1w": "(\\d{2,3}(?:[.,]\\d)?)\\s*dB SPL\\s*1\\s*W\\s*/\\s*1\\s*m",
+  "heavier": true,
+  "caption": "CURVE\\s+[O0]F\\s+([A-Z0-9][A-Z0-9-]{3,})",
+  "ref": "1W/1m"
+ },
+ "eminence": {
+  "pages": [
+   1,
+   2
+  ],
+  "layout": "shared",
+  "raster": true,
+  "rasterTol": 0.22,
+  "spl": [
+   237,
+   28,
+   36
+  ],
+  "impedance": [
+   255,
+   184,
+   161
+  ],
+  "impedanceTol": 0.15
+ },
+ "redcatt": {
+  "pages": [
+   1,
+   2
+  ],
+  "layout": "shared",
+  "raster": true,
+  "rasterTol": 0.3,
+  "spl": [
+   223,
+   69,
+   71
+  ],
+  "impedance": [
+   0,
+   0,
+   0
+  ],
+  "impedanceTol": 0.5
+ },
+ "sica": {
+  "pages": [
+   1
+  ],
+  "layout": "shared",
+  "heavier": true,
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "impedance": [
+   255,
+   0,
+   0
+  ],
+  "sensitivity1w": "Sensitivity @ 1W/1m\\s*(\\d{2,3}(?:[.,]\\d)?)\\s*dB",
+  "dense": true
+ },
+ "volt": {
+  "pages": [
+   1
+  ],
+  "layout": "split",
+  "raster": true,
+  "rasterTol": 0.15,
+  "seed": true,
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "sensitivity1w": "Sensitivity \\(1w / 1m\\)[\\s\\S]*?(\\d{2,3}(?:[.,]\\d)?) dB"
+ },
+ "bc-speakers": {
+  "pages": [
+   3,
+   2,
+   4
+  ],
+  "layout": "split",
+  "raster": true,
+  "rasterTol": 0.5,
+  "heavier": true,
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "impedance": [
+   0,
+   0,
+   0
+  ],
+  "impedanceTol": 0.5,
+  "sensitivity1w": "Sensitivity\\s+(\\d{2,3}(?:[.,]\\d)?)\\s*dB\\s+Applied RMS Voltage",
+  "join": true,
+  "seed": true,
+  "keepGridResponse": true,
+  "altColours": [
+   [
+    220,
+    30,
+    30
+   ]
+  ]
+ },
+ "peerless": {
+  "pages": [
+   1
+  ],
+  "layout": "shared",
+  "raster": true,
+  "maker": "Tymphany",
+  "rasterTol": 0.2,
+  "spl": [
+   170,
+   70,
+   67
+  ],
+  "impedance": [
+   0,
+   0,
+   0
+  ],
+  "impedanceTol": 0.3,
+  "off": [
+   {
+    "rgb": [
+     69,
+     114,
+     167
+    ],
+    "deg": 30,
+    "plane": "hor"
+   },
+   {
+    "rgb": [
+     89,
+     186,
+     114
+    ],
+    "deg": 60,
+    "plane": "hor"
+   }
+  ],
+  "sensitivity": "Sensitivity\\s*\\d?\\s*\\(2\\.83V \\| 1W @ 1m\\)\\s*(\\d{2,3}(?:\\.\\d)?)",
+  "dotted": true
+ },
+ "markaudio": {
+  "pages": [
+   2,
+   1,
+   3
+  ],
+  "layout": "split",
+  "frame": {
+   "x": [
+    [
+     10,
+     30000
+    ],
+    [
+     20,
+     30000
+    ],
+    [
+     20,
+     20000
+    ],
+    [
+     10,
+     20000
+    ]
+   ],
+   "y": [
+    0,
+    100
+   ],
+   "hLines": 11
+  },
+  "spl": [
+   0,
+   0,
+   255
+  ],
+  "impedance": [
+   0,
+   0,
+   255
+  ],
+  "sensitivity1w": "dBSPL\\s*:\\s*(\\d{2,3}(?:\\.\\d+)?)"
+ },
+ "seas": {
+  "pages": [
+   1
+  ],
+  "layout": "shared",
+  "vector": true,
+  "heavier": true,
+  "spl": [
+   0,
+   0,
+   0
+  ],
+  "impedance": [
+   0,
+   0,
+   0
+  ],
+  "off": [
+   {
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "deg": 30,
+    "plane": "hor",
+    "legend": "0,\\s*30,?\\s*and\\s*60\\s*degrees"
+   },
+   {
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "deg": 60,
+    "plane": "hor",
+    "legend": "0,\\s*30,?\\s*and\\s*60\\s*degrees"
+   }
+  ],
+  "measured_on": "test-box",
+  "sensitivity": "Characteristic Sensitivity\\s*\\(2[.,]83\\s*V,\\s*1\\s*m\\)\\s*(\\d{2,3}(?:[.,]\\d)?)\\s*dB"
+ },
+ "celestion": {
+  "pages": [
+   1
+  ],
+  "layout": "shared",
+  "raster": true,
+  "rasterTol": 0.3,
+  "seed": true,
+  "spl": [
+   204,
+   34,
+   34
+  ],
+  "impedance": [
+   204,
+   34,
+   34
+  ],
+  "upper": true
+ }
+}

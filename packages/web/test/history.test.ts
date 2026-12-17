@@ -56,3 +56,44 @@ test("a drag is one undo step: it starts a step, and its later changes join it e
   assert.deepEqual(h.past, [0, 2, 5]);
   assert.equal(h.present, 6);
 });
+
+test("typing in one box is one step however slowly it is typed; the next focus starts a new one", () => {
+  const typed = (v: number, now: number, group: number): HistoryAction<number> => ({ type: "set", update: () => v, now, group });
+  let h = run([set(5, 0), typed(1, 10_000, 7), typed(10, 20_000, 7), typed(100, 30_000, 7)]);
+  assert.equal(h.present, 100);
+  h = historyReducer(h, { type: "undo" });
+  assert.equal(h.present, 5, "the whole number goes back in one undo");
+  h = run([set(5, 0), typed(1, 10_000, 7), typed(2, 20_000, 8)]);
+  assert.equal(historyReducer(h, { type: "undo" }).present, 1, "another focus is another step");
+  h = run([set(5, 0), typed(1, 10_000, 7), { type: "undo" }, typed(3, 10_100, 7)]);
+  assert.equal(historyReducer(h, { type: "undo" }).present, 5, "nothing merges across an undo");
+});
+
+test("typing in a box whose changes are marked steps is still one step per focus", () => {
+  const typed = (v: number, now: number, group: number): HistoryAction<number> => ({ type: "set", update: () => v, now, step: true, group });
+  let h = run([set(5, 0), typed(1, 10_000, 3), typed(12, 20_000, 3), typed(123, 30_000, 3)]);
+  h = historyReducer(h, { type: "undo" });
+  assert.equal(h.present, 5);
+  // A marked step from no box right after typing stays its own step.
+  h = run([set(5, 0), typed(1, 10_000, 3), set(9, 10_100, true)]);
+  assert.equal(historyReducer(h, { type: "undo" }).present, 1);
+});
+
+test("an amended change joins the present step and leaves undo and redo alone (#1215)", () => {
+  const amend = (v: number): HistoryAction<number> => ({ type: "set", update: () => v, now: 99999, amend: true });
+  // A marked step (pick a driver), then the app adds to it much later: one undo takes back both.
+  let h = run([set(1, 1000), set(2, 5000, true), amend(20)]);
+  assert.equal(h.present, 20);
+  assert.equal(h.past.length, 2);
+  h = historyReducer(h, { type: "undo" });
+  assert.equal(h.present, 1);
+  // The undo landed on a state the app adds to again: no new step, so the next undo still goes back, and redo still works.
+  h = historyReducer(h, amend(10));
+  assert.equal(h.present, 10);
+  assert.deepEqual(h.future, [20]);
+  assert.equal(historyReducer(h, { type: "undo" }).present, 0);
+  assert.equal(historyReducer(h, { type: "redo" }).present, 20);
+  // It doesn't open or close the step: typing right after a marked step still starts its own.
+  h = run([set(1, 1000, true), amend(10), set(11, 99999 + 1)]);
+  assert.equal(historyReducer(h, { type: "undo" }).present, 10);
+});

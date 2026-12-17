@@ -21,7 +21,7 @@ test("a new infinite baffle starts open, teal, with a 10,000 L closed space kept
   assert.equal(d.rear, "open");
   assert.equal(d.name, "Infinite baffle");
   assert.equal(d.vb_l, 10000);
-  assert.equal(KIND_COLORS.ib[0], "#14b8a6");
+  assert.equal(KIND_COLORS.ib[0], "#42b0a3");
 });
 
 test("engine input: open rear has no box; a closed space is the rear volume with the losses", () => {

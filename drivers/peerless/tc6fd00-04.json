@@ -18,6 +18,18 @@
     "xmax_mm": 2,
     "pe_w": 15
   },
+  "physical": {
+    "frame_w_mm": 55,
+    "frame_h_mm": 55,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 3,
+    "flange_mm": 2.1,
+    "depth_mm": 32,
+    "depth_overall_mm": 35.4,
+    "magnet_od_mm": 50,
+    "vc_mm": 19.3,
+    "weight_kg": 0.173
+  },
   "sources": [
     {
       "kind": "datasheet",

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_STATE, type AppState } from "../src/state.ts";
-import { amplifierLoad, runDesigns, solveDriver, switchDrive } from "../src/sim.ts";
+import { amplifierLoad, driveMathText, driveOhms, runDesigns, solveDriver, switchDrive } from "../src/sim.ts";
 
 test("switching W ↔ V keeps the same drive, and switching back doesn't drift", () => {
   for (const extra of [{}, { drivers: 2, wiring: "series" as const }, { isobaric: true, isoCoils: "parallel" as const }]) {
@@ -92,4 +92,22 @@ test("the phone drive sheet reads typed values and keeps them in the slider's ra
   assert.equal(roundDrive("watts", 50000), 10000);
   assert.equal(roundDrive("volts", 2.8284), 2.83);
   assert.equal(roundDrive("volts", 500), 100);
+});
+
+test("the W / V tooltip shows the numbers: watts, volts and R as switchDrive converts, and what 1 W is here", () => {
+  const w: AppState = { ...DEFAULT_STATE, power: 250 };
+  const r = driveOhms(w)!;
+  const v = switchDrive(w, "volts").volts;
+  const text = driveMathText(w);
+  assert.match(text, /^250 W = /);
+  assert.ok(text.includes(`= ${Number(v.toPrecision(3))} V into ${Number(r.toPrecision(3))} Ω`), text);
+  // Re isn't 8 Ω, so 1 W isn't 2.83 V: the tooltip says so.
+  assert.ok(Math.abs(Math.sqrt(r) - 2.83) > 0.03);
+  assert.match(text, /not 2\.83 V/);
+  // In volts, the watts it amounts to.
+  assert.match(driveMathText({ ...w, drive: "volts", volts: 2.83 }), /W = 2\.83 V into/);
+  // Without a complete driver: the rule only.
+  const bare = { ...DEFAULT_STATE, ts: { fs: 30 } } as AppState;
+  assert.equal(driveOhms(bare), null);
+  assert.match(driveMathText(bare), /^Watts: V = √\(P·R\)/);
 });

@@ -1,3 +1,4 @@
+import { oneLine } from "./text.ts";
 import type { HighPass } from "./filters.ts";
 import { solveTs, type TsValues } from "./tsSolver.ts";
 import { STANDARD_AIR, WINISD_AIR, type Air } from "./constants.ts";
@@ -124,9 +125,9 @@ export function writeWdr(d: WdrExport, air: Air = WINISD_AIR): string {
   const n = winisdNumber;
   const qts = t.qts ?? (t.qms !== undefined && t.qes !== undefined ? (t.qms * t.qes) / (t.qms + t.qes) : undefined);
   const lines: [string, string][] = [
-    ["Brand", d.brand],
-    ["Model", d.model],
-    ["Manufacturer", d.brand],
+    ["Brand", oneLine(d.brand)],
+    ["Model", oneLine(d.model)],
+    ["Manufacturer", oneLine(d.brand)],
     ["ProvidedBy", "Speaker Box Genius"],
     ["Comment", (d.comment ?? "").replace(/[\r\n]+/g, " ")],
     ["DateAdded", today],
@@ -221,8 +222,14 @@ export interface WprProject {
   assumed: Assumed[];
 }
 
+/** More filters than any real WinISD project holds; the rest of a longer list is ignored. */
+const MAX_WPR_FILTERS = 64;
+
 function parseFilters(sec: Record<string, string> | undefined): { highPass?: HighPass; unsupportedFilters: number } {
-  const count = n0(sec, "Count");
+  // Count comes straight from the file: a damaged project can say 999999999 (#1212). Only the
+  // filters the file really lists are read, so the loop is bounded by the file's own size.
+  const listed = Object.keys(sec ?? {}).filter((k) => /^filter\d+type$/.test(k)).length;
+  const count = Math.min(n0(sec, "Count"), listed, MAX_WPR_FILTERS);
   let highPass: HighPass | undefined;
   let unsupported = 0;
   for (let i = 0; i < count; i++) {

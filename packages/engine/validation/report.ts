@@ -5,7 +5,7 @@
  *   pnpm validation:report      rewrites docs/validation/results.json
  *
  * The file holds no dates or commit ids, so it only changes when a result does; a test
- * (test/validation-report.test.ts) fails when it's out of date.
+ * (test/hornresp.test.ts) fails when it's out of date.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

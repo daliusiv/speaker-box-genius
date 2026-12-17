@@ -18,20 +18,39 @@
     "pe_w": 150,
     "mms_g": 16.2
   },
+  "physical": {
+    "vc_mm": 39,
+    "weight_kg": 2.4,
+    "frame_od_mm": 146,
+    "cutout_mm": 126,
+    "bolt_circle_mm": 137,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 5,
+    "flange_mm": 5,
+    "depth_mm": 84.3,
+    "magnet_od_mm": 110
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.seas.no/index.php?option=com_content&view=article&id=571:e0080-04_06-c16nx001f&catid=60:seas-excel-coaxial-drivers&Itemid=361",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-04",
       "note": "SEAS product page (E0080-04/06). SEAS datasheet values, used with SEAS' permission (9 Nov 2026) under CC BY-NC-SA 4.0, credited to SEAS."
     },
     {
       "kind": "datasheet",
       "url": "https://www.seas.no/images/stories/excel/pdfdataheet/E0080-04_06_C16NX001_F_Datasheet.pdf",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-04",
       "note": "SEAS datasheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "The datasheet's table is an image: values read by OCR, check them against the PDF. Size 6.5\" from the frame size in the model name (the datasheet doesn't state it). Xmax 0.5 mm is half the published linear coil travel (1 mm peak to peak). Coaxial: the woofer's parameters (the tweeter's are left out)."
+  "notes": "The datasheet's table is an image: values read by OCR, check them against the PDF. Size 6.5\" from the frame size in the model name (the datasheet doesn't state it). Xmax 0.5 mm is half the published linear coil travel (1 mm peak to peak). Coaxial: the woofer's parameters (the tweeter's are left out).",
+  "traced": {
+    "url": "https://www.seas.no/images/stories/excel/pdfdataheet/E0080-04_06_C16NX001_F_Datasheet.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-529.899.mhMGAAICAAECAQIBAAAAAQIAAgEDAAQEAwACAwMCAgABAgAAAAAAAgEBAgAAAQIBAgAAAAAAAQIBAAAAAAACAAEAAAACAAEAAQICAQAAAQICAAMCAAAAAgMCAAAAAgECAAEAAgAAAwIAAgEAAAEEAAECAAAAAAEAAQIBAgACAQAAAQIAAAABAAACAQIAAQIAAQIBAgEAAgEAAAAAAAECAAAAAgABAQIAAAABAgAAAQAAAgAAAAAAAQACAQIAAAAAAQIAAAECAQIBAAICAwAAAAACAQIBAAIBAAIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAEAAAAAAAAAAAAAAAIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAEAAAAAAAAAAAAAAAACAQIBAAAAAAACAQIBAAIAAQIAAQIBAgEAAAAAAAIBAAAAAAACAAABAAACAgMCAAIDAAQBAQIBAgABAAAAAAIAAQAAAAAAAAAAAQIBAgAAAAIBAgEEAQECAAAAAQIAAAEBAAACAAAAAAACAAABAgEAAgAAAgABAAIBAQICAAECAQECAQAAAAAAAAAAAAAAAAAAAQIBBAABAgIBAgECAAECAQIAAQAAAQIAAAACAQECAAABAgIBAQIAAAECAQQBAAECAAAAAQAAAgABAgAAAAACAAADBAACAQECAgEBAAABAgcAAgEABBABBwMAAAAAAAQBAgEAAAABAgAAAQIBAAECAQAAAAIAAAABAQQAAAECAQACAAEAAgEAAAAAAwYAAwIAAgECAAIDAAIBAAECAQIAAgMCAQIAAAECAQABAAEAAQQCAAAAAgAAAgABAAIBAAIBAgECAAAAAQAAAQAAAAAAAAEAAgECAQIAAgECAAIAAAAAAAABAAECAQQBAAECAQICAAAAAAAEAQACAQECAQABAAABAgEBAgAAAgEAAgECAQABAQIAAQQCAgIKBAgABAEDAw4GAAEBAwACAwIGBQ8CAAABBQMDBwEBAAAAAQABAgIAAgAGAgICCAQGAQEBAwMFAAcABQIDAAEBAQIBAgABBgERDxgEAgAAAQIAAAIGAgQGBAAAAgACAgQGAQMABAQFAgICAwADCQcFCQMDAQAAAwMIAhQICgAKAAAABQEHAA8BBREMBCsEEgAAABAUDAIAAQMBAwAFBQUDAAASCAAIBAIMAQEA",
+    "measured_on": "test-box"
+  }
 }

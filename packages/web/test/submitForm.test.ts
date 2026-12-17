@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildRecord, checkRecord } from "../../db-tools/src/submission.ts";
 import { DEFAULT_STATE, type AppState } from "../src/state.ts";
+import { checkFields } from "../src/submitCheck.ts";
 import { dbLookup, prSubmitFields, sendSubmission, submitFields } from "../src/submitForm.ts";
 
 const web = { kind: "web" as const, today: "2026-11-18" };
@@ -93,4 +94,23 @@ test("sending: the payload, and every answer as one sentence", async () => {
     throw new TypeError("fetch failed");
   }) as unknown as typeof fetch;
   assert.deepEqual(await sendSubmission("x", f, "", "t", down), { ok: false, message: "Couldn't reach the submission service." });
+});
+
+test("a name over the database's 80 characters isn't stopped: the Worker cuts it (#1260 B14)", () => {
+  const f = { ...submitFields(edge), model: "EDS15D2-E3 " + "x".repeat(90), source_url: "https://edgecaraudio.com/eds15d2-e3" };
+  assert.match(checkRecord(buildRecord(f, web)).errors.map((e) => e.message).join(), /at most 80/);
+  assert.deepEqual(checkFields(f, web, new Map(), {}).errors, []);
+});
+
+test("a pasted control character in a brand, model or link is dropped, never refused (#1260 B14)", () => {
+  for (const c of ["\u0002", "\u001b", "\u007f", "\u0085", "\u0096", "\t"]) {
+    const f = { ...submitFields(edge), brand: `Edge${c}`, model: `EDS15D2${c}E3`, source_url: `https://edgecaraudio.com/eds15d2-e3${c}` };
+    assert.deepEqual(checkFields(f, web, new Map(), {}).errors, [], JSON.stringify(c));
+    const r = buildRecord(f, web);
+    assert.deepEqual([r.record.brand, r.record.model], ["Edge", "EDS15D2 E3"]);
+    assert.equal((r.record.sources as { url: string }[])[0]!.url, "https://edgecaraudio.com/eds15d2-e3");
+  }
+  // The issue form's "your own measurements" line too.
+  const measured = buildRecord({ ...submitFields(edge), measured: "DATS\tV3" }, { kind: "issue", issue: 1, author: "theo", today: "2026-11-18" });
+  assert.equal((measured.record.sources as { method?: string }[]).find((x) => x.method)?.method, "DATS V3");
 });

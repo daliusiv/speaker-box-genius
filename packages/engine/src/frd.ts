@@ -20,7 +20,7 @@ export interface FrdCurve extends Curve {
 const deg = (re: number, im: number) => (Math.atan2(im, re) * 180) / Math.PI;
 
 /** Wrap an angle into (−180, 180] degrees, as measurement tools write it. */
-function wrap(d: number): number {
+export function wrapDeg(d: number): number {
   let x = ((d + 180) % 360 + 360) % 360 - 180;
   if (x === -180) x = 180;
   return x;
@@ -34,7 +34,7 @@ export function applyBaffle(curve: Curve, b: Baffle): FrdCurve {
   const { re, im } = baffleTransfer(curve.f, b);
   const v = curve.v.map((x, i) => x + 10 * Math.log10(re[i]! * re[i]! + im[i]! * im[i]!));
   const has = curve.phase !== undefined && curve.phase.length === curve.f.length;
-  const phase = curve.f.map((_, i) => wrap((has ? curve.phase![i]! : 0) + deg(re[i]!, im[i]!)));
+  const phase = curve.f.map((_, i) => wrapDeg((has ? curve.phase![i]! : 0) + deg(re[i]!, im[i]!)));
   return { f: [...curve.f], v, phase, phaseKind: has ? "measured" : "diffraction-only" };
 }
 
@@ -67,8 +67,17 @@ export function baffleFrdHeader(b: Baffle, source: string | null, phaseKind: Frd
 }
 
 /** An .frd file: "*" comment lines, then frequency, dB and phase (degrees), tab-separated, CRLF. */
-export function writeFrd(curve: FrdCurve, header: readonly string[]): string {
-  const lines = [...header.map((h) => `* ${h}`), "* Freq(Hz)\tSPL(dB)\tPhase(degrees)"];
+export function writeFrd(curve: Pick<FrdCurve, "f" | "v" | "phase">, header: readonly string[]): string {
+  return writeColumns(curve, header, "SPL(dB)");
+}
+
+/** A .zma file: the same layout, impedance magnitude (Ω) and phase (degrees). */
+export function writeZma(curve: Pick<FrdCurve, "f" | "v" | "phase">, header: readonly string[]): string {
+  return writeColumns(curve, header, "Z(Ohm)");
+}
+
+function writeColumns(curve: Pick<FrdCurve, "f" | "v" | "phase">, header: readonly string[], unit: string): string {
+  const lines = [...header.map((h) => `* ${h}`), `* Freq(Hz)\t${unit}\tPhase(degrees)`];
   for (let i = 0; i < curve.f.length; i++) lines.push(`${sig(curve.f[i]!)}\t${sig(curve.v[i]!)}\t${sig(curve.phase[i]!)}`);
   return lines.join("\r\n") + "\r\n";
 }

@@ -21,11 +21,11 @@ jobs:
     if: ${{ github.event.repository.private != true }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           # Add `cache: pnpm` here once pnpm-lock.yaml is committed.
@@ -33,11 +33,18 @@ jobs:
       # Self-hosted: the pnpm store lives in the runner's tool cache, which survives between jobs
       # (the work folder doesn't), so installs reuse packages and an npm outage only matters when
       # the lockfile changes. --prefer-offline skips re-checking packages already there.
+      # On a pull request this job gets a store of its own (#1219), so its install doesn't write the
+      # runner's shared store. Only this job: ci.yml and ui-visual.yml still use the shared one.
       - name: Keep the pnpm store on the runner
         if: github.event.repository.private
-        run: echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "npm_config_store_dir=$RUNNER_TEMP/pnpm-store" >> "$GITHUB_ENV"
+          else
+            echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+          fi
 
-      - run: pnpm install --no-frozen-lockfile --prefer-offline
+      - run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Validate and bundle driver database
         run: pnpm validate:db && pnpm build:db
@@ -74,7 +81,7 @@ jobs:
       # preview never spends time uploading); restore-keys picks up the latest one.
       - name: Restore share cards
         if: ${{ !github.event.repository.private || steps.keep.outputs.empty == 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/cards
           key: share-cards-${{ github.run_id }}
@@ -84,7 +91,7 @@ jobs:
       # sitemap date only moves when that page really changed.
       - name: Restore sitemap dates
         if: ${{ !github.event.repository.private || steps.keep.outputs.empty == 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/sitemap
           key: sitemap-lastmod-${{ github.run_id }}
@@ -104,27 +111,27 @@ jobs:
           curl -fsSL --max-time 30 https://speakerboxgenius.com/sitemap-state.json -o .cache/sitemap-prev.json || rm -f .cache/sitemap-prev.json
           node --experimental-strip-types --disable-warning=ExperimentalWarning site/indexnow.ts diff .cache/sitemap-prev.json packages/web/dist/sitemap-state.json .cache/indexnow-urls.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: indexnow-urls
           path: .cache/indexnow-urls.txt
           retention-days: 1
 
       - name: Save share cards
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .cache/cards
           key: share-cards-${{ github.run_id }}
 
       - name: Save sitemap dates
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .cache/sitemap
           key: sitemap-lastmod-${{ github.run_id }}
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: packages/web/dist
 
@@ -136,7 +143,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Tells Bing and the other IndexNow engines about the new and changed pages. Never fails the deploy.
   indexnow:
@@ -144,13 +151,13 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: site
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: indexnow-urls
       - run: node --experimental-strip-types --disable-warning=ExperimentalWarning site/indexnow.ts submit indexnow-urls.txt

@@ -1,5 +1,6 @@
 ---
 title: "Non-rectangular speaker cabinets: cylinders, spheres and tapered boxes"
+short_title: "Non-rectangular speaker cabinets: cylinders and spheres"
 description: How to get the true net volume of a Sonotube, a sphere or a tapered (truncated pyramid or wedge) cabinet, what the shape changes and what it doesn't, with one 83.5 L sub built four ways that you can open and change.
 path: guides/shaped-cabinets
 image: shaped-cabinets.png
@@ -131,17 +132,17 @@ The port's own pipe resonance (here 346 Hz) and the cabinet's lowest mode are bo
 
 ## Doing it in the app
 
-![The Build tab's Box card for the Sonotube: 36.8 cm outside, 98.5 cm long, 6 mm wall, 38 mm end caps, the driver and port taken off: 83.45 L net.](img/shaped-cabinets-app.png)
+![The Build's Box card for the Sonotube: 36.8 cm outside, 98.5 cm long, 6 mm wall, 38 mm end caps, the driver and port taken off: 83.45 L net.](img/shaped-cabinets-app.png)
 
-1. **Build → Box → Used by:** pick the design. Its volume now follows the calculator.
+1. **Boxes → the design's ⋯ menu → Size from dimensions…:** its volume now follows the cabinet in **Build → Box**, where **Built for** names it.
 2. **Shape:** pick Box, Car wedge, Cylinder, Sphere or Tapered, then enter the **outside** sizes under **Outside size**.
 3. **Walls** (in Outside size): enter the wall thickness. For a tube, also enter **End caps** (it follows the wall until you change it).
 4. **Inside parts:** check the driver's displacement (from the database, or estimated), **Bracing** and **Other**. The design's ports or passive radiators are taken off automatically; **Port wall** and **Each PR** only show when it has them.
 5. **Net volume** shows what's left, line by line. To aim for a volume, open **Size for a volume**, enter the **Target** and press **Size box**. A box can use golden-ratio proportions; a tube keeps its diameter and finds its length.
-6. **3D view** (in Outside size; for a car wedge, **Drawing → 3D**): turn the cabinet round and slide **Take apart** to see how its pieces go together (a tube's end caps lift off, a sphere's halves part, a tapered box's walls come off square to their faces). Tap a piece for its size.
+6. **3D view** (the **Views** card beside the Box panel): turn the cabinet round and slide **Take apart** to see how its pieces go together (a tube's end caps lift off, a sphere's halves part, a tapered box's walls come off square to their faces). Tap a piece for its size.
 7. **Boxes → the design's port:** **Port too long to fit** uses the shape's longest straight run, and **Pipe resonance** shows the cabinet's lowest standing wave.
 
-The **Cut list** builds boxes and car wedges (with the wedge's bevel or miter angles on each panel); **Holes** holds the cutouts and **Sheet layout** the sheet size and kerf. **Export → FreeCAD macro** downloads any of the shapes as a FreeCAD script: the panels (or the tube, caps or shell) as solids and the air inside, whose volume the script checks against the app's.
+The **Cut list** builds boxes and car wedges (with the wedge's bevel or miter angles on each panel); its **Cutouts** column says where each hole goes, and the sheet size and kerf sit beside it. Each driver's cutout, mount and flush recess are set in the side panel (a car wedge's **Mounting** card). **Export → FreeCAD macro** downloads any of the shapes as a FreeCAD script: the panels (or the tube, caps or shell) as solids and the air inside, whose volume the script checks against the app's.
 
 ## The forum claims, checked
 

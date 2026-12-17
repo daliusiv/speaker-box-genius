@@ -18,17 +18,30 @@
     "xmax_mm": 2.85,
     "pe_w": 30
   },
+  "physical": {
+    "vc_mm": 35.5,
+    "weight_kg": 1,
+    "frame_od_mm": 165,
+    "bolt_circle_mm": 153.5,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 7.52,
+    "depth_mm": 74.57,
+    "depth_overall_mm": 83.07,
+    "magnet_od_mm": 70,
+    "vented_pole": true
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/6%c2%bd-satori-mr16tx-8-textreme/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2024/05/6%C2%BDin-SATORI-MR16TX-8.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

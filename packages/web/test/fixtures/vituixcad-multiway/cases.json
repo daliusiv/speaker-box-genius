@@ -1,0 +1,381 @@
+{
+ "r3way": {
+  "defs": [
+   [
+    "W",
+    "syn-w.frd",
+    "syn-w.zma"
+   ],
+   [
+    "M",
+    "syn-m.frd",
+    "syn-m.zma"
+   ],
+   [
+    "T",
+    "syn-t.frd",
+    "syn-t.zma"
+   ]
+  ],
+  "ways": [
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 2.7,
+      "rL": 0.45
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 33
+     },
+     {
+      "pos": "shunt",
+      "kind": "RC",
+      "R": 6.8,
+      "C": 15
+     }
+    ],
+    "drivers": [
+     [
+      "W",
+      0,
+      -300,
+      0
+     ]
+    ]
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 47
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 2.2,
+      "rL": 0.4
+     },
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 0.47,
+      "rL": 0.2
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 8.2
+     }
+    ],
+    "drivers": [
+     [
+      "M",
+      0,
+      -120,
+      0
+     ]
+    ],
+    "invert": true
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 5.6
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 0.33,
+      "rL": 0.2
+     },
+     {
+      "pos": "series",
+      "kind": "R",
+      "R": 1.5
+     },
+     {
+      "pos": "shunt",
+      "kind": "R",
+      "R": 10
+     }
+    ],
+    "drivers": [
+     [
+      "T",
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  ]
+ },
+ "rmtm": {
+  "defs": [
+   [
+    "W top",
+    "syn-w.frd",
+    "syn-w.zma"
+   ],
+   [
+    "T",
+    "syn-t.frd",
+    "syn-t.zma"
+   ],
+   [
+    "W bottom",
+    "syn-w.frd",
+    "syn-w.zma"
+   ]
+  ],
+  "ways": [
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 1.8,
+      "rL": 0.35
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 15
+     }
+    ],
+    "drivers": [
+     [
+      "W top",
+      0,
+      90,
+      0
+     ],
+     [
+      "W bottom",
+      0,
+      -90,
+      0
+     ]
+    ],
+    "wiring": "series"
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 6.8
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 0.4,
+      "rL": 0.2
+     }
+    ],
+    "drivers": [
+     [
+      "T",
+      0,
+      0,
+      0
+     ]
+    ],
+    "invert": true
+   }
+  ]
+ },
+ "r5way": {
+  "defs": [
+   [
+    "S",
+    "syn-sub.frd",
+    "syn-sub.zma"
+   ],
+   [
+    "W",
+    "syn-w.frd",
+    "syn-w.zma"
+   ],
+   [
+    "M",
+    "syn-m.frd",
+    "syn-m.zma"
+   ],
+   [
+    "T",
+    "syn-t.frd",
+    "syn-t.zma"
+   ],
+   [
+    "ST",
+    "syn-st.frd",
+    "syn-st.zma"
+   ]
+  ],
+  "ways": [
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 6.8,
+      "rL": 0.6
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 330
+     }
+    ],
+    "drivers": [
+     [
+      "S",
+      0,
+      -700,
+      0
+     ]
+    ]
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 220
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 6.8,
+      "rL": 0.6
+     },
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 2.2,
+      "rL": 0.4
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 33
+     }
+    ],
+    "drivers": [
+     [
+      "W",
+      0,
+      -350,
+      0
+     ]
+    ],
+    "invert": true
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 47
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 2.2,
+      "rL": 0.4
+     },
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 0.33,
+      "rL": 0.15
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 6.8
+     }
+    ],
+    "drivers": [
+     [
+      "M",
+      0,
+      -150,
+      0
+     ]
+    ]
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 4.7
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 0.27,
+      "rL": 0.15
+     },
+     {
+      "pos": "series",
+      "kind": "L",
+      "L": 0.1,
+      "rL": 0.1
+     },
+     {
+      "pos": "shunt",
+      "kind": "C",
+      "C": 1.5
+     }
+    ],
+    "drivers": [
+     [
+      "T",
+      0,
+      0,
+      0
+     ]
+    ],
+    "invert": true
+   },
+   {
+    "parts": [
+     {
+      "pos": "series",
+      "kind": "C",
+      "C": 1.0
+     },
+     {
+      "pos": "shunt",
+      "kind": "L",
+      "L": 0.1,
+      "rL": 0.1
+     },
+     {
+      "pos": "series",
+      "kind": "R",
+      "R": 1.0
+     }
+    ],
+    "drivers": [
+     [
+      "ST",
+      0,
+      60,
+      0
+     ]
+    ]
+   }
+  ]
+ }
+}

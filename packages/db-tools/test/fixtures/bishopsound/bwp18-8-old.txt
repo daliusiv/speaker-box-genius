@@ -1,0 +1,51 @@
+ BishopSound Professional Loudspeaker
+
+
+
+
+                         BWP18
+ 18" - 1500 W - 98 dB - 8 Ohm
+
+NOMINAL SPECIFICATIONS                                                                TECHNICAL PARAMETERS                                                  THIELE & SMALL PARAMETERS
+Nominal Diameter                                                     460 mm (18 in)   Nominal Impedance                                           8 Ohm     Fs                                     35 Hz
+
+Overall Diameter                                            460 mm (18.11. in)        Minimum Impedance                                        6.5 Ohm      Re                                   5.1 Ohm
+
+Bolt Circle Diameter                                              440 mm (17.32 in)   AES Power Handling (1)                                     1500 W     Qes                                     0.26
+
+Baffle Cutout Diameter                                            8X7 mm (0.276 in)   Maximum Power Handling (2)                                3000 W      Qms                                         5.2
+
+Depth                                                              202 mm (8.19 in)   Sensitivity (1W/1m)                                          98 dB    Qts                                     0.31
+
+Flange and Gasket Thickness                                        1.5 mm (0.02 in)   Frequency Range                                       35÷1000 Hz      Vas                                    378.0
+
+Net Weight                                                                 19kg       Voice Coil Diameter                                 125 mm (5 in)     Sd                                  1330cm^2
+
+Shipping Box                                                 500 x 500X 250 mm        Winding Material                                                Cu    Xmax (4)                              12 mm
+(Single Carton Box)                                     (19.69 x 19.69 x 9.55 in)
+                                                                                      Former Material                                        Glass Fiber    Xdamage (5)                          15.3 mm
+
+
+Shipping Weight                                                              20kg
+                                                                                      Winding Depth                                    16 mm (0.551 in)     Mms                                  170 g
+
+                                                                                      Magnetic Gap Depth                                11mm 0.3 in         Bl                                  26.2 N/A
+PART NUMBER
+Push Terminals - 8 Ohm Version                                                        Flux Density                                                 1.2 T    Le                                   2.1 mH
+                                                                                      Magnet                                                Ferrite Ring    Mmd                                  85 g
+                                                                                      Basket Material                                         Aluminum      Cms                                0.07 mm/N
+NOTES:
+(1) 2 Hours Test According to AES 2-1984 Rev. 2003                                    Demodulation                                       Aluminum Ring      Rms                                  4.21 kg/s
+(2) Maximum power is defined as 3dB greater than nominal power.
+                                                                                      Cone Surround (3)                                       Triple Roll   Eta Zero                              1.6 %
+(3) Treated Polycotton
+(4) Xmax= Maximum Linear Excursion                                                    NET Air Volume filled by Loudspeaker         18 dm^3 (0.230 ft^3)     EBP                                    73 Hz
+(5) Maximum excursion before permanent damage
+                                                                                      Spider Profile                         2x non-adjacent symmetrical
+                                                                                                                                   constant height waves
+
+
+
+
+                                                                                                                                                                                  WWW.BISHOPSOUND.COM
+

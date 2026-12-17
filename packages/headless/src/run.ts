@@ -6,6 +6,8 @@
 import type { SimulationResult } from "@sbg/engine";
 import { decodeStateAny, encodeStateShort, type AppState } from "../../web/src/state.ts";
 import { airLimitOf, checkFromHz, driveAt, KIND_LABEL, LIMIT_NAME, limitsOf, portLimitOf, runDesigns, solveDriver, type Design } from "../../web/src/sim.ts";
+// Distances from where Build cuts ports and PRs (#1065): registered on load.
+import "../../web/src/ventPlace.ts";
 import { buildState, RequestError, type BuildOptions } from "./build.ts";
 import { outputOf, type CurveName, type SimRequest } from "./request.ts";
 
@@ -41,7 +43,8 @@ export interface DesignResult {
   /** Excursion past Xmax only in the deep bass (below the tuning / high-pass): where, and the drive that keeps within it there too. */
   deep_bass?: { below_hz: number; peak_mm: number; safe_drive: string };
   /** Max SPL (dB, 1 m, sine) and what limits it, at a few frequencies. */
-  max_spl: { hz: number; spl_db: number; limited_by: string }[];
+  /** spl_db null: no limit (a driver with neither Xmax nor Pe has nothing to judge by). */
+  max_spl: { hz: number; spl_db: number | null; limited_by: string }[];
   /** Open baffle: the dipole's path and peaks. */
   open_baffle?: { path_m: number; peak_hz: number; first_null_hz: number; frame_resonance_hz: number | null };
   /** Requested curves, sampled at `freq_hz` (the response's top-level list). */
@@ -118,7 +121,7 @@ function designResult(s: AppState, d: Design, freqs: number[], curves: CurveName
   const maxSpl = MAX_SPL_AT.filter((f) => f >= from * 0.999 && f <= res.freq[res.freq.length - 1]!).map((f) => {
     let i = 0;
     while (i < res.freq.length - 1 && res.freq[i]! < f) i++;
-    return { hz: f, spl_db: round(at(res.freq, res.maxSpl, f) ?? NaN, 1), limited_by: res.limitedBy[i] ?? "none" };
+    return { hz: f, spl_db: r(at(res.freq, res.maxSpl, f), 1), limited_by: res.limitedBy[i] ?? "none" };
   });
   const out: DesignResult = {
     label: d.label,
@@ -157,7 +160,7 @@ function designResult(s: AppState, d: Design, freqs: number[], curves: CurveName
 export type LinkRef = "mcp";
 
 export async function shareLink(s: AppState, site = SITE, ref?: LinkRef): Promise<string> {
-  return `${site}/${ref ? `?ref=${ref}` : ""}#${await encodeStateShort(s)}`;
+  return `${site}/app/${ref ? `?ref=${ref}` : ""}#${await encodeStateShort(s)}`;
 }
 
 /** Simulate an AppState as the app does. */

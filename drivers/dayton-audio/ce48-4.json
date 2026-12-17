@@ -20,19 +20,30 @@
   },
   "physical": {
     "cutout_mm": 45,
+    "depth_overall_mm": 35.8,
+    "frame_od_mm": 48,
+    "vc_mm": 16,
+    "weight_kg": 0.181,
     "depth_mm": 35.8
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/CE48-4_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1924/ce48-4-2-full-range-speaker-driver-5w-4-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/285-163--dayton-audio-ce48-4-specification-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],

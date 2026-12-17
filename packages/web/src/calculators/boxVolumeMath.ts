@@ -298,7 +298,7 @@ export function sizeFor(f: BoxForm, target_l: number, sizing: Sizing): SizeResul
     const next = formFromVolume(f, wedgeToVolume(s.volume, r.ok ? r.dims : r.nearest));
     return { ok: r.ok, f: next, net_l: boxVolume(next).r.net_l };
   }
-  const v = dimensionsFor(s, d, target_l, how === "golden" || how === "length" ? how : "keep");
+  const v = dimensionsFor(s, d, target_l, how === "golden" || how === "length" ? how : "keep", false);
   if (!v) return null;
   const next = formFromVolume(f, v);
   return { ok: true, f: next, net_l: boxVolume(next).r.net_l };

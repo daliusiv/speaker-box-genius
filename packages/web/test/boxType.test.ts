@@ -26,3 +26,12 @@ test("box type from EBP and Qts", () => {
   assert.deepEqual([d.byEbp, d.byQts, d.suits, d.text], ["ported", "sealed", "either", "suits sealed or ported"]);
   assert.equal(boxSuits(0, 0.5, 3), null);
 });
+
+test("a datasheet's own Qts is the one the box rule uses and shows, not Qes·Qms/(Qes+Qms) (#1254 T-017)", () => {
+  // Dayton RSS315HO-4: Qts 0.31 published; Qes 0.33 and Qms 3.63 give 0.30.
+  const b = boxSuits(26.2, 0.33, 3.63, 0.31)!;
+  assert.equal(b.qts, 0.31);
+  assert.equal(Math.round(b.ebp), 79);
+  // Without one, Qts still follows from Qes and Qms.
+  assert.equal(boxSuits(26.2, 0.33, 3.63)!.qts.toFixed(2), "0.30");
+});

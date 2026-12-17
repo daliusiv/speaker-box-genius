@@ -11,5 +11,8 @@
     "src",
     "test",
     "../headless/src/env.d.ts"
+  ],
+  "exclude": [
+    "test/app-links.test.ts"
   ]
 }

@@ -186,7 +186,7 @@ async function update() {
     drawResponse(chart, r.chart, r.designs);
   }
   open.hidden = false;
-  open.href = `/#${await encodeStateShort(r.open)}`;
+  open.href = `/app/#${await encodeStateShort(r.open)}`;
   save();
 }
 

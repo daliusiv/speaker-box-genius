@@ -40,7 +40,7 @@ type State = Record<string, { hash: string; lastmod: string }>;
 
 /**
  * A hash of a page's content: inside <main> if it has one, without the volatile parts. Share links
- * to the app (`/#…`, or `site` + `/#…`) count without their state, so a model update that only
+ * to the app (`/app/#…` or the older `/#…`, either with `site` in front) count without their state, so a model update that only
  * re-encodes them doesn't bump every page; another site's fragments still count.
  */
 export function contentHash(html: string, site = ""): string {
@@ -48,7 +48,7 @@ export function contentHash(html: string, site = ""): string {
   const main = /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? html;
   const stable = main
     .replace(/<!--volatile-->[\s\S]*?<!--\/volatile-->/g, "")
-    .replace(new RegExp(`href="(${own})?/#[^"]*"`, "g"), 'href="$1/#"');
+    .replace(new RegExp(`href="(${own})?(/app)?/#[^"]*"`, "g"), 'href="$1$2/#"');
   return createHash("sha256").update(stable).digest("hex").slice(0, 32);
 }
 

@@ -93,3 +93,24 @@ test("added mass gives Mms, Cms and Vas consistent with the T/S relations", () =
   within(r.vas_l!, 53.8, 1e-9, "vas");
   assert.throws(() => addedMassResult(25.6, 25.5, 1), /barely moved/);
 });
+
+test("fitImpedance finds a tweeter's resonance above 500 Hz (Dayton ND25TA-4-like sweep)", () => {
+  const p = { re: 3.3, fs: 1290, qms: 3.7, qes: 2.6, le_mh: 0.03 };
+  const freq: number[] = [], mag: number[] = [], phase: number[] = [];
+  for (let f = 1; f < 20000; f *= 1.02) {
+    const z = driverImpedance(p, f);
+    freq.push(f); mag.push(Math.hypot(z.re, z.im)); phase.push((Math.atan2(z.im, z.re) * 180) / Math.PI);
+  }
+  const fit = fitImpedance({ freq, mag, phase });
+  assert.ok(Math.abs(fit.fs / p.fs - 1) < 0.01, `fs ${fit.fs}`);
+  assert.ok(Math.abs(fit.qms / p.qms - 1) < 0.03, `qms ${fit.qms}`);
+  assert.ok(Math.abs(fit.qes / p.qes - 1) < 0.03, `qes ${fit.qes}`);
+});
+
+test("fitImpedance: a woofer's rising coil above the resonance isn't taken for the peak", () => {
+  const p = { re: 5.6, fs: 38, qms: 3.2, qes: 0.42, le_mh: 2.5 };
+  const freq: number[] = [], mag: number[] = [];
+  for (let f = 5; f < 20000; f *= 1.02) { const z = driverImpedance(p, f); freq.push(f); mag.push(Math.hypot(z.re, z.im)); }
+  const fit = fitImpedance({ freq, mag, phase: null });
+  assert.ok(Math.abs(fit.fs / p.fs - 1) < 0.01, `fs ${fit.fs}`);
+});

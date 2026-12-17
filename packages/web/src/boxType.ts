@@ -12,10 +12,11 @@ export function ebpOf(fs: number, qes: number): number {
   return fs / qes;
 }
 
-export function boxSuits(fs: number, qes: number, qms: number): { ebp: number; qts: number; byEbp: BoxLean; byQts: BoxLean; suits: BoxLean; text: string } | null {
+/** `qtsGiven`: the driver's own Qts (a datasheet's, as its Qts field shows), used in place of Qes·Qms/(Qes+Qms). */
+export function boxSuits(fs: number, qes: number, qms: number, qtsGiven?: number): { ebp: number; qts: number; byEbp: BoxLean; byQts: BoxLean; suits: BoxLean; text: string } | null {
   if (!(fs > 0 && qes > 0 && qms > 0)) return null;
   const ebp = ebpOf(fs, qes);
-  const qts = (qes * qms) / (qes + qms);
+  const qts = qtsGiven !== undefined && qtsGiven > 0 ? qtsGiven : (qes * qms) / (qes + qms);
   const byEbp: BoxLean = ebp < 50 ? "sealed" : ebp > 100 ? "ported" : "either";
   const byQts: BoxLean = qts > 0.6 ? "sealed" : qts < 0.4 ? "ported" : "either";
   const suits: BoxLean = byEbp === byQts ? byEbp : byEbp === "either" ? byQts : byQts === "either" ? byEbp : "either";

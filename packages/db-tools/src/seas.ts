@@ -27,7 +27,8 @@ import { validateDriver, validatePassiveRadiator, type Driver, type PassiveRadia
 import { checkConsistency } from "../../engine/src/ts.ts";
 import { C, RHO } from "../../engine/src/constants.ts";
 import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
-import { dropImplausible, firstNumber, keepExisting, reconcile, slugOf } from "./dayton.ts";
+import { dropImplausible, firstNumber, fixPhysical, keepExisting, reconcile, slugOf } from "./dayton.ts";
+import { weightKg } from "./mechanical.ts";
 
 export const SITE = "https://www.seas.no";
 export const PERMISSION_NOTE =
@@ -177,6 +178,8 @@ const LABELS = {
   travel: /^Linear (?:Coil )?(?:Travel|Excursion)\b/i,
   maxTravel: /^Max(?:imum|\.)? (?:Coil |Cone )?(?:Travel|Excursion)\b/i,
   pe: /^Long Term (?:Max\.? )?Power(?: Handling)?\b/i,
+  vc: /^Voice Coil Diameter\b/i,
+  weight: /^Total Weight\b/i,
 } as const;
 type Label = keyof typeof LABELS;
 const ANY_LABEL = new RegExp(`\\b(?:${Object.values(LABELS).map((r) => r.source.replace(/^\^/, "").replace(/\\b$/, "")).join("|")})\\b`, "gi");
@@ -337,12 +340,17 @@ export function parseDatasheet(
     if (qms !== undefined) params.qms = qms;
     if (vas !== undefined) params.vas_l = vas;
     if (cms !== undefined) params.cms_mm_per_n = cms;
+    const physical: NonNullable<PassiveRadiator["physical"]> = {};
+    const prWeight = weightKg(s.weight);
+    if (prWeight !== undefined) physical.weight_kg = prWeight;
+    fixPhysical(physical, notes, size_in);
     const pr: PassiveRadiator = {
       brand: BRAND,
       model,
       type: "passive-radiator",
       ...(size_in ? { size_in } : {}),
       params,
+      ...(Object.keys(physical).length ? { physical } : {}),
       sources,
       status: "community",
       ...(notes.length ? { notes: notes.join(" ") } : {}),
@@ -397,6 +405,10 @@ export function parseDatasheet(
     };
   }
   const physical: NonNullable<Driver["physical"]> = {};
+  const vc = firstNumber(s.vc);
+  if (vc !== undefined) physical.vc_mm = vc;
+  const weight = weightKg(s.weight);
+  if (weight !== undefined) physical.weight_kg = weight;
   dropImplausible(ts, physical, notes, size_in);
 
   let type: Driver["type"];
@@ -416,6 +428,7 @@ export function parseDatasheet(
     nominal_ohms: nominal,
     ...(size_in ? { size_in } : {}),
     ts,
+    ...(Object.keys(physical).length ? { physical } : {}),
     sources,
     status: "community",
     ...(notes.length ? { notes: notes.join(" ") } : {}),

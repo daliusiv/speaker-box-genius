@@ -73,7 +73,7 @@ A PR's tuning depends on its moving mass and the box volume. Out of the box, one
 
 Keep the added mass reasonable. Past about **1.5 times the PR's own moving mass**, the cone can sag and rock, and the finder flags it; past three times, it's ruled out. If the tuning needs more mass than that, use a PR with a heavier cone, or two PRs (two PRs in the same box need more mass each, because the box air is shared).
 
-The app does the sums: type the target Fb in **Tune to** and press **Set mass** under it, or use the ✦ **Best tuning** button beside Fb for the added mass that gives the flattest response, the deepest bass or the smallest box.
+The app does the sums: type the target in **Fb** and press Enter (the added mass is set for it), or use **Find best tuning…** in the box card's ⋯ menu for the added mass that gives the flattest response, the deepest bass or the smallest box.
 
 ![The worked example: the PR box ({{color:pr-example/2}}) next to a ported box of the same size ({{color:pr-example/1}}), both behind the 30 Hz high-pass filter. The PR box rolls off a little higher.](chart:pr-example/response)
 
@@ -86,7 +86,7 @@ This is where PR designs fail. Look at **both** excursion charts at the power yo
 
 At 35 W with the 30 Hz high-pass filter, the woofer peaks at **{{num:pr-example/2/x}} mm** and the PR at **{{num:pr-example/2/prx}} mm**. Both are within their limits.
 
-The PR chart also shades a band from **75 % of the PR's Xmax** up to it (8.25 mm here). A PR's suspension stiffens as it nears its limit, so its travel stops growing in step with the woofer's and its distortion rises; staying under the band leaves that headroom. 75 % is a rule of thumb, not a datasheet figure: change it, or turn it off, with **PR caution** in **Settings → Limits → Port speed & excursion**. This design's 7.9 mm is 72 %, under the band.
+The PR chart also shades a band from **75 % of the PR's Xmax** up to it (8.25 mm here). A PR's suspension stiffens as it nears its limit, so its travel stops growing in step with the woofer's and its distortion rises; staying under the band leaves that headroom. 75 % is a rule of thumb, not a datasheet figure: change it, or turn it off, with **PR caution** in **System → Settings → Limits → Port speed & excursion**. This design's 7.9 mm is 72 %, under the band.
 
 ![PR excursion at 35 W with the 30 Hz high-pass filter: {{num:pr-example/2/prx}} mm at most, against an Xmax of 11 mm (the red line).](chart:pr-example/pr)
 
@@ -94,7 +94,7 @@ Without the high-pass filter, the same 35 W pushes the woofer to 12 mm (more tha
 
 The **Max SPL** chart puts it together: the loudest the box can play at each frequency, and whether the woofer, the PR or the amplifier's power is the limit there. Switch it to **Volts** or **Amps** to see what the amplifier must deliver to get there.
 
-The cone excursion chart's **mm · % · cm³ · m/s · g · N** switch (a menu on phones; both excursion charts follow it) shows the same motion as a share of each one's Xmax (**%**, so the woofer and the PR read on one scale), as the air each moves (**cm³**, Sd × excursion), or as velocity, acceleration or **force**: moving mass × acceleration, the push each cone or PR puts into the box (with the PR's added mass). **Settings → Limits → Port speed & excursion → Excursion** shows it as the peak one way (the default, as datasheets give Xmax), peak-to-peak or RMS. The PR's force peaks near the tuning, where it moves most: mount PRs on a stiff panel, or two facing opposite ways so their pushes cancel. The red marking and the dashed Xmax curve still show excursion, so the limits read the same in every unit.
+The cone excursion chart's unit menu (**mm**, **%**, **cm³**, **m/s**, **g**, **N**; both excursion charts follow it) shows the same motion as a share of each one's Xmax (**%**, so the woofer and the PR read on one scale), as the air each moves (**cm³**, Sd × excursion), or as velocity, acceleration or **force**: moving mass × acceleration, the push each cone or PR puts into the box (with the PR's added mass). **System → Settings → Limits → Port speed & excursion → Excursion** shows it as the peak one way (the default, as datasheets give Xmax), peak-to-peak or RMS. The PR's force peaks near the tuning, where it moves most: mount PRs on a stiff panel, or two facing opposite ways so their pushes cancel. The red marking and the dashed Xmax curve still show excursion, so the limits read the same in every unit.
 
 ## Step 5: compare it with a port
 
@@ -108,10 +108,14 @@ It's worth putting a ported box of the same size next to the PR box, because the
 
 An 18 L box is only about 26 cm deep. The 7 cm port doesn't fit without bending it round; the 6 cm port just squeezes in, leaving 3 cm behind its inner end where a port diameter is the usual advice; and the 5 cm port that fits easily chuffs. That's where the passive radiator earns its place: in a small box, at real power, it does the port's job without the noise. In the example, the ported box uses the 5 cm port; try 6 or 7 cm and watch the port speed fall and its length grow.
 
+## Where to put the PRs
+
+Beside the driver is the usual place, and the simplest to build. Big PRs often don't fit there: a 15" driver and two 15" PRs need a front over a metre tall. Build then puts them on the back, or, when the back is too small as well, one on each side. Two PRs facing each other on the sides also cancel each other's push on the box, so it moves less. To choose for yourself, open Build › Ways › Woofer and set each group's **Wall** (front, back, one side, both sides, the top or the bottom) and, if you like, its centre, or drag it in the Front, Back or Side view with Move drivers and ports on. A box you're only comparing picks **Beside driver**, **On the back** or **Both sides** under **Position**. The cut list says where each cutout goes. The simulation hears them from where Build cuts them: from the back, the sound goes round the cabinet to reach you, and the Ways row says how much farther that is.
+
 ## Checklist
 
 1. Start from a flat alignment (QB3) for your driver's box size and tuning.
-2. Pick PRs with about twice the woofer's displacement (Sd × Xmax), that fit on a face of the box.
+2. Pick PRs with about twice the woofer's displacement (Sd × Xmax), that fit on the front, the back or the sides.
 3. Tune with added mass, keeping it under about 1.5 times the PR's moving mass.
 4. Check the cone and PR excursion at your real power, with a high-pass filter.
 5. Compare with a ported box of the same size before you buy the PRs.

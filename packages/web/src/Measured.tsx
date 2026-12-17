@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { Suspense, useRef, useState, type CSSProperties } from "react";
 import { levelMatch, parseCurve, resampleCurve, thinCurve, type CurveKind } from "@sbg/engine";
-import { Card, Num, Select } from "./components.tsx";
+import { Button, Card, FieldRow, FileButton, InlineText, Menu, MenuSelect, NumberField } from "./ui/index.ts";
 import { relRefOf } from "./chartProps.ts";
+import { lazyChunk } from "./lazyChunk.ts";
+import { ViewFallback } from "./ViewFallback.tsx";
 import type { Series } from "./LogChart.tsx";
 import type { Design } from "./sim.ts";
 import { MAX_MEASURED, type MeasuredCurve } from "./state.ts";
 
 import { MEASURED_COLORS } from "./palette.ts";
+
+const TraceSheet = lazyChunk(() => import("./TraceSheet.tsx"));
 
 export { MEASURED_COLORS };
 const DASH = "7 3";
@@ -72,9 +76,17 @@ export async function addMeasured(file: File, kind: CurveKind, all: MeasuredCurv
   return { list: [...all, m], message: `Added ${file.name}.${note}` };
 }
 
+const MATCH_HELP =
+  "Sets the measurement's level so it averages the same as the design where the design is usually flat (1.5–6 × its F3), so you compare shape, not loudness. " +
+  "Ground-plane and far-field measurements compare directly; near-field cone and port measurements must be summed first (REW, VituixCAD), and in-room ones include the room.";
+
 export function MeasuredCard(p: { measured: MeasuredCurve[]; designs: Design[]; onChange: (m: MeasuredCurve[]) => void }) {
   const [msg, setMsg] = useState("");
+  const [tracing, setTracing] = useState(false);
+  const pickSpl = useRef<{ open: () => void }>(null);
+  const pickZma = useRef<{ open: () => void }>(null);
   const all = p.measured;
+  const full = all.length >= MAX_MEASURED;
   const set = (id: string, patch: Partial<MeasuredCurve>) => p.onChange(all.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
   const match = (m: MeasuredCurve, designId: string) => matchTo(m, p.designs, designId);
@@ -89,75 +101,111 @@ export function MeasuredCard(p: { measured: MeasuredCurve[]; designs: Design[]; 
     }
   };
 
-
-  const picker = (kind: CurveKind, label: string, accept: string) => (
-    <label className={`file-button${all.length >= MAX_MEASURED ? " disabled" : ""}`}>
-      {label}
-      <input
-        type="file"
-        accept={accept}
-        hidden
-        disabled={all.length >= MAX_MEASURED}
-        onChange={(e) => {
-          const f = e.currentTarget.files?.[0];
-          e.currentTarget.value = "";
-          if (f) void add(f, kind);
-        }}
-      />
-    </label>
+  const addMenu = (
+    <Menu
+      label="Add"
+      icon="plus"
+      variant="ghost"
+      align="end"
+      className="measured-add"
+      ariaLabel="Add a measurement"
+      disabled={full}
+      items={[
+        { label: "Response (.frd)", onSelect: () => pickSpl.current?.open() },
+        { label: "Impedance (.zma)", onSelect: () => pickZma.current?.open() },
+        { label: "Trace a chart…", description: "Read a curve off a datasheet chart (PDF or picture)", onSelect: () => setTracing(true) },
+      ]}
+    />
   );
 
   return (
-    <Card title="Measured">
-      <p className="hint">
-        Overlay a measurement of your finished box on the charts: a frequency response (.frd) or an impedance sweep (.zma) from REW, ARTA, DATS, VituixCAD… Measured
-        curves travel with the share link (thinned to 1/24 octave, up to 2 kHz).
-      </p>
-      <div className="row">
-        {picker("spl", "+ Response (.frd)", ".frd,.txt,.csv")}
-        {picker("impedance", "+ Impedance (.zma)", ".zma,.txt,.csv,.dat")}
-      </div>
-      {msg && <p className="hint">{msg}</p>}
+    <Card title="Measured" actions={addMenu}>
+      {/* The menu's file pickers: opened from its items, never shown. */}
+      <span className="sr-only" aria-hidden="true">
+        <FileButton accept=".frd,.txt,.csv" openRef={pickSpl} onFile={(f) => void add(f, "spl")}>
+          Response
+        </FileButton>
+        <FileButton accept=".zma,.txt,.csv,.dat" openRef={pickZma} onFile={(f) => void add(f, "impedance")}>
+          Impedance
+        </FileButton>
+      </span>
+      <p className="hint">Your measurements (REW, ARTA, DATS, VituixCAD…) on the charts, dashed. They travel with the share link (1/24 octave, up to 2 kHz).</p>
+      {tracing && (
+        <ViewFallback>
+        <Suspense fallback={null}>
+          <TraceSheet
+            open
+            onClose={() => setTracing(false)}
+            title="Trace a datasheet chart"
+            driverName="Datasheet"
+            curves={["spl", "impedance"]}
+            use="overlay"
+            onUse={(files) => {
+              setTracing(false);
+              // One after another: each add sees the list with the one before.
+              void files.reduce(
+                (prev, f) => prev.then((list) => addMeasured(new File([f.text], f.name), f.kind === "frd" ? "spl" : "impedance", list, p.designs).then((r) => (p.onChange(r.list), setMsg(r.message), r.list))),
+                Promise.resolve(all),
+              ).catch((e) => setMsg(`${(e as Error).message}.`));
+            }}
+          />
+        </Suspense>
+        </ViewFallback>
+      )}
+      {msg && (
+        <p className="hint" role="status">
+          {msg}
+        </p>
+      )}
       {all.map((m) => (
         <div key={m.id} className="measured-row">
           <div className="measured-head">
-            <input type="checkbox" checked={m.on} aria-label={`Show ${m.name}`} onChange={(e) => set(m.id, { on: e.currentTarget.checked })} />
-            <span className="swatch dashed" style={{ borderColor: measuredColor(all, m.id) }} aria-hidden="true" />
-            <input className="measured-name" value={m.name} aria-label="Name" maxLength={40} onChange={(e) => set(m.id, { name: e.currentTarget.value })} />
-            <span className="hint">{m.kind === "spl" ? "response" : "impedance"}</span>
-            <button type="button" className="icon" aria-label={`Remove ${m.name}`} onClick={() => p.onChange(all.filter((x) => x.id !== m.id))}>
-              ×
-            </button>
+            <span className="swatch dashed" style={{ "--swatch-color": measuredColor(all, m.id) } as CSSProperties} aria-hidden="true" />
+            <div className="measured-name">
+              <InlineText value={m.name} aria-label="Measurement name" maxLength={40} onChange={(e) => set(m.id, { name: e.currentTarget.value })} />
+              <span className="measured-kind">{m.kind === "spl" ? "Response" : "Impedance"}</span>
+            </div>
+            <Button
+              variant="ghost"
+              icon={m.on ? "eye" : "eyeOff"}
+              label={`Show ${m.name} on the charts`}
+              title={m.on ? "Showing on the charts: click to hide" : "Hidden from the charts: click to show"}
+              aria-pressed={m.on}
+              onClick={() => set(m.id, { on: !m.on })}
+            />
+            <Button variant="ghost" icon="close" label={`Remove ${m.name}`} onClick={() => p.onChange(all.filter((x) => x.id !== m.id))} />
           </div>
           {m.kind === "spl" && (
-            <div className="fields">
-              <Num label="Level" unit="dB" value={m.offset_db} title="Added to the measurement (uncalibrated measurements need this)" onChange={(offset_db) => set(m.id, { offset_db })} />
+            <>
+              <FieldRow label="Level" help="Added to the measurement in dB (uncalibrated measurements need this).">
+                {(id) => <NumberField id={id} value={m.offset_db} unit="dB" onChange={(offset_db) => set(m.id, { offset_db: offset_db ?? 0 })} />}
+              </FieldRow>
               {p.designs.length > 0 && (
-                <Select<string> help="Level-match the measurement to a design's curve, so you compare shape, not loudness."
-                  label="Match to"
-                  value={p.designs.some((d) => d.design.id === m.matchTo) ? m.matchTo : ""}
-                  options={[{ value: "", text: "—" }, ...p.designs.map((d) => ({ value: d.design.id, text: d.label }))]}
-                  onChange={(id) => {
-                    if (!id) return set(m.id, { matchTo: "" });
-                    const r = match(m, id);
-                    if (typeof r === "string") setMsg(r);
-                    else {
-                      setMsg("");
-                      p.onChange(all.map((x) => (x.id === m.id ? r : x)));
-                    }
-                  }}
-                />
+                <FieldRow label="Match to" help={MATCH_HELP}>
+                  {(id) => (
+                    <MenuSelect<string>
+                      id={id}
+                      label="Match to"
+                      helpOptions={false}
+                      value={p.designs.some((d) => d.design.id === m.matchTo) ? m.matchTo : ""}
+                      options={[{ value: "", label: "—" }, ...p.designs.map((d) => ({ value: d.design.id, label: d.label }))]}
+                      onChange={(id) => {
+                        if (!id) return set(m.id, { matchTo: "" });
+                        const r = match(m, id);
+                        if (typeof r === "string") setMsg(r);
+                        else {
+                          setMsg("");
+                          p.onChange(all.map((x) => (x.id === m.id ? r : x)));
+                        }
+                      }}
+                    />
+                  )}
+                </FieldRow>
               )}
-            </div>
+            </>
           )}
         </div>
       ))}
-      {all.some((m) => m.kind === "spl") && (
-        <p className="hint">
-          Matching sets the level so the measurement averages the same as the design where it's usually flat (1.5–6 × its F3). Ground-plane or far-field measurements
-          compare directly; near-field cone and port measurements must be summed first (REW, VituixCAD), and in-room ones include the room.
-        </p>
-      )}
     </Card>
   );
 }

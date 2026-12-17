@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button.tsx";
 
 /** An (i) button with a short note: opens on tap or click, closes on Escape or a tap outside. */
-export function Tooltip(props: { label: string; children: ReactNode; defaultOpen?: boolean }) {
+export function Tooltip(props: { label: string; children: ReactNode; defaultOpen?: boolean; /** "start": the note hangs from the left (an (i) after a title). */ align?: "start" | "end" }) {
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -22,7 +22,7 @@ export function Tooltip(props: { label: string; children: ReactNode; defaultOpen
     };
   }, [open]);
   return (
-    <span className="ui-tooltip" ref={ref}>
+    <span className="ui-tooltip" ref={ref} data-align={props.align === "start" ? "start" : undefined}>
       <Button variant="ghost" size="sm" icon="info" label={`About: ${props.label}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} />
       {open && (
         <span className="ui-tooltip-pop" id={id} role="note">

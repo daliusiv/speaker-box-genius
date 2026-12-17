@@ -1,0 +1,82 @@
+/* Share (Share.tsx): the header button and the Share design window. */
+
+/* Narrow phones: the header's Share is its icon alone (the name stays for screen readers). */
+@media (max-width: 440px) {
+  .share-button .share-label {
+    position: absolute;
+    width: var(--border-hairline);
+    height: var(--border-hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.share-link-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.share-link-row > .ui-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.share-preview {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--space-8) * 4);
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--well);
+}
+
+.share-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-foot {
+  flex: 1;
+}
+
+.share-foot-text {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Copy link: beside the link on wide screens; pinned to the bottom of the window on phones. */
+.share-copy-bar {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .share-link-row > .share-copy-inline {
+    display: none;
+  }
+
+  .ui-sheet-body:has(> .share-copy-bar) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .ui-sheet-body:has(> .share-copy-bar) > .ui-stack {
+    flex: 1;
+  }
+
+  .share-copy-bar {
+    position: sticky;
+    bottom: calc(-1 * var(--space-4));
+    display: flex;
+    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4);
+    border-top: var(--border-hairline) solid var(--border);
+    background: var(--well);
+  }
+
+  .share-copy-bar > .ui-button {
+    flex: 1;
+  }
+}

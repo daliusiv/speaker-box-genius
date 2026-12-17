@@ -3,7 +3,7 @@ import { programEquilibrium, sineEquilibrium } from "@sbg/engine";
 import { LogChart, type Series } from "./LogChart.tsx";
 import { GUIDE, LIMIT } from "./palette.ts";
 import type { Design } from "./sim.ts";
-import { Menu, Segmented } from "./ui/index.ts";
+import { MenuSelect, Segmented } from "./ui/index.ts";
 
 /** What the Power chart shows. */
 export type PowerView = "eff" | "split" | "coil" | "comp";
@@ -60,7 +60,7 @@ export function PowerChart(p: {
       if (view === "coil") return { coil: sineEquilibrium(parts, parts.thermal), prog: null };
       return { coil: null, prog: programEquilibrium(parts, d.result.freq, parts.thermal, p.heatBand) };
     });
-  }, [view, p.designs, p.heatBand]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, p.designs, p.heatBand]);
 
   let series: Series[] = [];
   let limits: { value: number; label: string; color: string }[] = [];
@@ -149,24 +149,33 @@ export function PowerChart(p: {
   const actions = (
     <>
       {view === "split" && main.length > 1 && (
-        <Menu
-          label={chosen?.label ?? "Box"}
-          ariaLabel="Box shown"
-          variant="ghost"
+        <MenuSelect
+          look="header"
+          label="Box shown"
           align="end"
-          items={main.map((d) => ({ label: d.label, checked: d === chosen, onSelect: () => p.onPick(d.design.id) }))}
+          helpOptions={false}
+          repick
+          value={chosen?.design.id ?? ""}
+          display={chosen?.label ?? "Box"}
+          options={main.map((d) => ({ value: d.design.id, label: d.label }))}
+          onChange={p.onPick}
         />
       )}
       {p.narrow ? (
-        <Menu
-          label={POWER_VIEW_INFO[view].unit}
-          ariaLabel={`Show: ${POWER_VIEW_INFO[view].name}`}
-          variant="ghost"
+        <MenuSelect<PowerView>
+          look="header"
+          label="Show"
           align="end"
-          items={POWER_VIEWS.filter((v) => thermal || (v !== "coil" && v !== "comp")).map((v) => ({ label: POWER_VIEW_INFO[v].name, detail: POWER_VIEW_INFO[v].unit, checked: v === view, onSelect: () => p.onView(v) }))}
+          helpOptions={false}
+          repick
+          value={view}
+          display={POWER_VIEW_INFO[view].unit}
+          options={POWER_VIEWS.filter((v) => thermal || (v !== "coil" && v !== "comp")).map((v) => ({ value: v, label: POWER_VIEW_INFO[v].name, detail: POWER_VIEW_INFO[v].unit }))}
+          onChange={p.onView}
         />
       ) : (
         <Segmented<PowerView>
+          variant="pill"
           label="Show"
           value={view}
           options={POWER_VIEWS.filter((v) => thermal || (v !== "coil" && v !== "comp")).map((v) => ({ value: v, label: POWER_VIEW_INFO[v].label, title: POWER_VIEW_INFO[v].hint }))}

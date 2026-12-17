@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { lineProfile, simulate, type DriverInput, type LineProfile, type SimulationOptions } from "@sbg/engine";
 import { lineInputOf } from "./sim.ts";
 import type { LineDesign } from "./state.ts";
+import { Chip, ChipGroup, FieldRow, Hint, Slider, Stack, HelpText } from "./ui/index.ts";
 
 const F_MIN = 10;
 const F_MAX = 500;
@@ -43,50 +44,43 @@ export function LineProfileView(p: { d: LineDesign; driver: DriverInput | null; 
   const slider = Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN);
 
   return (
-    <details className="line-fold">
-      <summary>Pressure and air speed inside</summary>
-      <div className="profile-controls">
-        <label className="profile-freq" data-help-title="Frequency" data-help="The frequency to look at inside the line. Tap a resonance to jump to one of the line's own peaks.">
-          <span>
-            Frequency <b>{fmt(f)} Hz</b>
-          </span>
-          <input
-            type="range"
+    // Folded by the Section around it (LineBody.tsx).
+    <Stack gap="2">
+      <FieldRow label={`Frequency ${fmt(f)} Hz`} help="The frequency to look at inside the line. Tap a resonance to jump to one of the line's own peaks.">
+        {(id) => (
+          <Slider
+            id={id}
             min={0}
             max={1}
             step={0.001}
             value={slider}
-            aria-label="Frequency"
-            onChange={(e) => setPick(Math.round(F_MIN * (F_MAX / F_MIN) ** Number(e.target.value) * 10) / 10)}
+            aria-valuetext={`${fmt(f)} Hz`}
+            onChange={(e) => setPick(Math.round(F_MIN * (F_MAX / F_MIN) ** Number(e.currentTarget.value) * 10) / 10)}
           />
-        </label>
-        {res.length > 0 && (
-          <div className="profile-res">
-            <span className="hint">Resonances:</span>
-            {res.map((r) => (
-              <button key={r} type="button" className={`chip${Math.abs(r - f) < 0.05 ? " on" : ""}`} onClick={() => setPick(r)}>
-                {fmt(r)} Hz
-              </button>
-            ))}
-          </div>
         )}
-      </div>
-      {typeof prof === "string" ? <p className="hint">{prof}</p> : <ProfileDrawing d={d} prof={prof} rms={rms} limit={LIMIT} />}
-      <p className="hint">
-        At this frequency and the drive on the Signal tab, from the {d.end === "horn" ? "throat" : "closed end"} (left) to the{" "}
-        {d.end === "port" ? "port" : "mouth"} (right). Pressure is highest where the air is squeezed (closed ends, nodes of the standing
-        wave); air speed is highest where it moves most. Stuffing does most where the air moves fast, so put it where the unwanted
-        resonance&rsquo;s air speed is high. A driver at a pressure dip of a resonance barely excites it.
-      </p>
-    </details>
+      </FieldRow>
+      {res.length > 0 && (
+        <ChipGroup label="Resonances">
+          {res.map((r) => (
+            <Chip key={r} pressed={Math.abs(r - f) < 0.05} onClick={() => setPick(r)}>
+              {fmt(r)} Hz
+            </Chip>
+          ))}
+        </ChipGroup>
+      )}
+      {typeof prof === "string" ? <Hint>{prof}</Hint> : <ProfileDrawing d={d} prof={prof} rms={rms} limit={LIMIT} />}
+      <HelpText
+        text={`At this frequency and the drive on System, from the ${d.end === "horn" ? "throat" : "closed end"} (left) to the ${d.end === "port" ? "port" : "mouth"} (right). Pressure is highest where the air is squeezed (closed ends, nodes of the standing wave); air speed is highest where it moves most. Stuffing does most where the air moves fast, so put it where the unwanted resonance’s air speed is high. A driver at a pressure dip of a resonance barely excites it.`}
+      />
+    </Stack>
   );
 }
 
 function ProfileDrawing({ d, prof, rms, limit: LIMIT }: { d: LineDesign; prof: LineProfile; rms: boolean; limit: number }) {
   const W = 400;
   const H = 96;
-  const GAP = 26;
-  const L = { l: 38, r: 10, t: 14 };
+  const GAP = 30;
+  const L = { l: 38, r: 10, t: 18 };
   const pts = prof.points;
   const xMax = Math.max(...pts.map((q) => q.x_cm), 1);
   const xOf = (cm: number) => L.l + (cm / xMax) * (W - L.l - L.r);
@@ -121,7 +115,7 @@ function ProfileDrawing({ d, prof, rms, limit: LIMIT }: { d: LineDesign; prof: L
 
   return (
     <>
-      <svg className="line-drawing profile" viewBox={`0 0 ${W} ${bottom + 18}`} role="img" aria-label={`Pressure and air speed along the line at ${fmt(prof.f)} Hz`}>
+      <svg className="line-drawing profile" viewBox={`0 0 ${W} ${bottom + 22}`} role="img" aria-label={`Pressure and air speed along the line at ${fmt(prof.f)} Hz`}>
         {bands.map((b, k) => (
           <g key={k}>
             <rect x={xOf(b.a)} y={L.t} width={xOf(b.b) - xOf(b.a)} height={H} className={b.cls} />
@@ -135,18 +129,21 @@ function ProfileDrawing({ d, prof, rms, limit: LIMIT }: { d: LineDesign; prof: L
           <g key={t}>
             <line x1={xOf(t)} x2={xOf(t)} y1={L.t} y2={L.t + H} className="profile-grid" />
             <line x1={xOf(t)} x2={xOf(t)} y1={L.t + H + GAP} y2={bottom} className="profile-grid" />
-            <text x={xOf(t)} y={bottom + 12} textAnchor="middle" className="line-label">
-              {t}
-            </text>
+            {/* No 0 under the corner: the air-speed axis's 0 is there. */}
+            {t > 0 && (
+              <text x={xOf(t)} y={bottom + 17} textAnchor="middle" className="line-label">
+                {t}
+              </text>
+            )}
           </g>
         ))}
         {[sLo, (sLo + sHi) / 2, sHi].map((v) => (
-          <text key={v} x={L.l - 4} y={y1(v) + 3} textAnchor="end" className="line-label">
+          <text key={v} x={L.l - 4} y={y1(v) + 5} textAnchor="end" className="line-label">
             {v}
           </text>
         ))}
         {[0, vTop / 2, vTop].map((v) => (
-          <text key={v} x={L.l - 4} y={y2(v) + 3} textAnchor="end" className="line-label">
+          <text key={v} x={L.l - 4} y={y2(v) + 5} textAnchor="end" className="line-label">
             {Number(v.toFixed(2))}
           </text>
         ))}
@@ -171,11 +168,11 @@ function ProfileDrawing({ d, prof, rms, limit: LIMIT }: { d: LineDesign; prof: L
           {Math.round(xMax)} cm
         </text>
       </svg>
-      <p className="hint">
+      <Hint>
         At {fmt(prof.f)} Hz: pressure highest at {where(pts[iS]!.x_cm)} ({Math.round(spl[iS]!)} dB), air fastest at {where(pts[iV]!.x_cm)} (
         {vel[iV]!.toFixed(vel[iV]! < 1 ? 2 : 1)} m/s). Cone excursion {prof.excursion_mm.toFixed(prof.excursion_mm < 1 ? 2 : 1)} mm.
         {limitShown && vel[iV]! > LIMIT ? ` ⚠ Above ${LIMIT} m/s: audible chuffing likely at this drive.` : ""}
-      </p>
+      </Hint>
     </>
   );
 }

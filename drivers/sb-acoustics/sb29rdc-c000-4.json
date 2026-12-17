@@ -1,0 +1,58 @@
+{
+  "brand": "SB Acoustics",
+  "model": "SB29RDC-C000-4",
+  "type": "tweeter",
+  "form": "ring-radiator",
+  "nominal_ohms": 4,
+  "ts": {
+    "fs": 600,
+    "qms": 2.2,
+    "qes": 0.9,
+    "re": 3,
+    "sd_cm2": 9.6,
+    "qts": 0.64,
+    "le_mh": 0.05,
+    "bl": 2.4,
+    "mms_g": 0.45,
+    "xmax_mm": 0.25,
+    "pe_w": 100
+  },
+  "physical": {
+    "vc_mm": 29,
+    "weight_kg": 0.5,
+    "frame_od_mm": 104,
+    "bolt_circle_mm": 93,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.2,
+    "flange_mm": 3.3,
+    "depth_mm": 33.3,
+    "depth_overall_mm": 37.6,
+    "magnet_od_mm": 70,
+    "vented_pole": true
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/product/sb29rdc-c000-4-fabric/",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/wp-content/uploads/2020/11/SB29RDC-C000-4-OEM-only.pdf",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics datasheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Listed by SB Acoustics as OEM only. Xmax 0.25 mm is half the published linear coil travel (0.5 mm peak to peak).",
+  "traced": {
+    "url": "https://sbacoustics.com/product/sb29rdc-c000-4-fabric/",
+    "page": 1,
+    "retrieved": "2026-12-05",
+    "frd": "g-314.823.6BMEAAAAAAAAAAAAAAAAAgAAAQQBAAACAQACAQEEAgMAAQIBAgEAAAAAAAEABAABAAIBAgECAAEAAgAAAAECAQIAAAAAAAADBAAAAgECAQIAAQAAAAABAgEBAgABAgAAAAAAAgAAAAQBAAIAAQABAAADAAAAAAAAAQIAAAEGAAAAAgIBAAIDAAAAAQECAQQFAAIAAAIEAQIBAQAAAAAAAAIAAAAAAAIDAgAABAADAwABAgECAQQABAECAQECBQAAAAAAAAAAAgYAAAEDAgECAAEBAQACAAQGAAIBBQECAAMAAAQGAAUAAQAAAQIAAAIAAAAFAAICBAAAAwIHBgICAQIBAgABAQEAAAIAAgIBAgADAQIBAAYDAQAAAAQAAQEAAAAAAAAAAAACAgAAAQMCAQACAQACAAAAAAEBAgQAAAABAAACAQIBAgECAQIBAAAAAAACAAABAgAAAQIAAQAAAAAAAgABAAAAAgAAAQAAAAIAAAMAAAIAAQAAAAIBAAAAAAMCBAEBAgEAAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAMCAQIAAQAAAgEAAAIAAAABAAIAAgABAAAAAAAAAAAAAAADBAAAAAAAAAABAQIAAAIBAAIAAgIDAAIAAAAAAAAAAAAAAAAFAQAAAAQAAgIBAAAABgECAQABAgMAAAABAAAAAAACAAAAAAAAAAAAAAABAgECAAEAAgEEAQAAAgEAAgEAAAAAAAAAAAAAAAAEAwAFAgQAAAABAgAAAQIAAAAAAAAAAAAAAQACAQAAAgEAAAIAAAICAAECAwEAAgEAAAAAAAgCAQEBAwIJCAACAAAAAgECAQIBAgAEAAEAAgUAAAAEAAIAAQUDAAgAAAABAgAAAAECAAAAAAEAAQACAAAAAAAAAAECAwECBAABAAIHBAIAAAAAAAAAAAAAAAACAQACAAIEAQEAAQIBAgECAQIBAAEAAgEAAQICAQECAAIAAAAAAAIBAgUDBAAAAAACAwAAAgUBBAIBAAIGBAAAAAUAAwAAAAQABgAGAQkAAAABAgICBAAFAQACBQUIAgIBAAEAAAUDAQIICgIBBwEAAQEADAAAAQA",
+    "measured_on": "iec-baffle",
+    "ref": "2.83V/1m",
+    "sensitivity_db": 93
+  }
+}

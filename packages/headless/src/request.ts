@@ -2,11 +2,15 @@
  * SimRequest: what a caller (the MCP server, the CLI) asks for, in plain JSON. Small and
  * friendly at the top (a driver by database id or T/S values, a drive, boxes by volume and
  * tuning) and, for anything else, the same fields the app keeps in share links: a design takes
- * any field of the app's design of that kind, and `settings`, `highPass`, `roomGain`, `baffle`,
+ * any field of the app's design of that kind, and `settings`, `highPass`, `lowPass`, `roomGain`, `baffle`,
  * `passive`, `eq`, `volume`, `compare` take the app's own sections (state.ts). The app's link
- * parser fills in and checks those, so a request means exactly what a link with them means.
+ * parser fills in and checks those, so a request means exactly what a link with them means. A
+ * request is one way: `passive` becomes the way's crossover parts and `baffle.x_cm`/`y_cm` its
+ * place on the cabinet's front, as an older link's would. `role` is what the way does, as a link's way
+ * carries it: it sets the frequency range the app works in (a mid-bass 10 Hz to 5 kHz, say).
  */
 import { TS_PARAMS } from "@sbg/engine";
+import { WAY_ROLES, type WayRole } from "../../web/src/speaker.ts";
 import { DEFAULT_STATE, MAX_DESIGNS, newDesign, type DesignKind } from "../../web/src/state.ts";
 
 export const DESIGN_KINDS = ["sealed", "vented", "pr", "bandpass", "line", "ib", "ob"] as const satisfies readonly DesignKind[];
@@ -91,6 +95,8 @@ export type CurveName = (typeof CURVES)[number];
 
 export interface SimRequest {
   driver: DriverSpec;
+  /** What the way does (the app's way roles). Default "woofer": the bass range. */
+  role?: WayRole;
   /** Number of drivers in each box. */
   count?: number;
   wiring?: "parallel" | "series";
@@ -101,6 +107,8 @@ export interface SimRequest {
   designs: DesignSpec[];
   settings?: Record<string, unknown>;
   highPass?: Record<string, unknown>;
+  /** A subwoofer's input low-pass. As in the app, it acts only with `role` "subwoofer". */
+  lowPass?: Record<string, unknown>;
   roomGain?: Record<string, unknown>;
   baffle?: Record<string, unknown>;
   passive?: Record<string, unknown>;
@@ -117,8 +125,8 @@ export const MAX_CURVE_POINTS = 400;
 
 const DRIVER_KEYS = ["id", "name", "nominal_ohms", ...TS_KEYS, "le_mh", "l2_mh", "r2_ohm", "xmax_mm", "pe_w", "rth_k_w", "tmax_C", "semi", "fdd", "dvc"];
 const NUMERIC_DRIVER_KEYS = new Set(DRIVER_KEYS.filter((k) => !["id", "name", "semi", "fdd", "dvc"].includes(k)));
-const SECTION_KEYS = ["settings", "highPass", "roomGain", "baffle", "passive", "volume"] as const;
-const TOP_KEYS = ["driver", "count", "wiring", "isobaric", "isoCoils", "drive", "designs", ...SECTION_KEYS, "eq", "measured", "compare", "output"];
+const SECTION_KEYS = ["settings", "highPass", "lowPass", "roomGain", "baffle", "volume"] as const;
+const TOP_KEYS = ["driver", "role", "count", "wiring", "isobaric", "isoCoils", "drive", "designs", ...SECTION_KEYS, "passive", "eq", "measured", "compare", "output"];
 const FRIENDLY_DESIGN_KEYS = ["kind", "name", "vb_l", "size", "fb_hz", "port", "pr"];
 const PORT_KEYS = ["diameter_cm", "slot_w_cm", "slot_h_cm", "count", "length_cm", "flare_cm"];
 const PR_KEYS = ["id", "params", "name", "count", "added_mass_g"];
@@ -132,8 +140,8 @@ export function designFields(kind: DesignKind): string[] {
 /** Optional fields of the app's designs (absent on a new design). */
 const OPTIONAL_DESIGN_FIELDS: Record<DesignKind, string[]> = {
   sealed: ["preset", "stuffing", "ql"],
-  vented: ["preset", "stuffing", "ql", "ventAt", "ventDistance_cm", "flare_cm"],
-  pr: ["preset", "stuffing", "ql", "ventAt", "ventDistance_cm", "prId"],
+  vented: ["preset", "stuffing", "ql", "vent", "ventAt", "ventDistance_cm", "flare_cm"],
+  pr: ["preset", "stuffing", "ql", "vent", "ventAt", "ventDistance_cm", "prId"],
   bandpass: ["preset", "ventDistance_cm"],
   line: ["preset"],
   ib: ["preset"],
@@ -197,6 +205,7 @@ export function validateRequest(raw: unknown): string[] {
     }
   }
 
+  if (raw.role !== undefined && !(WAY_ROLES as readonly unknown[]).includes(raw.role)) errors.push(`role: one of ${WAY_ROLES.join(", ")}${typeof raw.role === "string" ? didYouMean(raw.role, WAY_ROLES) : ""}`);
   if (raw.count !== undefined && !(Number.isInteger(raw.count) && (raw.count as number) >= 1 && (raw.count as number) <= 16)) errors.push("count: a whole number of drivers, 1–16");
   if (raw.wiring !== undefined && raw.wiring !== "parallel" && raw.wiring !== "series") errors.push('wiring: "parallel" or "series"');
   if (raw.isoCoils !== undefined && raw.isoCoils !== "parallel" && raw.isoCoils !== "series") errors.push('isoCoils: "parallel" or "series"');
@@ -226,23 +235,32 @@ export function validateRequest(raw: unknown): string[] {
     if (!isObj(v)) errors.push(`${k}: must be an object`);
     else unknownKeys(v, Object.keys(DEFAULT_STATE[k] as object), k, errors);
   }
+  // Passive parts in front of the driver (in line, across, in line, across): the app makes them the way's crossover network.
+  if (raw.passive !== undefined) {
+    if (!isObj(raw.passive)) errors.push("passive: must be an object");
+    else unknownKeys(raw.passive, ["on", "branches"], "passive", errors);
+  }
   if (raw.eq !== undefined && !Array.isArray(raw.eq)) errors.push("eq: must be a list of EQ stages, as the app keeps them");
   if (raw.measured !== undefined && !Array.isArray(raw.measured)) errors.push("measured: must be a list of curves, as the app keeps them");
   if (raw.compare !== undefined && raw.compare !== null && !isObj(raw.compare)) errors.push("compare: an object (the comparison driver, as the app keeps it) or null");
 
-  const out = raw.output;
-  if (out !== undefined) {
-    if (!isObj(out)) errors.push("output: must be an object");
-    else {
-      unknownKeys(out, OUTPUT_KEYS, "output", errors);
-      positive(out, "from_hz", "output", errors);
-      positive(out, "to_hz", "output", errors);
-      positive(out, "points_per_octave", "output", errors);
-      if (isNum(out.from_hz) && isNum(out.to_hz) && out.from_hz >= out.to_hz) errors.push("output: from_hz must be below to_hz");
-      if (out.curves !== undefined) {
-        if (!Array.isArray(out.curves)) errors.push(`output.curves: a list of ${CURVES.join(", ")}`);
-        else for (const c of out.curves) if (!(CURVES as readonly string[]).includes(c as string)) errors.push(`output.curves: unknown curve \`${c}\`${didYouMean(String(c), CURVES)}`);
-      }
+  validateOutput(raw.output, errors);
+  return errors;
+}
+
+/** A request's `output` options (also read_share_link's, which takes them on their own). */
+export function validateOutput(out: unknown, errors: string[] = []): string[] {
+  if (out === undefined) return errors;
+  if (!isObj(out)) errors.push("output: must be an object");
+  else {
+    unknownKeys(out, OUTPUT_KEYS, "output", errors);
+    positive(out, "from_hz", "output", errors);
+    positive(out, "to_hz", "output", errors);
+    positive(out, "points_per_octave", "output", errors);
+    if (isNum(out.from_hz) && isNum(out.to_hz) && out.from_hz >= out.to_hz) errors.push("output: from_hz must be below to_hz");
+    if (out.curves !== undefined) {
+      if (!Array.isArray(out.curves)) errors.push(`output.curves: a list of ${CURVES.join(", ")}`);
+      else for (const c of out.curves) if (!(CURVES as readonly string[]).includes(c as string)) errors.push(`output.curves: unknown curve \`${c}\`${didYouMean(String(c), CURVES)}`);
     }
   }
   return errors;

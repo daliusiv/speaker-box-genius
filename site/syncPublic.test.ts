@@ -124,6 +124,8 @@ test("sync: a conflicting public change stops the run without publishing", () =>
   assert.equal(r.status, 3, r.log);
   assert.equal(r.outputs.conflict, "true");
   assert.match(r.log, /Conflict/);
+  // The how-to names the command (it used to run it: unescaped backticks in the message).
+  assert.match(r.log, /resolve by hand \(`git cherry-pick -x` it onto a branch/);
   assert.equal(git(s.pub, "rev-parse", "main"), before);
 });
 
@@ -254,4 +256,42 @@ test("sync: unrelated public files with no shared history stop the run", () => {
   assert.equal(r.status, 4, r.log);
   assert.match(r.log, /share no history/);
   assert.equal(git(s.pub, "rev-parse", "main"), before);
+});
+
+test("sync: a release whose public push failed is published and tagged as that version on the next run (#1326 A-08)", () => {
+  const s = setup();
+  const log = (body: string) => `# Changelog\n\nIntro.\n\n## Unreleased\n${body}\n## Earlier\n\nOlder.\n`;
+  commit(s.devWork, "CHANGELOG.md", log("\n### Added\n- Box volume calculator.\n"), "feature with entry");
+  // Public refuses the push (a protected branch, an outage): dev main already has "Changelog: v1.0.0".
+  const hook = join(s.pub, "hooks", "pre-receive");
+  writeFileSync(hook, "#!/bin/sh\necho 'refused' >&2\nexit 1\n", { mode: 0o755 });
+  const failed = run(s.sync);
+  assert.notEqual(failed.status, 0, failed.log);
+  assert.equal(git(s.dev, "log", "-1", "--format=%s", "main"), "Changelog: v1.0.0 (2026-11-11)");
+  assert.equal(git(s.pub, "tag"), "");
+  // Public takes pushes again: the next run publishes v1.0.0 with its notes and the tag.
+  writeFileSync(hook, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  const r = run(s.sync, { SYNC_DATE: "2026-11-12" });
+  assert.equal(r.outputs.published, "true", r.log);
+  assert.equal(r.outputs.version, "1.0.0", r.log);
+  assert.equal(git(s.pub, "log", "-1", "--format=%B", "main"), "Release v1.0.0\n\n1.0.0 (2026-11-11)\n\n### Added\n- Box volume calculator.");
+  assert.equal(git(s.pub, "rev-parse", "v1.0.0"), git(s.pub, "rev-parse", "main"));
+  assert.equal(git(s.dev, "log", "-1", "--format=%s", "main"), "Changelog: v1.0.0 (2026-11-11)", "no second release commit on dev");
+  // Once tagged, a later publish with nothing unreleased is a dated release again, untagged.
+  commit(s.devWork, "a.txt", "later\n", "docs only");
+  const later = run(s.sync, { SYNC_DATE: "2026-11-13" });
+  assert.equal(later.outputs.version, undefined, later.log);
+  assert.equal(git(s.pub, "log", "-1", "--format=%s", "main"), "Release 2026-11-13");
+});
+
+test("sync: publishing waits when dev main moved after its checks were read (#1326 A-08)", () => {
+  const s = setup();
+  commit(s.devWork, "a.txt", "y\n", "dev change");
+  const checked = git(s.dev, "rev-parse", "main");
+  commit(s.devWork, "a.txt", "z\n", "merged while the checks were read");
+  const r = run(s.sync, { CHECKED_SHA: checked });
+  assert.equal(r.outputs.published, "false", r.log);
+  assert.match(r.log, /dev main moved to/);
+  const ok = run(s.sync, { CHECKED_SHA: git(s.dev, "rev-parse", "main") });
+  assert.equal(ok.outputs.published, "true", ok.log);
 });

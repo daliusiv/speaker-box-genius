@@ -108,7 +108,7 @@ export function TimeChart(props: {
   }));
   return (
     <figure className="chart" hidden={props.hidden} data-chart="transient" data-title={still ? undefined : props.title}>
-      <figcaption>
+      <figcaption className="ui-card-head" data-bleed>
         {!still && titleMenu ? titleMenu("transient", props.title) : <span className="chart-title">{props.title}</span>}
         {props.actions && !still && <span className="chart-actions">{props.actions}</span>}
         {still && <span className="chart-hint muted">Peak scaled to 1</span>}
@@ -192,9 +192,13 @@ export function TimeChart(props: {
           )}
         </svg>
       </div>
-      <div className={still ? undefined : "legend-below"} role="status" aria-live="off">
+      <div className={still ? undefined : "legend-below"}>
         <ChartLegend atHeading={hoverT === null ? null : `@ ${hoverT.toFixed(1)} ms`} columns={[]} rows={rows} />
       </div>
+      {/* Screen readers: this chart's values at the cursor, short (T-055). */}
+      <p className="sr-only" aria-live="polite">
+        {hoverT === null ? "" : `${hoverT.toFixed(1)} ms: ${rows.filter((r) => !r.parent && r.at !== "–").map((r) => `${r.label} ${r.at}`).join(", ")}`}
+      </p>
       {props.foot && !still && <div className="chart-foot">{props.foot}</div>}
     </figure>
   );

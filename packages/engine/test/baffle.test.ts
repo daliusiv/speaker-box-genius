@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { baffleStepDb, baffleStepFrequency } from "../src/baffle.ts";
+import { baffleStepDb, baffleStepFrequency, baffleTransfer } from "../src/baffle.ts";
 
 const SQ = { width: 0.3, height: 0.3, x: 0.15, y: 0.15 };
 
@@ -43,4 +43,22 @@ test("wider baffles step lower; an off-centre driver ripples less than a centred
 
 test("rejects an empty baffle", () => {
   assert.throws(() => baffleStepDb([100], { width: 0, height: 0.3, x: 0, y: 0 }));
+});
+
+test("baffleTransfer remembers recent baffles: the same answer, without working it out again (#739)", () => {
+  const f = Array.from({ length: 200 }, (_, i) => 20 * 1.03 ** i);
+  const b = { width: 0.25, height: 0.4, x: 0.12, y: 0.1, sd_cm2: 130 };
+  const a = baffleTransfer(f, b);
+  const again = baffleTransfer([...f], { ...b });
+  // The very same object back proves the cache hit without timing it (a wall-clock ratio
+  // failed on a busy CI runner, #1496).
+  assert.equal(again, a, "the same frequencies and baffle (new arrays and objects) give the remembered result");
+  // Any change is a different answer.
+  const moved = baffleTransfer(f, { ...b, x: 0.13 });
+  assert.notEqual(moved, a);
+  assert.notDeepEqual(Array.from(moved.re), Array.from(a.re));
+  const fewer = baffleTransfer(f.slice(0, 199), b);
+  assert.equal(fewer.re.length, 199);
+  const shifted = baffleTransfer(f.map((x, i) => (i === 100 ? x * 1.001 : x)), b);
+  assert.notEqual(shifted, a);
 });

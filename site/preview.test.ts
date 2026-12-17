@@ -34,5 +34,5 @@ test("preview build: a file over Cloudflare's 25 MiB limit is reported", () => {
   writeFileSync(join(d, "big.json"), Buffer.alloc(MAX_FILE_BYTES + 1));
   const r = makePreview(d);
   assert.equal(r.problems.length, 1);
-  assert.match(r.problems[0], /big\.json/);
+  assert.match(r.problems[0]!, /big\.json/);
 });

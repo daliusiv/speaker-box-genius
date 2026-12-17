@@ -20,19 +20,36 @@
   },
   "physical": {
     "cutout_mm": 122,
+    "depth_overall_mm": 116,
+    "frame_od_mm": 181.5,
+    "vc_mm": 38,
+    "weight_kg": 3.901,
+    "bolt_holes": 6,
+    "materials": {
+      "cone": "carbon",
+      "surround": "rubber",
+      "frame": "cast"
+    },
     "depth_mm": 116
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/E150HE-44_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1911/e150he-44-5-1-2-dvc-mmag-extended-range-subwoofer-4-ohms-per-coil",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-102--epique-e150he-44-spec-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],

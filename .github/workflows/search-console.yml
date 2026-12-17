@@ -12,7 +12,8 @@ name: Search Console report
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 5 * * 1"
+    # Late evening (UTC), so the runners are free for the PM's night runs and its 00:51 run reviews the result.
+    - cron: "37 22 * * 0"
 
 permissions:
   contents: read
@@ -24,9 +25,9 @@ jobs:
     runs-on: [self-hosted, linux]
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 

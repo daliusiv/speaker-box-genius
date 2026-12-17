@@ -18,6 +18,18 @@
     "xmax_mm": 7.2,
     "pe_w": 50
   },
+  "physical": {
+    "frame_od_mm": 152,
+    "bolt_circle_mm": 141.6,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.5,
+    "depth_mm": 65.2,
+    "depth_overall_mm": 73.4,
+    "magnet_od_mm": 80,
+    "magnet_h_mm": 17,
+    "vc_mm": 25.7,
+    "weight_kg": 0.96
+  },
   "sources": [
     {
       "kind": "datasheet",

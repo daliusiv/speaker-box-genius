@@ -106,6 +106,25 @@ test("efficiency → η0 = 4π²·fs³·Vas / (c³·Qes) in the passband (half s
   assert.ok(rel(r.power!.efficiency[0]!, eta0) < 0.005, `η ${r.power!.efficiency[0]} vs η0 ${eta0}`);
 });
 
+test("efficiency never passes 100 % (#1229): a very efficient driver in a lossless ported box", () => {
+  // Qes 5, Qms 200, Ql = Qa = Qp = ∞ gave 2.05 at 47.88 Hz; Sd 2500 cm² with Qes 0.25 gave 1.25.
+  const cases: [typeof DRV, EnclosureInput][] = [
+    [{ ...DRV, qes: 5, qms: 200 }, { kind: "vented", vb_l: 60, port: port(10, 30), ql: Infinity, qa: Infinity, qp: Infinity } as EnclosureInput],
+    [{ ...DRV, sd_cm2: 2500, qes: 0.25 }, { kind: "vented", vb_l: 60, port: port(10, 30), ql: Infinity, qa: Infinity, qp: Infinity } as EnclosureInput],
+  ];
+  for (const [drv, box] of cases) {
+    const r = simulate(drv, box, { ...O, powerBreakdown: true });
+    const p = r.power!;
+    for (let i = 0; i < r.freq.length; i++) {
+      assert.ok(p.efficiency[i]! <= 1, `η ${p.efficiency[i]} at ${r.freq[i]} Hz`);
+      assert.ok(p.acousticW[i]! <= p.inW[i]!);
+    }
+  }
+  // A real driver is untouched: its efficiency is far below 1 everywhere.
+  const r = simulate(DRV, { kind: "sealed", vb_l: 40 }, { ...O, powerBreakdown: true });
+  assert.ok(Math.max(...r.power!.efficiency) < 0.05);
+});
+
 test("coil parts: the current at another coil temperature, scaled from one simulation, matches simulating at it", () => {
   for (const [bn, box] of BOXES) {
     for (const v of [{}, { rg: 0.4 }, { drivers: 3 }, { passive: { branches: [{ l_mH: 2 }, { c_uF: 300 }] } }, { highPass: { type: "butterworth" as const, order: 2, freq: 20 } }]) {
@@ -302,6 +321,9 @@ test("coil limit: nominal and real modes are untouched by the new options", () =
   }
 });
 
+/** The bench over four plain simulations (about 3× on a laptop, alone or under load): a real slowdown of the thermal path pushes it past 8×. */
+const THERMAL_RATIO = 8;
+
 test("thermal bench: 4 designs heated (two passes) + power breakdown + compression sweep", () => {
   const boxes = BOXES.slice(0, 4).map((b) => b[1]);
   const th = { rth: rthOf(DRV.pe_w)!, tmax_C: 200, ambient_C: 20 };
@@ -314,12 +336,51 @@ test("thermal bench: 4 designs heated (two passes) + power breakdown + compressi
       compressionSweep(cold.coilParts!, cold.freq, th, levels);
     }
   };
-  for (let k = 0; k < 5; k++) run();
-  const t0 = performance.now();
-  const reps = 20;
-  for (let k = 0; k < reps; k++) run();
-  const ms = (performance.now() - t0) / reps;
-  console.log(`# thermal bench: ${ms.toFixed(2)} ms for 4 designs (heated + breakdown + 24-level sweep)`);
-  // Plan target 15 ms on a laptop (node); CI runners share cores, so only a loose ceiling here.
-  assert.ok(ms < 60, `${ms} ms`);
+  // The same four designs simulated cold, three times over (about as long as one bench run, so both
+  // samples see the same load): the yardstick, timed in the same loop.
+  const plain = () => {
+    for (let r = 0; r < 3; r++) for (const box of boxes) simulate(DRV, box, { power: 50 });
+  };
+  for (let k = 0; k < 5; k++) {
+    run();
+    plain();
+  }
+  const times: number[] = [];
+  const refs: number[] = [];
+  const time = (f: () => void) => {
+    const t0 = performance.now();
+    f();
+    return performance.now() - t0;
+  };
+  for (let k = 0; k < 20; k++) {
+    times.push(time(run));
+    refs.push(time(plain));
+  }
+  const ms = Math.min(...times);
+  const ratio = (3 * ms) / Math.min(...refs);
+  console.log(`# thermal bench: ${ms.toFixed(2)} ms fastest, ${ratio.toFixed(1)}× four plain simulations, for 4 designs (heated + breakdown + 24-level sweep)`);
+  // Plan target 15 ms on a laptop (node). CI runners share cores and a busy one slowed whole runs
+  // several times over (fastest 124 ms against a 100 ms ceiling, 1 Dec), so the check is against
+  // plain simulations timed alongside: load slows both alike, a real slowdown of the thermal
+  // path (equilibrium, breakdown, sweep) raises the ratio.
+  assert.ok(ratio < THERMAL_RATIO, `${ratio.toFixed(1)}× four plain simulations (fastest ${ms.toFixed(2)} ms)`);
+});
+
+test("thermal: air below 20 °C: Re stays at its datasheet value, as in the simulation, so compression is never above 0 (#1229)", () => {
+  assert.equal(reAt(3.4, -20), 3.4);
+  assert.equal(reAt(3.4, 20), 3.4);
+  assert.ok(Math.abs(reAt(3.4, 120) - 3.4 * (1 + COIL_ALPHA * 100)) < 1e-12);
+  const r = simulate(DRV, { kind: "sealed", vb_l: 40 }, { ...O, coilParts: true });
+  const p = r.coilParts!;
+  for (const scale of [0.05, 1, 3]) {
+    const th = { rth: 0.72, tmax_C: 200, ambient_C: -20 };
+    const eq = sineEquilibrium(p, th, scale);
+    for (let i = 0; i < r.freq.length; i++) {
+      assert.ok(eq.compressionDb[i]! <= 0, `${r.freq[i]} Hz at ×${scale}: ${eq.compressionDb[i]} dB`);
+      if (eq.runaway[i]) continue;
+      assert.ok(Math.abs(th.ambient_C + th.rth * eq.coilW[i]! - eq.tempC[i]!) < 1e-5, `balance at ${r.freq[i]} Hz`);
+      const iAt = Math.sqrt(eq.coilW[i]! / reAt(p.re20, eq.tempC[i]!));
+      assert.ok(Math.abs(coilTempForCurrent(iAt, p.re20, th.rth, th.ambient_C).tempC - eq.tempC[i]!) < 1e-5, `closed form at ${r.freq[i]} Hz`);
+    }
+  }
 });

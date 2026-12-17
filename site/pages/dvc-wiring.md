@@ -1,5 +1,6 @@
 ---
 title: "1 Ω vs 2 Ω vs 4 Ω: does DVC wiring change how a subwoofer sounds?"
+short_title: "DVC wiring: does 1, 2 or 4 Ω change the sound?"
 description: The same dual voice coil subwoofer wired in series (4 Ω) and in parallel (1 Ω), with 0.15 Ω of amplifier and cable resistance, on a real 1 Ω amplifier. SPL, impedance, Q and maximum output worked out, with charts you can open and change.
 path: guides/dvc-wiring
 image: chart:dvc-watts:1,3/impedance
@@ -99,7 +100,7 @@ Most forum A/B tests swap the wiring and leave the gain alone. Then the comparis
 
 ## What the amplifier gives you at 1 Ω
 
-What decides between 1 Ω and 4 Ω is the amplifier, not the sub. The example uses a Kicker CXA1200.1, a 1 Ω-stable monoblock rated at 600 W into 4 Ω, 1200 W into 2 Ω and 1200 W into 1 Ω [9]. Those ratings fit an amplifier that tops out at 49 V and 34.6 A, which is how the example's **Amp max volts** and **Amp max current** are set ([matching an amplifier](/guides/amp-matching/) explains reading ratings this way, and what the sub's impedance dips do to it).
+What decides between 1 Ω and 4 Ω is the amplifier, not the sub. The example uses a Kicker CXA1200.1, a 1 Ω-stable monoblock rated at 600 W into 4 Ω, 1200 W into 2 Ω and 1200 W into 1 Ω [9]. Those ratings fit an amplifier that tops out at 49 V and 34.6 A, which is how the example's **Max volts** and **Max current** are set ([matching an amplifier](/guides/amp-matching/) explains reading ratings this way, and what the sub's impedance dips do to it).
 
 - **Wired in series (4.2 Ω),** the amplifier runs out of voltage first, at 49 V: about 570 W (49² / 4.2), below the sub's 800 W.
 - **Wired in parallel (1.05 Ω),** the amplifier could deliver over 1000 W, so the sub's 800 W rating is the limit: 29 V at the amplifier (√(800 × 1.05)).
@@ -125,7 +126,7 @@ Other amplifiers change the picture:
 1. **Driver tab:** pick the driver, then open **Wiring** and set **Voice coils** to **Dual**. Library drivers set this for you.
 2. **Values are for:** say how the datasheet measured the parameters. Dayton's are for **Both coils in series**. Getting this wrong scales Re and Bl by four.
 3. **Coils wired:** choose **In series** or **In parallel**. The impedance chart shows what the amplifier will see.
-4. **Settings → Simulation → Amplifier & cable:** enter your amplifier and wire resistance in **Amp + cable**. **Settings → Limits → Amplifier**, **Max volts** and **Max current**, set the amplifier's limits on the Max SPL chart.
+4. **System → Settings → Simulation → Amplifier & cable:** enter your amplifier and wire resistance in **Amp + cable**. **System → Settings → Limits → Amplifier**, **Max volts** and **Max current**, set the amplifier's limits on the Max SPL chart.
 5. **Compare:** pick the same driver again and wire it the other way. The examples above do this: the solid curves are the main driver wired in series, and the dashed "(compare)" curves are parallel.
 6. **W or V:** in **W** both wirings get the same rated power, which shows the driver is unchanged. In **V** both get the same voltage, as with an unchanged gain knob.
 

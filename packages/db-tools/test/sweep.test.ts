@@ -35,6 +35,8 @@ const drivers = db.drivers
   });
 
 const LOSSLESS = { ql: Infinity, qa: Infinity, qp: Infinity } as const;
+/** The driver with no voice-coil inductance at all: no Le, and no L2/R2 coil model either. */
+const noCoil = (t: Ts): Ts => ({ ...t, le_mh: 0, l2_mh: undefined, r2_ohm: undefined });
 
 /** Every curve the charts draw, checked for NaN and ∞. Returns the first bad one's name. */
 function firstBadCurve(r: SimulationResult): string | null {
@@ -90,7 +92,7 @@ function ventedTuning(t: Ts): { vb_l: number; fb: number } {
  * sweep, the one nearest the intended tuning.
  */
 function measuredTuning(t: Ts, box: EnclosureInput, fb: number): number {
-  const r = simulate({ ...t, le_mh: 0 }, box, { fMin: fb / 3, fMax: fb * 3, points: 300 });
+  const r = simulate(noCoil(t), box, { fMin: fb / 3, fMax: fb * 3, points: 300 });
   const z = r.impedanceOhm;
   let best = NaN;
   for (let i = 1; i < z.length - 1; i++) {
@@ -174,7 +176,7 @@ test("sealed boxes match Small's 2nd-order high-pass (Fc = Fs·√(1+α), Qtc = 
     const alpha = ts.vas_l / vb;
     const fc = ts.fs * Math.sqrt(1 + alpha);
     const qtc = qtsOf(ts) * Math.sqrt(1 + alpha);
-    const r = simulate({ ...ts, le_mh: 0 }, { kind: "sealed", vb_l: vb, ...LOSSLESS }, { fMin: fc / 4, fMax: fc * 4, points: 40 });
+    const r = simulate(noCoil(ts), { kind: "sealed", vb_l: vb, ...LOSSLESS }, { fMin: fc / 4, fMax: fc * 4, points: 40 });
     const gap = worstGap(r, (f) => {
       const x = f / fc;
       return dB((x * x) / Math.hypot(1 - x * x, x / qtc));
@@ -195,7 +197,7 @@ test("vented QB3 boxes match Thiele and Small's 4th-order high-pass for every dr
     if (!a) continue;
     checked++;
     const box: EnclosureInput = { kind: "vented", vb_l: a.vb_l, port: portFor(a.vb_l, a.fb, ts.sd_cm2), ...LOSSLESS };
-    const r = simulate({ ...ts, le_mh: 0 }, box, { fMin: ts.fs / 4, fMax: ts.fs * 4, points: 40 });
+    const r = simulate(noCoil(ts), box, { fMin: ts.fs / 4, fMax: ts.fs * 4, points: 40 });
     // G(s) = s⁴T⁴ / (s⁴T⁴ + a1·s³T³ + a2·s²T² + a3·sT + 1), T = 1/√(ωs·ωb), with no box losses.
     const h = a.fb / ts.fs;
     const alpha = ts.vas_l / a.vb_l;

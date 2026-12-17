@@ -18,17 +18,30 @@
     "xmax_mm": 3.6,
     "pe_w": 60
   },
+  "physical": {
+    "vc_mm": 38.6,
+    "weight_kg": 1.56,
+    "frame_od_mm": 187,
+    "cutout_mm": 161.5,
+    "bolt_circle_mm": 176,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 8,
+    "depth_mm": 90.3,
+    "depth_overall_mm": 116,
+    "magnet_od_mm": 75
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/7%c2%bd-satori-mt19cp-8-paper/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2024/04/7.5in-SATORI-MT19CP-8.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

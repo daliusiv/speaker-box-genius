@@ -1,5 +1,6 @@
 ---
 title: "Round port vs slot port: why your slot tunes lower and chuffs sooner"
+short_title: "Round port vs slot port: why a slot tunes lower"
 description: A 4″ flared round port against an 8:1 slot of the same area in the same box: why a slot along the box walls tunes lower than calculators say, why it gets noisy sooner, and the pipe resonance every port has. Charts and live examples you can open and change.
 path: guides/round-vs-slot-port
 image: chart:port-shape/port
@@ -35,7 +36,7 @@ A Dayton Audio RSS265HF-4 10″ subwoofer in **40 L tuned to 35 Hz**, behind a 2
 | Orange | 8:1 slot, 25.5 × 3.18 cm (81 cm², the same area) | 41.9 cm | 10.16 cm | 35.0 Hz |
 | Red | Stand-in for the slot if its walls add K = 2.227: a plain tube of the same area, 15.2 cm longer | 57.1 cm modelled (the slot is still built at 41.9 cm) | 10.16 cm | 30.6 Hz |
 
-The flared tube is longer than the slot for the same tuning because its flared ends are wider, so the air in them weighs less per centimetre [2]. Neither fits straight in a 40 L box, so the app flags **Port too long to fit**: the tube would need an elbow, and the slot is built as an L. At full power the cone also just reaches its Xmax near 24 Hz in all three boxes. That's the driver, not the port.
+The flared tube is longer than the slot for the same tuning because its flared ends are wider, so the air in them weighs less per centimetre [2]. Neither fits straight in a 40 L box, so the app flags **Port too long to fit**: the tube would need an elbow, and the slot is built as an L. Build folds a slot for you: when the box is the one in the speaker, it lays the slot along the floor and up the back (or on under the top), draws it in the Side view and lists one board per leg in the cut list. At full power the cone also just reaches its Xmax near 24 Hz in all three boxes. That's the driver, not the port.
 
 The red port is the orange slot as it may behave when built along the box walls, with the forums' worst-case K. The end correction is one setting for every port, so to show both in one project the extra end correction is entered as extra length: (2.227 − 0.732) × 10.16 cm = 15.2 cm, on a plain tube of the same area, which tunes, moves air and resonates the same in the model. The orange slot's own **Along the walls** note gives the likelier range, 32.5–34.4 Hz.
 
@@ -110,16 +111,16 @@ Sound from inside the box comes out of the port as a peak there [14][15].
 - **Long ports bring it down into the bass's range.** The [chuffing guide](/guides/port-chuffing/)'s 85 cm slot sits near 200 Hz. The slot's stand-in here, modelled longer, is at about {{fig:port-shape-pipe/slotF:0}} Hz. That modelled shift is only approximate: the extra air at a wall-backed end isn't quite the same as extra pipe.
 - **For a subwoofer crossed over at 80 Hz** with 24 dB/octave, 347 Hz is about 50 dB down: harmless.
 - **For a ported woofer that plays to 300 Hz or more** (a two-way bookshelf, a PA box), it's audible. The usual fixes are a shorter, narrower port, a port lined or loosely stuffed with damping, or a [passive radiator](/guides/passive-radiator-box/) instead [14][15].
-- **The app shows it.** **Settings → Simulation → Ports → Pipe** draws it on the SPL chart, and every port gets a **Pipe resonance** note with its frequency. That note warns when it falls below 300 Hz, or near the box's own lowest standing wave (which the app doesn't simulate).
+- **The app shows it.** **System → Settings → Simulation → Ports → Pipe** draws it on the SPL chart, and every port gets a **Pipe resonance** note with its frequency. That note warns when it falls below 300 Hz, or near the box's own lowest standing wave (which the app doesn't simulate).
 
 ## Doing it in the app
 
-1. **Port shape:** in the box, open its **Port** row, set the shape to **Slot** and enter its width and height. Type the tuning in **Tune to** and press **Set length** under it: that's the length for a free inner end (K = 0.732), the same as WinISD.
+1. **Port shape:** in the box, open its **Port** row, set the shape to **Slot** and enter its width and height. Type the tuning in **Fb** and press Enter: the port is cut to the length for a free inner end (K = 0.732), the same as WinISD.
 2. **Allow for the walls:** a slot port gets an **Along the walls** note with the tuning it will likely have when built along the box walls (K 0.9–1.5): 32.5–34.4 Hz for this slot. It also gives the length to trim towards if the measured tuning is low, the length for the shown tuning with K = 1.2 (37.1 cm here). The app doesn't model a K for this, because nobody knows it well enough; the range and a trim plan are the honest answer.
-3. **Your own K:** if you've measured your own slot builds (or are matching another program), set **Settings → Simulation → Ports → End correction K**. It applies to every port in ported and bandpass boxes: their tuning, **Set length**, the presets and sizing. A WinISD project keeps its end correction when you import it, and an export writes yours. With K at 0.9 or more, the slot's range note goes away, since your K already allows for the walls. To try a K on one port only, add (K − 0.732) × the equivalent diameter, 2 × √(width × height ÷ π), to its length, as the red stand-in does.
+3. **Your own K:** if you've measured your own slot builds (or are matching another program), set **System → Settings → Simulation → Ports → End correction K**. It applies to every port in ported and bandpass boxes: their tuning, a typed **Fb**, the presets and sizing. A WinISD project keeps its end correction when you import it, and an export writes yours. With K at 0.9 or more, the slot's range note goes away, since your K already allows for the walls. To try a K on one port only, add (K − 0.732) × the equivalent diameter, 2 × √(width × height ÷ π), to its length, as the red stand-in does.
 4. **Round port:** set **Flare r** for rounded ends. The length is then end to end, flares included.
-5. **Chuffing:** the **Port speed** chart has the 17 m/s line. Turn on **Settings → Simulation → Ports → Port compression** to see the output it costs, and lower **Port Qp** (**Settings → Simulation → Box**) for a sharp-edged slot.
-6. **Pipe resonance:** the port row shows it; **Settings → Simulation → Ports → Pipe** puts it on the charts.
+5. **Chuffing:** the **Port speed** chart has the 17 m/s line. Turn on **System → Settings → Simulation → Ports → Port compression** to see the output it costs, and lower **Port Qp** (**System → Settings → Simulation → Box**) for a sharp-edged slot.
+6. **Pipe resonance:** the port row shows it; **System → Settings → Simulation → Ports → Pipe** puts it on the charts.
 7. **Check the build:** measure the impedance and compare the dip with the app's. The [simulation vs measurement guide](/guides/simulation-vs-measurement/) shows how. If the slot tuned low, shorten the slot's top plate a little at a time.
 
 ## The forum claims, checked
@@ -136,7 +137,7 @@ Sound from inside the box comes out of the port as a peak there [14][15].
 ## Sources
 
 1. WinISD help, quoted on CarAudio.com, [does WinISD calculate end correction into port length?](https://www.caraudio.com/threads/does-winisd-calculate-end-correction-into-into-port-length.258293/): length assumes one flanged and one free end (0.732). End correction values 0.6133 (two free), 0.7311 (one flanged, one free) and 0.8488 (two flanged ends).
-2. This app: ports use K × the equal-area diameter for round and slot alike (K = 0.732 unless changed in Settings → Simulation → Ports), and flared ends as wider sections (see the [port tuning guide](/guides/port-tuning/)).
+2. This app: ports use K × the equal-area diameter for round and slot alike (K = 0.732 unless changed in System → Settings → Simulation → Ports), and flared ends as wider sections (see the [port tuning guide](/guides/port-tuning/)).
 3. diyAudio, [Hornresp thread: when constructing the cabinet, should the port's physical length be 20 cm or 23.46 cm?](https://www.diyaudio.com/community/goto/post?id=7761618): Hornresp's port end correction assumes a cylindrical tube; its author had no formula for a slot.
 4. diyAudio, [vent tuning when 3 of 4 sides are the enclosure walls](https://www.diyaudio.com/community/goto/post?id=6747194): WinISD assumes the inner end is in open space; slots typically tune lower, 3–4 Hz in that build; K = 2.227 is suggested.
 5. diyAudio, [WinISD vs subbox.pro slot port](https://www.diyaudio.com/community/goto/post?id=6758624) and [subwoofer not performing as it should](https://www.diyaudio.com/community/threads/subwoofer-not-performing-as-it-should.434108/): slots sharing three walls tune lower; lower Qp for extreme slots; K = 2.227 tried in VituixCAD, with doubts about it.

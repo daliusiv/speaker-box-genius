@@ -63,3 +63,13 @@ test("side-by-side ghost only for a placed port, not the VituixCAD port-sound de
   assert.ok(!labels(mk({})).some((l) => l.includes("· side by side")));
   assert.ok(labels(mk({ ventAt: "custom", ventDistance_cm: 30 })).some((l) => l.includes("· side by side")));
 });
+
+test("bandpass with a dip in its band: the chart's F3 dots are the table's F3 and upper F3 (#1254 T-039)", async () => {
+  const { responseChart } = await import("../src/chartProps.ts");
+  const s: AppState = { ...DEFAULT_STATE, designs: [{ ...(newDesign("bandpass", []) as BandpassDesign), id: "b", order: "6s", vb_l: 10, frontVb_l: 10 }] };
+  const designs = run(s);
+  const { f3, f3High } = designs[0]!.result.summary;
+  const pts = (responseChart({ state: s, designs } as never, "relative").points ?? []).map((p) => p.f);
+  assert.equal(pts.length, 2, `${pts}`);
+  assert.ok(Math.abs(pts[0]! / f3! - 1) < 0.01 && Math.abs(pts[1]! / f3High! - 1) < 0.01, `${pts} vs ${f3}–${f3High}`);
+});

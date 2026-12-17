@@ -21,9 +21,9 @@ A ported box that sounds great quietly can start to huff and whistle when you tu
 
 Around the box's tuning frequency, most of the bass comes out of the port, and the air in it moves back and forth fast. Past a certain speed the flow stops being smooth: it breaks into turbulence at the port's ends, which you hear as chuffing, and the port starts to lose output (port compression).
 
-The usual rule is to keep the **peak air speed under about 17 m/s**, about 5 % of the speed of sound. That's where the app draws its **chuffing-risk line** on the Port speed chart. Ports with well-rounded (flared) ends tolerate more.
+The usual rule is to keep the **peak air speed under about 17 m/s**, about 5 % of the speed of sound. That's where the app draws its **chuffing-risk line** on the Port speed chart. Ports with well-rounded (flared) ends tolerate more. The app also gives the speed as a **Mach number** (the peak speed divided by the speed of sound, so 17 m/s is about Mach 0.05) on the port's chips, and the Port speed chart's caption shows what Mach 0.1 is in m/s.
 
-How much port noise you accept is up to you: car SPL builds often run 25–30 m/s at full power. Set your own line in **Settings → Limits → Port speed & excursion → Chuffing line**; the chart, the summary's ⚠ and the [design assistant](/guides/design-assistant/) all use it.
+How much port noise you accept is up to you: car SPL builds often run 25–30 m/s at full power. Set your own line in **System → Settings → Limits → Port speed & excursion → Chuffing line**; the chart, the summary, Checks and the [design assistant](/guides/design-assistant/) all use it.
 
 ## Area against length
 
@@ -50,7 +50,7 @@ The box is about 44 cm deep inside. The 10 cm port nearly fits, but chuffs; the 
 
 **Use a slot port.** A slot along one wall of the box uses that wall as one of its sides, and it can run along the wall and turn the corner (an L shape) to get the length. A 5 × 30 cm slot is as quiet as a 15 cm tube here, and much easier to fit. In the app, set the port's shape to a slot. A slot along the walls tends to tune a little lower than calculated, and its sharp edges are noisier than a flared tube's: see [round port vs slot port](/guides/round-vs-slot-port/).
 
-**Flare the ends.** Rounding the port's ends (with a radius of a few centimetres) slows the air where the noise starts, which helps a lot: the app shows the speed at the flared ends, {{num:port-sizes/6/port}} m/s here, though the middle of the 10 cm port is still at {{num:port-sizes/2/port}} m/s. Flared ports are the best answer when you're only a little over. In the app, set the port's **Flare r** (about a quarter of the diameter is a good start).
+**Flare the ends.** Rounding the port's ends (with a radius of a few centimetres) slows the air where the noise starts, which helps a lot: the app shows the speed at the flared ends, {{num:port-sizes/6/port}} m/s here, though the middle of the 10 cm port is still at {{num:port-sizes/2/port}} m/s. Peak port marks it "at the flares", and the Port section shows the throat speed beside it, the number WinISD gives. Checks and the Design assistant also hold the throat to twice the chuffing line: a narrow throat still roars and compresses, however big its flares. Flared ports are the best answer when you're only a little over. In the app, set the port's **Flare r** (about a quarter of the diameter is a good start). A bigger port that's too long for the box can be bent once: set **Bend** to One elbow, and Build works out the two legs (the tuning doesn't change).
 
 The [design assistant](/guides/design-assistant/) works through the same choices for you: for each ported result it tries a plain tube, then a flared tube, then a slot along a wall, each the largest that fits straight, and keeps the first under your chuffing line.
 
@@ -58,18 +58,18 @@ The [design assistant](/guides/design-assistant/) works through the same choices
 
 **Bend the port.** A round port can have an elbow or two. The air speed and tuning barely change with gentle bends; keep the open end at least one port diameter away from the walls.
 
-**Make the box bigger or tune it higher.** A bigger box needs a shorter port for the same area and tuning, and so does a higher tuning (at the cost of less deep bass). Try it in the example: change the volume, then press **Set length** (under **Tune to**) to recut the port.
+**Make the box bigger or tune it higher.** A bigger box needs a shorter port for the same area and tuning, and so does a higher tuning (at the cost of less deep bass). Try it in the example: change the volume, and the app recuts the port to keep the tuning.
 
 **Accept a little less power.** The air speed rises with the drive level, so halving the power (−3 dB) cuts the peak speed by about 30 %. Sometimes the honest answer is that the box is too small for that power.
 
 ## Long ports have their own resonance
 
-A long port is also a pipe, with its own resonance at about the speed of sound divided by twice its length: around **200 Hz** for the {{num:port-sizes/5/len:0}} cm slot. For a subwoofer crossed over at 80 Hz, that's harmless. For a ported speaker that plays higher, it can show up as a peak in the midrange. Set **Settings → Simulation → Ports → Pipe** to see a port's pipe resonances on the charts.
+A long port is also a pipe, with its own resonance at about the speed of sound divided by twice its length: around **200 Hz** for the {{num:port-sizes/5/len:0}} cm slot. For a subwoofer crossed over at 80 Hz, that's harmless. For a ported speaker that plays higher, it can show up as a peak in the midrange. Set **System → Settings → Simulation → Ports → Pipe** to see a port's pipe resonances on the charts.
 
 ## Checklist
 
-1. Keep the peak port speed under about 17 m/s at your real power (the red line on the Port speed chart), or the line you've set in **Settings → Limits → Port speed & excursion**.
-2. Make the port bigger before anything else; press **Set length** to recut it for the tuning.
+1. Keep the peak port speed under about 17 m/s at your real power (the red line on the Port speed chart), or the line you've set in **System → Settings → Limits → Port speed & excursion**.
+2. Make the port bigger before anything else, then type the tuning back in **Fb** to recut it.
 3. If it won't fit, use a slot along a wall, bend it, or flare its ends.
 4. Check a long port's pipe resonance if the speaker plays above about 100 Hz.
 5. If nothing fits, make the box bigger, tune it higher, or play it a little quieter.
@@ -78,4 +78,4 @@ A long port is also a pipe, with its own resonance at about the speed of sound d
 
 Try it: the [ported box calculator](/calculators/ported-box/) sizes a QB3, C4 or BB4 box for your driver, picks a port that fits and shows its air speed at your power.
 
-> **Port compression:** at high air speeds a port also loses output. **Settings → Simulation → Ports → Port compression** estimates that loss at your power level, so you can see what a fast port costs you as well as how it sounds.
+> **Port compression:** at high air speeds a port also loses output. **System → Settings → Simulation → Ports → Port compression** estimates that loss at your power level, so you can see what a fast port costs you as well as how it sounds.

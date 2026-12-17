@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TS_PARAMS, type TsParam, type TsValues } from "@sbg/engine";
 import { loadDatabase } from "../../db-tools/src/load.ts";
-import { DEFAULT_STATE } from "../src/state.ts";
+import { DEFAULT_STATE, type AppState } from "../src/state.ts";
+import { speakerDesign } from "../src/speaker.ts";
+import { bentLegs } from "../src/bentPort.ts";
 import type { LoadedDriver } from "../src/library.ts";
 import { needsSpace } from "../src/ports.ts";
 import { PORT_LIMIT, lineFoldOf, limitsOf, volumeFor, portLimitOf, portRoom_cm, runDesigns, solveDriver } from "../src/sim.ts";
@@ -111,6 +113,28 @@ test("opening results starts a project with that driver and its boxes, simulated
   }
 });
 
+/** A port the assistant offers fits: straight, or (#1113) bent once in a cube of the volume. */
+function portFitsAsOffered(p: import("../src/ports.ts").AssistantPort, vb_l: number): boolean {
+  if (p.kind !== "slot" && p.bend === 1) {
+    const c = Math.cbrt(vb_l * 1000);
+    return bentLegs({ w: c, h: c, d: c }, "back", p.diameter_cm, p.length_cm, { height: p.holeFromTop_cm }) !== null;
+  }
+  return p.length_cm <= portRoom_cm(vb_l, p.kind === "slot" ? p.slotHeight_cm : p.diameter_cm);
+}
+
+test("#1107: with two boxes, the clicked card's box is the one in the speaker, whatever the order", () => {
+  const goal = goalFor("car", "balanced");
+  const all = runAll(goal).results;
+  const vented = all.find((x) => x.box === "vented")!;
+  const sealed = all.find((x) => x.driverId === vented.driverId && x.box === "sealed")!;
+  const inSpeaker = (s: AppState) => speakerDesign(s, s.speaker.ways[0]!.inSpeaker)!.kind;
+  // "Open with sealed + ported" on either card: the sealed box comes first in the list.
+  assert.equal(inSpeaker(openResults(DEFAULT_STATE, loaded(vented.driverId), [sealed, vented], goal, sealed)), "sealed");
+  assert.equal(inSpeaker(openResults(DEFAULT_STATE, loaded(vented.driverId), [sealed, vented], goal, vented)), "vented");
+  // One box: nothing picked, as before.
+  assert.equal(openResults(DEFAULT_STATE, loaded(vented.driverId), [vented], goal, vented).speaker.ways[0]!.inSpeaker, null);
+});
+
 test("what a result promises is what the app shows: same grade, and the port fits", () => {
   for (const use of ["hifi", "car"] as const) {
     const goal = goalFor(use, "balanced");
@@ -124,7 +148,7 @@ test("what a result promises is what the app shows: same grade, and the port fit
       if (!r.over.includes("xmax")) assert.ok(app.x! <= s.xmax_mm! * 1.02, `${use}: ${r.name} ${r.box} ${app.x} mm`);
       if (!r.over.includes("port") && app.vp !== null) assert.ok(app.vp <= PORT_LIMIT * 1.02, `${use}: ${r.name} port ${app.vp} m/s`);
       assert.equal(!!app.deep, !!r.deep, `${use}: ${r.name} ${r.box} deep bass`);
-      if (r.port) assert.ok(r.port.length_cm <= portRoom_cm(r.vb_l, r.port.kind === "slot" ? r.port.slotHeight_cm : r.port.diameter_cm), `${r.name}: port ${r.port.length_cm} cm`);
+      if (r.port) assert.ok(portFitsAsOffered(r.port, r.vb_l), `${r.name}: port ${r.port.length_cm} cm`);
     }
     // Graded, not hidden: within limits first, and deep-bass results carry their safe power.
     const firstOver = results.findIndex((r) => r.over.length > 0);
@@ -175,7 +199,8 @@ test("transmission lines: for towers, sized to the box limit, foldable, and they
     assert.ok(fo.height_cm <= LINE_FOLD_MAX.height_cm && fo.depth_cm <= LINE_FOLD_MAX.depth_cm && fo.width_cm <= LINE_FOLD_MAX.width_cm && fo.height_cm >= fo.depth_cm, JSON.stringify(fo));
     const folded = lineFoldOf(r.line!.design, DEFAULT_STATE.volume.wall_mm, (rows.find((x) => x.id === r.driverId)!.size_in ?? 8) * 25.4 * 0.92);
     assert.ok(folded.warnings.every((x) => /cleaner bends|port is longer/.test(x)), folded.warnings.join("; "));
-    assert.equal(Math.round(folded.outside.height / 10), Math.round(fo.height_cm));
+    // The same height to the centimetre (rounding each side apart could split a .5).
+    assert.ok(Math.abs(folded.outside.height / 10 - fo.height_cm) < 1, `${folded.outside.height / 10} vs ${fo.height_cm}`);
     const des = r.line!.design;
     const areas = [des.closedArea_cm2, ...des.sections.map((x) => x.endArea_cm2)];
     const sd = rows.find((x) => x.id === r.driverId)!.sd_cm2!;
@@ -272,6 +297,11 @@ test("passive radiator boxes: the ported box's size and tuning with the database
       const s = openResults(DEFAULT_STATE, loaded(r.driverId), [r], goal);
       const des = s.designs[0]!;
       assert.equal(des.kind, "pr");
+      assert.equal(des.name, "PR", "named as the app names a new one");
+      // #1107: "Open with ported too" on the PR card: the ported box is listed first, the PR box is in the speaker.
+      const two = openResults(DEFAULT_STATE, loaded(r.driverId), [vented, r], goal, r);
+      assert.deepEqual(two.designs.map((x) => x.kind), ["vented", "pr"]);
+      assert.equal(speakerDesign(two, two.speaker.ways[0]!.inSpeaker)!.kind, "pr");
       const res2 = runDesigns(s, solveDriver(s))[0]!.result;
       assert.ok(Math.abs(res2.summary.f3! - r.f3) < 0.05 * r.f3, `${r.name} F3 ${res2.summary.f3} vs ${r.f3}`);
       assert.ok(Math.abs(res2.summary.fb! - r.fb!) < 0.05 * r.fb!, `${r.name} Fb ${res2.summary.fb} vs ${r.fb}`);
@@ -346,7 +376,7 @@ test("fit my space: a driver fits by its real frame and depth; ports use the spa
   const long = portCandidates(40, 25, air as never, { long_cm: 90, wide_cm: 30 });
   const slot = long.find((p) => p.kind === "slot");
   assert.ok(slot && slot.kind === "slot" && slot.slotWidth_cm === 30, JSON.stringify(long));
-  const widest = (ps: typeof cube) => Math.max(...ps.filter((p) => p.kind !== "slot").map((p) => (p.kind === "slot" ? 0 : p.diameter_cm)));
+  const widest = (ps: typeof cube) => Math.max(...ps.filter((p) => p.kind !== "slot").map((p) => p.diameter_cm));
   assert.ok(widest(long) >= widest(cube), `${JSON.stringify(cube)} vs ${JSON.stringify(long)}`);
   assert.ok(long.some((p) => needsSpace(p, 40)) && !cube.some((p) => needsSpace(p, 40)));
 });
@@ -493,7 +523,7 @@ test("a car design is tried in the user's own cabin when they set one up, else a
   assert.deepEqual(carCabinOf({ ...room, mode: "off" }), { ...room, mode: "car", length_cm: 250, slope: 12, max_db: 18 });
   assert.equal(carCabinOf({ ...room, mode: "room", length_cm: 500, slope: 6, max_db: 10 }).length_cm, 250);
   // A hatchback's 180 cm cabin, or a curve measured in the car, is kept.
-  const hatch = { ...room, mode: "car" as const, length_cm: 180, slope: 12, max_db: 15 };
+  const hatch = { ...room, mode: "car" as const, length_cm: 180, slope: 12 as const, max_db: 15 };
   assert.deepEqual(carCabinOf(hatch), hatch);
   const curve = { ...room, mode: "curve" as const, curve: { name: "my car", f: [20, 40, 80], v: [14, 8, 0] } };
   assert.deepEqual(carCabinOf(curve), curve);
@@ -560,4 +590,43 @@ test("the second pass as a search job: one tick per driver, the same results as 
   assert.equal(ticks.at(-1)!.total, tasks.length);
   const got = ticks.flatMap((t) => (t.step?.kind === "assistant" ? t.step.results : []));
   assert.deepEqual(got, tasks.flatMap((t) => evaluateDriver(DEFAULT_STATE, t.row, t.driver, goal, "bandpass")));
+});
+
+test("#1108: Balanced, Deepest and Loudest only order the designs; Smallest is a search of its own", async () => {
+  const { searchKeyOf, shortlistAllOrders } = await import("../src/assistant.ts");
+  const goal = goalFor("home", "balanced");
+  assert.equal(searchKeyOf({ ...goal, priority: "deep" }), searchKeyOf(goal));
+  assert.equal(searchKeyOf({ ...goal, priority: "loud" }), searchKeyOf(goal));
+  assert.notEqual(searchKeyOf({ ...goal, priority: "small" }), searchKeyOf(goal));
+  assert.notEqual(searchKeyOf({ ...goal, power_w: goal.power_w * 2 }), searchKeyOf(goal));
+  // The second pass's shortlist holds every order's, whichever sort is picked.
+  const { results } = runAll(goal);
+  const cands = prefilter(rows, goal);
+  const all = shortlistAllOrders(results, goal, (ranked) => prShortlist(ranked, cands)).map((r) => r.id).sort();
+  for (const priority of ["balanced", "deep", "loud"] as const) {
+    assert.deepEqual(shortlistAllOrders(results, { ...goal, priority }, (ranked) => prShortlist(ranked, cands)).map((r) => r.id).sort(), all);
+    for (const row of prShortlist(rankResults(results, { ...goal, priority }), cands)) assert.ok(all.includes(row.id), `${priority}: ${row.id}`);
+  }
+});
+
+test("#1113: portCandidates can offer a flared port bent once when a bigger one only fits that way; it opens bent", () => {
+  // 110 L at 24 Hz (the 5 Dec session's ported box): straight, a 10 cm flared port is the most that fits.
+  const air = { rho: 1.204, c: 343.2 };
+  const plain = portCandidates(110, 24.3, air);
+  const withBend = portCandidates(110, 24.3, air, null, undefined, { bend: true });
+  assert.ok(plain.every((p) => p.kind === "slot" || p.bend === undefined), "bends only when asked");
+  const bent = withBend.find((p) => p.kind !== "slot" && p.bend === 1);
+  assert.ok(bent && bent.kind !== "slot");
+  const straightFlared = plain.find((p) => p.kind === "flared");
+  if (straightFlared && straightFlared.kind !== "slot") assert.ok(bent.diameter_cm > straightFlared.diameter_cm);
+  assert.ok(portFitsAsOffered(bent, 110));
+});
+
+test("a driver that can't fit in a box of the volume asked for is left out (#1254 T-051)", () => {
+  const id = "gladen/sigma-sswx08";
+  const row = rows.find((r) => r.id === id)!;
+  const home = (maxVolume_l: number): AssistantGoal => ({ ...goalFor("home", "balanced"), maxVolume_l });
+  // 8″, 185 mm cutout, 146 mm deep: a box around it holds well over 1 L of air.
+  assert.deepEqual(evaluateDriver(DEFAULT_STATE, row, loaded(id), home(1)), []);
+  assert.ok(evaluateDriver(DEFAULT_STATE, row, loaded(id), home(20)).length > 0);
 });

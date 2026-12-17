@@ -21,6 +21,8 @@ test("every format writes its files for the example project's boxes", () => {
   for (const f of EXPORT_FORMATS) {
     if (f.id === "browser") continue; // localStorage: browser only
     if (f.pick) continue; // picks a file; the app opens the window that writes it
+    if (f.app) continue; // runs in Build's cut list (usability-1128.spec.ts)
+    if (f.shown?.(state) === false) continue; // not listed for this project (speakerShare.test.ts covers Speaker response)
     const ids = state.designs.filter((d) => d.on && (f.supports?.(d, state) ?? true) === true).map((d) => d.id);
     if (f.scope === "designs" && ids.length === 0) continue;
     const opts = f.defaults?.(state) ?? {};
@@ -29,7 +31,7 @@ test("every format writes its files for the example project's boxes", () => {
     assert.ok("files" in r, f.id);
     assert.ok(r.files.length >= 1, f.id);
     for (const file of r.files) assert.ok(file.data.length > 50, `${f.id}: ${file.name} is empty`);
-    if (f.scope === "designs") assert.equal(r.files.length, f.id === "csv" ? 1 : ids.length, f.id);
+    if (f.scope === "designs") assert.equal(r.files.length, f.id === "csv" ? 1 : ids.length * (f.filesPerDesign ?? 1), f.id);
   }
 });
 

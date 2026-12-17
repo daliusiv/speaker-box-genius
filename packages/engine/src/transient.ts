@@ -7,6 +7,7 @@
 
 import type { DriverInput, EnclosureInput } from "./model.ts";
 import { simulate, type SimulationOptions } from "./simulate.ts";
+import { FULL_MODEL_TOP_HZ } from "./edgeDiffraction.ts";
 
 export interface TransientOptions {
   /** Samples per second. Default 48000 (Hornresp's). */
@@ -17,6 +18,8 @@ export interface TransientOptions {
   fMax?: number;
   /** Time shown before the impulse arrives (ms). Default 5. */
   pre_ms?: number;
+  /** Open baffle: every how many bins above 1200 Hz are worked out (default obBinStep; 1 = all, for tests). */
+  obEvery?: number;
 }
 
 export interface TransientResult {
@@ -71,6 +74,34 @@ const scaled = (x: Float64Array) => {
   return peak > 0 ? x.map((v) => v / peak) : x;
 };
 
+/**
+ * Every how many bins an open baffle is worked out above FULL_MODEL_TOP_HZ (1 = every bin). Its
+ * edge-diffraction model costs 2–60 ms per frequency up there, so all ~6,400 bins to 20 kHz took
+ * minutes (a phone froze on the Impulse chart). Its response there is smooth on the scale of
+ * c / the longest edge path: work it out every c / (5 × that path), at most 80 Hz apart, and
+ * interpolate the bins in between (cubic, real and imaginary parts). Against every bin: within
+ * 6e-4 of the peak.
+ */
+export function obBinStep(box: EnclosureInput, binHz: number): number {
+  if (box.kind !== "open-baffle") return 1;
+  const path_m = (Math.max(box.w_cm, box.h_cm) + (box.frame && box.frame !== "flat" ? (box.depth_cm ?? 0) : 0)) / 100;
+  if (!(path_m > 0)) return 1;
+  return Math.max(1, Math.floor(Math.min(330 / (5 * path_m), 80) / binHz));
+}
+
+/** Cubic (Catmull-Rom) through samples y at bins ks (ascending), at bin k. */
+function cubicAt(ks: number[], y: Float64Array, j: number, k: number): number {
+  const i0 = Math.max(0, j - 1), i3 = Math.min(ks.length - 1, j + 2);
+  const x1 = ks[j]!, x2 = ks[j + 1]!;
+  const u = (k - x1) / (x2 - x1);
+  const p0 = y[i0]!, p1 = y[j]!, p2 = y[j + 1]!, p3 = y[i3]!;
+  // Slopes per bin, scaled to the [x1, x2] interval.
+  const m1 = ((p2 - p0) / (ks[Math.min(j + 1, ks.length - 1)]! - ks[i0]!)) * (x2 - x1);
+  const m2 = ((p3 - p1) / (ks[i3]! - x1)) * (x2 - x1);
+  const u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2;
+}
+
 /** Impulse and step response of a design, from its simulated pressure response (SPL and phase). */
 export function transientResponse(driver: DriverInput, box: EnclosureInput, opts: SimulationOptions = {}, t: TransientOptions = {}): TransientResult {
   const fs = t.sampleRate ?? 48000;
@@ -78,17 +109,38 @@ export function transientResponse(driver: DriverInput, box: EnclosureInput, opts
   const fTop = Math.min(t.fMax ?? 20000, fs / 2);
   const pre = Math.round(((t.pre_ms ?? 5) / 1000) * fs);
   const bins = Math.floor((fTop * n) / fs);
-  const frequencies = Float64Array.from({ length: bins }, (_, i) => ((i + 1) * fs) / n);
-  const r = simulate(driver, box, { ...opts, frequencies });
+  // The bins worked out: all of them, or for an open baffle every `every`-th above the full model's top.
+  const every = Math.max(1, Math.round(t.obEvery ?? obBinStep(box, fs / n)));
+  const dense = Math.min(bins, Math.ceil((FULL_MODEL_TOP_HZ * n) / fs));
+  const ks: number[] = [];
+  for (let k = 1; k <= dense; k++) ks.push(k);
+  for (let k = dense + every; k < bins; k += every) ks.push(k);
+  if (ks[ks.length - 1] !== bins) ks.push(bins);
+  const r = simulate(driver, box, { ...opts, frequencies: Float64Array.from(ks, (k) => (k * fs) / n) });
+  const sr = new Float64Array(ks.length);
+  const si = new Float64Array(ks.length);
+  for (let j = 0; j < ks.length; j++) {
+    const mag = 10 ** (r.spl[j]! / 20);
+    const ph = (r.phaseDeg[j]! * Math.PI) / 180;
+    sr[j] = mag * Math.cos(ph);
+    si[j] = mag * Math.sin(ph);
+  }
   // Spectrum: nothing at 0 Hz (a speaker can't hold a pressure), the response up to fTop, its
   // mirror image above fs/2 so the result is real, and nothing in between.
   const re = new Float64Array(n);
   const im = new Float64Array(n);
-  for (let k = 1; k <= bins; k++) {
-    const mag = 10 ** (r.spl[k - 1]! / 20);
-    const ph = (r.phaseDeg[k - 1]! * Math.PI) / 180;
-    re[k] = mag * Math.cos(ph);
-    im[k] = mag * Math.sin(ph);
+  for (let k = 1, j = 0; k <= bins; k++) {
+    while (j < ks.length - 2 && ks[j + 1]! <= k) j++;
+    if (ks[j] === k) {
+      re[k] = sr[j]!;
+      im[k] = si[j]!;
+    } else if (ks[j + 1] === k) {
+      re[k] = sr[j + 1]!;
+      im[k] = si[j + 1]!;
+    } else {
+      re[k] = cubicAt(ks, sr, j, k);
+      im[k] = cubicAt(ks, si, j, k);
+    }
     if (k < n / 2) {
       re[n - k] = re[k]!;
       im[n - k] = -im[k]!;

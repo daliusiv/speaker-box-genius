@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { IssueLine, useBoxIssueId } from "./Checks.tsx";
 import { Sparkle } from "./Logo.tsx";
 import { ventedFb, type Air, type TsValues } from "@sbg/engine";
-import { Fixed, JobProgress, Num, Select } from "./components.tsx";
+import { Choose, Fixed, JobProgress, Num } from "./components.tsx";
 import { readMeasured } from "./Measured.tsx";
 import { startSearch } from "./search.ts";
 import { type DriverTolerance, type StuffingFit } from "./stuffingFit.ts";
@@ -20,6 +21,7 @@ import {
   type StuffingMode,
 } from "./stuffing.ts";
 import { useUnits } from "./units.ts";
+import { Button, Disclosure, FileButton, Hint, Notice, HelpText, Stack, Subheading } from "./ui/index.ts";
 
 const GUIDE = "/guides/box-stuffing/";
 
@@ -50,7 +52,7 @@ function FitRange(props: { fit: StuffingFit }) {
   const tols = TOL_NAMES.map(([k, n]) => `${n} ±${Math.round(f.tolerance[k] * 100)}\u00a0%`).join(", ");
   const from = f.spread_by === "fit" ? "the fit itself" : (TOL_NAMES.find(([k]) => k === f.spread_by)?.[1] ?? f.spread_by);
   return (
-    <p className="hint fit-range">
+    <Hint className="fit-range">
       Likely{" "}
       <b>
         {vol(f.acting_range_l[0])}–{vol(f.acting_range_l[1])} {u.unit}
@@ -61,15 +63,15 @@ function FitRange(props: { fit: StuffingFit }) {
       </b>
       , allowing for {f.source === "datasheet" ? `datasheet values: production drivers vary by ${tols}` : `your driver values being off by ${tols}`}. Most of the spread is from{" "}
       {from}.
-    </p>
+    </Hint>
   );
 }
 
-const MODES: { value: StuffingMode; text: string }[] = [
-  { value: "none", text: "None (empty box)" },
-  { value: "lined", text: "Lined walls" },
-  { value: "fill", text: "Filled with fibre" },
-  { value: "custom", text: "Custom (measured)" },
+const MODES: { value: StuffingMode; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "lined", label: "Lined walls" },
+  { value: "fill", label: "Filled with fibre" },
+  { value: "custom", label: "Custom (measured)" },
 ];
 
 /**
@@ -88,6 +90,7 @@ export function StuffingFields(props: {
   onChange: (d: DesignState) => void;
 }) {
   const d = props.design;
+  const boxIssue = useBoxIssueId();
   const st: Stuffing = d.stuffing ?? { mode: "none", gL: suggestedGl(d.kind, props.built_l), gain_pct: 20, qa: 30 };
   const set = (patch: Partial<Stuffing>) => props.onChange({ ...d, stuffing: { ...st, ...patch } } as DesignState);
   const setMode = (mode: StuffingMode) => {
@@ -122,9 +125,10 @@ export function StuffingFields(props: {
 
   return (
     <div className="stuffing">
-      <div className="fields">
-        <Select
+      <div>
+        <Choose
           help="Fibre fill or lining in the box. A filled box acts bigger and adds absorption loss (a lower Qa); this design's Qa replaces the one in Settings."
+          helpOptions={false}
           label="Stuffing"
           value={st.mode === "none" || !d.stuffing ? "none" : st.mode}
           options={MODES}
@@ -154,24 +158,15 @@ export function StuffingFields(props: {
       </div>
       {d.stuffing && (
         <>
-          {st.mode === "fill" && st.gL > BEST_MAX_GL && (
-            <p className="warn">
-              Past about {BEST_MAX_GL} g/L the fibres pack together and stop working: the gain shrinks, and around 40–50 g/L a box acts smaller than empty.
-            </p>
-          )}
-          {ported && st.mode === "fill" && (
-            <p className="warn">
-              Filling a {d.kind === "pr" ? "passive radiator" : "ported"} box lowers its tuning{shift > 0.05 ? ` (${fbEmpty!.toFixed(1)} → ${fbStuffed!.toFixed(1)} Hz here)` : ""} and
-              softens the {d.kind === "pr" ? "radiators'" : "port's"} output. Lining the walls is the usual choice; if you fill it, measure the tuning and{" "}
-              {d.kind === "pr" ? "adjust the added mass" : "recut the port"}.
-            </p>
-          )}
+          <IssueLine id={boxIssue("stuffing_pack", d.id)} />
+          <IssueLine id={boxIssue("stuffing_tuning", d.id)} />
+          {ported && st.mode === "fill" && shift > 0.05 && <Hint>Here: {fbEmpty!.toFixed(1)} → {fbStuffed!.toFixed(1)} Hz.</Hint>}
           {ported && st.mode !== "fill" && shift > 0.05 && (
-            <p className="hint">
+            <Hint>
               Tuning with the stuffing: {fbStuffed!.toFixed(1)} Hz ({fbEmpty!.toFixed(1)} Hz empty).
-            </p>
+            </Hint>
           )}
-          <p className="hint">
+          <Hint>
             {st.mode === "lined"
               ? `Line the walls with 1–2.5 cm of fibre or mineral wool${ported ? ", keeping the " + (d.kind === "pr" ? "passive radiators" : "port and its air path") + " clear" : ""}. `
               : st.mode === "fill"
@@ -183,7 +178,7 @@ export function StuffingFields(props: {
             <a href={GUIDE} target="_blank" rel="noopener">
               Box stuffing guide
             </a>
-          </p>
+          </Hint>
         </>
       )}
       {props.fit && <FitFromMeasurement design={d} ctx={props.fit} onUse={(f) => props.onChange({ ...d, stuffing: { ...st, mode: "custom", gain_pct: f.gain_pct, qa: f.qa } } as DesignState)} />}
@@ -260,114 +255,114 @@ function FitFromMeasurement(props: { design: DesignState & { kind: StuffableKind
   };
 
   return (
-    <details className="more stuffing-fit">
-      <summary>Fit to a measured impedance sweep</summary>
-      <p className="hint">
-        Measure the finished box's impedance with its stuffing in (DATS, REW, ARTA…): the fit finds the volume the box acts as and its Qa, so the simulation matches
-        your box. It's only as good as the driver's own T/S parameters, so measure those first.
-      </p>
-      <div className="row">
+    <Disclosure title="Fit to a measured impedance sweep">
+      <HelpText text="Measure the finished box's impedance with its stuffing in (DATS, REW, ARTA…): the fit finds the volume the box acts as and its Qa, so the simulation matches your box. It's only as good as the driver's own T/S parameters, so measure those first." />
+      <Stack gap="2" className="fit-stack">
+        <Hint>Measure the finished box's impedance with the stuffing in (DATS, REW, ARTA…): the fit finds the volume the box acts as and its Qa.</Hint>
         {sweeps.length > 0 && (
-          <Select
+          <Choose
             label="Sweep"
+            helpOptions={false}
             value={chosen?.id ?? ""}
-            options={sweeps.map((m) => ({ value: m.id, text: m.name }))}
+            options={sweeps.map((m) => ({ value: m.id, label: m.name }))}
             onChange={(id) => setPick(id)}
           />
         )}
-        {chosen && (
-          <button
-            type="button"
-            className="icon"
-            aria-label={`Remove ${chosen.name}`}
-            title="Remove this sweep (from the charts too)"
-            onClick={() => {
-              onMeasured(state.measured.filter((m) => m.id !== chosen.id));
-              setPick("");
-              setResult(null);
-              setDone("");
-            }}
-          >
-            ×
-          </button>
-        )}
-        <label className={`file-button${state.measured.length >= MAX_MEASURED ? " disabled" : ""}`}>
-          + Load a sweep (.zma)
-          <input
-            type="file"
-            accept=".zma,.txt,.csv,.dat"
-            hidden
-            disabled={state.measured.length >= MAX_MEASURED}
-            onChange={(e) => {
-              const f = e.currentTarget.files?.[0];
-              e.currentTarget.value = "";
-              if (f) void load(f);
-            }}
-          />
-        </label>
-        {sweeps.length > 0 && (
-          <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(chosen, state)}>
-            <Sparkle />
-            Fit
-          </button>
-        )}
-      </div>
-      {busy && <JobProgress label="Fitting the stuffing to your sweep" done={0} total={0} onStop={cancelFit} stopTitle="Stop" />}
-      {msg && <p className="warn">{msg}</p>}
-      {done && !shown && (
-        <p className="hint">
-          {done}{" "}
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              props.ctx.onUndo();
-              setDone("");
-            }}
-          >
-            Undo
-          </button>
-        </p>
-      )}
-      {typeof shown === "string" && <p className="warn">{shown}</p>}
-      {shown && typeof shown === "object" && (
-        <>
-          <div className="fields">
-            <Fixed label="Acts as" num={shown.acting_l} q="vol" help="The volume the box behaves as, from the measurement." />
-            <Fixed label="Bigger by" unit="%" value={`${shown.gain_pct >= 0 ? "+" : ""}${shown.gain_pct}`} help="How much bigger than its net volume the box acts (negative: smaller)." />
-            <Fixed label="Qa" value={String(shown.qa)} help="Absorption loss that matches the measured peaks." />
-            <Fixed label="Match" unit="%" value={`±${shown.error_pct}`} help={`RMS difference between the fitted simulation and the measurement, ${Math.round(shown.band[0])}–${Math.round(shown.band[1])} Hz.`} />
+        {(sweeps.length > 0 || state.measured.length < MAX_MEASURED) && (
+          <div className="fit-tools" data-cols={sweeps.length > 0 ? 3 : undefined}>
+            {sweeps.length > 0 && (
+              <Button variant="secondary" disabled={busy} aria-busy={busy} onClick={() => run(chosen, state)}>
+                <Sparkle />
+                Fit
+              </Button>
+            )}
+            {/* At the limit of loaded curves, the load button goes: remove one first. */}
+            {state.measured.length < MAX_MEASURED && (
+              <FileButton variant="secondary" icon="upload" accept=".zma,.txt,.csv,.dat" onFile={(f) => void load(f)}>
+                {sweeps.length > 0 ? "Load .zma" : "Load a sweep (.zma)"}
+              </FileButton>
+            )}
+            {chosen && (
+              <Button
+                variant="ghost"
+                icon="close"
+                label={`Remove ${chosen.name}`}
+                title="Remove this sweep (from the charts too)"
+                onClick={() => {
+                  onMeasured(state.measured.filter((m) => m.id !== chosen.id));
+                  setPick("");
+                  setResult(null);
+                  setDone("");
+                }}
+              />
+            )}
           </div>
-          <FitRange fit={shown} />
-          {shown.ambiguous && (
-            <p className="warn">
-              Several box sizes fit about as well. Measure this driver in free air (Driver → Edit T/S → Fill from → Measure from an impedance sweep), then fit again.
-            </p>
-          )}
-          {shown.warnings.map((w) => (
-            <p key={w} className="warn">
-              {w}
-            </p>
-          ))}
-          <p className="hint">
-            Net volume {fmt(shown.built_l, "vol")}, compared {Math.round(shown.band[0])}–{Math.round(shown.band[1])} Hz.
-          </p>
-          {shown.usable ? (
-            <div className="row">
-              <button type="button" className="secondary" onClick={() => use(shown)}>
-                Use these values
-              </button>
+        )}
+        {busy && <JobProgress label="Fitting the stuffing to your sweep" done={0} total={0} onStop={cancelFit} stopTitle="Stop" />}
+        {msg && <Notice tone="warn">{msg}</Notice>}
+        {done && !shown && (
+          <Hint>
+            {done}{" "}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                props.ctx.onUndo();
+                setDone("");
+              }}
+            >
+              Undo
+            </Button>
+          </Hint>
+        )}
+        {typeof shown === "string" && <Notice tone="warn">{shown}</Notice>}
+        {shown && typeof shown === "object" && (
+          <>
+            <Subheading
+              level={4}
+              divider
+              tight
+              action={
+                shown.usable ? (
+                  <Button size="sm" variant="secondary" onClick={() => use(shown)}>
+                    Use these values
+                  </Button>
+                ) : undefined
+              }
+            >
+              Fitted values
+            </Subheading>
+            <div>
+              <Fixed label="Acts as" num={shown.acting_l} q="vol" help="The volume the box behaves as, from the measurement." />
+              <Fixed label="Bigger by" unit="%" value={`${shown.gain_pct >= 0 ? "+" : ""}${shown.gain_pct}`} help="How much bigger than its net volume the box acts (negative: smaller)." />
+              <Fixed label="Qa" value={String(shown.qa)} help="Absorption loss that matches the measured peaks." />
+              <Fixed label="Match" unit="%" value={`±${shown.error_pct}`} help={`RMS difference between the fitted simulation and the measurement, ${Math.round(shown.band[0])}–${Math.round(shown.band[1])} Hz.`} />
             </div>
-          ) : (
-            <p className="warn">
-              Stuffing doesn't explain this measurement, so these values aren't applied: fix what's above first (or check it's a sweep of this box).{" "}
-              <button type="button" className="link" onClick={() => use(shown)}>
-                Use them anyway
-              </button>
-            </p>
-          )}
-        </>
-      )}
-    </details>
+            <FitRange fit={shown} />
+            {shown.ambiguous && (
+              <Notice tone="warn">
+                Several box sizes fit about as well. Measure this driver in free air (Driver → Edit T/S → Fill from → Measure from an impedance sweep), then fit again.
+              </Notice>
+            )}
+            {shown.warnings.map((w) => (
+              <Notice key={w} tone="warn">
+                {w}
+              </Notice>
+            ))}
+            <Hint>
+              Net volume {fmt(shown.built_l, "vol")}, compared {Math.round(shown.band[0])}–{Math.round(shown.band[1])} Hz.
+            </Hint>
+            {!shown.usable && (
+              <Notice tone="warn">
+                Stuffing doesn't explain this measurement, so these values aren't applied: fix what's above first (or check it's a sweep of this box).{" "}
+                <Button variant="ghost" size="sm" onClick={() => use(shown)}>
+                  Use them anyway
+                </Button>
+              </Notice>
+            )}
+          </>
+        )}
+      </Stack>
+    </Disclosure>
   );
 }

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { completeTweeterTs } from "../src/load.ts";
 import { kindOf, parseName, parseProduct, perCoil, readSpecs, specItems, type StoreProduct } from "../src/sb.ts";
 import { validateDriver, validatePassiveRadiator } from "../../schema/src/index.ts";
 
@@ -35,7 +36,9 @@ test("names, units and categories", () => {
   assert.deepEqual(kindOf(product("x", ["hard-midwoofers", "kits", "midwoofers", "satori-midwoofers"])), { kind: "midbass" });
   assert.deepEqual(kindOf(product("x", ["oem", "shallow-subwoofers-oem"])), { kind: "subwoofer" });
   assert.deepEqual(kindOf(product("x", ["passive-radiators", "soft-passive-radiators"])), { kind: "passive-radiator" });
-  assert.ok("skip" in kindOf(product("x", ["satori-tweeters", "tweeters"])));
+  assert.deepEqual(kindOf(product("x", ["satori-tweeters", "tweeters"])), { kind: "tweeter" });
+  assert.deepEqual(kindOf(product("x", ["ring-radiators", "tweeters"])), { kind: "tweeter" });
+  assert.deepEqual(kindOf(product("x", ["coaxials", "tweeters"])), { kind: "midbass" });
   assert.ok("skip" in kindOf(product("Ara", ["kits-kits", "open-source-kits"])));
 });
 
@@ -54,6 +57,7 @@ test("MW19TX-4: every value, Xmax from the coil travel, menu items ignored", () 
   assert.match(d.sources[0]!.note!, /permission/);
   assert.equal(d.sources[1]!.url, "https://sbacoustics.com/wp-content/uploads/2024/04/x.pdf");
   assert.match(d.notes!, /half the published linear coil travel/);
+  assert.deepEqual(d.physical, { vc_mm: 39, weight_kg: 1.46 }); // not the 0.15 kg magnet
 });
 
 test("dual voice coil sub: per-coil values, parallel Bl", () => {
@@ -105,6 +109,7 @@ test("passive radiator: with no Xmax, Xmech is kept as the mechanical limit", ()
   assert.deepEqual(validatePassiveRadiator(pr), []);
   assert.deepEqual(pr.params, { mms_g: 141, sd_cm2: 210, xmech_mm: 19, fs: 19, qms: 15.3, vas_l: 31.2, cms_mm_per_n: 0.5 });
   assert.equal(pr.size_in, 8);
+  assert.deepEqual(pr.physical, { weight_kg: 0.89 });
   assert.equal(pr.notes, undefined);
 });
 
@@ -120,4 +125,39 @@ test("passive radiator: the 'Max Mechanical Cone Excursion' label too", () => {
   assert.equal(r.kind, "passive-radiator", r.reason ?? "");
   assert.equal(r.pr!.params.xmax_mm, undefined);
   assert.equal(r.pr!.params.xmech_mm, 17);
+});
+
+// SB26ADC-C000-4 as sbacoustics.com lists it (25 Nov 2026): Mms and Bl, no Vas.
+const SB26ADC = [
+  "Nominal Impedance 4 Ω", "DC resistance, Re 3.2 Ω", "Voice coil inductance, Le 0.04 mH", "Effective piston area, Sd 6.2 cm2",
+  "Voice coil diameter 25.4 mm", "Voice coil height 1.3 mm", "Air gap height 2.5 mm", "Linear coil travel (p-p) 1.2 mm",
+  "Moving mass incl. air, Mms 0.38 g", "Free air resonance, Fs 680 Hz", "Sensitivity (2.83 V / 1 m) 90 dB", "Mechanical Q-factor, Qms 2.7",
+  "Electrical Q-factor, Qes 1.88", "Total Q-factor, Qts 1.11", "Force factor, Bl 1.6 Tm", "Rated power handling* 120 W",
+  "Magnetic flux density 1.15 T", "Magnet weight 0.22 kg", "Net weight 0.5 kg",
+];
+
+test("tweeter: published values only, Vas worked out by the database, form from the category", () => {
+  const p = product("SB26ADC-C000-4 / Aluminum", ["dome-tweeters", "hard", "tweeters"], "sb26adc");
+  const r = parseProduct(p, page(SB26ADC), "2026-11-25");
+  assert.equal(r.kind, "driver", r.reason ?? "");
+  const d = r.driver!;
+  assert.deepEqual(validateDriver(d), []);
+  assert.equal(d.type, "tweeter");
+  assert.equal(d.form, "dome");
+  assert.equal(d.size_in, undefined);
+  assert.deepEqual(d.ts, { fs: 680, qms: 2.7, qes: 1.88, re: 3.2, sd_cm2: 6.2, qts: 1.11, le_mh: 0.04, bl: 1.6, mms_g: 0.38, xmax_mm: 0.6, pe_w: 120 });
+  assert.deepEqual(completeTweeterTs(d), []);
+  assert.deepEqual(d.ts_derived, ["vas_l"]);
+  assert.ok(d.ts.vas_l > 0.005 && d.ts.vas_l < 0.02, `${d.ts.vas_l}`);
+  const ring = parseProduct(product("SB29RDAC-C000-4 / Fabric", ["ring-radiators"], "rd"), page(SB26ADC), "2026-11-25").driver!;
+  assert.equal(ring.form, "ring-radiator");
+  const wg = parseProduct(product("SATORI TW29TXNWG-4 /", ["satori-tweeters", "tweeters"], "wg"), page(SB26ADC), "2026-11-25").driver!;
+  assert.deepEqual([wg.form, wg.waveguide], ["dome", true]);
+});
+
+test("tweeter with no Mms, Cms or Vas: skipped with the reason", () => {
+  const items = SB26ADC.filter((x) => !/Mms|Force factor/.test(x));
+  const r = parseProduct(product("SB26ADC-C000-4 / Aluminum", ["tweeters"]), page(items), "2026-11-25");
+  assert.equal(r.kind, "skip");
+  assert.match(r.reason!, /^tweeter: can't work out vas_l/);
 });

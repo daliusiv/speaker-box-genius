@@ -76,23 +76,15 @@
   display: none;
 }
 
-.bfrd-export {
-  flex: 1;
+/* Wide screens: compact at the end of the footer; phones: across it. */
+@media (max-width: 767.98px) {
+  .bfrd-export {
+    flex: 1;
+  }
 }
 
 .bfrd .ui-sheet-foot .bfrd-more {
   margin-right: auto;
-}
-
-.bfrd-open {
-  width: var(--size-col-control);
-  min-width: 0;
-}
-
-.bfrd-open-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 767.98px) {

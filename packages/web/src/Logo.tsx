@@ -1,20 +1,29 @@
-/** The app icon's speaker without its card (site/brand.ts draws the same shapes). */
+/** The flat logo, for small sizes (site/brand.ts draws the same shapes for the browser tab and the website). */
 export function Logo(props: { className?: string }) {
   return (
     <svg className={props.className ?? "logo"} viewBox="136 84 240 344" aria-hidden="true">
-      <rect x="136" y="84" width="240" height="344" rx="26" fill="#2a2f40" />
-      <circle cx="256" cy="168" r="32" fill="#8e96aa" />
-      <circle cx="256" cy="310" r="80" fill="none" stroke="#f97316" strokeWidth="26" />
-      <circle cx="256" cy="310" r="30" fill="#8e96aa" />
+      <rect x="139" y="87" width="234" height="338" rx="32" fill="#3d4459" stroke="#656e88" strokeWidth="6" />
+      <circle cx="256" cy="158" r="34" fill="#dde2ec" />
+      <circle cx="256" cy="310" r="80" fill="#1a1e28" stroke="#f97316" strokeWidth="32" />
+      <circle cx="256" cy="310" r="32" fill="#dde2ec" />
     </svg>
   );
 }
 
 /** Line icons for the assistant's "What are you building?" tiles (24 × 24, drawn in currentColor). */
-export function UseIcon({ use }: { use: "car" | "home" | "hifi" | "tower" | "other" | "driver" | "search" | "demo" }) {
+export function UseIcon({ use }: { use: "car" | "home" | "hifi" | "tower" | "other" | "driver" | "speaker" | "search" | "demo" }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg className="use-icon" viewBox="0 0 24 24" aria-hidden="true">
+      {use === "speaker" && (
+        <g {...common}>
+          {/* A two-way speaker: cabinet, tweeter above the woofer. */}
+          <rect x="6" y="2.5" width="12" height="19" rx="1.5" />
+          <circle cx="12" cy="7" r="1.8" />
+          <circle cx="12" cy="15" r="4" />
+          <circle cx="12" cy="15" r="1.2" />
+        </g>
+      )}
       {use === "car" && (
         <g {...common}>
           {/* A car from the side: roof, windows, body and two wheels. */}

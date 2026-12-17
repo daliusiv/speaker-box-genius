@@ -18,17 +18,30 @@
     "xmax_mm": 4.5,
     "pe_w": 40
   },
+  "physical": {
+    "vc_mm": 25.4,
+    "weight_kg": 0.94,
+    "frame_od_mm": 176,
+    "cutout_mm": 144.5,
+    "bolt_circle_mm": 165,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.3,
+    "flange_mm": 4.1,
+    "depth_mm": 76.7,
+    "depth_overall_mm": 88.3,
+    "magnet_od_mm": 85
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/6-sb16pfcr25-4-paper/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2024/01/6in-SB16PFCR25-4.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

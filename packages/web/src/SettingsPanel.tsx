@@ -2,10 +2,10 @@ import { useState, type ReactNode } from "react";
 import { coilHeatFactor, DEFAULT_END_CORRECTION } from "@sbg/engine";
 import { AmpFromRatings } from "./AmpFromRatings.tsx";
 import { COMPAT, COMPAT_NAMES, compatOf, nearestCompat, withCompat, type CompatPreset } from "./compat.ts";
-import { Num, Select } from "./components.tsx";
+import { Choose, Num } from "./components.tsx";
 import { airLimitOf, airOf, PORT_LIMIT, portLimitOf, type HeatedCoil } from "./sim.ts";
 import { END_CORRECTION_MAX, NO_LOSS, qText, type AppState, type Settings } from "./state.ts";
-import { Card, Chip, FieldRow, helpEntries, RadioCards, Section, Segmented, Switch } from "./ui/index.ts";
+import { Button, Card, FieldRow, helpEntries, Section, Segmented, Sheet, Switch, HelpText } from "./ui/index.ts";
 import { browserAskedNotToTrack, setUsageStats, track, trackOnce, usageStatsOn } from "./telemetry.ts";
 
 /** My conditions' fields: their help and the Air row's ⓘ sheet (they only show after choosing My conditions). */
@@ -33,7 +33,6 @@ function Info(props: { help: string; children: ReactNode }) {
   );
 }
 
-const like = (program: string): ReactNode => <Chip>{program}</Chip>;
 
 const MATCH_TEXT: Record<CompatPreset, string> = {
   default: "This app's own: Le on, amp volts, standard air",
@@ -55,11 +54,13 @@ function SwitchRow(props: { label: string; help: string; checked: boolean; onCha
 }
 
 /**
- * The Settings tab: GENERAL (units, match a program), SIMULATION (the conventions Match sets,
+ * The System → Settings: GENERAL (units, match a program), SIMULATION (the conventions Match sets,
  * grouped) and LIMITS (the redlines that describe your build), each setting a row that shows
  * its value while closed.
  */
 export function SettingsPanel(props: {
+  /** A note for the General card's Help (a multi-way speaker's settings are shared, #1345 item 33). */
+  note?: string;
   state: AppState;
   onChange: (s: Settings) => void;
   /** The driver's Re (with its voice-coil wiring), for the hot-coil line; undefined when unknown. */
@@ -72,8 +73,13 @@ export function SettingsPanel(props: {
   heated?: HeatedCoil | null;
   /** The driver has Pe or R_th (needed to heat the coil or limit its temperature). */
   hasThermal: boolean;
+  /** A multi-way speaker: each way's cold Re, listed under the coil temperature (one set of settings for every way). */
+  perWay?: { name: string; badge: ReactNode; re?: number }[];
+  /** General ⋯ › Reset settings, once confirmed: every setting and remembered view back to default. */
+  onReset: () => void;
 }) {
   const s = props.state.settings;
+  const [resetOpen, setResetOpen] = useState(false);
   const set = (patch: Partial<Settings>) => {
     for (const key of Object.keys(patch) as (keyof Settings)[]) trackOnce(`setting:${key}`, "setting_changed", { key });
     props.onChange({ ...s, ...patch });
@@ -106,8 +112,9 @@ export function SettingsPanel(props: {
 
   return (
     <div className="st-list">
-      <Card title="General" flush>
+      <Card title="General" flush menu={{ items: [{ label: "Reset settings", onSelect: () => setResetOpen(true) }] }}>
         <div className="st-body">
+          {props.note && <HelpText text={props.note} />}
           <FieldRow label="Units" help="Show lengths and volumes in metric (cm, L) or imperial (inches, ft³). Values are kept the same, only the display changes.">
             {(id) => (
               <Segmented<"metric" | "imperial">
@@ -124,10 +131,10 @@ export function SettingsPanel(props: {
           </FieldRow>
         </div>
         <Section icon="match" title="Match" value={now ? COMPAT[now].label : "Custom"}>
-          <RadioCards<CompatPreset | "">
-            legend="Match"
+          <Choose<CompatPreset | "">
+            label="Match"
             value={now ?? ""}
-            options={(Object.keys(COMPAT) as CompatPreset[]).map((id) => ({ value: id, title: COMPAT[id].label, description: MATCH_TEXT[id] }))}
+            options={(Object.keys(COMPAT) as CompatPreset[]).map((id) => ({ value: id, label: COMPAT[id].label, description: MATCH_TEXT[id] }))}
             onChange={(id) => {
               if (!id) return;
               track("setting_changed", { key: "match", preset: id });
@@ -146,15 +153,16 @@ export function SettingsPanel(props: {
         </Section>
       </Card>
 
-      <Card title="Simulation" flush>
+      {/* The model's limits: said once, here (they were the footer's fine print). */}
+      <Card title="Simulation" flush help={[{ label: "Model", text: "Small-signal lumped model: no Bl/Cms non-linearity (port compression and a hot voice coil are in Settings)." }]}>
         <Section icon="amp" title="Amplifier & cable" value={`${s.rg} Ω · ${s.driveModel === "winisd" ? "coil + cable" : "amp volts"}`}>
           <Num help="Resistance of the amplifier output plus the speaker cable. It adds to Re: a little less output and a slightly higher Q. 0.1 Ω by default, as WinISD assumes, so responses and presets match it." label="Amp + cable" unit="Ω" value={s.rg} min={0} onChange={(rg) => set({ rg })} />
-          <RadioCards<Settings["driveModel"]>
-            legend="Watts"
+          <Choose<Settings["driveModel"]>
+            label="Watts"
             value={s.driveModel}
             options={[
-              { value: "winisd", title: "Into coil + cable", description: "The watts heat the coil and the amp + cable resistance together; a hot coil takes the same watts", aside: like("WinISD") },
-              { value: "circuit", title: "Amp volts from cold Re", description: "The watts set the amplifier's volts; the amp + cable takes its share", aside: like("Hornresp") },
+              { value: "winisd", label: "Into coil + cable", description: "The watts heat the coil and the amp + cable resistance together; a hot coil takes the same watts", tag: "WinISD" },
+              { value: "circuit", label: "Amp volts from cold Re", short: "Amp volts", description: "The watts set the amplifier's volts; the amp + cable takes its share", tag: "Hornresp" },
             ]}
             onChange={(driveModel) => set({ driveModel })}
           />
@@ -174,14 +182,14 @@ export function SettingsPanel(props: {
                   : "Hornresp"
           }
         >
-          <RadioCards<Settings["air"]>
-            legend="Air"
+          <Choose<Settings["air"]>
+            label="Air"
             value={s.air}
             options={[
-              { value: "standard", title: "Standard", description: "20 °C: ρ 1.204, c 343.2" },
-              { value: "winisd", title: "WinISD", description: "ρ 1.201, c 343.7" },
-              { value: "hornresp", title: "Hornresp", description: "ρ 1.205, c 344" },
-              { value: "custom", title: "My conditions", description: "Your temperature, humidity and pressure: a cold garage, a hot car, a house high up" },
+              { value: "standard", label: "Standard", description: "20 °C: ρ 1.204, c 343.2" },
+              { value: "winisd", label: "WinISD", description: "ρ 1.201, c 343.7" },
+              { value: "hornresp", label: "Hornresp", description: "ρ 1.205, c 344" },
+              { value: "custom", label: "My conditions", description: "Your temperature, humidity and pressure: a cold garage, a hot car, a house high up" },
             ]}
             onChange={(air) => set({ air })}
           />
@@ -198,27 +206,26 @@ export function SettingsPanel(props: {
         </Section>
 
         <Section icon="coil" title="Voice coil" value={`${s.inductance ? "Le on" : "Le off"} · ${coilValue}`}>
-          <RadioCards<"yes" | "no">
-            legend="Coil inductance"
+          <Choose<"yes" | "no">
+            label="Coil inductance"
             value={s.inductance ? "yes" : "no"}
             options={[
-              { value: "yes", title: le, description: le === "Le" ? "More realistic above ~100 Hz" : "Most realistic" },
-              { value: "no", title: "Off", description: "No coil inductance", aside: like("WinISD") },
+              { value: "yes", label: le, description: le === "Le" ? "More realistic above ~100 Hz" : "Most realistic" },
+              { value: "no", label: "Off", description: "No coil inductance", tag: "WinISD" },
             ]}
             onChange={(x) => set({ inductance: x === "yes" })}
           />
-          <div data-help="Voice-coil temperature. A hot coil has a higher Re: less output and a higher Q (power compression). Cold: the datasheet's 20 °C values, like WinISD. Fixed: a temperature you set. Heated by the drive: where the coil settles playing pink noise at the drive's average power, from Pe (or the thermal resistance on the driver card); every chart then shows the hot driver." data-help-title="Coil temperature">
-            <RadioCards<Settings["coilMode"]>
-              legend="Coil temperature"
-              value={s.coilMode}
-              options={[
-                { value: "cold", title: "Cold (datasheet)", description: "20 °C", aside: like("WinISD") },
-                { value: "fixed", title: "Fixed", description: "A temperature you set" },
-                { value: "heated", title: "Heated by the drive", description: "Where the drive's average power settles it" },
-              ]}
-              onChange={(coilMode) => set({ coilMode })}
-            />
-          </div>
+          <Choose<Settings["coilMode"]>
+            label="Coil temperature"
+            help="Voice-coil temperature. A hot coil has a higher Re: less output and a higher Q (power compression). Cold: the datasheet's 20 °C values, like WinISD. Fixed: a temperature you set. Heated by the drive: where the coil settles playing pink noise at the drive's average power, from Pe (or the thermal resistance on the driver card); every chart then shows the hot driver."
+            value={s.coilMode}
+            options={[
+              { value: "cold", label: "Cold (datasheet)", short: "Cold", description: "20 °C", tag: "WinISD" },
+              { value: "fixed", label: "Fixed", description: "A temperature you set" },
+              { value: "heated", label: "Heated by the drive", description: "Where the drive's average power settles it" },
+            ]}
+            onChange={(coilMode) => set({ coilMode })}
+          />
           {s.coilMode === "fixed" && (
             <>
               <Num
@@ -241,6 +248,26 @@ export function SettingsPanel(props: {
                 )}
               </p>
             </>
+          )}
+          {props.perWay && s.coilMode !== "cold" && (
+            <table className="breakdown per-way-coil">
+              <tbody>
+                {props.perWay.map((w) => (
+                  <tr key={w.name}>
+                    <th>
+                      {w.badge} {w.name}
+                    </th>
+                    <td>
+                      {w.re === undefined
+                        ? "Re unknown"
+                        : s.coilMode === "fixed"
+                          ? `Re ${w.re.toFixed(2)} → ${(w.re * heat).toFixed(2)} Ω hot`
+                          : `Re ${w.re.toFixed(2)} Ω cold: heated by its share of the drive (its own charts)`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
           {s.coilMode === "heated" && (
             <>
@@ -269,7 +296,9 @@ export function SettingsPanel(props: {
                 onChange={(hi) => set({ heatBand: [s.heatBand[0], Math.max(Math.min(2000, hi), s.heatBand[0] + 1)] })}
               />
               <p className="hint">
-                {!props.hasThermal
+                {props.perWay
+                  ? "Each way's coil settles with its own share of the drive, shown on that way's charts."
+                  : !props.hasThermal
                   ? "Needs the driver's Pe or its thermal resistance (Driver → Large signal): until then the coil stays cold."
                   : props.heated
                     ? props.heated.runaway
@@ -280,59 +309,59 @@ export function SettingsPanel(props: {
               </p>
             </>
           )}
-          <div data-help="What limits the driver's power on the Max SPL chart. V²/Re: Pe against the voltage into Re (WinISD). Real power: what the driver actually takes, so more volts near resonance (Hornresp). Coil temperature: the coil heats with the current a steady note drives through it, until it reaches its highest temperature (Driver → Large signal); Pe sets how fast it heats, and the amplifier's limits are checked with the coil hot." data-help-title="Power rating vs">
-            <RadioCards<Settings["thermalLimit"]>
-              legend="Power rating vs"
-              value={s.thermalLimit}
-              options={[
-                { value: "nominal", title: "V²/Re", description: "The driver's Pe is held against the voltage into Re", aside: like("WinISD") },
-                { value: "real", title: "Real power", description: "What the driver actually takes: more volts allowed near resonance", aside: like("Hornresp") },
-                { value: "coil", title: "Coil temperature", description: "How hot the coil gets: Pe sets how fast it heats" },
-              ]}
-              onChange={(thermalLimit) => set({ thermalLimit })}
-            />
-          </div>
+          <Choose<Settings["thermalLimit"]>
+            label="Power rating vs"
+            help="What limits the driver's power on the Max SPL chart. V²/Re: Pe against the voltage into Re (WinISD). Real power: what the driver actually takes, so more volts near resonance (Hornresp). Coil temperature: the coil heats with the current a steady note drives through it, until it reaches its highest temperature (Driver → Large signal); Pe sets how fast it heats, and the amplifier's limits are checked with the coil hot."
+            value={s.thermalLimit}
+            options={[
+              { value: "nominal", label: "V²/Re", description: "The driver's Pe is held against the voltage into Re", tag: "WinISD" },
+              { value: "real", label: "Real power", description: "What the driver actually takes: more volts allowed near resonance", tag: "Hornresp" },
+              { value: "coil", label: "Coil temperature", description: "How hot the coil gets: Pe sets how fast it heats" },
+            ]}
+            onChange={(thermalLimit) => set({ thermalLimit })}
+          />
           {s.thermalLimit === "coil" && !props.hasThermal && <p className="hint">Needs the driver&rsquo;s Pe or its thermal resistance (Driver → Large signal): until then there&rsquo;s no thermal limit.</p>}
         </Section>
 
         <Section icon="box" title="Box" value={`Ql ${qText(losses.ql)} · Qa ${qText(losses.qa)} · Qp ${qText(losses.qp)}`}>
-          <Select<Settings["alignments"]>
+          <Choose<Settings["alignments"]>
+            helpOptions={false}
             help="How the presets size the box. Like WinISD: the boxes WinISD's new-project wizard gives. Its ported and passive radiator alignments (QB3, BB4/SBB4, C4/SC4) allow for a box that leaks a little; its sealed ones (Qtc 0.5, 0.577, 0.707) for the box's damping; both for its 0.1 Ω amplifier resistance. Textbook: Thiele's and Small's lossless equations (QB3 up to B4, Keele's alignment above it, and SQB3; Vb = Vas / ((Qtc/Qts)² − 1) sealed); their boxes come out a few per cent smaller (up to about 10 % ported, C4 much more at high Qts)."
             label="Box presets"
             value={s.alignments}
             options={[
-              { value: "winisd", text: "Like WinISD" },
-              { value: "textbook", text: "Textbook" },
+              { value: "winisd", label: "Like WinISD", description: "The boxes WinISD's new-project wizard gives" },
+              { value: "textbook", label: "Textbook", description: "Thiele's and Small's lossless equations: boxes a few per cent smaller" },
             ]}
             onChange={(alignments) => set({ alignments })}
           />
           <Num help="Box leakage loss as a Q at the tuning frequency: lower means a leakier box. 10 is WinISD's default (a typical well-built box). It's the leak for every box without its own (a box card's Leakage row can set one). Clear it for no leak." label="Leak Ql" value={losses.ql} min={1} none={NO_LOSS} onChange={(ql) => set({ losses: { ...losses, ql } })} />
           <Num help="Absorption loss (stuffing, wall flex) as a Q: lower means more loss. 100 is WinISD's default (little stuffing). A design with its own Stuffing setting uses that setting's Qa instead. Clear it for no absorption." label="Absorb Qa" value={losses.qa} min={1} none={NO_LOSS} onChange={(qa) => set({ losses: { ...losses, qa } })} />
           <Num help="Port friction loss as a Q: lower means a lossier port. 100 is WinISD's default. Clear it for no port loss." label="Port Qp" value={losses.qp} min={1} none={NO_LOSS} onChange={(qp) => set({ losses: { ...losses, qp } })} />
-          <RadioCards<Settings["leakage"]>
-            legend="Leaked air"
+          <Choose<Settings["leakage"]>
+            label="Leaked air"
             value={s.leakage}
             options={[
-              { value: "radiates", title: "Heard", description: "It radiates as sound, as through a real gap", aside: like("WinISD") },
-              { value: "absorbed", title: "Lost", description: "A pure loss: matters most for bandpass boxes away from their band", aside: like("Hornresp") },
+              { value: "radiates", label: "Heard", description: "It radiates as sound, as through a real gap", tag: "WinISD" },
+              { value: "absorbed", label: "Lost", description: "A pure loss: matters most for bandpass boxes away from their band", tag: "Hornresp" },
             ]}
             onChange={(leakage) => set({ leakage })}
           />
-          <RadioCards<"damping" | "volume">
-            legend="Absorption"
+          <Choose<"damping" | "volume">
+            label="Absorption"
             value={s.qaVolume ? "volume" : "damping"}
             options={[
-              { value: "damping", title: "Damping only", description: "A loss; the box's volume unchanged", aside: like("WinISD") },
-              { value: "volume", title: "Damping + bigger box", description: "Filling also makes the air act bigger: +1.4 % at Qa 100, +11 % at Qa 10", aside: like("VituixCAD") },
+              { value: "damping", label: "Damping only", short: "Damping", description: "A loss; the box's volume unchanged", tag: "WinISD" },
+              { value: "volume", label: "Damping + bigger box", description: "Filling also makes the air act bigger: +1.4 % at Qa 100, +11 % at Qa 10", tag: "VituixCAD" },
             ]}
             onChange={(x) => set({ qaVolume: x === "volume" })}
           />
-          <RadioCards<Settings["coneLoad"]>
-            legend="Cone air load"
+          <Choose<Settings["coneLoad"]>
+            label="Cone air load"
             value={s.coneLoad}
             options={[
-              { value: "mass", title: "Fixed mass", description: "Part of Mms at every frequency", aside: like("WinISD") },
-              { value: "piston", title: "Piston", description: "A baffled piston's load: lighter and lossier higher up, shared by drivers side by side", aside: like("Hornresp") },
+              { value: "mass", label: "Fixed mass", description: "Part of Mms at every frequency", tag: "WinISD" },
+              { value: "piston", label: "Piston", description: "A baffled piston's load: lighter and lossier higher up, shared by drivers side by side", tag: "Hornresp" },
             ]}
             onChange={(coneLoad) => set({ coneLoad })}
           />
@@ -342,27 +371,27 @@ export function SettingsPanel(props: {
         </Section>
 
         <Section icon="port" title="Ports" value={`${s.portModel === "pipe" ? "Pipe" : "Air mass"} · K ${s.endCorrection}`}>
-          <RadioCards<Settings["portModel"]>
-            legend="Ports"
+          <Choose<Settings["portModel"]>
+            label="Ports"
             value={s.portModel}
             options={[
-              { value: "lumped", title: "Air mass", description: "A slug of air", aside: like("WinISD") },
-              { value: "pipe", title: "Pipe", description: "Also shows the port's own pipe resonances higher up (charts run to 1 kHz)", aside: like("Hornresp") },
+              { value: "lumped", label: "Air mass", description: "A slug of air", tag: "WinISD" },
+              { value: "pipe", label: "Pipe", description: "Also shows the port's own pipe resonances higher up (charts run to 1 kHz)", tag: "Hornresp" },
             ]}
             onChange={(portModel) => set({ portModel })}
           />
           <SwitchRow label="Port compression" help="At high air speed a port loses output to turbulence. On estimates that loss at the current power (approximate). WinISD leaves it out." checked={s.portCompression} onChange={(portCompression) => set({ portCompression })} />
-          <RadioCards<Settings["ventPlacement"]>
-            legend="Port sound"
+          <Choose<Settings["ventPlacement"]>
+            label="Port sound"
             value={s.ventPlacement}
             options={[
-              { value: "own", title: "Where each box puts it", description: "Its Position: next to the driver unless set" },
-              { value: "portLength", title: "From the port's far end", description: "Heard later by the port's length (a PR by the spacing of the centres)", aside: like("VituixCAD") },
+              { value: "own", label: "Where each box puts it", short: "Per box", description: "Its Position: next to the driver unless set" },
+              { value: "portLength", label: "From the port's far end", description: "Heard later by the port's length (a PR by the spacing of the centres)", tag: "VituixCAD" },
             ]}
             onChange={(ventPlacement) => set({ ventPlacement })}
           />
           <Num
-            help="How much longer than its physical length a port acts, as K × its diameter (a slot: the diameter of a circle of the same area). 0.732 is one end in the baffle and one free inside the box, like WinISD; 0.85 both ends flanged. A slot built along the box walls acts longer still, by an amount nobody can calculate well: leave 0.732 and use the slot's tuning range, or enter the K you measured on your own builds. Used for the ports of ported and bandpass boxes: their tuning, Set length and sizing (transmission lines model their port ends themselves)."
+            help="How much longer than its physical length a port acts, as K × its diameter (a slot: the diameter of a circle of the same area). 0.732 is one end in the baffle and one free inside the box, like WinISD; 0.85 both ends flanged. A slot built along the box walls acts longer still, by an amount nobody can calculate well: leave 0.732 and use the slot's tuning range, or enter the K you measured on your own builds. Used for the ports of ported and bandpass boxes: their tuning, a typed Fb and sizing (transmission lines model their port ends themselves)."
             label="End correction K"
             unit="× Ø"
             value={s.endCorrection}
@@ -373,21 +402,21 @@ export function SettingsPanel(props: {
         </Section>
 
         <Section icon="spl" title="SPL" value={`${s.lineSpl === "power" ? "Radiated power" : "In front"} · from ${s.f3From === "peak" ? "peak" : "passband"}`}>
-          <RadioCards<Settings["lineSpl"]>
-            legend="SPL"
+          <Choose<Settings["lineSpl"]>
+            label="SPL"
             value={s.lineSpl}
             options={[
-              { value: "on-axis", title: "In front of the box", description: "Cone, ports and mouths as point sources", aside: like("WinISD") },
-              { value: "power", title: "From radiated power", description: "Reads lower once a source is large next to the wavelength", aside: like("Hornresp") },
+              { value: "on-axis", label: "In front of the box", short: "In front", description: "Cone, ports and mouths as point sources", tag: "WinISD" },
+              { value: "power", label: "From radiated power", description: "Reads lower once a source is large next to the wavelength", tag: "Hornresp" },
             ]}
             onChange={(lineSpl) => set({ lineSpl })}
           />
-          <RadioCards<Settings["f3From"]>
-            legend="F3 from"
+          <Choose<Settings["f3From"]>
+            label="F3 from"
             value={s.f3From}
             options={[
-              { value: "passband", title: "Passband", description: "A hump in the response doesn't move F3", aside: like("WinISD") },
-              { value: "peak", title: "Response peak", description: "A box with a hump or a high Q gets a higher F3", aside: like("VituixCAD") },
+              { value: "passband", label: "Passband", description: "A hump in the response doesn't move F3", tag: "WinISD" },
+              { value: "peak", label: "Response peak", description: "A box with a hump or a high Q gets a higher F3", tag: "VituixCAD" },
             ]}
             onChange={(f3From) => set({ f3From })}
           />
@@ -428,38 +457,27 @@ export function SettingsPanel(props: {
             min={5}
             onChange={(v) => set({ portLimit_ms: v > 0 ? v : PORT_LIMIT })}
           />
-          <FieldRow label="Port speed" help="Port air speed shown as the peak value or as RMS (peak ÷ 1.41). The chuffing line moves with it.">
-            {(id) => (
-              <Segmented<Settings["velocity"]>
-                id={id}
-                label="Port speed"
-                value={s.velocity}
-                options={[
-                  { value: "peak", label: "Peak" },
-                  { value: "rms", label: "RMS" },
-                ]}
-                onChange={(velocity) => set({ velocity })}
-              />
-            )}
-          </FieldRow>
-          <FieldRow
+          <Choose<Settings["velocity"]>
+            label="Port speed"
+            help="Port air speed shown as the peak value or as RMS (peak ÷ 1.41). The chuffing line moves with it."
+            value={s.velocity}
+            options={[
+              { value: "peak", label: "Peak", description: "The peak value" },
+              { value: "rms", label: "RMS", description: "The peak ÷ 1.41" },
+            ]}
+            onChange={(velocity) => set({ velocity })}
+          />
+          <Choose<Settings["excursion"]>
             label="Excursion"
             help="Cone and PR excursion shown as the peak one way (as WinISD and Hornresp, and as datasheets give Xmax), peak-to-peak (twice that) or RMS (peak ÷ 1.41). The Xmax line moves with it, and so do the velocity, acceleration, force and air-moved views. Every limit is still checked on the peak one way, so nothing turns red or clear by switching."
-          >
-            {(id) => (
-              <Segmented<Settings["excursion"]>
-                id={id}
-                label="Excursion"
-                value={s.excursion}
-                options={[
-                  { value: "peak", label: "Peak" },
-                  { value: "pp", label: "P-p", title: "Peak-to-peak (twice the one way peak)" },
-                  { value: "rms", label: "RMS" },
-                ]}
-                onChange={(excursion) => set({ excursion })}
-              />
-            )}
-          </FieldRow>
+            value={s.excursion}
+            options={[
+              { value: "peak", label: "Peak", description: "One way, as WinISD, Hornresp and datasheets give Xmax" },
+              { value: "pp", label: "P-p", description: "Peak-to-peak: twice the one way peak" },
+              { value: "rms", label: "RMS", description: "The peak ÷ 1.41" },
+            ]}
+            onChange={(excursion) => set({ excursion })}
+          />
           <Num
             help="Passive radiators: the PR excursion chart shades a caution band from this share of the PR's Xmax up to it. A PR's suspension stiffens and its distortion rises as it nears Xmax; 70–80 % is a common rule of thumb, not a datasheet figure. Clear it for no band."
             label="PR caution"
@@ -481,15 +499,16 @@ export function SettingsPanel(props: {
             onChange={(v) => set({ airLimit_pct: Math.min(30, Math.max(1, v > 0 ? v : 10)) })}
           />
           <SwitchRow label="In Max SPL" help="Count the air distortion limit on the Max SPL chart, with Xmax, port speed and the rest. Off keeps Max SPL as WinISD and Hornresp show it (neither models the air's distortion)." checked={s.airInMaxSpl} onChange={(airInMaxSpl) => set({ airInMaxSpl })} />
-          <Select<Settings["airFill"]>
+          <Choose<Settings["airFill"]>
+            helpOptions={false}
             help="Fill (wool, polyester) lets the air exchange heat with the fibres, so it compresses less adiabatically and distorts a little less. Empty is the worst case. Changes the air distortion only, not the response. Boxes only: lines and horns use the path model."
             label="Box fill"
             value={s.airFill}
             options={[
-              { value: "empty", text: "Empty" },
-              { value: "lined", text: "Walls lined" },
-              { value: "filled", text: "Filled" },
-              { value: "packed", text: "Packed" },
+              { value: "empty", label: "Empty" },
+              { value: "lined", label: "Walls lined" },
+              { value: "filled", label: "Filled" },
+              { value: "packed", label: "Packed" },
             ]}
             onChange={(airFill) => set({ airFill })}
           />
@@ -497,6 +516,30 @@ export function SettingsPanel(props: {
         </Section>
       </Card>
       <PrivacyCard />
+      <Sheet
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Reset settings?"
+        bottom
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setResetOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setResetOpen(false);
+                props.onReset();
+              }}
+            >
+              Reset
+            </Button>
+          </>
+        }
+      >
+        <p>Every setting and remembered view goes back to its default. Projects and drafts are kept.</p>
+      </Sheet>
     </div>
   );
 }

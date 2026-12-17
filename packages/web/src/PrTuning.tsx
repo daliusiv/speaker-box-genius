@@ -1,6 +1,8 @@
+import { useCardItems } from "./cardItems.ts";
 import { useEffect, useRef, useState } from "react";
 import { Sparkle } from "./Logo.tsx";
-import { Button } from "./ui/index.ts";
+import { ActionRow, Button, Card, FieldRow, Hint, Notice, NumberField, Segmented, ScrollFade, Stack, Subheading, ValueRow } from "./ui/index.ts";
+import { TravelMeter } from "./PrFinder.tsx";
 import { BUMP_LIMIT, evaluateTuning, type Fix, type PrTuningResult, type TuningGoal, type TuningPoint } from "@sbg/engine";
 import type { FinderContext } from "./PrFinder.tsx";
 import type { PrDesign } from "./state.ts";
@@ -30,6 +32,8 @@ export function PrTuning(props: {
   onApply: (patch: Partial<PrDesign>, summary: string) => void;
   /** A square ✦ button (in the Fb row) instead of the text button. */
   compact?: boolean;
+  /** No button: "Find best tuning…" in the box card's ⋯ opens the window (#1345 item 37). */
+  inMenu?: boolean;
 }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -68,7 +72,6 @@ export function PrTuning(props: {
     } catch {
       setNow(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, key]);
 
   // The search simulates a few hundred tunings: in the worker, with a bar meanwhile.
@@ -95,7 +98,6 @@ export function PrTuning(props: {
       stop();
       setSearching(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, key]);
 
   const open = () => {
@@ -134,28 +136,27 @@ export function PrTuning(props: {
   const b = result?.best ?? null;
   const prName = design.prName || "this PR";
 
+  const why = mixed ? "Best tuning works with one kind of PR (remove the other groups)" : ctx.driver ? "Best tuning: the added mass (or box) that gives the flattest response, the deepest bass, or the smallest box" : "Enter the driver's parameters first";
+  useCardItems(props.inMenu ? [{ label: "Find best tuning…", icon: <Sparkle />, onSelect: open, disabled: !usable, description: usable ? undefined : why }] : null);
+
   return (
     <>
+      {!props.inMenu && (
       <Button
         variant={props.compact ? "secondary" : "ghost"}
         className={props.compact ? "bx-icon-btn" : undefined}
         aria-label={props.compact ? "Best tuning…" : undefined}
         onClick={open}
         disabled={!usable}
-        title={
-          mixed
-            ? "Best tuning works with one kind of PR (remove the other groups)"
-            : ctx.driver
-              ? "Best tuning: the added mass (or box) that gives the flattest response, the deepest bass, or the smallest box"
-              : "Enter the driver's parameters first"
-        }
+        title={why}
       >
         <Sparkle />
         {!props.compact && "Best tuning…"}
       </Button>
+      )}
       <dialog
         ref={dlg}
-        className="library finder tuning"
+        className="library finder pr-dialog"
         aria-label="Best tuning for this passive radiator"
         onClose={() => setIsOpen(false)}
         onClick={(e) => {
@@ -165,109 +166,99 @@ export function PrTuning(props: {
         <div className="lib-inner">
           <header>
             <h2>Best tuning</h2>
-            <button type="button" className="icon" onClick={close} aria-label="Close">
-              ×
-            </button>
+            <Button variant="ghost" icon="close" label="Close" onClick={close} />
           </header>
-          <p className="hint finder-target">
-            {design.count} × {prName} in {props.linked ? "the calculator's" : "your"} {f1(props.vb_l)} L box.
-          </p>
-          <div className="unit-switch finder-mode" role="group" aria-label="Goal">
-            {GOALS.map((g) => (
-              <button
-                key={g.id}
-                aria-pressed={goal === g.id}
-                onClick={() => setGoal(g.id)}
-                title={g.id === "smallest" && props.linked ? "This design's volume comes from the volume calculator" : g.hint}
-                disabled={g.id === "smallest" && props.linked}
-              >
-                {g.label}
-              </button>
-            ))}
-          </div>
-          <p className="hint tuning-goal">{GOALS.find((g) => g.id === goal)!.hint}.</p>
-          {goal === "smallest" && (
-            <label className="tuning-target" data-help="The −3 dB point (F3, not the tuning Fb) the smallest box must still reach. Starts at this design's F3 now; lower it for deeper bass in a bigger box.">
-              <span>Reach F3 of</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min={5}
-                step={1}
-                value={targetF3 ?? ""}
-                onChange={(e) => setTargetF3(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
+          <Stack gap="3" className="pr-dialog-body">
+            <Hint>
+              {design.count} × {prName} in {props.linked ? "the calculator's" : "your"} {f1(props.vb_l)} L box.
+            </Hint>
+            <Stack gap="2">
+              <Segmented
+                label="Goal"
+                value={goal}
+                onChange={setGoal}
+                options={GOALS.map((g) => ({
+                  value: g.id,
+                  label: g.label,
+                  disabled: g.id === "smallest" && props.linked,
+                  hint: g.id === "smallest" && props.linked ? "This design's volume comes from the volume calculator" : g.hint,
+                }))}
               />
-              <span className="unit">Hz</span>
-              {now?.f3 != null && <span className="tuning-was">now {f1(now.f3)} Hz</span>}
-            </label>
-          )}
+              <Hint>{GOALS.find((g) => g.id === goal)!.hint}.</Hint>
+            </Stack>
+            {goal === "smallest" && (
+              <FieldRow
+                label="Reach F3 of"
+                help="The −3 dB point (F3, not the tuning Fb) the smallest box must still reach. Starts at this design's F3 now; lower it for deeper bass in a bigger box."
+                hint={now?.f3 != null ? `Now ${f1(now.f3)} Hz.` : undefined}
+              >
+                {(id) => <NumberField id={id} value={targetF3 ?? undefined} unit="Hz" min={5} positive onChange={(v) => setTargetF3(v ?? null)} />}
+              </FieldRow>
+            )}
 
-          {error && <p className="warn">{error}</p>}
-          {searching && !result && <JobProgress label="Trying tunings" done={0} total={0} />}
+            {error && <Notice tone="warn">{error}</Notice>}
+            {searching && !result && <JobProgress label="Trying tunings" done={0} total={0} />}
 
-          {b && (
-            <div className="tuning-card">
-              <div className="tuning-facts">
-                {goal === "smallest" && (
-                  <Fact label="Box" value={`${f1(b.vb_l)} L`} was={`${f1(props.vb_l)} L`} />
-                )}
-                <Fact label={design.count > 1 ? "Added mass, each" : "Added mass"} value={`${Math.round(b.addedMass_g)} g`} was={`${Math.round(design.addedMass_g)} g`} />
-                <Fact label="Fb" value={`${f1(b.fb)} Hz`} was={now ? `${f1(now.fb)} Hz` : undefined} />
-                <Fact label="F3" value={`${f1(b.f3)} Hz`} was={now ? `${f1(now.f3)} Hz` : undefined} />
-                <Fact label="Bump" value={`${b.bump_db.toFixed(1)} dB`} was={now ? `${now.bump_db.toFixed(1)} dB` : undefined} />
-              </div>
-              {Number.isFinite(b.prUse) && (
-                <span className="finder-use" title="PR travel used when the driver reaches its own Xmax">
-                  <span className="meter" aria-hidden="true">
-                    <span style={{ width: `${Math.min(100, b.prUse * 100)}%` }} />
-                  </span>
-                  PRs use {Math.round(b.prUse * 100)} % of their travel at the driver's Xmax
-                </span>
-              )}
-              {result!.notes.map((n) => (
-                <p key={n} className="hint">
-                  {n}
-                </p>
-              ))}
-              <button type="button" onClick={() => apply(b)}>
-                Use this tuning
-              </button>
-            </div>
-          )}
+            {b && (
+              <Card>
+                <Stack gap="3">
+                  <div>
+                    {goal === "smallest" && <Fact label="Box" value={`${f1(b.vb_l)} L`} was={`${f1(props.vb_l)} L`} />}
+                    <Fact label={design.count > 1 ? "Added mass, each" : "Added mass"} value={`${Math.round(b.addedMass_g)} g`} was={`${Math.round(design.addedMass_g)} g`} />
+                    <Fact label="Fb" value={`${f1(b.fb)} Hz`} was={now ? `${f1(now.fb)} Hz` : undefined} />
+                    <Fact label="F3" value={`${f1(b.f3)} Hz`} was={now ? `${f1(now.f3)} Hz` : undefined} />
+                    <Fact label="Bump" value={`${b.bump_db.toFixed(1)} dB`} was={now ? `${now.bump_db.toFixed(1)} dB` : undefined} />
+                  </div>
+                  {Number.isFinite(b.prUse) && <TravelMeter use={b.prUse}>PRs use {Math.round(b.prUse * 100)} % of their travel at the driver's Xmax</TravelMeter>}
+                  {result!.notes.map((n) => (
+                    <Hint key={n}>{n}</Hint>
+                  ))}
+                  <ActionRow align="end">
+                    <Button variant="primary" onClick={() => apply(b)}>
+                      Use this tuning
+                    </Button>
+                  </ActionRow>
+                </Stack>
+              </Card>
+            )}
 
-          {result && !b && (
-            <div className="tuning-card">
-              <p className="warn">No tuning works: {result.reason}.</p>
-              {result.fixes.length > 0 && <p className="hint">What would:</p>}
-              {result.fixes.map((f) => (
-                <div key={f.text} className="tuning-fix">
-                  <span>{f.text}</span>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() => applyFix(f)}
-                    disabled={f.patch.vb_l !== undefined && props.linked}
-                    title={f.patch.vb_l !== undefined && props.linked ? "This design's volume comes from the volume calculator" : undefined}
-                  >
-                    {Object.keys(f.patch).length === 0 ? "Show" : "Apply"}
-                  </button>
-                </div>
-              ))}
-              {result.notes.map((n) => (
-                <p key={n} className="hint">
-                  {n}
-                </p>
-              ))}
-            </div>
-          )}
+            {result && !b && (
+              <Card>
+                <Stack gap="3">
+                  <Notice tone="warn">No tuning works: {result.reason}.</Notice>
+                  {result.fixes.length > 0 && (
+                    <div>
+                      <Subheading level={4}>What would</Subheading>
+                      {result.fixes.map((f) => (
+                        <ValueRow key={f.text} label={f.text}>
+                          <Button
+                            size="sm"
+                            onClick={() => applyFix(f)}
+                            disabled={f.patch.vb_l !== undefined && props.linked}
+                            title={f.patch.vb_l !== undefined && props.linked ? "This design's volume comes from the volume calculator" : undefined}
+                          >
+                            {Object.keys(f.patch).length === 0 ? "Show" : "Apply"}
+                          </Button>
+                        </ValueRow>
+                      ))}
+                    </div>
+                  )}
+                  {result.notes.map((n) => (
+                    <Hint key={n}>{n}</Hint>
+                  ))}
+                </Stack>
+              </Card>
+            )}
 
-          <p className="hint finder-note">
-            The added mass sets the tuning; the PR, how many and the driver stay as they are. Judged by simulation: F3 and
-            bump against the passband (the 0 dB line of the relative SPL chart, without room gain), and the PRs must stay
-            within their Xmax up to the drive where the driver reaches its own (above {ctx.fMin} Hz). Added mass is limited
-            to 3× the PR's own moving mass.
-          </p>
+            <Hint>
+              The added mass sets the tuning; the PR, how many and the driver stay as they are. Judged by simulation: F3 and
+              bump against the passband (the 0 dB line of the relative SPL chart, without room gain), and the PRs must stay
+              within their Xmax up to the drive where the driver reaches its own (above {ctx.fMin} Hz). Added mass is limited
+              to 3× the PR's own moving mass.
+            </Hint>
+          </Stack>
         </div>
+        <ScrollFade />
       </dialog>
     </>
   );
@@ -275,10 +266,9 @@ export function PrTuning(props: {
 
 function Fact(props: { label: string; value: string; was?: string }) {
   return (
-    <div className="tuning-fact">
-      <span className="tuning-label">{props.label}</span>
+    <ValueRow label={props.label}>
       <b>{props.value}</b>
-      {props.was !== undefined && props.was !== props.value && <span className="tuning-was">now {props.was}</span>}
-    </div>
+      {props.was !== undefined && props.was !== props.value && <span className="pr-was">now {props.was}</span>}
+    </ValueRow>
   );
 }

@@ -20,13 +20,21 @@
   },
   "physical": {
     "cutout_mm": 278,
-    "depth_mm": 143
+    "depth_mm": 143,
+    "frame_od_mm": 300,
+    "bolt_circle_mm": 295,
+    "flange_mm": 0.5,
+    "weight_kg": 3.1,
+    "vc_mm": 50.5,
+    "materials": {
+      "frame": "stamped"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.bishopsound.com/products/bsp12-bass-mid-range-driver",
-      "retrieved": "2026-11-19",
+      "retrieved": "2026-11-30",
       "note": "Values from BishopSound's published datasheets (bishopsound.com), used with BishopSound's permission (18 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0 while the licence question is open: do not reuse outside Speaker Box Genius without BishopSound's permission. See LICENSE-DATA."
     }
   ],

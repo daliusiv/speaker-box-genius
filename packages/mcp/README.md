@@ -17,6 +17,8 @@ Claude Code: `claude mcp add sbg-dev -- node --experimental-strip-types /path/to
 
 Options: `--offline` (cache only), `--db <folder>` (a checkout), `--cache <folder>`, `--site-db <url>`.
 
+`/db/index.json` carries `format` (`packages/db-tools/src/dbFormat.ts`; missing = 1). The server refuses a higher number with the update message and falls back to a readable cached copy. Raise it only when an older server would misread the files.
+
 ## Tests
 
 `test/server.test.ts` drives every tool through an in-memory MCP client; `test/stdio.test.ts` starts the server as an AI app does and calls `simulate`.

@@ -10,6 +10,8 @@ export function FieldRow(props: {
   hint?: ReactNode;
   /** What the field does: listed in its row's (or card's) ⓘ help sheet. */
   help?: string;
+  /** A Checks marker (an `IssueMarker`) before the label: the field has a problem; its text and fixes are in Checks. */
+  mark?: ReactNode;
   children: (id: string) => ReactNode;
 }) {
   const id = useId();
@@ -19,9 +21,18 @@ export function FieldRow(props: {
       data-help={props.help}
       data-help-title={props.help && typeof props.label === "string" ? props.label : undefined}
     >
-      <label className="ui-field-label" htmlFor={id}>
-        {props.label}
-      </label>
+      {props.mark ? (
+        <span className="ui-field-label-marked">
+          {props.mark}
+          <label className="ui-field-label" htmlFor={id}>
+            {props.label}
+          </label>
+        </span>
+      ) : (
+        <label className="ui-field-label" htmlFor={id}>
+          {props.label}
+        </label>
+      )}
       {props.children(id)}
       {props.hint && <p className="ui-field-hint">{props.hint}</p>}
     </div>

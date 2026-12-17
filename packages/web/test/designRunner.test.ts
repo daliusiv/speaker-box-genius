@@ -31,7 +31,7 @@ const louder: AppState = { ...S, power: S.power * 2 };
 test("designs in a worker: the same as on the page, after structuredClone both ways", () => {
   const w = new FakeWorker();
   const r = new DesignsRunner(() => w);
-  let got: ReturnType<typeof runDesigns> | null = null;
+  let got = null as ReturnType<typeof runDesigns> | null;
   assert.equal(r.request(S, solved, (d) => (got = d), () => assert.fail("failed")), true);
   w.answer();
   const here = runDesigns(S, solved);
@@ -53,7 +53,7 @@ test("designs in a worker: only the newest request's reply is used; cancel drops
   r.request(S, solved, () => seen.push("old"), () => seen.push("old failed"));
   r.request(louder, solved, () => seen.push("new"), () => seen.push("new failed"));
   w.answer(0); // late reply to the first: ignored
-  assert.deepEqual(seen, []);
+  assert.deepEqual(seen, [] as string[]);
   w.answer(1);
   assert.deepEqual(seen, ["new"]);
   w.answer(1); // a reply is used once
@@ -115,4 +115,58 @@ test("designs in a worker: open-baffle frames are left out of the page's quick r
   );
   assert.equal(withoutSlowBoxes(S), null, "nothing to leave out without a frame");
   assert.equal(withoutSlowBoxes({ ...s, designs: s.designs.map((d) => (d.id === "f1" ? { ...d, on: false } : d)) }), null, "a frame switched off doesn't count");
+});
+
+test("designs in a worker: a worker that fails to load hands the request in flight back to the page, and later runs stay here", () => {
+  const w = new FakeWorker() as FakeWorker & { onerror?: WorkerLike["onerror"] };
+  const r = new DesignsRunner(() => w);
+  const seen: string[] = [];
+  assert.equal(r.request(louder, solved, () => seen.push("ok"), () => seen.push("here")), true);
+  // The worker's file didn't load (offline, a stale deploy): no reply ever comes, only an error.
+  let prevented = false;
+  w.onerror?.({ preventDefault: () => (prevented = true) });
+  assert.deepEqual(seen, ["here"]);
+  assert.equal(prevented, true);
+  assert.equal(w.terminated, true);
+  assert.equal(r.ready(), false);
+  assert.equal(r.request(S, solved, () => seen.push("ok"), () => seen.push("here")), false);
+});
+
+test("#1322: a burst of requests runs the first and the last only; the worker never gets the ones between", () => {
+  const w = new FakeWorker();
+  const r = new DesignsRunner(() => w);
+  const seen: string[] = [];
+  const states = [1, 2, 3, 4, 5].map((k) => ({ ...S, power: S.power * k }));
+  states.forEach((s, k) => r.request(s, solved, () => seen.push(`ok ${k}`), () => seen.push(`failed ${k}`)));
+  // Only the first went: the others waited, each replacing the one before.
+  assert.equal(w.inbox.length, 1);
+  w.answer(0); // the first's answer is out of date: the newest is sent instead
+  assert.deepEqual(seen, [] as string[]);
+  assert.equal(w.inbox.length, 2);
+  assert.equal(w.inbox[1]!.s.power, states[4]!.power);
+  w.answer(1);
+  assert.deepEqual(seen, ["ok 4"]);
+  // Free again: the next request goes at once.
+  r.request(S, solved, () => seen.push("again"), () => seen.push("again failed"));
+  assert.equal(w.inbox.length, 3);
+  // Cancel drops what's waiting too.
+  r.request(louder, solved, () => seen.push("dropped"), () => seen.push("dropped failed"));
+  r.cancel();
+  w.answer(2);
+  assert.equal(w.inbox.length, 3, "nothing sent after a cancel");
+  assert.deepEqual(seen, ["ok 4"]);
+  r.request(S, solved, () => seen.push("after"), () => {});
+  assert.equal(w.inbox.length, 4, "the worker is free after the cancelled one's answer");
+  w.answer(3);
+  assert.deepEqual(seen, ["ok 4", "after"]);
+});
+
+test("#1322: a worker that fails while a request waits hands the waiting one to the page", () => {
+  const w = new FakeWorker() as FakeWorker & { onerror?: WorkerLike["onerror"] };
+  const r = new DesignsRunner(() => w);
+  const seen: string[] = [];
+  r.request(S, solved, () => seen.push("first"), () => seen.push("first here"));
+  r.request(louder, solved, () => seen.push("second"), () => seen.push("second here"));
+  w.onerror?.({ preventDefault: () => {} });
+  assert.deepEqual(seen, ["second here"]);
 });

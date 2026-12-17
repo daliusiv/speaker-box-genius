@@ -21,7 +21,7 @@ test("a new open baffle is a flat 45 × 100 cm board, the driver centred and 35 
   assert.equal(d.kind, "ob");
   assert.equal(d.name, "Open baffle");
   assert.deepEqual([d.frame, d.w_cm, d.h_cm, d.x_cm, d.y_cm, d.t_cm, d.depth_cm], ["flat", 45, 100, 22.5, 35, 1.8, 30]);
-  assert.equal(KIND_COLORS.ob[0], "#f59e0b");
+  assert.equal(KIND_COLORS.ob[0], "#dba945");
 });
 
 test("engine input: the board's sizes; a frame adds its depth", () => {

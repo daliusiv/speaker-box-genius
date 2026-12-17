@@ -1,0 +1,9 @@
+/*
+ * The whole app failed (#1211): its one notice, centred near the top. Placement only; tokens only (Stylelint).
+ */
+.app-fallback {
+  display: grid;
+  grid-template-columns: minmax(0, 36rem);
+  justify-content: center;
+  padding: var(--space-12) var(--space-4);
+}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { solveTs, type TsValues } from "@sbg/engine";
-import { changedFields, changedPrParams, changedText, modification, prModification, resetDriver, sourceFor } from "../src/driverOrigin.ts";
+import { changedFields, changedPrParams, changedText, modification, otherDriver, prModification, resetDriver, sourceFor } from "../src/driverOrigin.ts";
 import { withDriver } from "../src/assistant.ts";
 import { asCompare, decodeState, DEFAULT_STATE, encodeState, encodeStateShort, decodeStateAny, newDesign, swapCompare, type AppState, type PrDesign } from "../src/state.ts";
 import { EDITED } from "../src/driverName.ts";
@@ -121,4 +121,13 @@ test("the edited line names what changed", () => {
   assert.equal(changedText(["T/S"]), "T/S was edited");
   assert.equal(changedText(["T/S", "Xmax"]), "T/S and Xmax were edited");
   assert.equal(changedText(["T/S", "Xmax", "Pe"]), "T/S, Xmax and Pe were edited");
+});
+
+test("undo of a paste shows another driver, so the paste's report goes with it; undo of a box edit keeps it (#1254 T-015)", () => {
+  const before = withDriver(DEFAULT_STATE, driver);
+  const pasted: AppState = { ...before, driverName: "Pasted driver", driverOrigin: undefined, ts: { ...before.ts, fs: 40 } };
+  // Undo goes from the pasted driver back to the database one: another driver.
+  assert.equal(otherDriver(pasted, before), true);
+  // Undo of a change that left the driver as it was (the box): the same driver.
+  assert.equal(otherDriver({ ...pasted, power: 50 } as typeof pasted, pasted), false);
 });

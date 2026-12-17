@@ -142,5 +142,5 @@ export function dipoleEq(s: AppState, solved: SolveResult, id: string): { eq: Eq
   const tooLoud = overAlready && bareLimits
     ? ` At ${driveAt(s, 1)} the board is already past ${PAST[bareLimits.over[0]!] ?? "a limit"} without EQ, so the shelf isn't fitted to the limits: set the drive below ${driveAt(s, bareLimits.safeScale)} and add the Dipole EQ again.`
     : "";
-  return { eq, note: `Dipole EQ for ${d.name}: ${parts.join(" and ")} (Signal → EQ).${cutBack}${tooLoud}` };
+  return { eq, note: `Dipole EQ for ${d.name}: ${parts.join(" and ")} (System → Input → EQ).${cutBack}${tooLoud}` };
 }

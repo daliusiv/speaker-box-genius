@@ -13,8 +13,8 @@ const cm = (x: number) => Number(x.toFixed(1)).toString();
 export function baffleLine(s: AppState): string {
   const g = baffleGeometry(s);
   if (!g) return "Baffle: type its size in the window.";
-  const from = s.baffle.fromBox && s.volume.shape === "box" ? "the box's front" : "typed in Baffle step";
-  return `Baffle: ${cm(g.width * 100)} × ${cm(g.height * 100)} cm, ${from}; driver ${cm(g.x * 100)} cm from left, ${cm(g.y * 100)} cm from top. You can change it in the window.`;
+  const from = s.volume.shape === "box" ? "the box's front" : "typed in the window";
+  return `Baffle: ${cm(g.width * 100)} × ${cm(g.height * 100)} cm, ${from}; driver ${cm(g.x * 100)} cm from left, ${cm(g.y * 100)} cm from top. ${s.volume.shape === "box" ? "The size follows Build; the place can be changed in the window." : "You can change it in the window."}`;
 }
 
 export const baffleFrdFormat: ExportFormat = {

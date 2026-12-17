@@ -10,7 +10,7 @@ test("with cabin gain the summary keeps the box's own F3 and adds the F3 in the 
   const on = runDesigns(car, solveDriver(car));
   for (const [i, d] of on.entries()) {
     assert.equal(d.result.summary.f3, off[i]!.result.summary.f3, "the box's own F3 doesn't change");
-    assert.ok(d.f3Room === null || d.f3Room < d.result.summary.f3!, `${d.label}: in the car ${d.f3Room} vs ${d.result.summary.f3}`);
+    assert.ok(d.f3Room === null || d.f3Room! < d.result.summary.f3!, `${d.label}: in the car ${d.f3Room} vs ${d.result.summary.f3}`);
   }
 });
 

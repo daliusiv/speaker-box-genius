@@ -6,12 +6,17 @@
  * Kept: the colour tokens (custom properties) of `:root`, and every rule (top level or inside an
  * @media block) whose selectors name only classes the drawn charts use: so a rule for a new part
  * of a chart comes along by itself, and the app's layout rules (tabs, panels, editing) don't.
+ * The size tokens those rules use (--text-*, --space-*, …) come from packages/web/src/ui/tokens.css
+ * and are set on the legend only: without them it falls back to the page's own text size, with no
+ * padding. Titles, the hover box and the frame keep the website's own sizes.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const STYLES = join(dirname(fileURLToPath(import.meta.url)), "..", "packages", "web", "src", "styles.css");
+const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "packages", "web", "src");
+const STYLES = join(SRC, "styles.css");
+const TOKENS = join(SRC, "ui", "tokens.css");
 
 /** Rules about the app's controls around a chart, even where the guide's markup shares a class. */
 const APP_ONLY = /\.chart-tabs|\.editing|\.handle|\.unit-switch|\.chip|\.edit-|\.flash|\.chart-readout|\[data-forum/;
@@ -78,8 +83,21 @@ export function chartCss(css: string, used: Set<string>): string {
   return out.join("\n").replace(/\s*\n\s*/g, "\n");
 }
 
-let source: string | null = null;
-/** The app's styles for these chart drawings (`html`: the drawn charts). */
+/** The `:root` values in `tokens` that `css` uses, set on the charts' legends ("" when it uses none). */
+function usedTokens(css: string, tokens: string): string {
+  const root = blocks(tokens).find((b) => b.head === ":root")?.body ?? "";
+  const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]!));
+  const vars = root
+    .split(";")
+    .map((d) => d.trim())
+    .filter((d) => used.has(d.split(":")[0]!.trim()));
+  return vars.length ? `.legend-wrap{${vars.join(";")}}\n` : "";
+}
+
+let source: { styles: string; tokens: string } | null = null;
+/** The app's styles for these chart drawings (`html`: the drawn charts), with the size tokens their legends use. */
 export function appChartCss(html: string): string {
-  return chartCss((source ??= readFileSync(STYLES, "utf8")), classesIn(html));
+  source ??= { styles: readFileSync(STYLES, "utf8"), tokens: readFileSync(TOKENS, "utf8") };
+  const css = chartCss(source.styles, classesIn(html));
+  return usedTokens(css, source.tokens) + css;
 }

@@ -1,29 +1,44 @@
 name: CI
 
+# Draft pull requests and PRs labelled `wip` run only the affected test files (fast feedback while
+# work is in progress); the job then reports as `check (wip)`. Marking a PR ready for review,
+# removing `wip` (that alone starts the run, no push needed), every other PR, and main run the full
+# suite as `check`, the job merges need. Removing any other label starts a run whose job is skipped
+# (GitHub can't filter events by label name). A skipped job's name isn't evaluated, so it shows the
+# expression, never plain `check`, and can't pass for the merge gate.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
   push:
     branches: [main]
+  # The data importers start it on their pull request's branch (their own PRs start no CI).
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its run still going; pushes to main each run to the end.
+# A new push to a pull request (or removing `wip`) cancels its run still going; pushes to main each
+# run to the end. Removing another label gets a group of its own so it can't cancel a real run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ (github.event.action == 'unlabeled' && github.event.label.name != 'wip') && github.run_id || github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    name: ${{ (github.event.action == 'unlabeled' && github.event.label.name != 'wip') && 'check (label change)' || (github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'wip')) && 'check (wip)' || 'check' }}
+    if: github.event.action != 'unlabeled' || github.event.label.name == 'wip'
     # Private dev repo: the self-hosted runner. The public mirror (this file is synced there)
     # stays on GitHub's runners, so fork PRs never run on our machine.
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          # The PR merge commit and its first parent (the base), so a draft can diff its changes.
+          fetch-depth: 2
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           # GitHub's runners download the pnpm store; a self-hosted runner keeps its own on disk
@@ -49,15 +64,60 @@ jobs:
       - name: Validate driver database
         run: pnpm validate:db
 
+      # Typecheck and lint read only the sources, so they run alongside the tests (#1201): the tests'
+      # longest file keeps one core busy for minutes while the others sit idle. Their own steps below
+      # wait for them and fail as before. The build stays after the tests (the MCP bundle test reads it).
+      - name: Start typecheck and lint in the background
+        id: background
+        run: |
+          # `set +e` in each subshell: run steps use `bash -e`, which would end the subshell before it writes the exit file.
+          (set +e; pnpm typecheck > "$RUNNER_TEMP/typecheck.log" 2>&1; echo $? > "$RUNNER_TEMP/typecheck.exit") &
+          (set +e; pnpm lint > "$RUNNER_TEMP/lint.log" 2>&1; echo $? > "$RUNNER_TEMP/lint.exit") &
+
       - name: Tests
         # Node's default is one file fewer than the cores; the files are independent, use them all.
-        run: pnpm test --test-concurrency=$(nproc)
+        # Draft or `wip` PR: only the files its changes reach (scripts/test.ts). Otherwise: all.
+        env:
+          WIP: ${{ github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'wip') }}
+        run: |
+          if [ "$WIP" = "true" ]; then
+            pnpm test:affected --base HEAD^1 --test-concurrency=$(nproc)
+          else
+            pnpm test --test-concurrency=$(nproc)
+          fi
 
+      # Started before the tests: wait for each, show its output, and pass on its exit code.
       - name: Typecheck
-        run: pnpm typecheck
+        if: ${{ !cancelled() && steps.background.outcome == 'success' }}
+        # A guard: the background job always writes its exit file (in minutes at most).
+        timeout-minutes: 15
+        run: |
+          until [ -f "$RUNNER_TEMP/typecheck.exit" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/typecheck.log"
+          exit "$(cat "$RUNNER_TEMP/typecheck.exit")"
 
       - name: Lint (tokens fresh, Stylelint on src/ui and migrated styles)
-        run: pnpm lint
+        if: ${{ !cancelled() && steps.background.outcome == 'success' }}
+        # A guard: the background job always writes its exit file (in minutes at most).
+        timeout-minutes: 15
+        run: |
+          until [ -f "$RUNNER_TEMP/lint.exit" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/lint.log"
+          exit "$(cat "$RUNNER_TEMP/lint.exit")"
+
+      - name: Code structure (codeint diff against the base)
+        # Pull requests only: compares the PR with its base (HEAD^1 of the merge commit) and writes
+        # the report to the job summary. Only a new import cycle fails it (codeint.jsonc); every
+        # other Metric is reported. Exit 2 is codeint itself failing: a warning, not a red check.
+        if: github.event_name == 'pull_request'
+        run: |
+          set +e
+          pnpm exec codeint diff HEAD^1 --format markdown --output codeint.md
+          code=$?
+          set -e
+          [ -f codeint.md ] && cat codeint.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = "2" ]; then echo "::warning::codeint could not run (exit 2); see the log"; exit 0; fi
+          exit "$code"
 
       - name: Build
         # The database bundle and the app. The site pages (`pnpm build:site`) are already built by
@@ -69,3 +129,69 @@ jobs:
           pnpm mcp:build
           pnpm --filter @sbg/mcp exec mcpb validate dist/mcpb/manifest.json
           node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/mcp/test/bundle.test.ts
+
+  # Bug-fix PRs (titles starting `[bug]`, `[build]` or `[follow-up]`): do their new tests fail on the
+  # code before the change? `pnpm proof` (scripts/proof.ts) runs them on the base (HEAD^1 of the
+  # merge commit) and the table goes into one `## Regression proof` comment, updated on each run.
+  # It never fails CI: the PM review reads it. Dev repo only: the public mirror's fork PRs get no
+  # write token. The title is matched in `if:`, never pasted into a script.
+  proof:
+    name: proof
+    needs: check
+    if: >-
+      github.event_name == 'pull_request' && github.event.repository.private &&
+      (github.event.action != 'unlabeled' || github.event.label.name == 'wip') &&
+      !github.event.pull_request.draft && !contains(github.event.pull_request.labels.*.name, 'wip') &&
+      (startsWith(github.event.pull_request.title, '[bug]') ||
+       startsWith(github.event.pull_request.title, '[build]') ||
+       startsWith(github.event.pull_request.title, '[follow-up]'))
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Keep the pnpm store on the runner
+        run: echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Run pnpm proof and post the table
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          pnpm --silent proof --base HEAD^1 --head HEAD > proof.md 2> proof.log
+          code=$?
+          set -e
+          case "$code" in
+            0|1) ;;
+            *) { echo "## Regression proof"; echo; echo "\`pnpm proof\` could not run (exit $code):"; echo; echo '```'; tail -n 20 proof.log; echo '```'; } > proof.md ;;
+          esac
+          if ! grep -q '^## Regression proof' proof.md; then
+            { printf '## Regression proof\n\n'; cat proof.md; } > proof.tmp
+            mv proof.tmp proof.md
+          fi
+          printf '\n\n<sub>Run by CI on %s; never fails CI.</sub>\n<!-- pnpm-proof -->\n' "${SHA:0:8}" >> proof.md
+          cat proof.md >> "$GITHUB_STEP_SUMMARY"
+          id=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pnpm-proof -->"))) | .id' | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@proof.md --jq .html_url
+          else
+            gh api "repos/$GH_REPO/issues/$PR/comments" -F body=@proof.md --jq .html_url
+          fi

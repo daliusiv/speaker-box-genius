@@ -18,6 +18,16 @@
     "xmax_mm": 5.46,
     "pe_w": 40
   },
+  "physical": {
+    "frame_od_mm": 152.2,
+    "bolt_circle_mm": 140,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 5.1,
+    "depth_mm": 61.3,
+    "depth_overall_mm": 71,
+    "vc_mm": 25.7,
+    "weight_kg": 1.06
+  },
   "sources": [
     {
       "kind": "datasheet",

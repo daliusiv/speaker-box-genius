@@ -76,7 +76,7 @@ test("open baffle calculator: the Dipole EQ wins bass back, keeps the cone withi
   assert.ok(r1.chart.eq.every((e) => e.target === "d2"));
   assert.equal(r1.designs.find((d) => d.design.id === "d3")!.dash, WALL_DASH);
   // Open in the simulator: the board and its EQ survive the link.
-  const back = await decodeState(await encodeState(r1.open));
+  const back = (await decodeState(await encodeState(r1.open)))!;
   assert.equal(back.designs.length, 1);
   const d = back.designs[0]!;
   assert.ok(d.kind === "ob" && d.w_cm === 45 && d.h_cm === 100 && d.x_cm === 22.5 && d.y_cm === 35 && d.frame === "flat");

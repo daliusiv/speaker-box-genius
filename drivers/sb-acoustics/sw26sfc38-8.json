@@ -16,20 +16,40 @@
     "xmax_mm": 3.5,
     "pe_w": 80
   },
+  "physical": {
+    "vc_mm": 38.5,
+    "weight_kg": 0.94,
+    "frame_od_mm": 265,
+    "cutout_mm": 230,
+    "bolt_circle_mm": 250,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 5.3,
+    "flange_mm": 3.5,
+    "depth_mm": 70.75,
+    "depth_overall_mm": 74.3,
+    "magnet_od_mm": 78
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/10%e2%80%b3-sw26sfc38-8-paper/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2023/06/10in-SW26SFC38-8.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "Xmax 3.5 mm is half the published linear coil travel (7 mm peak to peak)."
+  "notes": "Xmax 3.5 mm is half the published linear coil travel (7 mm peak to peak).",
+  "traced": {
+    "url": "https://sbacoustics.com/wp-content/uploads/2023/06/10in-SW26SFC38-8.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-536.848.hBoAAAAAAAACAQIBAAAAAAACAAABAgAAAAABAgECAAECAAACAAACAQAAAAIBAgABAAIBAgIBAAACAQAAAQIAAgECAQAAAAACAAEBAAAAAAEEAQAAAwIBAAEAAgAAAQAAAwAAAAECAQIAAQEAAAIBAAAAAAIAAQAAAgEEAAACAAAABAAAAgEEAAECAAIAAAECAAIAAAABAgECAQAAAAECAAIBAgEAAQAAAAACAAEAAQQAAAEAAQAAAQAAAAECAQIDAgEBAgAAAQIAAAICAAAAAAACAAIAAAIBAAIAAgECAAIBAQIBAgABAQIBAQEAAAAAAAMBAAEBAgEBAAECAAAEAgIABAQAAAQAAAEBAAEAAAEBAgMAAgECAQAAAAICAQICAQQAAgQBBAABAAAAAQADAAEAAQEAAAEBAgECAQEAAgICAgAAAAEAAAAAAwIBBAEEAAACBAYCAgQBAAUAAwMABQMDAQIAAgQACAAAAAEAAwIDAAEEAAQAAAQAAgACBQABAQABAQMAAAAAAAIBAgEAAQICAgEGAQIAAQABAgEAAAEAAgAAAwIGAgIGAAYCAwEBAAkAAQEAAgACAgACAAABAwABAAACAgABAgMAAQcABAAEAgAAAAIAAAECAQIAAAEAAAIABAEEAgICAgAAAgEDAAMBAAMAAQIBAAIAAQACAAIAAAAAAAEAAQEAAwIAAAQCAgAAAgQBAAABAgEAAAACAQIBAgEAAgMCAQAAAAAAAAIAAQIBAAACAAAAAAIBAAIAAAIAAAECAQIAAgAAAQICAQAABAIAAgIAAgIABQMCAQMBBQkDBQkDBQcBAwEABwMIBAABCBYMFg4MAgYAAgABAwcCAgMDAQIBAwEAAQEAAAEAAQABAQEDAQMBAwABAgECAQACAgECAAIAAAECAAIBAgECAQIAAAAAAgQBBgIABAACAQMAAAABAAACAgEAAQEABQMFAAABAQIBAAgAAgQCBAIBAgULBw0JAxETAQsOGg4QEggCAQEBBgYKCgwGBAIAAQ0NAQEEAgAIAgAEAQUBBQUACQIBAAABAwALAAkDBwQCAAAAAgEAAQIUCggKAgwBAQEBAAMCBQAFAQMJAwUDAw0AAAQABgQEAAIFAQIHAQEA",
+    "measured_on": "iec-baffle"
+  }
 }

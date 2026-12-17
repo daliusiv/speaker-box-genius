@@ -1,5 +1,5 @@
 /**
- * Baffle FRD: a driver's half-space curve (.frd) put on the baffle from Signal → Baffle step,
+ * Baffle FRD: a driver's half-space curve (.frd) put on the baffle from a way's Baffle FRD… in System,
  * saved back as an .frd for a crossover tool. The maths is in the engine (frd.ts, baffle.ts);
  * this file reads the file, names the downloads and checks the driver fits on the baffle.
  */

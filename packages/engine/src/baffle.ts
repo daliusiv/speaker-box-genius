@@ -86,35 +86,77 @@ function sourcePoints(b: Baffle): [number, number][] {
  */
 export function baffleTransfer(freqs: ArrayLike<number>, b: Baffle): { re: Float64Array; im: Float64Array } {
   if (!(b.width > 0 && b.height > 0)) throw new Error("Baffle size must be positive");
+  // The same baffle on the same frequencies is asked for again and again (every way of a speaker
+  // on every re-render, switching ways, the baffle sheets): remember the last few. Callers only read.
+  let h = 0;
+  for (let i = 0; i < freqs.length; i++) h = (h * 31 + freqs[i]! * 1e6) % 4294967291;
+  const key = `${b.width}|${b.height}|${b.x}|${b.y}|${b.sd_cm2 ?? ""}|${b.distance ?? ""}|${b.c ?? ""}|${freqs.length}|${freqs[0]}|${freqs[freqs.length - 1]}|${h}`;
+  const hit = TRANSFERS.get(key);
+  if (hit) {
+    // Most recently used last.
+    TRANSFERS.delete(key);
+    TRANSFERS.set(key, hit);
+    return hit;
+  }
+  const out = transferOf(freqs, b);
+  TRANSFERS.set(key, out);
+  if (TRANSFERS.size > TRANSFER_CACHE) TRANSFERS.delete(TRANSFERS.keys().next().value!);
+  return out;
+}
+
+/** How many baffle transfers baffleTransfer keeps (a 5-way speaker's ways on two frequency grids, with room). */
+const TRANSFER_CACHE = 48;
+const TRANSFERS = new Map<string, { re: Float64Array; im: Float64Array }>();
+
+function transferOf(freqs: ArrayLike<number>, b: Baffle): { re: Float64Array; im: Float64Array } {
   const r = b.distance ?? 1;
   const c = b.c ?? 343;
-  const sources = sourcePoints(b).map(([sx, sy]) => {
+  // Every source point's edges in two flat arrays, source after source (#1304: the inner loop is
+  // most of System's first open; typed arrays with no objects in it take about half the time, and
+  // the sums run in the same order, so the result is the same to the last bit).
+  const points = sourcePoints(b);
+  const lists = points.map(([sx, sy]) => {
     // Keep each source point on the baffle.
     const x = Math.min(b.width - 1e-4, Math.max(1e-4, sx));
     const y = Math.min(b.height - 1e-4, Math.max(1e-4, sy));
-    return edges(b, x, y).map((e) => {
-      const R = Math.sqrt(e.d * e.d + r * r);
-      return { w: (e.w * r) / R, path: e.d + R - r };
-    });
+    return edges(b, x, y);
   });
+  const total = lists.reduce((t, l) => t + l.length, 0);
+  const w = new Float64Array(total);
+  const path = new Float64Array(total);
+  const ends = new Int32Array(lists.length);
+  let at = 0;
+  lists.forEach((list, j) => {
+    for (const e of list) {
+      const R = Math.sqrt(e.d * e.d + r * r);
+      w[at] = (e.w * r) / R;
+      path[at] = e.d + R - r;
+      at++;
+    }
+    ends[j] = at;
+  });
+  const n = lists.length;
   const outRe = new Float64Array(freqs.length);
   const outIm = new Float64Array(freqs.length);
   for (let i = 0; i < freqs.length; i++) {
     const k = (2 * Math.PI * freqs[i]!) / c;
     let re = 0;
     let im = 0;
-    for (const edgesOf of sources) {
+    let e = 0;
+    for (let j = 0; j < n; j++) {
       let dr = 0;
       let di = 0;
-      for (const e of edgesOf) {
-        dr += e.w * Math.cos(k * e.path);
-        di -= e.w * Math.sin(k * e.path);
+      const end = ends[j]!;
+      for (; e < end; e++) {
+        const kp = k * path[e]!;
+        dr += w[e]! * Math.cos(kp);
+        di -= w[e]! * Math.sin(kp);
       }
       re += 1 - 0.5 * dr;
       im += -0.5 * di;
     }
-    outRe[i] = re / sources.length;
-    outIm[i] = im / sources.length;
+    outRe[i] = re / n;
+    outIm[i] = im / n;
   }
   return { re: outRe, im: outIm };
 }

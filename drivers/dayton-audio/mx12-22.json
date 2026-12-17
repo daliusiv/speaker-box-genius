@@ -20,23 +20,46 @@
   },
   "physical": {
     "cutout_mm": 284,
+    "depth_overall_mm": 197.6,
+    "frame_od_mm": 315.7,
+    "vc_mm": 63.5,
+    "weight_kg": 12.27,
+    "bolt_holes": 8,
+    "materials": {
+      "cone": "composite",
+      "surround": "rubber",
+      "frame": "stamped"
+    },
     "depth_mm": 197.6
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/MX12-22_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1792/mx12-22-12-max-x-high-excursion-dvc-subwoofer-2-ohms-per-coil",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-166--dayton-audio-mx12-22-spec-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
   "status": "community",
   "voice_coils": 2,
-  "ts_wiring": "series"
+  "ts_wiring": "series",
+  "traced": {
+    "url": "https://www.daytonaudio.com/images/resources/295-166--dayton-audio-mx12-22-spec-sheet.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-578.713.vBYTAAUGBgAGAgYEAAIEAgAAAAQCAQAACAEFAAADAQMDAwkAAgMAAAAIAAQCAgIBAQIEAQACBAAAAQAEAgABAQIDAAMAAQUAAAABAgACAgQAAQABAAAAAAAAAgICAAEAAgEAAAIAAQAAAgIBAgAAAgIFAQIEAAUCAAQBAQEBAAEAAAAAAAAAAAACAAQCAgIBAQABAAABAAACAAEAAAABAAIAAgIBAAADAAEBAAEABAAAAAAAAAAAAAAAAAACAgICBAEDAAEAAgADAAABAAAAAAAAAAAAAAAAAAAAAAACAAQCBQABAQADBgAAAAICAQAAAQAAAAAEAQEDAgIAAAEDAgAAAAECAgIBAQAEAAAAAQIDAgEEAAAAAAAAAAEBAgAAAgABAAEDAQAEAgQBAQIAAgIABAUAAQMEAgEBAgEEAQADBAAAAQIAAAEAAQIBBAECAgAAAQMAAAQCAAAAAAACAgADAAAAAQABAgAAAQAAAQYABAECAwAAAQABAgAAAAMGAAAAAQIBAQIAAAABAgAAAAECAgECAAAAAAAAAAEAAQYCAQEBAQABAgECAAADBAACAAADBAIBAQAEAQIAAAAAAQMAAQADAgACAgECBgIAAgQEBQEEAAEABQADAQIABQUCAgEAAwMEBAIBAQACBAUBBgQAAAQEAgQIBgEAAwMGAgMBAAABAAADAgEBAAEBAgEABAAEAQEAAgQCAwAABAMBAQIBAgEBAAEAAQABAgICAgICAgICAAQEBQMBBAMBAAACBgEDAAAEAgUBAgIBAQEBAQEAAQcDAwACAgcHBAYDAAEBAgADAwoGAQAEBAABAAUEAAECAwUKAgUBAggBAgIAAAQBAAMBAgIBAQIAAgEAAgIBAgMGAgADAgADAAEBAAQBAQADCAQCAgACAAACAAIAAAQBAgABAgEAAQAAAAADAQEDAQEFEQIACQML"
+  }
 }

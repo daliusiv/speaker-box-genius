@@ -164,7 +164,15 @@ export interface RunCheck {
   known: string | null;
 }
 
+const runRunCaseCache = new Map<RunCase, RunCheck[]>();
+/** runRunCase, run once per case in a process: the tests and the validation report share each run (read it, don't change it). */
 export function runRunCase(c: RunCase): RunCheck[] {
+  let r = runRunCaseCache.get(c);
+  if (!r) runRunCaseCache.set(c, (r = runRunCaseUncached(c)));
+  return r;
+}
+
+function runRunCaseUncached(c: RunCase): RunCheck[] {
   const p = loadRunProject(c.id);
   const s = runSetup(p);
   const fs = [...new Set(c.readings.map((r) => r.f))].sort((a, b) => a - b);

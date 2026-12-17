@@ -1,0 +1,49 @@
+{
+  "brand": "SB Acoustics",
+  "model": "SB21RDC-C000-4",
+  "type": "tweeter",
+  "form": "ring-radiator",
+  "nominal_ohms": 4,
+  "ts": {
+    "fs": 760,
+    "qms": 2.54,
+    "qes": 1.64,
+    "re": 3.1,
+    "sd_cm2": 4.6,
+    "qts": 1,
+    "le_mh": 0.04,
+    "bl": 1.5,
+    "mms_g": 0.25,
+    "xmax_mm": 0.5,
+    "pe_w": 40
+  },
+  "physical": {
+    "vc_mm": 20.4,
+    "weight_kg": 0.33,
+    "frame_od_mm": 92,
+    "bolt_circle_mm": 80,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 4.2,
+    "flange_mm": 3.3,
+    "depth_mm": 26.5,
+    "depth_overall_mm": 30.6,
+    "magnet_od_mm": 62.5,
+    "vented_pole": true
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/product/sb21rdc-c000-4/",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://sbacoustics.com/wp-content/uploads/2020/02/SB21RDC-C000-4.pdf",
+      "retrieved": "2026-12-05",
+      "note": "SB Acoustics datasheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Xmax 0.5 mm is half the published linear coil travel (1 mm peak to peak)."
+}

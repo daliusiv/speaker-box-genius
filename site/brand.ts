@@ -10,6 +10,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { designDriver, loadDb, prCandidate } from "./drivers.ts";
+import { markSvg } from "./mark.ts";
 import { findChrome, Rasterizer } from "./og.ts";
 
 const PUBLIC = join(import.meta.dirname, "..", "packages", "web", "public");
@@ -17,32 +18,49 @@ export const BRAND = {
   canvas: "#11141a",
   card: "#1a1e26",
   border: "#282d37",
-  cabinet: "#222634",
-  dot: "#8e96aa",
   fg: "#e6e9ef",
   muted: "#8b93a3",
   accent: "#4ed7e9",
   draw: "#fb923c",
-  ring: "#f97316",
 };
+/** The app canvas (packages/web/src/styles.css --bg) and the manifest's background_color. */
+const APP_BG = "#10141b";
 const FONT = "Inter, 'Segoe UI', Roboto, 'DejaVu Sans', Arial, sans-serif";
 
+const stops = (from: string, to: string) => `<stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/>`;
+const SHADES = `<defs>
+<linearGradient id="logo-card" x1="0" y1="0" x2="0" y2="1">${stops("#2c3447", "#1b202c")}</linearGradient>
+<linearGradient id="logo-cabinet" x1="0" y1="0" x2="0.5" y2="1">${stops("#4c546c", "#2b3043")}</linearGradient>
+<linearGradient id="logo-edge" x1="0" y1="0" x2="0" y2="1">${stops("#7c86a3", "#3a4056")}</linearGradient>
+<linearGradient id="logo-ring" x1="0" y1="0" x2="0" y2="1">${stops("#ff8d33", "#f0640a")}</linearGradient>
+<linearGradient id="logo-cone" x1="0" y1="0" x2="0" y2="1">${stops("#11141c", "#353c50")}</linearGradient>
+<radialGradient id="logo-dome" cx="0.38" cy="0.3" r="0.8">${stops("#f1f4f9", "#99a2b6")}</radialGradient>
+<radialGradient id="logo-shadow"><stop offset="0.55" stop-color="#05070a" stop-opacity="0.65"/><stop offset="1" stop-color="#05070a" stop-opacity="0"/></radialGradient>
+</defs>`;
+
 /**
- * The logo: a speaker cabinet with a tweeter and an orange woofer ring, on a card.
+ * The app icon: the same speaker with soft shading, on a card, for large sizes.
  * `inset` shrinks the drawing for maskable icons (whose edges get cropped to any shape);
  * `rounded` gives the card rounded corners (off for iOS, which rounds it itself).
+ * `card` replaces the card's shading with one colour: the maskable icon uses the app background
+ * (the manifest's background_color), since Android's start screen shows it unmasked on that colour.
  */
-export function logoSvg(size: number, o: { rounded?: boolean; inset?: number } = {}): string {
+export function logoSvg(size: number, o: { rounded?: boolean; inset?: number; card?: string } = {}): string {
   const k = (1 - (o.inset ?? 0)) * (size / 512);
   const off = (size - 512 * k) / 2;
   const r = o.rounded === false ? 0 : 112 * (size / 512);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-<rect width="${size}" height="${size}" rx="${r}" fill="${BRAND.card}"/>
-<g transform="translate(${off} ${off}) scale(${k})">
-<rect x="136" y="84" width="240" height="344" rx="26" fill="${BRAND.cabinet}"/>
-<circle cx="256" cy="168" r="32" fill="${BRAND.dot}"/>
-<circle cx="256" cy="310" r="80" fill="none" stroke="${BRAND.ring}" stroke-width="26"/>
-<circle cx="256" cy="310" r="30" fill="${BRAND.dot}"/>
+${SHADES}
+<rect width="${size}" height="${size}" rx="${r}" fill="${o.card ?? "url(#logo-card)"}"/>
+<g transform="translate(${off} ${off}) scale(${k}) translate(256 256) scale(0.94) translate(-256 -254)">
+<ellipse cx="256" cy="440" rx="158" ry="36" fill="url(#logo-shadow)"/>
+<rect x="117.5" y="55.5" width="277" height="397" rx="40" fill="url(#logo-cabinet)" stroke="url(#logo-edge)" stroke-width="3"/>
+<circle cx="256" cy="141" r="51" fill="#1a1e28"/>
+<circle cx="256" cy="141" r="37" fill="url(#logo-dome)"/>
+<circle cx="256" cy="317" r="112" fill="#151922"/>
+<circle cx="256" cy="317" r="92" fill="none" stroke="url(#logo-ring)" stroke-width="32"/>
+<circle cx="256" cy="317" r="69" fill="url(#logo-cone)"/>
+<circle cx="256" cy="317" r="35" fill="url(#logo-dome)"/>
 </g>
 </svg>`;
 }
@@ -120,10 +138,12 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
     const png = (svg: string, size: number) => r.image(svg, { width: size, height: size, format: "png" });
     writeFileSync(join(PUBLIC, "icons", "icon-512.png"), await png(logoSvg(512), 512));
     writeFileSync(join(PUBLIC, "icons", "icon-192.png"), await png(logoSvg(192), 192));
-    writeFileSync(join(PUBLIC, "icons", "favicon-32.png"), await png(logoSvg(32), 32));
+    writeFileSync(join(PUBLIC, "icons", "favicon-32.png"), await png(markSvg(32), 32));
+    // The website header shows this one, sharp on any screen.
+    writeFileSync(join(PUBLIC, "icons", "logo.svg"), markSvg(32));
     // iOS rounds the corners itself; maskable icons get cropped to the platform's shape.
     writeFileSync(join(PUBLIC, "icons", "apple-touch-icon.png"), await png(logoSvg(180, { rounded: false }), 180));
-    writeFileSync(join(PUBLIC, "icons", "icon-maskable-512.png"), await png(logoSvg(512, { rounded: false, inset: 0.2 }), 512));
+    writeFileSync(join(PUBLIC, "icons", "icon-maskable-512.png"), await png(logoSvg(512, { rounded: false, inset: 0.25, card: APP_BG }), 512));
     writeFileSync(join(PUBLIC, "og-image.png"), await r.image(siteCardSvg(curves), { width: 1200, height: 630, format: "png" }));
     console.log("Wrote the icons and og-image.png");
   } finally {

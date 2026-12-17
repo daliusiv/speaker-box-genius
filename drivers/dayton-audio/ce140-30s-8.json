@@ -1,7 +1,7 @@
 {
   "brand": "Dayton Audio",
   "model": "CE140-30S-8",
-  "type": "woofer",
+  "type": "full-range",
   "nominal_ohms": 8,
   "size_in": 1,
   "ts": {
@@ -20,22 +20,37 @@
   },
   "physical": {
     "cutout_mm": 124.81,
+    "depth_overall_mm": 36.5,
+    "frame_od_mm": 137,
+    "vc_mm": 20,
+    "weight_kg": 0.086,
+    "bolt_holes": 4,
+    "materials": {
+      "cone": "glass-fibre",
+      "surround": "rubber"
+    },
     "depth_mm": 36.5
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1192/ce140-30s-8-1-x-5-extended-range-speaker-driver-8-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/285-145-dayton-audio-ce140-30s-8-spec-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
   "status": "community",
-  "plausibility_note": "A 1 x 5 inch racetrack driver: Sd 25.1 cm² matches its area, so the 1-inch size is its short side (checked Nov 2026)."
+  "plausibility_note": "A 1 x 5 inch racetrack driver: Sd 25.1 cm² matches its area, so the 1-inch size is its short side (checked Nov 2026).",
+  "traced": {
+    "url": "https://www.daytonaudio.com/product/1192/ce140-30s-8-1-x-5-extended-range-speaker-driver-8-ohm",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-537.949.3BAEAQQBAwIGAwAAAAAAAAAAAAACAAEAAgEBBAECAAAAAAAAAQAAAgAAAAADBAABAgAAAAEABAMAAAACAQMCBAABAgMAAQICAAEAAAIBAgEBAAACAgEBAAAAAAAAAAICAQABAAAAAgACAQEAAAQBAAEEAAEBBAADBAAAAAECAAAAAAAAAwQAAAAAAgEBAAIAAgEBBAEAAAEAAgACAQAAAAECAAECAgEAAAACAQIBAwQAAAIBAAIBAgEBAAIAAgABAAABAgAAAgECAwIAAAEAAAIAAAEAAAIBAQIAAAIAAgECAQICAgEBAAEEAQMCAgEAAAMAAgAAAAECBAEAAAABAgAAAwACAAABAgICAAECAAABAgADAQABAQIAAgACAgADAgQBAQIDAAICAQECAAAAAAEAAAAAAAAAAAICAAECAQABAgAAAQIBBAADAgABAgAAAQAAAAAAAAEBAAQCAgADAAAAAAAAAwACAgAAAAAAAAAAAAAAAAAAAAAAAQECAgAAAAAAAQMEAgAAAwIAAAIAAAAAAAAAAAAAAQECAgAAAAAAAAAAAAABAgEAAgEAAgAAAAAAAAAAAAAAAAACAAECAAABAAAAAAAAAAAABAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABBAADAAIAAQIBAgAAAgEAAAIBAgADAAICAQAAAAACAAAAAAEAAAACAAAAAQECAAAAAAEAAgECAQIBAAABAgAAAAAAAAAABAAABQQGAAMCAgAAAgABAgEAAAAAAAACAAABAgUCAgEBAgIAAwAABAECAQIBAAIBAgAAAgMBAAAAAAAAAAAAAAAAAAQAAgEAAgMCAAIBAAEBAQMGAQEAAAABAAIABAAAAAAABAABAQAAAAABAAAAAAIAAAYBAgAGAgsCAAIFAAAAAAAAAAEBAAEEAQACAQAEAQMCAQEDAgUAAAMCBAEDBAEEAAAAAgQDAAwCAAAOBAABBAEDAAMABQIDAAUCAAABAgMAAQECCQICBAAIAgIEAAIBAwMAAwMCAgcAAAAIAQACAwIAAAMABQEHAgcBBAISGA4OAQMBAQAAAwEFAQcBAAAJAQEDBQAFAQUABQAEAgoECAIABAMAAgQEBgAEAwEBAwQGCgQCAAEBBwERAAkNAwECAAgAAgADEAIEDAEMBAEABQEBAAMDAwMAAAEBAAIBAgECAgAEAAQADAMDAgACAAMAAAQBAQIDAQEBAwEDAAEBBgIEBAEAAAIEAAMAAwkCABsCEwIVBAI"
+  }
 }

@@ -43,7 +43,11 @@ export function highPassPrototype(hp: HighPass): number[][] {
 /** Complex response H(jω) of the high-pass filter at frequency f. */
 export function highPassResponse(hp: HighPass, f: number): Complex {
   // High-pass from low-pass prototype: substitute p = ωc / s, with s = jω → p = −j·fc/f
-  const p = cx(0, -hp.freq / f);
+  return prototypeAt(hp, cx(0, -hp.freq / f));
+}
+
+/** The prototype's response at p: the product of 1 / Σ aₖ·pᵏ over its sections. */
+function prototypeAt(hp: HighPass, p: Complex): Complex {
   let h = cx(1);
   for (const c of highPassPrototype(hp)) {
     let den = cx(0);
@@ -55,6 +59,15 @@ export function highPassResponse(hp: HighPass, f: number): Complex {
     h = mul(h, div(cx(1), den));
   }
   return h;
+}
+
+/**
+ * Complex response H(jω) of a low-pass of the same shapes (#1111): a subwoofer's input low-pass,
+ * the receiver's or plate amplifier's crossover. Butterworth −3 dB, Linkwitz-Riley −6 dB at `freq`.
+ */
+export function lowPassResponse(lp: HighPass, f: number): Complex {
+  // Low-pass from the same prototype: p = s / ωc, with s = jω → p = j·f/fc.
+  return prototypeAt(lp, cx(0, f / lp.freq));
 }
 
 // ---------------------------------------------------------------------------

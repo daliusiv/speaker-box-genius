@@ -179,6 +179,7 @@ export function parseWebPage(html: string, url: string): WebRow | { skip: string
   const inch = sub.match(/(\d+(?:[.,]\d+)?)\s*(?:inch|″|”|")/i)?.[1];
   const mm = sub.match(/(\d{2,3})\s*mm/)?.[1];
   const size = inch ? firstNumber(inch) : mm ? Math.round((Number(mm) / 25.4) * 2) / 2 : undefined;
+  const coneText = tech.match(/Cone material\s+(.+?)\s+(?:Mechanical resistance|Rms|Voice coil|Max\. linear)/)?.[1]?.trim();
   return {
     brand,
     model,
@@ -200,7 +201,11 @@ export function parseWebPage(html: string, url: string): WebRow | { skip: string
     xmax_mm: grab(tech, /Xmax\s+\+\/-\s*([\d.,]+)/),
     pe_w: grab(tech.replace(/(\d),(\d{3})\b/g, "$1$2"), /Power[^\d]{0,40}?(\d[\d.]*)\s*(?:\/|Watt)/),
     cutout_mm: grab(tech, /Installation diameter\s+ø\s*([\d.,]+)\s*mm/),
+    // Installation depth: behind the mounting surface, so the mounting depth.
     depth_mm: grab(tech, /Installation depth\s+([\d.,]+)\s*mm/),
+    frame_od_mm: grab(tech, /Outer diameter\s+ø\s*([\d.,]+)\s*mm/),
+    vc_mm: grab(tech, /Voice coil diameter\s+ø\s*([\d.,]+)\s*mm/),
+    ...(coneText ? { cone_material: coneText } : {}),
   };
 }
 

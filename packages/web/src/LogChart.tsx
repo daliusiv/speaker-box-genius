@@ -87,8 +87,9 @@ export interface Ribbon {
 }
 
 export { OVER_RED } from "./palette.ts";
-import { OVER_RED } from "./palette.ts";
+import { OVER_RED, curveOpacity } from "./palette.ts";
 import { InfoPopover } from "./components.tsx";
+import { Menu, type MenuItem } from "./ui/index.ts";
 import { ChartLegend, type LegendRow } from "./ChartLegend.tsx";
 import { BASE_H, BASE_W, drawWidth, freqTicks, plotHeight, useExportWidth, useViewHeight } from "./chartSize.ts";
 
@@ -131,6 +132,18 @@ export interface Band {
   toCurve?: Float64Array;
 }
 
+/** A shaded stretch of frequencies, top to bottom (where the data is missing or only approximate). */
+export interface Span {
+  from: number;
+  to: number;
+  label: string;
+  /** The full text on hover, when `label` is a short form. */
+  title?: string;
+  /** A shorter label for a narrow span (its colour says whose it is): used rather than cutting `label` off. */
+  short?: string;
+  color: string;
+}
+
 /** A shaded band from the left edge up to `below` Hz, with its own limit drawn across it only. */
 export interface Zone {
   below: number;
@@ -154,6 +167,7 @@ interface Props {
   limits?: Limit[];
   zones?: Zone[];
   bands?: Band[];
+  spans?: Span[];
   markers?: Marker[];
   points?: Point[];
   ribbons?: Ribbon[];
@@ -225,6 +239,8 @@ interface Props {
    */
   still?: { width: number; at?: number };
   /** The legend's first column heading (default "Enclosure"). */
+  /** Labels on a second scale at the right edge, at these values of the chart's own scale (e.g. a DI drawn with an offset). */
+  rightTicks?: readonly { value: number; label: string }[];
   rowHeading?: string;
 }
 
@@ -251,6 +267,8 @@ export interface ChartHandle {
 
 /** Plot height on phones: nearly 4:3, where the chart is the main thing on screen. */
 const TALL_H = 470;
+/** A touch drag moves a handle this much per unit the finger moves (fine control on phones). */
+const TOUCH_GAIN = 1 / 3;
 /**
  * Margins around the plot, grown with the text scale k on narrow screens. The top margin holds
  * the unit (above the y labels) and the cursor's frequency badge.
@@ -261,8 +279,14 @@ const padOf = (k: number, tall: boolean) =>
     : { l: 48 + 22 * (k - 1), r: 12 + 16 * (k - 1), t: 30 + 12 * (k - 1), b: 28 + 14 * (k - 1) };
 const X_TICKS = [10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 5000, 10000, 20000];
 /** A y label. Phones' lean margin fits about three digits, so thousands become "1.5k". */
+/** A number's minus as the typographic minus (U+2212), the one the guides and legends use. */
+export const minus = (t: string) => t.replace(/^-/, "−");
+
+/** A tick label's width in em (Inter's figures are up to 0.63 em, a point or comma ≈ 0.3). */
+const labelEm = (t: string) => [...t].reduce((w, c) => w + (c === "." || c === "," ? 0.3 : 0.63), 0);
+
 export const tickLabel = (v: number, tall: boolean) =>
-  tall && Math.abs(v) >= 1000 ? `${Number((v / 1000).toFixed(2))}k` : String(Number(v.toFixed(6)));
+  minus(tall && Math.abs(v) >= 1000 ? `${Number((v / 1000).toFixed(2))}k` : String(Number(v.toFixed(6))));
 
 function niceStep(range: number, lines = 5): number {
   const raw = range / lines;
@@ -277,15 +301,20 @@ function niceStep(range: number, lines = 5): number {
  */
 export const ChartTitleMenu = createContext<((chartId: string, name: string) => ReactNode) | null>(null);
 
+/** A chart title that is a menu of charts (the way tabs' slots, System's). */
+export function ChartPick(props: { label: string; items: MenuItem[] }) {
+  return <Menu label={props.label} ariaLabel={`Chart: ${props.label}`} variant="ghost" className="chart-pick" items={props.items} />;
+}
+
+/** A chart's plain title, for a chart not in a slot. */
+export const ChartTitleText = (props: { name: string }) => <span className="chart-title">{props.name}</span>;
+
+
 /** `text` cut to about `chars` characters with an ellipsis (a long note on a narrow chart). */
 export const fitText = (text: string, chars: number) => (text.length <= chars ? text : `${text.slice(0, Math.max(1, Math.floor(chars) - 1)).trimEnd()}…`);
 
-/** Shorter design names where space is tight (the values box, the summary table): "Passive radiators" → "PR", "Transmission line" → "TL". */
-export const shortName = (label: string) =>
-  label
-    .replace(/passive radiators?/gi, "PR")
-    .replace(/\bPRs?:/g, "PR:")
-    .replace(/transmission line/gi, "TL");
+import { shortName } from "./shortName.ts";
+export { shortName };
 
 /** Line chart with a logarithmic frequency axis, horizontal limit lines and a hover readout. */
 export function LogChart({
@@ -296,6 +325,7 @@ export function LogChart({
   limits = [],
   zones = [],
   bands = [],
+  spans = [],
   markers = [],
   points = [],
   ribbons = [],
@@ -331,6 +361,7 @@ export function LogChart({
   ribbonReserve = 0,
   still,
   rowHeading = "Enclosure",
+  rightTicks,
 }: Props) {
   const clipId = useId();
   const shared = useContext(Crosshair);
@@ -365,14 +396,10 @@ export function LogChart({
   const tall = k > 1.3;
   // Still images and the forum image keep the 640 chart's shape; live charts fit the window.
   const H = tall ? TALL_H : still ? BASE_H : exportW !== null ? Math.round((W * BASE_H) / BASE_W) : plotHeight(W, viewH);
-  const PAD = padOf(k, tall);
-  const PW = W - PAD.l - PAD.r;
-  const PH = H - PAD.t - PAD.b;
-
-  const fMin = freq[0] ?? 10;
-  const fMax = freq[freq.length - 1] ?? 500;
-  const lx = Math.log(fMax / fMin);
-  const xOf = (f: number) => PAD.l + (Math.log(f / fMin) / lx) * PW;
+  const PAD0 = padOf(k, tall);
+  // A second scale on the right (e.g. directivity index) needs room for its labels.
+  const PAD1 = rightTicks?.length ? { ...PAD0, r: PAD0.r + 24 * k } : PAD0;
+  const PH = H - PAD1.t - PAD1.b;
 
   // Y range from the data and the limit lines
   let lo = Infinity;
@@ -409,9 +436,20 @@ export function LogChart({
   if (yMax !== undefined) hi = yMax;
   if (hi - lo < 1e-9) hi = lo + 1;
   // Taller desktop plots get more y lines (about every 50 px); stills and phones keep five.
-  const step = yStep ?? niceStep(hi - lo, still || tall ? 5 : Math.max(5, Math.round((H - PAD.t - PAD.b) / 50)));
+  const step = yStep ?? niceStep(hi - lo, still || tall ? 5 : Math.max(5, Math.round((H - PAD1.t - PAD1.b) / 50)));
   lo = Math.floor(lo / step) * step;
   hi = Math.ceil(hi / step) * step;
+  const yTicks: number[] = [];
+  // At most 200 lines: a curve of huge or broken values (a box with no air left) must not loop forever.
+  if (Number.isFinite(step) && step > 0) for (let v = lo, n = 0; v <= hi + step / 2 && n < 200; v += step, n++) yTicks.push(v);
+  // Phones' lean left margin fits about three digits: a wider label ("0.25") widens it to fit (#1508).
+  const PAD = tall ? { ...PAD1, l: Math.max(PAD1.l, 6 + Math.max(0, ...yTicks.slice(1).map((v) => labelEm(tickLabel(v, tall)))) * 12 * k) } : PAD1;
+  const PW = W - PAD.l - PAD.r;
+
+  const fMin = freq[0] ?? 10;
+  const fMax = freq[freq.length - 1] ?? 500;
+  const lx = Math.log(fMax / fMin);
+  const xOf = (f: number) => PAD.l + (Math.log(f / fMin) / lx) * PW;
   const yOf = (v: number) => PAD.t + (1 - (v - lo) / (hi - lo)) * PH;
   /** A per-frequency curve as a path (up to `upTo` Hz), held to a little outside the plot (the plot clips it). */
   const curvePath = (c: Float64Array, reverse = false, upTo = Infinity) => {
@@ -432,6 +470,9 @@ export function LogChart({
   const [dragging, setDragging] = useState<string | null>(null);
   const readout = dragging ?? keyFocus;
   const movedRef = useRef(false);
+  // A touch drag moves the handle by the finger's movement, slowed (TOUCH_GAIN), from where the
+  // handle was: it doesn't jump under the fingertip, and small moves are possible on a phone.
+  const touchDrag = useRef<{ x: number; y: number; hx: number; hy: number } | null>(null);
   // The wheel over a handle (EQ: its Q) mustn't scroll the page too, which needs a
   // non-passive listener; React's onWheel can't prevent the scroll.
   const handlesRef = useRef(handles);
@@ -454,7 +495,13 @@ export function LogChart({
     const rect = svg.getBoundingClientRect();
     const px = Math.min(W - PAD.r, Math.max(PAD.l, ((e.clientX - rect.left) / rect.width) * W));
     const py = Math.min(PAD.t + PH, Math.max(PAD.t, ((e.clientY - rect.top) / rect.height) * (H + (ribbonsHeight ?? 0))));
-    return { f: fMin * Math.exp(((px - PAD.l) / PW) * lx), y: lo + (1 - (py - PAD.t) / PH) * (hi - lo) };
+    return fromPlot(px, py);
+  };
+  /** Plot coordinates (viewBox units, kept inside the plot) → chart coordinates. */
+  const fromPlot = (px: number, py: number) => {
+    const x = Math.min(W - PAD.r, Math.max(PAD.l, px));
+    const y = Math.min(PAD.t + PH, Math.max(PAD.t, py));
+    return { f: fMin * Math.exp(((x - PAD.l) / PW) * lx), y: lo + (1 - (y - PAD.t) / PH) * (hi - lo) };
   };
   let ribbonsHeight: number | undefined;
 
@@ -465,13 +512,23 @@ export function LogChart({
     for (let i = 1; i < freq.length; i++) if (Math.abs(Math.log(freq[i]! / hoverF)) < Math.abs(Math.log(freq[hover]! / hoverF))) hover = i;
   }
 
-  // Frequency labels: the fixed set on the 640 drawing; more of them as a wide chart has room.
-  const xGrid =
-    still || k > 1
-      ? { labels: X_TICKS.filter((f) => f >= fMin && f <= fMax), minor: [] as number[] }
-      : freqTicks(fMin, fMax, PW / Math.log10(fMax / fMin));
-  const yTicks: number[] = [];
-  for (let v = lo; v <= hi + step / 2; v += step) yTicks.push(v);
+  // Frequency labels: the fixed set on still images; live charts label as many as their width
+  // has room for (phones too: their shrunk drawing scales the text up by k, so labels need more room).
+  const xGrid = still
+    ? { labels: X_TICKS.filter((f) => f >= fMin && f <= fMax), minor: [] as number[] }
+    : freqTicks(fMin, fMax, PW / Math.log10(fMax / fMin), k);
+  // Labels at the plot's edges are anchored inside it (end / start), which pulls them towards their
+  // neighbour: drop the edge label when it would touch the next one in.
+  {
+    const span = (f: number) => {
+      const x = xOf(f);
+      const w = (f >= 1000 ? `${Number((f / 1000).toPrecision(3))}k` : String(f)).length * 7.6 * k;
+      return x > W - PAD.r - 12 * k ? [x - w, x] : x < PAD.l + 12 * k ? [x, x + w] : [x - w / 2, x + w / 2];
+    };
+    const ls = xGrid.labels;
+    if (ls.length > 2 && span(ls.at(-1)!)[0]! < span(ls.at(-2)!)[1]! + 4 * k) xGrid.labels = ls.slice(0, -1);
+    if (xGrid.labels.length > 2 && span(xGrid.labels[1]!)[0]! < span(xGrid.labels[0]!)[1]! + 4 * k) xGrid.labels = xGrid.labels.slice(1);
+  }
 
   /**
    * A curve's limit at each point, as the app checks it: none below `deepFloor`, `deepOver` in a
@@ -555,7 +612,7 @@ export function LogChart({
   // Legend rows: value at the cursor, peak (and where), the chart's own columns, then notes.
   const num = (v: number) => {
     const t = v.toFixed(decimals(v));
-    return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t; // never "-0.0"
+    return /^-0(\.0+)?$/.test(t) ? t.slice(1) : minus(t); // never "-0.0"
   };
   const withUnit = (v: number) => (unit && unit.length <= 4 ? `${num(v)} ${unit}` : num(v));
   const fHz = (f: number) => `${f.toFixed(f < 100 ? 1 : 0)} Hz`;
@@ -610,8 +667,10 @@ export function LogChart({
   // The key wraps onto another line when it would run past the plot's right edge (phones, long labels).
   const KEY_LINE = 16 * k;
   const keyAt: { kind: string; x: number; line: number }[] = [];
+  // A labelled ribbon names itself at the start of the key line (12 px doesn't fit left of the plot on a phone).
+  const rowLabel = ribbons.find((r) => r.showLabel)?.label;
   {
-    let x = PAD.l;
+    let x = PAD.l + (rowLabel ? rowLabel.length * 6.2 * k + 12 * k : 0);
     let line = 0;
     for (const kind of usedKinds) {
       const w = 16 * k + ribbonKinds[kind]!.label.length * 6.2 * k;
@@ -642,7 +701,7 @@ export function LogChart({
   return (
     <figure className={`chart${editing ? " editing" : ""}`} hidden={hidden} data-chart={chartId} data-forum={forum ? "" : undefined} data-title={still ? undefined : title}>
       <div className={zone ? "edit-zone" : "chart-main"}>
-      <figcaption>
+      <figcaption className={zone ? undefined : "ui-card-head"} data-bleed={zone ? undefined : true}>
         <span className="chart-head">
         {/* One line: the chart's name; what it's drawn at sits in the plot's top margin. */}
         {!still && titleMenu && chartId ? (
@@ -778,7 +837,12 @@ export function LogChart({
           if (!editing) return onMove(e);
           const h = handles.find((x) => x.id === dragging);
           if (!h) return;
-          const p = toData(e, e.currentTarget);
+          const t = touchDrag.current;
+          let p;
+          if (t) {
+            const scale = W / e.currentTarget.getBoundingClientRect().width;
+            p = fromPlot(t.hx + (e.clientX - t.x) * scale * TOUCH_GAIN, t.hy + (e.clientY - t.y) * scale * TOUCH_GAIN);
+          } else p = toData(e, e.currentTarget);
           h.onDrag(p.f, h.axes === "xy" ? p.y : h.y, !movedRef.current);
           movedRef.current = true;
         }}
@@ -812,12 +876,22 @@ export function LogChart({
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
           movedRef.current = false;
+          touchDrag.current =
+            e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY, hx: xOf(best.f), hy: yOf(Math.min(hi, Math.max(lo, best.y))) };
           setDragging(best.id);
           setActive(best.id);
         }}
-        onPointerUp={() => setDragging(null)}
-        onPointerCancel={() => setDragging(null)}
-        style={ribbons.some((r) => r.showLabel) ? { overflow: "visible" } : undefined}
+        onPointerUp={() => {
+          touchDrag.current = null;
+          setDragging(null);
+        }}
+        onPointerCancel={() => {
+          touchDrag.current = null;
+          setDragging(null);
+        }}
+        // Edit mode: a drag that starts on the plot never turns into a page scroll (it cancelled
+        // handle drags on phones); the page still scrolls above and below the chart.
+        style={ribbons.some((r) => r.showLabel) || editing ? { overflow: ribbons.some((r) => r.showLabel) ? "visible" : undefined, touchAction: editing ? "none" : undefined } : undefined}
         // A finger lifting also "leaves"; keep the values up after a tap (a tap elsewhere clears them).
         onPointerLeave={(e) => e.pointerType === "mouse" && setHoverF(null)}
       >
@@ -840,7 +914,7 @@ export function LogChart({
               y={H - 8}
               // At the plot's edges, keep the label inside the chart.
               textAnchor={xOf(f) > W - PAD.r - 12 * k ? "end" : xOf(f) < PAD.l + 12 * k ? "start" : "middle"}
-              {...fs(11)}
+              {...fs(12)}
             >
               {f >= 1000 ? `${Number((f / 1000).toPrecision(3))}k` : f}
             </text>
@@ -850,18 +924,23 @@ export function LogChart({
         {yTicks.filter((v) => !(tall && v === yTicks[0])).map((v) => (
           <g key={v}>
             <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={yOf(v)} y2={yOf(v)} />
-            <text className="tick" x={PAD.l - 6} y={yOf(v) + 4 * k} textAnchor="end" {...fs(11)}>
+            <text className="tick" x={PAD.l - 6} y={yOf(v) + 4 * k} textAnchor="end" {...fs(12)}>
               {tickLabel(v, tall)}
             </text>
           </g>
         ))}
+        {rightTicks?.map((t) => (
+          <text key={`r${t.value}`} className="tick" x={W - PAD.r + 6 * k} y={yOf(t.value) + 4 * k} textAnchor="start" {...fs(12)}>
+            {t.label}
+          </text>
+        ))}
         {/* Units at the plot's outer corners: the value's above the y labels, Hz beside the first frequency. */}
         {unit && (
-          <text className="tick unit-label" x={PAD.l - 6} y={PAD.t - 8 * k} textAnchor="end" {...fs(11)}>
+          <text className="tick unit-label" x={PAD.l - 6} y={PAD.t - 12 * k} textAnchor="end" {...fs(12)}>
             {unit}
           </text>
         )}
-        <text className="tick unit-label" x={PAD.l - 6} y={H - 8} textAnchor="end" {...fs(11)}>
+        <text className="tick unit-label" x={PAD.l - 6} y={H - 8} textAnchor="end" {...fs(12)}>
           Hz
         </text>
         {/* What the curves are drawn at, on the unit's line at the right (faded while the cursor's badge is near). */}
@@ -872,7 +951,7 @@ export function LogChart({
             y={PAD.t - 8 * k}
             textAnchor="end"
             opacity={hover !== null && xOf(freq[hover]!) > W - PAD.r - (detail.length * 6.2 + 50) * k ? 0.2 : undefined}
-            {...fs(11)}
+            {...fs(12)}
           >
             {fitText(detail, (W - PAD.r - PAD.l - 10) / (6.2 * k))}
             {fitText(detail, (W - PAD.r - PAD.l - 10) / (6.2 * k)) !== detail && <title>{detail}</title>}
@@ -880,6 +959,27 @@ export function LogChart({
         )}
 
         <g clipPath={`url(#${clipId})`}>
+          {spans.map((sp, si) => {
+            const x1 = Math.max(PAD.l, xOf(Math.max(sp.from, fMin)));
+            const x2 = Math.min(W - PAD.r, xOf(Math.min(sp.to, fMax)));
+            if (x2 <= x1) return null;
+            // The label may run on past its span up to where the next span's label starts.
+            const next = Math.min(W - PAD.r, ...spans.map((o) => Math.max(PAD.l, xOf(Math.max(o.from, fMin)))).filter((x) => x > x1));
+            const room = (next - x1 - 8) / (6.2 * k);
+            // Too narrow for even the short label: no label (a cut-off word reads as a different one).
+            const text = sp.label.length <= room || !sp.short ? fitText(sp.label, room) : sp.short.length <= room ? sp.short : "";
+            return (
+              <g key={`span-${si}`}>
+                <rect className="span" x={x1} y={PAD.t} width={x2 - x1} height={H - PAD.t - PAD.b} fill={sp.color} opacity={0.1} />
+                {text && next - x1 > 60 && (
+                  <text className="limit-label" x={x1 + 4} y={H - PAD.b - 6} textAnchor="start" fill={sp.color} {...fs(12)}>
+                    <title>{sp.title ?? sp.label}</title>
+                    {text}
+                  </text>
+                )}
+              </g>
+            );
+          })}
           {bands.map((b, bi) => (
             <g key={`band-${bi}`}>
               {b.fromCurve && b.toCurve ? (
@@ -888,7 +988,7 @@ export function LogChart({
                 <rect className="band" x={PAD.l} y={yOf(b.to)} width={W - PAD.l - PAD.r} height={Math.max(0, yOf(b.from) - yOf(b.to))} fill={b.color} opacity={0.12} />
               )}
               {b.label && (
-                <text className="limit-label" x={PAD.l + 4} y={b.fromCurve ? PAD.t + 28 * k : yOf(b.from) - 4} textAnchor="start" fill={b.color} {...fs(11)}>
+                <text className="limit-label" x={PAD.l + 4} y={b.fromCurve ? PAD.t + 28 * k : yOf(b.from) - 4} textAnchor="start" fill={b.color} {...fs(12)}>
                   {b.label}
                 </text>
               )}
@@ -906,7 +1006,7 @@ export function LogChart({
                   <line className="limit" x1={PAD.l} x2={x2} y1={yOf(z.value)} y2={yOf(z.value)} stroke={z.color} {...sw(1.5)} />
                 )}
                 {/* A curved limit's label sits at the top, under the first line (where other curved limits put theirs). */}
-                <text className="limit-label" x={PAD.l + 4} y={z.curve ? PAD.t + 28 * k : yOf(z.value) - 4} textAnchor="start" fill={z.color} {...fs(11)}>
+                <text className="limit-label" x={PAD.l + 4} y={z.curve ? PAD.t + 28 * k : yOf(z.value) - 4} textAnchor="start" fill={z.color} {...fs(12)}>
                   {z.label}
                 </text>
               </g>
@@ -930,7 +1030,7 @@ export function LogChart({
                       y={yOf(c[at]!) - 4 * k}
                       textAnchor={right ? "end" : "start"}
                       fill={l.color}
-                      {...fs(11)}
+                      {...fs(12)}
                     >
                       {l.label}
                     </text>
@@ -956,7 +1056,7 @@ export function LogChart({
                 y={yOf(l.value) - 4}
                 textAnchor={limitStyle === "guide" && li % 2 === 0 && !editing ? "start" : "end"}
                 fill={l.color}
-                {...fs(11)}
+                {...fs(12)}
               >
                 {l.label}
               </text>
@@ -965,9 +1065,10 @@ export function LogChart({
           {markers
             .filter((m) => m.f >= fMin && m.f <= fMax)
             .map((m, i) => (
-              <g key={m.label}>
+              // Unlabelled markers (System's crossover points, #993) share the label "": the frequency keeps them apart.
+              <g key={`${m.label}@${m.f}-${i}`}>
                 <line className="marker" x1={xOf(m.f)} x2={xOf(m.f)} y1={PAD.t} y2={PAD.t + PH} stroke={m.color} {...sw(1)} />
-                <text className="marker-label" x={xOf(m.f) + 4 * k} y={PAD.t + 14 * k + i * 14 * k} fill={m.color} {...fs(11)}>
+                <text className="marker-label" x={xOf(m.f) + 4 * k} y={PAD.t + 14 * k + i * 14 * k} fill={m.color} {...fs(12)}>
                   {m.label}
                 </text>
               </g>
@@ -997,8 +1098,9 @@ export function LogChart({
                 fill="none"
                 stroke={s.color}
                 strokeDasharray={s.dash}
-                opacity={faint ? 0.28 : s.thin ? 0.75 : undefined}
-                {...sw(s.thin ? 1.3 : bold ? 2.8 : 2)}
+                // A compared driver's curves stay readable; other faded curves (focus fades included) recede.
+                opacity={curveOpacity({ faint, dash: s.dash, thin: s.thin })}
+                {...sw(s.thin ? 1.3 : bold ? 2.8 : 2.5)}
               />
             );
           })}
@@ -1012,7 +1114,7 @@ export function LogChart({
                   x={xOf(pt.f) + 6 * k}
                   y={yOf(pt.y) + 14 * k + i * 13 * k}
                   fill={pt.color}
-                  {...fs(11)}
+                  {...fs(12)}
                 >
                   {pt.label}
                 </text>
@@ -1026,7 +1128,7 @@ export function LogChart({
                 x={xOf(worst.f) + (xOf(worst.f) > PAD.l + PW * 0.75 ? -8 : 8) * k}
                 y={yOf(worst.y) + 16 * k}
                 textAnchor={xOf(worst.f) > PAD.l + PW * 0.75 ? "end" : "start"}
-                {...fs(11)}
+                {...fs(12)}
               >
                 {worst.label}
               </text>
@@ -1117,14 +1219,10 @@ export function LogChart({
               return (
                 <g key={r.label}>
                   <title>{r.label}</title>
-                  {r.showLabel ? (
-                    <text className="tick ribbon-label" x={PAD.l - 4 * k} y={y + 7 * k} textAnchor="end" {...fs(9)}>
-                      {r.label}
-                    </text>
-                  ) : r.hollow ? (
-                    <rect x={PAD.l - 11.4 * k} y={y + 0.6 * k} width={5.8 * k} height={5.8 * k} rx={1.2 * k} fill="none" stroke={r.color} strokeWidth={1.2 * k} />
+                  {r.showLabel ? null : r.hollow ? (
+                    <rect x={PAD.l - 11.4 * k} y={y + 0.6 * k} width={5.8 * k} height={5.8 * k} rx={1.2 * k} fill="none" stroke={r.color} strokeWidth={1.2 * k} opacity={0.9} />
                   ) : (
-                    <rect x={PAD.l - 12 * k} y={y} width={7 * k} height={7 * k} rx={1.5 * k} fill={r.color} />
+                    <rect x={PAD.l - 12 * k} y={y} width={7 * k} height={7 * k} rx={1.5 * k} fill={r.color} opacity={0.9} />
                   )}
                   {runsOf(r.kinds).map((run) => (
                     <rect
@@ -1134,18 +1232,24 @@ export function LogChart({
                       width={Math.max(0.5, run.to - run.from)}
                       height={7 * k}
                       fill={ribbonKinds[run.kind]!.color}
+                      opacity={0.9}
                     />
                   ))}
                 </g>
               );
             })}
+            {rowLabel && (
+              <text className="tick ribbon-label" x={PAD.l} y={H + 6 * k + ribbonRows * ROW + 11 * k} {...fs(12)}>
+                {rowLabel}
+              </text>
+            )}
             {keyAt.map(({ kind, x, line }) => {
               const { label, color } = ribbonKinds[kind]!;
               const y = H + 6 * k + ribbonRows * ROW + 10 * k + line * KEY_LINE;
               return (
                 <g key={kind}>
-                  <rect x={x} y={y - 7 * k} width={9 * k} height={9 * k} rx={1.5 * k} fill={color} />
-                  <text className="tick" x={x + 14 * k} y={y + 1 * k} {...fs(11)}>
+                  <rect x={x} y={y - 7 * k} width={9 * k} height={9 * k} rx={1.5 * k} fill={color} opacity={0.9} />
+                  <text className="tick" x={x + 14 * k} y={y + 1 * k} {...fs(12)}>
                     {label}
                   </text>
                 </g>
@@ -1157,8 +1261,9 @@ export function LogChart({
       </div>
       {after}
       </div>
-      {/* The legend: every curve, its value at the cursor, its peak and the chart's own columns. */}
-      <div className={still ? undefined : "legend-below"} role="status" aria-live="off">
+      {/* The legend: every curve, its value at the cursor, its peak and the chart's own columns. A
+          table, not a live region: it read out every chart's whole legend, run together, on any change (T-055). */}
+      <div className={still ? undefined : "legend-below"}>
         <ChartLegend
           atHeading={hover === null ? null : `@ ${fHz(freq[hover]!)}`}
           peakHeading="Peak"
@@ -1168,13 +1273,17 @@ export function LogChart({
           {...(summary ? { summaryHeadings: summary.headings, caption: summary.caption } : {})}
         />
       </div>
+      {/* For screen readers, this chart's own short line: the values at the cursor as it moves. */}
+      <p className="sr-only" aria-live="polite">
+        {hover === null ? "" : `${fHz(freq[hover]!)}: ${legendRows.filter((r) => !r.parent && r.at !== "–").map((r) => `${r.label} ${r.at}`).join(", ")}`}
+      </p>
       {foot && !still && <div className="chart-foot">{foot}</div>}
     </figure>
   );
 }
 
 /**
- * The cursor's value on the x axis, as a cyan pill pinned to the top of the cursor line,
+ * The cursor's value on the x axis, as a teal pill pinned to the top of the cursor line,
  * kept inside the plot's width.
  */
 export function CursorBadge(p: {
@@ -1192,7 +1301,7 @@ export function CursorBadge(p: {
   return (
     <g className="cursor-badge" aria-hidden="true">
       <rect x={cx - w / 2} y={p.top - h - 3 * p.k} width={w} height={h} rx={h / 2} />
-      <text x={cx} y={p.top - 3 * p.k - h / 2 + 4 * p.k} textAnchor="middle" {...p.fs(11)}>
+      <text x={cx} y={p.top - 3 * p.k - h / 2 + 4 * p.k} textAnchor="middle" {...p.fs(12)}>
         {p.label}
       </text>
     </g>

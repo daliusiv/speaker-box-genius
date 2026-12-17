@@ -19,22 +19,46 @@
   },
   "physical": {
     "cutout_mm": 414,
+    "depth_overall_mm": 193,
+    "frame_od_mm": 462,
+    "vc_mm": 101.6,
+    "bolt_holes": 8,
+    "materials": {
+      "cone": "paper",
+      "surround": "paper",
+      "frame": "stamped"
+    },
     "depth_mm": 193
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/295-641--Dayton-Audio-18SW1200F-8_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1771/pro-18-in-8-ohm-subwoofer-odeum-18f",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-641-dayton-audio-apollo-18f-specifications.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "Check the model name: the page's Model Number field says Apollo 18F, but the product title is \"Pro 18 in. 8 Ohm Subwoofer Odeum 18F\"."
+  "notes": "Check the model name: the page's Model Number field says Apollo 18F, but the product title is \"Pro 18 in. 8 Ohm Subwoofer Odeum 18F\".",
+  "traced": {
+    "url": "https://www.daytonaudio.com/product/1771/pro-18-in-8-ohm-subwoofer-odeum-18f",
+    "page": 1,
+    "retrieved": "2026-12-05",
+    "frd": "g-578.906.tBgKAQEBAQICAQAABAACAAMAAwECAgIAAAABAgECAQMGAQQBAQEEAgMCBQQCAAECAQAABAMAAQICAQIBAgABAQQAAwICAAMAAgECAAAAAAECAQQAAQAAAAEACAEDAQIABAEBAAAAAgABAAIBAgEAAgACAQMEAQQBAAABAgACAwEEAQIAAQABAgQBAQEBAgIAAAABAAAEAwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAMCAAIBAwQAAgECAQEBAgEGAAEAAAEAAgMABgABAAIABQAEAAIAAQIDAQICAAAAAAACBQAABAAAAAEAAAEABgAFAAAAAAACBAMBBAECAQIBAAABAAAAAAAAAAAAAwEGAAAAAAAAAAAAAAADAAIAAgADAAICAAAAAAABAQAEAQIAAAAAAAAAAAAAAAAAAAAAAAAAAQABAgIAAwIBAgIAAAAAAAAAAQAAAQQAAAAFAAYAAAAFAgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMBAgIDAgAABAEFAAIAAAACAQABAgIDAAQCAwACAgIAAAAEAAIAAwAEAQQAAwMCBAECAwACAAEBAAAAAAABAgEBAAQAAAAAAAAAAAAAAAQCAgAAAAAAAAEBAAAAAAIFAQIBAwIAAAMAAAEIAQAAAAICAAAAAAAAAgIAAwABAAECAgEBAAIBAAEBAAgBAQABAAIBBgABAQIAAgAEAAEBAAAAAAAAAAADAQYAAAAAAAACAgECAAQEBQAIAQcCAgABBQIAAgEDAAMAAQAAAAABAAIAAAYBBgAKAgwBAQIKAgUBBAADAQMAAwAFAgMBAQUGAAUBAwACAgMFCAEEAAECAwICAgEAAQAEAAEACQICAgUAAgAHAgECAwIAAAECAwIAAAECBAQJAQYAAgIEAgQBBAEBAAMAAgAJAQICBwAGAggCAgIGAgUAAAEDAQMCAAIAAgAGBAABAQQBBQILAQQBBwEHAgoBAQAIAAAAAwIFAAABAwEDAAQABwIKAAEACgQKAgoABAACAAEAAgAAAQYBAAAEAAEBAgACAQEAAgABAAQCBQAFAAABAQEBAAEDBQEBAQMAAQABAgACBgAADAIAAgEAAgkAAwAFAAcCAwEDAAoCBAIMBAACAgIBAAQEAAIKAAIBAgAHAQUAAwIJAgMBBQABAAECCgEIAgIAAgABAAMCAQADAQUCAwABAAAAAw",
+    "ref": "2.83V/1m",
+    "sensitivity_db": 96.4
+  }
 }

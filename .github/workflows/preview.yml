@@ -25,18 +25,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
+  # Two jobs (#1219): the build runs the pull request's code and dependencies with no secrets; the
+  # upload job gets only the built site and the Cloudflare token, and runs nothing of the repo's.
+  build:
     if: >-
       ${{ github.event.repository.private == true && (github.event_name != 'pull_request' ||
       (contains(github.event.pull_request.labels.*.name, 'preview') &&
       (github.event.action != 'labeled' || github.event.label.name == 'preview'))) }}
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           # Add `cache: pnpm` here once pnpm-lock.yaml is committed.
@@ -44,11 +46,18 @@ jobs:
       # Self-hosted: the pnpm store lives in the runner's tool cache, which survives between jobs
       # (the work folder doesn't), so installs reuse packages and an npm outage only matters when
       # the lockfile changes. --prefer-offline skips re-checking packages already there.
+      # On a pull request this job gets a store of its own (#1219), so its install doesn't write the
+      # runner's shared store. Only this job: ci.yml and ui-visual.yml still use the shared one.
       - name: Keep the pnpm store on the runner
         if: github.event.repository.private
-        run: echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "npm_config_store_dir=$RUNNER_TEMP/pnpm-store" >> "$GITHUB_ENV"
+          else
+            echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+          fi
 
-      - run: pnpm install --no-frozen-lockfile --prefer-offline
+      - run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Validate and bundle driver database
         run: pnpm validate:db && pnpm build:db
@@ -85,7 +94,7 @@ jobs:
       # preview never spends time uploading); restore-keys picks up the latest one.
       - name: Restore share cards
         if: ${{ !github.event.repository.private || steps.keep.outputs.empty == 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/cards
           key: share-cards-${{ github.run_id }}
@@ -95,7 +104,7 @@ jobs:
       # sitemap date only moves when that page really changed.
       - name: Restore sitemap dates
         if: ${{ !github.event.repository.private || steps.keep.outputs.empty == 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/sitemap
           key: sitemap-lastmod-${{ github.run_id }}
@@ -120,6 +129,42 @@ jobs:
       - name: Make it a preview (no analytics, noindex) and check Cloudflare's limits
         run: node --experimental-strip-types --disable-warning=ExperimentalWarning site/preview.ts packages/web/dist
 
+      - name: Pack the built site for the upload job
+        run: tar -czf "$RUNNER_TEMP/site.tgz" -C packages/web dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: ${{ runner.temp }}/site.tgz
+          retention-days: 1
+
+  # On a fresh GitHub-hosted machine: a self-hosted runner's disk (tool cache, npm cache) is shared
+  # with every pull request's build, so the token never goes there.
+  upload:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      # Only for .github/cloudflare/wrangler.jsonc: nothing from the checkout runs in this job.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: ${{ runner.temp }}
+
+      # Files and folders only: the build job ran the pull request's code, and a link in its archive
+      # could have Wrangler upload a file from this machine.
+      - name: Unpack the built site
+        run: |
+          links=$(tar -tvzf "$RUNNER_TEMP/site.tgz" | grep -cv '^[-d]' || true)
+          if [ "$links" != 0 ]; then
+            echo "::error::The built site holds $links links or special files; only files and folders are uploaded."
+            exit 1
+          fi
+          rm -rf packages/web/dist && tar -xzf "$RUNNER_TEMP/site.tgz" -C packages/web
+
       # main → the Worker's live URL; a PR → a preview version with the alias pr-<n>.
       # Wrangler 4 straight from npm (wrangler-action's default Wrangler is too old for --preview-alias).
       - name: Upload to Cloudflare
@@ -128,6 +173,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WORKER: ${{ vars.CF_WORKER_NAME }}
         run: |
+          # A failed upload fails the job: without this only tee's result counts.
+          set -o pipefail
           if [ -z "$WORKER" ]; then
             echo "::error::Set the repository variable CF_WORKER_NAME (Settings → Secrets and variables → Actions → Variables)."
             exit 1

@@ -18,20 +18,41 @@
     "pe_w": 200,
     "mms_g": 23.1
   },
+  "physical": {
+    "vc_mm": 39,
+    "weight_kg": 2.3,
+    "frame_od_mm": 176,
+    "bolt_circle_mm": 166,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 5,
+    "flange_mm": 4.9,
+    "depth_mm": 80.7,
+    "magnet_od_mm": 110,
+    "cutout_mm": 153
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.seas.no/index.php?option=com_content&view=article&id=566:e0076-08s-w19nx001&catid=49:excel-woofers&Itemid=359",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-04",
       "note": "SEAS product page (E0076-08). SEAS datasheet values, used with SEAS' permission (9 Nov 2026) under CC BY-NC-SA 4.0, credited to SEAS."
     },
     {
       "kind": "datasheet",
       "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0076-08_W19NX001_Datasheet.pdf",
-      "retrieved": "2026-11-09",
+      "retrieved": "2026-12-04",
       "note": "SEAS datasheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "Size 7\" from the frame size in the model name (the datasheet doesn't state it). Xmax 7 mm is half the published linear coil travel (14 mm peak to peak)."
+  "notes": "Size 7\" from the frame size in the model name (the datasheet doesn't state it). Xmax 7 mm is half the published linear coil travel (14 mm peak to peak).",
+  "traced": {
+    "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0076-08_W19NX001_Datasheet.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-526.898.jBMIAgECAQAAAAABAgECAAEAAAIAAAQDAwIAAQIAAAIBAAAAAAAAAgEAAAIBAQIAAAAAAQIBAgABAAIBAgECAQIBAAAAAgEAAgECAQIBAQIAAgEAAAACAQIAAAECAQIAAQAAAgAAAAAAAQIBAgAAAQACAQIDBAECAQACAQECAAECAAECAAECAQIAAQIAAQAAAAAAAAQDAQQBAAABAgAAAAECAQIAAAAAAQIBAgEAAgAAAQAAAgABAAACAAABAAACAAABAAAAAAAAAgECAQAAAAECAgEAAAAAAAAAAAAAAAAAAAECAQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQIAAAAAAAAAAAAAAAECAAAAAAAAAAAAAAABAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAABAgAAAAABAAAAAgECAQIBAAIBAgEAAgABAgEAAAIAAAECAAEAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAACAQAAAAAAAgECAAEAAAAAAAAAAgECAAABAgIDAAIAAAEAAAIAAAAAAQIAAAAAAgEAAAEABAMAJxQSABQaKQEAAAAACQMFAAxAIRUEAQIAAQIAAQICAAEAAAACAQAAAAIBAQAAAgEAAAEAAAAAAAAAAAAAAAAAAAAAAgAAAAABAgIBAAAAAAAAAAABAAAHAgEABAQnARQOEB4CABMTAgACAgEAAAMCAAEAAAAAAAAAAAACAAAAAAACAAAAAAABAAABAAIBAgEAAQAFCwIAFAwCAAELAQQBAQIBAgEBAgECAQECAQACAQECAwIBAQAAAwIBAgEAAgABAgEABAADBAACAgAEAAABAgIAAQAOHAlXIBoEAAECAAIAAQIAAAIBAAAAAgAAAQAAAQIBAgMCAQECAQEAAAAAAgAAAAACAQIBBgABAAECAgAAAgABAgIBAgACAAIBAgAAAAQDAgECAAACAgECAAIBAgEBAAMDCQAAAAAAAAIBAAUBBwAAAAEAAQACAAEEAQAEAAIAAgAEAAIAAgAGAQIAAAIBAAQDAQEAAQAFAQEDAgEAAwQAAgACAgQAAgICAgIEAAIBAQEDCQIFAAABBwACAQAABAIEBAECBgADAAABAQMBAAECAQQEAAYCAgoGAgACAQMBAQsABwEFAwEAAgIECAoGBAYABAUABQIFAwMDCQA",
+    "measured_on": "test-box",
+    "ref": "2.83V/1m",
+    "sensitivity_db": 85.6
+  }
 }

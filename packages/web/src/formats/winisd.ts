@@ -3,6 +3,7 @@ import { solveDriver } from "../sim.ts";
 import type { AppState } from "../state.ts";
 import { wprExportable, wprFor } from "../wprExport.ts";
 import { safeName, type ExportFormat, type OutFile } from "./types.ts";
+import { projectName } from "./project.ts";
 
 export const wprFormat: ExportFormat = {
   id: "wpr",
@@ -20,7 +21,7 @@ export const wprFormat: ExportFormat = {
       const out = wprFor(state, d);
       if (typeof out === "string") return out;
       out.notes.forEach((n) => notes.add(n));
-      files.push({ name: `${safeName(`${state.driverName} ${d.name}`)}.wpr`, data: out.text, type: "text/plain" });
+      files.push({ name: `${safeName(`${projectName(state)} ${d.name}`)}.wpr`, data: out.text, type: "text/plain" });
     }
     return files.length ? { files, notes: [...notes] } : "Pick at least one box.";
   },

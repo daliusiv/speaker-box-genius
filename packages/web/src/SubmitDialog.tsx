@@ -1,27 +1,24 @@
-import { createContext, useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import type { SubmitStatus } from "./submitContext.ts";
 import {
   brandCase,
   buildRecord,
-  checkRecord,
   CREDIT_MAX,
   slugify,
   type Problem,
   type SubmissionFields,
 } from "../../db-tools/src/submission.ts";
 import type { PrParams } from "./state.ts";
+import { checkFields } from "./submitCheck.ts";
 import { Turnstile } from "./Turnstile.tsx";
 import {
   Button,
   ButtonLink,
   Notice,
   Sheet,
+  Switch,
   TextField,
 } from "./ui/index.ts";
-
-/** Opens the submit form for a passive radiator (Designs' PR card); null when the website form is off. */
-export const SubmitPrContext = createContext<
-  ((name: string, params: PrParams) => void) | null
->(null);
 
 /** Short labels for the one-line summary and the problem list. */
 const LABELS: Record<string, [string, string]> = {
@@ -43,12 +40,6 @@ const LABELS: Record<string, [string, string]> = {
 };
 /** The summary shows these; the rest are counted. */
 const SUMMARY_KEYS = ["fs", "qts", "vas_l", "re", "sd_cm2", "xmax_mm"];
-
-export type SubmitStatus =
-  | { kind: "edit" }
-  | { kind: "sending" }
-  | { kind: "done"; prUrl: string; prNumber: number; dryRun?: boolean }
-  | { kind: "failed"; message: string };
 
 export interface SubmitDialogProps {
   open: boolean;
@@ -92,10 +83,27 @@ function label(field: string): string {
         size_in: "Size",
         params: "Parameters",
         displacement_l: "Displacement",
+        ...Object.fromEntries(MECH.map((m) => [m.key, m.label])),
       } as Record<string, string>
     )[key] ?? "Values"
   );
 }
+
+/** Mechanical sizes the form can add (#838), from the datasheet's dimension drawing; all optional. */
+const MECH = [
+  { key: "frame_od_mm", label: "Frame ⌀", unit: "mm" },
+  { key: "flange_mm", label: "Flange thickness", unit: "mm" },
+  { key: "depth_overall_mm", label: "Overall depth", unit: "mm" },
+  { key: "cutout_rear_mm", label: "Rear-mount cutout", unit: "mm" },
+  { key: "magnet_od_mm", label: "Magnet ⌀", unit: "mm" },
+  { key: "magnet_h_mm", label: "Magnet height", unit: "mm" },
+  { key: "bolt_circle_mm", label: "Bolt circle ⌀", unit: "mm" },
+  { key: "bolt_holes", label: "Mounting holes", unit: "" },
+  { key: "bolt_hole_mm", label: "Hole ⌀", unit: "mm" },
+  { key: "vc_mm", label: "Voice coil ⌀", unit: "mm" },
+  { key: "weight_kg", label: "Weight", unit: "kg" },
+] as const;
+type MechKey = (typeof MECH)[number]["key"];
 
 /** Label above a full-width box (and a hint under it): the form's text fields need the width. */
 function Field(props: { label: string; hint?: string; children: (id: string) => ReactNode }) {
@@ -131,8 +139,16 @@ export function SubmitDialog(p: SubmitDialogProps) {
   const [token, setToken] = useState("");
   const [humanFailed, setHumanFailed] = useState(false);
 
+  // Mechanical sizes typed here (#838), as text so a half-typed number isn't lost.
+  const [mech, setMech] = useState<Partial<Record<MechKey, string>>>({});
+  const mechNumbers = Object.fromEntries(
+    Object.entries(mech)
+      .map(([k, v]) => [k, Number(String(v).replace(",", "."))] as const)
+      .filter(([, n]) => String(n) !== "NaN" && n > 0),
+  ) as Partial<Record<MechKey, number>>;
   const fields: SubmissionFields = {
     ...p.initial,
+    ...(Object.keys(mechNumbers).length ? { physical: { ...p.initial.physical, ...mechNumbers } } : {}),
     brand,
     model,
     source_url: url,
@@ -146,7 +162,7 @@ export function SubmitDialog(p: SubmitDialogProps) {
     [brand, model, url, credit, anyway, p.initial, p.brands],
   );
   const check = useMemo(
-    () => checkRecord(built, { exists: p.exists }),
+    () => checkFields(fields, { kind: "web", today: today(), credit }, p.brands, { exists: p.exists }),
     [built, p.exists],
   );
   const own = (f: string) => check.errors.filter((e) => e.field === f);
@@ -284,14 +300,10 @@ export function SubmitDialog(p: SubmitDialogProps) {
             </div>
           ))}
           {inconsistent && (
-            <label className="sd-check">
-              <input
-                type="checkbox"
-                checked={anyway}
-                onChange={(e) => setAnyway(e.currentTarget.checked)}
-              />
-              <span>The datasheet really says this: send it anyway</span>
-            </label>
+            <div className="sd-check">
+              <Switch id="sd-anyway" checked={anyway} onChange={setAnyway} />
+              <label htmlFor="sd-anyway">The datasheet really says this: send it anyway</label>
+            </div>
           )}
         </div>
       )}
@@ -359,6 +371,29 @@ export function SubmitDialog(p: SubmitDialogProps) {
             {plain(w.message)}
           </p>
         ))}
+      {p.initial.kind === "driver" && (
+        <details className="sd-more">
+          <summary>Mechanical sizes (optional)</summary>
+          <p className="sd-hint">From the datasheet's dimension drawing, so the app can draw this driver and check its fit. Leave any you can't find empty.</p>
+          <div className="sd-mech">
+            {MECH.map((m) => (
+              <Field key={m.key} label={m.unit ? `${m.label} (${m.unit})` : m.label}>
+                {(id) => (
+                  <TextField
+                    id={id}
+                    inputMode="decimal"
+                    value={mech[m.key] ?? ""}
+                    onChange={(e) => {
+                      const text = e.currentTarget.value;
+                      setMech((x) => ({ ...x, [m.key]: text }));
+                    }}
+                  />
+                )}
+              </Field>
+            ))}
+          </div>
+        </details>
+      )}
       <Field
         label="Your name (optional)"
         hint="Shown with the entry. Leave empty to stay anonymous."
@@ -374,7 +409,8 @@ export function SubmitDialog(p: SubmitDialogProps) {
         )}
       </Field>
 
-      {p.siteKey && (
+      {/* A failed check's box is dead and can outgrow its room; the notice below replaces it. */}
+      {p.siteKey && !humanFailed && (
         <Turnstile
           siteKey={p.siteKey}
           onToken={setToken}

@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { askAi, askAiPrompt, build, contents, GOATCOUNTER, markdown, parsePage, resolveExamples, topHeadings, withAskAi } from "./build.ts";
-import { cardData, COMPACT, DEEP_MIN_GAIN_HZ, describe, designDriver, driverContent, driverState, driverTitle, hubSizes, loadDb, mergeNotes, PAGE_MAX_L, prCandidate, PR_MAX_SD, PR_OTHERS, prsFor, typeLabel, SIZE_HUB_MIN, sizeLabel, sizePath, sizeSlug, withPr, type DriverPage } from "./drivers.ts";
+import { askAi, askAiPrompt, build, contents, tabTitle, TITLE_MAX, GOATCOUNTER, markdown, parsePage, resolveExamples, topHeadings, withAskAi } from "./build.ts";
+import { allDriverPages, cardData, COMPACT, DEEP_MIN_GAIN_HZ, describe, designDriver, driverContent, driverSearchTitle, driverState, driverTitle, hubSizes, loadDb, mergeNotes, PAGE_MAX_L, prCandidate, PR_MAX_SD, PR_OTHERS, prsFor, typeLabel, SIZE_HUB_MIN, sizeLabel, sizePath, sizeSlug, withPr, type DriverPage } from "./drivers.ts";
 import { chart } from "./chart.ts";
+import { markSvg } from "./mark.ts";
 import { cardSvg } from "./og.ts";
 import { twinPath } from "./aiDocs.ts";
 import { CALCULATORS } from "./calculators.ts";
+import { LANDING_REDIRECT } from "./landingRedirect.ts";
 import { tempDir } from "./tempDir.ts";
 
 // One build for every test below (it takes a while: a page per driver). Share cards need
@@ -80,7 +82,7 @@ test("builds every guide, the index, sitemap and robots.txt, with live example l
   const pr = readFileSync(join(out, "guides/passive-radiator-box/index.html"), "utf8");
   assert.match(pr, /<title>How to design a passive radiator box · Speaker Box Genius<\/title>/);
   assert.match(pr, /<link rel="canonical" href="https:\/\/speakerboxgenius.com\/guides\/passive-radiator-box\/">/);
-  assert.match(pr, /class="button" href="https:\/\/speakerboxgenius.com\/#z=[A-Za-z0-9_-]+"/);
+  assert.match(pr, /class="button" href="https:\/\/speakerboxgenius.com\/app\/#z=[A-Za-z0-9_-]+"/);
   assert.ok(existsSync(join(out, "guides/img/shaped-cabinets.png")));
   // A guide whose share card is a chart (image: chart:…): with cards off (no Chrome), the site's card.
   assert.match(pr, /<meta property="og:image" content="https:\/\/speakerboxgenius.com\/og-image.png">/);
@@ -150,7 +152,7 @@ test("the validation page shows every case from results.json, with the top bar",
   const rep = JSON.parse(readFileSync(join(import.meta.dirname, "../docs/validation/results.json"), "utf8"));
   for (const c of rep.winisd.cases) assert.match(html, new RegExp(`id="winisd-${c.id}"`));
   for (const c of rep.hornresp.cases) assert.match(html, new RegExp(`id="hornresp-${c.id}"`));
-  assert.match(html, /<a href="\/validation\/" class="wider" aria-current="page">Validation<\/a>/);
+  assert.match(html, /<a href="\/validation\/" aria-current="page">Validation<\/a>/);
   assert.match(readFileSync(join(out, "sitemap-pages.xml"), "utf8"), /speakerboxgenius\.com\/validation\//);
   assert.match(readFileSync(join(out, "guides/index.html"), "utf8"), /<a href="\/guides\/" aria-current="page">Guides<\/a>/);
 });
@@ -203,7 +205,7 @@ test("driver pages: suggested boxes, charts, share link and brand indexes", asyn
   assert.match(html, /<\/span>Sealed<\/td>/);
   assert.match(html, /<\/span>Ported<\/td>/);
   assert.match(html, /<\/span>Passive radiator<\/td>/);
-  assert.match(html, /href="https:\/\/speakerboxgenius\.com\/#z=[\w-]+"/);
+  assert.match(html, /href="https:\/\/speakerboxgenius\.com\/app\/#z=[\w-]+"/);
   assert.match(html, /<svg class="chart"/);
   assert.match(html, /<a href="\/drivers\/" aria-current="page">Drivers<\/a>/);
   assert.doesNotMatch(html, /More guides/);
@@ -217,7 +219,7 @@ test("driver pages: suggested boxes, charts, share link and brand indexes", asyn
 test("driver and brand pages: search titles and structured data (subject and breadcrumbs)", async () => {
   const { out } = await built();
   const html = readFileSync(join(out, "drivers/dayton-audio/dsa215-8/index.html"), "utf8");
-  assert.match(html, /<title>Dayton Audio DSA215-8: box size, port tuning and T\/S parameters · Speaker Box Genius<\/title>/);
+  assert.match(html, /<title>Dayton Audio DSA215-8 box size and T\/S parameters<\/title>/);
   const lds = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!));
   assert.equal(lds.length, 2);
   assert.equal(lds[0].about.name, "Dayton Audio DSA215-8");
@@ -236,17 +238,23 @@ test("driver and brand pages: search titles and structured data (subject and bre
   assert.match(brand, /"@type":"BreadcrumbList"/);
   // Guides keep one block, without breadcrumbs.
   assert.equal((readFileSync(join(out, "guides/passive-radiator-box/index.html"), "utf8").match(/application\/ld\+json/g) ?? []).length, 1);
-  // The publisher ties the name to the site and repo; the alternative pages are about the app (same @ids as the app's index.html).
+  // The publisher ties the name to the site and repo; the alternative pages are about the app (same @ids as the landing page's).
   const alt = readFileSync(join(out, "winisd-alternative/index.html"), "utf8");
-  const altLd = JSON.parse(alt.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
+  const altLd = JSON.parse(alt.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!);
   assert.equal(altLd.publisher["@id"], "https://speakerboxgenius.com/#organization");
   assert.deepEqual(altLd.publisher.sameAs, ["https://github.com/daliusiv/speaker-box-genius"]);
   assert.equal(altLd.about["@type"], "WebApplication");
   assert.equal(altLd.about["@id"], "https://speakerboxgenius.com/#app");
   assert.match(alt, /<h2 id="questions">Questions<\/h2>/);
-  const appHtml = readFileSync(new URL("../packages/web/index.html", import.meta.url), "utf8");
-  for (const id of ["#organization", "#app"]) assert.ok(appHtml.includes(`"@id": "https://speakerboxgenius.com/${id}"`), `index.html defines ${id}`);
+  const home = readFileSync(join(out, "index.html"), "utf8");
+  for (const id of ["#organization", "#app"]) assert.ok(home.includes(`"@id":"https://speakerboxgenius.com/${id}"`), `the landing page defines ${id}`);
+  assert.match(home, /href="\/hornresp-alternative\/"/);
+  const appHtml = readFileSync(new URL("../packages/web/app/index.html", import.meta.url), "utf8");
   assert.match(appHtml, /href="\/hornresp-alternative\/"/);
+});
+
+test("the database is read once per process (the build and its calculators ask for it dozens of times)", () => {
+  assert.equal(loadDb(), loadDb());
 });
 
 test("driver designs follow the app's presets, with a port that fits and a PR that keeps up", () => {
@@ -268,6 +276,7 @@ test("driver designs follow the app's presets, with a port that fits and a PR th
   const svg = cardSvg(cardData(p));
   assert.match(svg, /^<svg[^>]+width="1200" height="630"/);
   assert.match(svg, />Dayton Audio DSA215-8</);
+  assert.ok(svg.includes(markSvg(40)), "the card has the flat logo");
 });
 
 test("a PR box lists the next PRs that work in it, each opening the app with that PR in place", () => {
@@ -333,6 +342,25 @@ test("a driver page with a value to check says so near the top, with the way to 
   assert.match(html, /class="note flag">⚠ Xmax 19 mm is very large for a 60 mm cone\. The cone excursion and maximum SPL below depend on it\. <a href="https:\/\/github\.com\/[^"]+data-correction/);
 });
 
+test("a driver page shows Max SPL only when the maker gives both Xmax and a power rating", () => {
+  const db = loadDb();
+  const e = db.drivers.find((x) => x.id === "dayton-audio/dsa215-8")!;
+  const prs = db.passiveRadiators.map(prCandidate);
+  const links = { all: "https://speakerboxgenius.com/#z=x", deep: "https://speakerboxgenius.com/#z=d", related: [] };
+  const page = (ts: Partial<typeof e.data.ts>, flags = e.flags) => driverContent(designDriver({ ...e, flags, data: { ...e.data, ts: { ...e.data.ts, ...ts } } }, prs)!, links, chart).content;
+  const both = page({});
+  assert.match(both, /<th>Max SPL at \d+ Hz<\/th>/);
+  assert.match(both, /<figcaption>Maximum SPL at 1 m/);
+  assert.match(both, /Maximum SPL is the loudest each box can play/);
+  const flags = [{ code: "xmax-high" as const, message: "Xmax is very large." }];
+  for (const [what, html] of [["no Xmax", page({ xmax_mm: undefined })], ["no power rating", page({ pe_w: undefined })], ["neither", page({ xmax_mm: undefined, pe_w: undefined })], ["a doubted Xmax, no power rating", page({ pe_w: undefined }, flags)]] as const) {
+    assert.doesNotMatch(html, /max(imum)? spl/i, what);
+    assert.match(html, /<th>F3<\/th><\/tr>/, `${what}: F3 is the last column`);
+    assert.match(html, /<div class="charts one"><figure>.*?<figcaption>Response/s, `${what}: the response chart stays, at its usual size`);
+    assert.match(html, /Below the tuning a ported/, `${what}: the filter advice stays`);
+  }
+});
+
 test("every guide image is a figure of its own (an image inside a paragraph shows at full size)", () => {
   const dir = join(import.meta.dirname, "pages");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".md"))) {
@@ -352,6 +380,20 @@ test("driver pages open the designs at the driver's power rating", () => {
   assert.equal(s.power, Math.round(e.data.ts.pe_w!));
 });
 
+test("a driver rated under 1 W opens at its rating in volts, not at 0 W (finite SPL)", () => {
+  const db = loadDb();
+  const e = db.drivers.find((x) => x.id === "dayton-audio/ce38mb-32")!;
+  assert.ok(e.data.ts.pe_w! < 0.5);
+  const s = driverState(e.data);
+  assert.equal(s.drive, "volts");
+  assert.ok(Math.abs((s.volts * s.volts) / e.data.nominal_ohms - e.data.ts.pe_w!) < 0.01, `${s.volts} V`);
+  const p = designDriver(e, db.passiveRadiators.map(prCandidate))!;
+  for (const d of p.designs) {
+    assert.ok(Number.isFinite(d.result.summary.referenceSpl), d.label);
+    assert.ok([...d.result.spl].every(Number.isFinite), d.label);
+  }
+});
+
 test("every page counts visits the same way, and the privacy page says what that sees", async () => {
   const { out, paths } = await built();
   assert.ok(paths.includes("/privacy/"));
@@ -365,8 +407,9 @@ test("every page counts visits the same way, and the privacy page says what that
     assert.match(html, /<a href="\/about\/">About<\/a>/, `${p}: links the about page`);
   }
   // The app counts with the same tag (and never sends the design: it's after the #).
-  const app = readFileSync(new URL("../packages/web/index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../packages/web/app/index.html", import.meta.url), "utf8");
   assert.ok(app.includes(GOATCOUNTER), "the app's index.html has the same counter");
+  assert.equal(readFileSync(join(out, "index.html"), "utf8").split(GOATCOUNTER).length - 1, 1, "the landing page counts too");
   assert.ok(paths.includes("/changelog/"));
   assert.match(readFileSync(join(out, "changelog/index.html"), "utf8"), /<h2[^>]*>(Unreleased|\d+\.\d+\.\d+ \(\d{4}-\d{2}-\d{2}\))<\/h2>/);
   const privacy = readFileSync(join(out, "privacy/index.html"), "utf8");
@@ -420,20 +463,79 @@ test("every guide has its own share card: an image or a chart, never the site's"
   }
 });
 
-test("home page: title, canonical, structured data, and its links go to built pages", async () => {
+test("the app at /app/: out of search (noindex, its own canonical), and its links go to built pages", async () => {
   const { paths } = await built();
-  const index = readFileSync(new URL("../packages/web/index.html", import.meta.url), "utf8");
-  assert.match(index, /<title>Speaker Box Genius: [^<]+<\/title>/);
-  assert.match(index, /<link rel="canonical" href="https:\/\/speakerboxgenius.com\/" \/>/);
-  const desc = /<meta name="description" content="([^"]+)"/.exec(index)?.[1] ?? "";
-  assert.ok(desc.length >= 100 && desc.length <= 170, `description is ${desc.length} characters`);
-  const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(index)![1]!) as { "@graph": { "@type": string }[] };
-  assert.deepEqual(ld["@graph"].map((g) => g["@type"]), ["WebSite", "Organization", "WebApplication"]);
+  const index = readFileSync(new URL("../packages/web/app/index.html", import.meta.url), "utf8");
+  assert.match(index, /<meta name="robots" content="noindex, follow" \/>/);
+  assert.match(index, /<link rel="canonical" href="https:\/\/speakerboxgenius.com\/app\/" \/>/);
+  assert.doesNotMatch(index, /application\/ld\+json/, "the landing page carries the structured data");
+  assert.ok(!paths.includes("/app/"), "the app isn't a site page");
   // The loading text (read by crawlers without JavaScript) and the app's footer link to site pages.
-  const app = readFileSync(new URL("../packages/web/src/App.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../packages/web/src/AppFooter.tsx", import.meta.url), "utf8");
   const links = [...`${index}\n${app}`.matchAll(/href="(\/[a-z0-9/-]*)"/g)].map((m) => m[1]!).filter((h) => h !== "/");
   assert.ok(links.length >= 10);
   for (const h of links) assert.ok(paths.includes(h), `${h} is not a built page`);
+});
+
+test("landing page: SEO head, structured data, numbers from the data, links that resolve", async () => {
+  const { out, paths } = await built();
+  const html = readFileSync(join(out, "index.html"), "utf8");
+  assert.ok(paths.includes("/"));
+  // The redirect is the first thing in <head>, before anything is drawn.
+  assert.ok(html.includes(`<head>\n<meta charset="utf-8">\n${LANDING_REDIRECT}\n`), "the redirect is first in <head>");
+  const titles = html.match(/<title>([^<]*)<\/title>/g) ?? [];
+  assert.equal(titles.length, 1);
+  assert.equal(titles[0], "<title>Speaker Box Genius — Free speaker box &amp; crossover design software</title>", "no second brand suffix");
+  const desc = /<meta name="description" content="([^"]+)"/.exec(html)![1]!;
+  assert.ok(desc.length >= 120 && desc.length <= 160, `description is ${desc.length} characters`);
+  assert.match(html, /<link rel="canonical" href="https:\/\/speakerboxgenius.com\/">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/speakerboxgenius.com\/landing\/og.jpg">/);
+  assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1);
+  const lds = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]!));
+  const types = lds.flatMap((l) => (l["@graph"] ?? [l]).map((g: { "@type": string }) => g["@type"]));
+  assert.deepEqual(types, ["WebSite", "Organization", "SoftwareApplication", "FAQPage"]);
+  assert.ok(!types.includes("Article"));
+  const app = lds[0]["@graph"][2];
+  assert.equal(app.offers.price, "0");
+  assert.equal(app.url, "https://speakerboxgenius.com/app/");
+  assert.equal(lds[0]["@graph"][3].mainEntity.length, (html.match(/<summary>/g) ?? []).length);
+  // Every picture has its size (no layout shift) and alt text; the pictures and video are built.
+  for (const img of html.match(/<img [^>]*>/g) ?? []) {
+    assert.match(img, /width="\d+" height="\d+"/, img);
+    assert.match(img, /alt="/, img);
+  }
+  for (const f of ["poster.jpg", "box.jpg", "crossover.jpg", "build.jpg", "phone.jpg", "og.jpg", "hero.webm", "hero.mp4"]) assert.ok(existsSync(join(out, "landing", f)), f);
+  // Numbers from the repository: validation counts, driver count.
+  const results = JSON.parse(readFileSync(new URL("../docs/validation/results.json", import.meta.url), "utf8"));
+  const winisd = results.winisd.cases.reduce((n: number, c: { checks: unknown[] }) => n + c.checks.length, 0) + results.winisdRun.compared;
+  assert.match(html, new RegExp(`<p class="lp-big">${winisd.toLocaleString("en-GB")}</p><p class="lp-tl">WinISD values`));
+  assert.match(html, new RegExp(`<h2>${loadDb().drivers.length.toLocaleString("en-GB")} drivers, ready to simulate</h2>`));
+  // Six example cards, each opening its design in the app, named (no repeated link text).
+  assert.equal((html.match(/<article class="lp-ex">/g) ?? []).length, 6);
+  const opens = [...html.matchAll(/href="https:\/\/speakerboxgenius.com\/app\/#z=[^"]+" data-count="example">([^<]+)</g)].map((m) => m[1]);
+  assert.equal(opens.length, 6);
+  assert.equal(new Set(opens).size, 6, "each example's link says which one");
+  assert.doesNotMatch(html, /undefined|NaN/);
+  // Site links resolve to built pages; app links go to /app/; nothing points at the app at / any more.
+  // Pages (addresses ending in /), not files (icons, the feed).
+  const own = [...html.matchAll(/href="(\/[^"#?]*)"/g)].map((m) => m[1]!).filter((h) => h.endsWith("/") && !h.startsWith("/app/"));
+  assert.ok(own.length >= 30, `${own.length} internal links`);
+  for (const h of own) assert.ok(paths.includes(h), `${h} is not a built page`);
+  assert.doesNotMatch(html, /href="(https:\/\/speakerboxgenius\.com)?\/#/);
+  // The header's Open the app is the primary button (hidden until the hero's scroll away).
+  assert.match(html, /<a class="button" href="\/app\/">Open/);
+  // Shown as a flex box its label loses the spaces around "the" ("Opentheapp").
+  assert.doesNotMatch(html, /\.top>\.nav>\.button\.shown\{display:inline-flex/);
+  // Each step's picture comes right under its heading, so the three line up; the text follows.
+  const steps = [...html.matchAll(/<article><p class="lp-n">\d<\/p><h3>[^<]+<\/h3>(<\w+)/g)].map((m) => m[1]);
+  assert.deepEqual(steps, ["<img", "<img", "<img"]);
+  // The feed, the sitemap (/ listed first, /app/ never).
+  const feed = readFileSync(join(out, "changelog/feed.xml"), "utf8");
+  assert.match(feed, /<feed xmlns="http:\/\/www.w3.org\/2005\/Atom">/);
+  assert.ok((feed.match(/<entry>/g) ?? []).length >= 1);
+  const pagesMap = readFileSync(join(out, "sitemap-pages.xml"), "utf8");
+  assert.match(pagesMap, /<loc>https:\/\/speakerboxgenius.com\/<\/loc>/);
+  assert.doesNotMatch(pagesMap, /\/app\//);
 });
 
 test("port length calculator page: form, live script hook, worked example that matches its text", async () => {
@@ -543,7 +645,7 @@ test("calculator pages: a live chart's tip and cursor are styled (a tap on a pho
   for (const c of CALC_PAGES) {
     const html = readFileSync(join(out, c.path.slice(1), "index.html"), "utf8");
     const css = html.replace(/\s*([{}:;,()])\s*/g, "$1");
-    for (const rule of [/\.chart-tip\{[^}]*position:absolute/, /@media\(max-width:860px\)\{\.chart-tip,\.chart-hint\{display:none/, /\.tip-table\{/, /\.cursor-dot\{/])
+    for (const rule of [/\.chart-tip\{[^}]*position:absolute/, /@media\(max-width:767.98px\)\{\.chart-tip,\.chart-hint\{display:none/, /\.tip-table\{/, /\.cursor-dot\{/])
       assert.match(css, rule, `${c.path}: ${rule}`);
   }
 });
@@ -649,7 +751,7 @@ test("subwoofer box calculator page: form, worked example that matches its text,
   const { out, paths } = await built();
   assert.ok(paths.includes("/calculators/subwoofer-box/"));
   const html = readFileSync(join(out, "calculators/subwoofer-box/index.html"), "utf8");
-  assert.match(html, /<title>Subwoofer box calculator: compact, balanced and deep boxes for your sub[^<]*<\/title>/);
+  assert.match(html, /<title>Subwoofer box calculator: compact, balanced and deep<\/title>/);
   assert.match(html, /<form id="sb-form"[^>]*data-driver-id="dayton-audio\/rss315hf-4"/);
   for (const id of ["sb-imperial", "sb-size", "sb-type", "sb-driver", "sb-power", "sb-rated", "sb-ts", "sb-picks", "sb-note", "sb-chart", "sb-open", "sb-copy"]) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /name="sb-size-chip" value="12" checked/);
@@ -696,7 +798,7 @@ test("box volume calculator page: form in the planned order, worked example that
   const { out, paths } = await built();
   assert.ok(paths.includes("/calculators/box-volume/"));
   const html = readFileSync(join(out, "calculators/box-volume/index.html"), "utf8");
-  assert.match(html, /<title>Speaker box volume calculator: net litres for any shape, minus driver, port and bracing[^<]*<\/title>/);
+  assert.match(html, /<title>Speaker box volume calculator: net litres, any shape<\/title>/);
   assert.match(html, /<h1>Box volume calculator<\/h1>/);
   assert.match(html, /<form id="bv-form"[^>]*data-driver-id="dayton-audio\/rss315hf-4"/);
   for (const id of ["bv-metric", "bv-imperial", "bv-mode-net", "bv-mode-size", "bv-shape", "bv-sizing", "bv-target", "bv-ratio", "bv-w", "bv-h", "bv-d", "bv-dia", "bv-len", "bv-tw", "bv-td", "bv-bw", "bv-bd", "bv-lip", "bv-wall", "bv-cap", "bv-sw", "bv-svg", "bv-caption", "bv-done", "bv-parts-total", "bv-driver", "bv-driver-status", "bv-n", "bv-dd", "bv-pr", "bv-np", "bv-pd", "bv-pc", "bv-pt", "bv-pdia", "bv-pw", "bv-ph", "bv-pl", "bv-pwt", "bv-br", "bv-o", "bv-out", "bv-open", "bv-copy", "bv-hint"])
@@ -753,9 +855,9 @@ test("calculators hub: every calculator listed, in the nav and footer of every p
   }
   assert.match(html, /"@type":"CollectionPage"/);
   assert.match(html, /<a href="\/calculators\/" aria-current="page">Calculators<\/a>/);
-  // Every page's top bar: Calculators shown at all widths (no class), Validation hidden on phones.
+  // Every page's top bar: the four sections; on phones they fold into the Menu (#315).
   const guides = readFileSync(join(out, "guides/index.html"), "utf8");
-  assert.match(guides, /<a href="\/calculators\/">Calculators<\/a><a href="\/validation\/" class="wider">Validation<\/a>/);
+  assert.match(guides, /<a href="\/calculators\/">Calculators<\/a><a href="\/validation\/">Validation<\/a>/);
   assert.doesNotMatch(guides, /Port calculator/);
   assert.match(guides, /<footer>[\s\S]*<a href="\/calculators\/">Calculators<\/a>[\s\S]*<\/footer>/);
   assert.match(readFileSync(join(out, "sitemap-pages.xml"), "utf8"), /speakerboxgenius\.com\/calculators\/<\/loc>/);
@@ -824,13 +926,8 @@ test("size names: slug and label keep up to two decimals", () => {
 });
 
 const readPage = (out: string, path: string) => readFileSync(join(out, path, "index.html"), "utf8");
-/** The driver pages, as the build makes them (to count what the size pages should list). Simulated once and shared, like `built()`. */
-let pagesOnce: DriverPage[] | null = null;
-const allPages = () => (pagesOnce ??= (() => {
-  const db = loadDb();
-  const prs = db.passiveRadiators.map(prCandidate);
-  return db.drivers.map((e) => designDriver(e, prs)).filter((p): p is DriverPage => p !== null);
-})());
+/** The driver pages, as the build makes them (to count what the size pages should list): the same ones `built()` used, not designed again. */
+const allPages = () => allDriverPages().pages;
 
 test("size pages: one per size with enough drivers, listing each driver once", async () => {
   const { out, paths } = await built();
@@ -959,6 +1056,8 @@ test("driver pages: scored substitutes before the brand's other drivers, no risk
   const page = readPage(out, "drivers/dayton-audio/rss315hf-4");
   assert.match(sectionOf(page, "substitutes"), /<p>The closest match is the Dayton Audio RSS315HFA-8: in this driver's \w[\w ]* box it /);
   const href = sectionOf(page, "substitutes").match(/<a href="([^"]+)" rel="nofollow">Compare in the app/)![1]!.replace(/&amp;/g, "&");
+  // Tagged so the app can count the hand-off (#1599); it drops the tag from the address.
+  assert.match(href, /^https:\/\/speakerboxgenius\.com\/app\/\?ref=substitutes#/);
   const { decodeStateAny } = await import("../packages/web/src/state.ts");
   const s = await decodeStateAny(href.slice(href.indexOf("#") + 1));
   assert.match(s!.driverName, /RSS315HF-4$/);
@@ -1035,6 +1134,7 @@ const twinPaths = (): string[] => [
   "/calculators/",
   ...CALCULATORS.map((c) => c.path),
   "/about/",
+  "/faq/",
   "/validation/",
   "/changelog/",
   "/privacy/",
@@ -1195,7 +1295,7 @@ test("ask AI: a <details> menu with Copy (the twin), Claude and ChatGPT links ca
 
 test("ask AI: on every guide and calculator page, right under the H1 and not in On this page; nowhere else", async () => {
   const { out } = await built();
-  const want = [...twinPaths().filter((p) => !["/guides/", "/calculators/", "/about/", "/validation/", "/changelog/", "/privacy/", "/mcp/"].includes(p))];
+  const want = [...twinPaths().filter((p) => !["/guides/", "/calculators/", "/about/", "/faq/", "/validation/", "/changelog/", "/privacy/", "/mcp/"].includes(p))];
   for (const p of want) {
     const html = readFileSync(join(out, p.slice(1), "index.html"), "utf8");
     const main = html.split("<main>")[1]!.split("</main>")[0]!;
@@ -1208,7 +1308,7 @@ test("ask AI: on every guide and calculator page, right under the H1 and not in 
     assert.ok(main.includes(`href="${twinPath(p)}"`), `${p}: copies its own twin`);
     assert.match(html, /\.ask-ai-menu\{/, `${p}: styled`);
   }
-  for (const p of ["/guides/", "/calculators/", "/about/", "/validation/", "/changelog/", "/privacy/", "/mcp/", "/drivers/"]) {
+  for (const p of ["/guides/", "/calculators/", "/about/", "/faq/", "/validation/", "/changelog/", "/privacy/", "/mcp/", "/drivers/"]) {
     assert.doesNotMatch(readFileSync(join(out, p.slice(1), "index.html"), "utf8"), /class="ask-ai"/, `${p}: no menu`);
   }
 });
@@ -1218,11 +1318,11 @@ test("the visit counter loads only without Do Not Track / GPC and with Help impr
   const loads = (nav: Record<string, unknown>, win: Record<string, unknown> = {}, stored: string | null = null, storageThrows = false, search = "") => {
     const added: { src?: string; async?: boolean; attrs: Record<string, string> }[] = [];
     const localStorage = { getItem: (k: string) => { if (storageThrows) throw new Error("blocked"); return k === "sbg.usageStats" ? stored : null; } };
-    const document = { createElement: () => ({ attrs: {}, setAttribute(k: string, v: string) { this.attrs[k] = v; } }), head: { appendChild: (el: (typeof added)[0]) => added.push(el) } };
+    const document = { createElement: () => ({ attrs: {} as Record<string, string>, setAttribute(k: string, v: string) { this.attrs[k] = v; } }), head: { appendChild: (el: (typeof added)[0]) => added.push(el) } };
     runInNewContext(code, { navigator: nav, window: win, localStorage, document, location: { pathname: "/", search } });
     return added;
   };
-  const [s] = loads({});
+  const s = loads({})[0]!;
   assert.equal(s.src, "https://gc.zgo.at/count.js");
   assert.equal(s.async, true);
   assert.equal(s.attrs["data-goatcounter"], "https://speakerboxgenius.goatcounter.com/count");
@@ -1308,3 +1408,53 @@ test("no driver page shows a ported or PR curve bigger than twice Vas when it is
   }
 });
 const solveVas = (p: DriverPage) => (p.rec.ts.vas_l ?? Infinity) * p.state.drivers;
+
+test("chart: a width option draws at that width (two-up charts keep their 12–13 px text) with fewer ticks", () => {
+  const s = { points: [[10, 0], [100, 1], [2000, 2]] as [number, number][], style: "line" as const };
+  const wide = chart({ label: "R", unit: "dB", aria: "a", series: [s] });
+  const narrow = chart({ label: "R", unit: "dB", aria: "a", series: [s], width: 340, height: 220 });
+  assert.match(wide, /viewBox="0 0 640 230"/);
+  assert.match(narrow, /viewBox="0 0 340 220"/);
+  assert.ok(!/>30<\/text>/.test(narrow) && />30<\/text>/.test(wide));
+});
+
+test("site header: Open the app is a secondary button to /app/, and the logo link keeps a name on phones", async () => {
+  const { out } = await built();
+  const page = readFileSync(join(out, "guides/index.html"), "utf8");
+  assert.match(page, /<a class="brand" href="\/" aria-label="Speaker Box Genius home">/);
+  assert.match(page, /<a class="button secondary" href="\/app\/">Open/);
+});
+
+test("site header: the section links fold into a Menu on phones (#315), current section marked in both", async () => {
+  const { out } = await built();
+  const html = readFileSync(join(out, "guides/index.html"), "utf8");
+  assert.match(html, /<details class="nav-menu"><summary aria-label="Menu">/);
+  assert.match(html, /<div class="nav-menu-list"><a href="\/drivers\/">Drivers<\/a><a href="\/guides\/" aria-current="page">Guides<\/a>/);
+  assert.match(html, /@media \(max-width:640px\)\{\.nav>a:not\(\.button\)\{display:none\}\.nav-menu\{display:block\}\}/);
+});
+
+test("page titles: about 60 characters, the site's name only when it fits (#1383)", async () => {
+  assert.equal(tabTitle({ title: "Port chuffing" }), "Port chuffing · Speaker Box Genius");
+  assert.equal(tabTitle({ title: "A long headline that runs well past the limit", searchTitle: "Short one" }), "Short one · Speaker Box Genius");
+  assert.equal(tabTitle({ title: "x".repeat(45) }), "x".repeat(45), "no room for the name");
+  assert.equal(tabTitle({ title: "Home", home: {} }), "Home");
+  assert.equal(driverSearchTitle("B&C Speakers", "6NDL38"), "B&C 6NDL38 box size and T/S parameters");
+  assert.equal(driverSearchTitle("Dayton Audio", "RS100-8"), "Dayton Audio RS100-8 box size and T/S parameters");
+  assert.equal(driverSearchTitle("Lowther", "PM6C Concert Aluminium (15 Ω)"), "Lowther PM6C Concert Aluminium (15 Ω) box size and T/S", "a long name leaves out the last word");
+  const { out, paths } = await built();
+  const titles = paths.flatMap((p) => {
+    const f = join(out, p, "index.html");
+    if (!existsSync(f)) return [];
+    const m = /<title>([^<]*)<\/title>/.exec(readFileSync(f, "utf8"));
+    return m ? [{ p, t: m[1]!.replace(/&amp;/g, "&") }] : [];
+  });
+  const long = (re: RegExp) => titles.filter((x) => re.test(x.p) && x.t.length > TITLE_MAX).map((x) => `${x.p} ${x.t}`);
+  assert.deepEqual(long(/^\/(guides|calculators)\//), [], "every guide and calculator");
+  const coming = /^\/(winisd|hornresp)-alternative\/$/;
+  assert.equal(titles.filter((x) => coming.test(x.p)).length, 2, "both comparison pages are read");
+  assert.deepEqual(long(coming), [], "the comparison pages");
+  const drivers = titles.filter((x) => /^\/drivers\/[^/]+\/[^/]+\/$/.test(x.p));
+  assert.ok(drivers.length > 1500);
+  assert.ok(long(/^\/drivers\/[^/]+\/[^/]+\/$/).length < drivers.length * 0.01, `${long(/^\/drivers\//).length} driver titles over ${TITLE_MAX}`);
+  for (const { t } of titles) if (t.endsWith(" · Speaker Box Genius")) assert.ok(t.length <= TITLE_MAX, t);
+});

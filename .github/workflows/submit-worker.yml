@@ -25,13 +25,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Two jobs (#1219), as in preview.yml: the tests run on the shared runner, without the token.
+  test:
     if: ${{ github.event.repository.private == true }}
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -39,6 +40,21 @@ jobs:
         run: >-
           node --experimental-strip-types --disable-warning=ExperimentalWarning --test
           packages/submit-worker/test/*.test.ts packages/db-tools/test/submission.test.ts
+
+  # On a fresh GitHub-hosted machine: a self-hosted runner's disk (tool cache, npm cache) is shared
+  # with every pull request's build, so the token never goes there. Wrangler bundles the Worker from
+  # the checkout; nothing is installed from the repo.
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
 
       - name: Deploy to Cloudflare
         env:

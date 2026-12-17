@@ -1,7 +1,7 @@
-# Cross-checks against other programs (10 Nov 2026)
+# Cross-checks against other programs (10 and 26 Nov 2026)
 
-Reference results from four other programs, each fed the same inputs as the engine.
-`../../crosscheck.test.ts` compares them.
+Reference results from five other programs, each fed the same inputs as the engine.
+`../../crosscheck.test.ts` and `../../crosscheck-crossover.test.ts` compare them.
 
 | Folder | Program | What was entered | What came back |
 |---|---|---|---|
@@ -10,3 +10,8 @@ Reference results from four other programs, each fed the same inputs as the engi
 | `xsim/` | XSim 4 | Driver A's impedance file and a flat 90 dB response, behind a ladder: 2.2 mH (0.3 Ω) in line, 220 µF across, 1 Ω in line, 3.3 Ω + 50 µF across; 2.83 V, no source resistance | "Export system FRD/ZMA" |
 | `freecad/` | FreeCAD 1.0 (`vol.py` in its Python console) | Walled solids, inside made with `makeOffsetShape` (sharp joins) | Volumes in litres |
 | `winisd/` | WinISD 0.7.0.950, Vents tab | Rectangular vents in a 60 L box tuned to 32.395 Hz (end correction 0.732, WinISD's air): 10×10, 25×4, 30×5, 40×2.5 cm | Vent length; the project saved with a 40×2.5 cm vent |
+| `vituixcad-r0/` | VituixCAD 3, Enclosure tool (26 Nov) | Driver SBG Q45 (Fs 30, Qms 5, Qes 0.45, Vas 50 L, Re 6, Sd 500, no Le), 2.83 V, Qa/QL/Qp 1000: Closed 20 L; Bass reflex 50 L, vent Ø7 × 15 cm, end corr 0.85; Passive radiator 50 L, 2 × (Vas 214 L, Sd 200, Qms 10, Mms 46 g) | SPL and Z buttons (half space, 5 Hz–40 kHz, 1/48 octave) |
+| `vituixcad-mtm/` | VituixCAD 3, crossover sim (26 Nov) | The `xsim-2way/` woofer twice (±90 mm vertically) and its dome at 0, no parts, all in parallel on 2.83 V, reference distance 2000 mm, no off-axis files | File → Export → Polar frequency responses (`ver N` = vertical angle N°) |
+| `vituixcad-spin/` | VituixCAD 3, crossover sim (27 Nov) | `sbg2way.vxp`: the synthetic woofer (Y 0) and dome (Y 150 mm, inverted) of `crosscheck-multiway`, each with a polar set every 10° in both planes made by `packages/web/test/crosscheck-offaxis.test.ts` (files `synw hor 30.frd` …), woofer 1 mH in line + 10 µF across, dome 6.8 µF in line + 0.33 mH across, 2.83 V, reference distance 100 m | File → Export → Polar frequency responses and CTA-2034-A data, 20 Hz–20 kHz, in `spin2way.json` |
+| `vituixcad-minphase/` | VituixCAD 3, Calculator (3 Dec) | Magnitude only, 1/48 octave to 20 kHz: `bw4hp.frd` a 4th-order Butterworth high-pass at 35 Hz from 20 Hz; `ds100.frd` a datasheet-style trace from 100 Hz (2nd-order high-pass 60 Hz Q 0.707 × 2nd-order low-pass 4 kHz Q 0.8) | Minimum phase A, no response tails, no smoothing → `*-vituixcad.txt` (5 Hz–40 kHz) |
+| `xsim-2way/` | XSim 4 (26 Nov) | Woofer and dome files simulated by the engine (`crosscheck-crossover.test.ts` makes them again on XSim's grid), behind the ladders in `parts.json`, tweeter's Invert polarity on, 2.83 V; then the tweeter's delay 1 in (`system-tweeter-back.frd`); `trap.frd`: the woofer behind 1.5 mH (0.4 Ω) in line and 2 Ω + 1 mH (0.3 Ω) + 22 µF across | Export system FRD/ZMA |

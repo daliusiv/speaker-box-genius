@@ -21,13 +21,18 @@
   },
   "physical": {
     "cutout_mm": 234.6,
-    "depth_mm": 134.5
+    "depth_mm": 134.5,
+    "frame_od_mm": 275,
+    "vc_mm": 63,
+    "materials": {
+      "cone": "glass-fibre"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.audiotec-fischer.de/en/helix/subwoofers/iq-w10-dvc2",
-      "retrieved": "2026-11-24",
+      "retrieved": "2026-11-30",
       "note": "Values from the product pages on audiotec-fischer.de (and Audiotec Fischer's WinISD files, 24 Nov 2026), used with Audiotec Fischer's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Audiotec Fischer's permission. See LICENSE-DATA."
     }
   ],

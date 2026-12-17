@@ -14,19 +14,28 @@
   },
   "physical": {
     "cutout_mm": 93.73,
+    "depth_overall_mm": 29.72,
+    "frame_od_mm": 115.57,
+    "weight_kg": 0.159,
+    "bolt_holes": 4,
+    "materials": {
+      "cone": "aluminium",
+      "surround": "rubber",
+      "frame": "stamped"
+    },
     "depth_mm": 29.72
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1588/dsa115-pr-4-designer-series-aluminum-cone-passive-radiator",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-544--dayton-audio-dsa115-pr-spec-sheet.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],

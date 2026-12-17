@@ -365,6 +365,8 @@ export interface PrGroup {
   pr: PassiveRadiatorInput;
   count: number;
   addedMass_g?: number;
+  /** How far this group is from the cone (cm, #994); absent = the box's ventDistance_cm. */
+  ventDistance_cm?: number;
 }
 
 /**
@@ -560,6 +562,11 @@ export type EnclosureInput =
       addedMass_g?: number;
       /** Further groups of a different PR (or the same PR with a different added mass). */
       extraPrs?: PrGroup[];
+      /**
+       * With PR groups at their own distances, pathMode "power": how far apart each pair of groups is
+       * (cm; [i][j], group 0 = the first PR, then extraPrs in order). Absent: |d_i − d_j| (#1076).
+       */
+      groupSpacing_cm?: number[][];
       /**
        * How far the port (or PRs) is from the cone (cm): 0 / absent = side by side. With
        * SimulationOptions.pathMode "on-axis", the extra distance its sound travels to the listener; "power",

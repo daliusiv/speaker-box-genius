@@ -26,14 +26,14 @@ So a line is a balance between three things: **its length** (which sets the tuni
 
 | Type | What it is | Good for |
 |---|---|---|
-| Classic TL | Driver at the closed end, the line narrowing towards the mouth, stuffed for about two thirds | Compact lines with a well-damped response |
-| TQWT (Voigt pipe) | A narrow closed end opening out to a wide mouth, driver about a third along, lightly stuffed | Full-range drivers in tall, slim cabinets |
-| Offset TL | A straight line with the driver about a fifth of the way along | Deep bass with fewer ripples than a plain straight line |
-| MLTL | A straight line with a port at the mouth, tuned like a ported box | The smallest, smoothest line |
+| Classic TL | Driver near the closed end, the line narrowing towards the mouth, lightly stuffed for about two thirds | Compact lines |
+| TQWT (Voigt pipe) | A narrow closed end opening out to a wide mouth, driver about a quarter along, lightly stuffed | Full-range drivers in tall, slim cabinets |
+| Offset TL | A straight line with the driver some way along it instead of at the closed end, lightly stuffed for about two thirds | Deep bass with fewer ripples than a plain straight line |
+| MLTL | A straight line with a port at the mouth, tuned like a ported box, well stuffed for about two thirds | The smallest, smoothest line |
 | Tapped horn | The front of the driver feeds the line further along (an expanding horn) | Big, efficient subwoofers |
 | Front horn | The driver at the throat of a horn | Efficiency in a narrow band |
 
-The app has a starting point for each of these but the tapped horn: add a **Transmission line** design on the Boxes tab and press a preset, or press **Compare types** to see them all for your driver. The tapped horn's preset gave poor, very large designs, so it's off while it's reworked; set one up by hand (**Type**: tapped horn) or import it from Hornresp.
+The app has a starting point for each of these but the tapped horn: add a **Transmission line** design on the Boxes tab and choose one from **Preset**, or press **Compare types** to see them all for your driver. The tapped horn's preset gave poor, very large designs, so it's off while it's reworked; set one up by hand (**Type**: tapped horn) or import it from Hornresp.
 
 ## The worked example
 
@@ -48,35 +48,35 @@ The example uses a **Dayton Audio DSA215-8**, an 8″ woofer (Fs 35 Hz, Qts 0.33
 | Ripple above F3 | {{num:tl-example/1/ripple}} dB | {{num:tl-example/2/ripple}} dB | {{num:tl-example/3/ripple}} dB |
 | Peak cone excursion | {{num:tl-example/1/x}} mm | {{num:tl-example/2/x}} mm | {{num:tl-example/3/x}} mm |
 
-![The three lines: the offset TL ({{color:tl-example/2}}) goes deepest, the MLTL ({{color:tl-example/3}}) is the smoothest, and the classic TL ({{color:tl-example/1}}) gives up bass for a small, well-damped line.](chart:tl-example/response)
+![The three lines: the offset TL ({{color:tl-example/2}}) goes deepest, the MLTL ({{color:tl-example/3}}) is the smoothest, and the classic TL ({{color:tl-example/1}}) sits between them in size, with the MLTL's bass but more ripple.](chart:tl-example/response)
 
-The offset TL goes deepest but is the biggest box. The MLTL is smaller than even the classic TL, and much smoother, because its port does the low-frequency work and the line mostly needs to stay quiet. The [MLTL guide](/guides/mltl/) takes this one further: its port, driver position and stuffing, and why a ported-box calculator gets a tall tower wrong. The classic TL, stuffed for two thirds of its length, is well damped but heavily stuffed lines give up bass.
+The offset TL goes deepest but is the biggest box. The MLTL is the smallest, not much over half the classic TL's volume, and by far the smoothest: its port does the low-frequency work, so the line can be stuffed well to keep it quiet. Its F3 is within 1 Hz of the classic TL's. The [MLTL guide](/guides/mltl/) takes this one further: its port, driver position and stuffing, and why a ported-box calculator gets a tall tower wrong. The two open lines are stuffed lightly, because stuffing costs them bass (step 2).
 
 ## Step 1: length sets the tuning
 
 A line resonates first where it's a quarter of a wavelength long. For this driver's Fs of 35 Hz, that's about **245 cm**. Real lines are shorter than that: a narrowing line and stuffing both lower the tuning, so the classic TL above tunes to {{num:tl-example/1/fb}} Hz in **{{num:tl-example/1/linelen}} cm**.
 
-There's no need to work this out by hand. Type the tuning you want and press **Set line length** (or **Set port length** for an MLTL): the app scales the line, the driver position and the stuffed section until the simulation tunes where you asked.
+There's no need to work this out by hand. Type the tuning you want in **Fb** and press Enter (an MLTL sizes its port instead): the app scales the line, the driver position and the stuffed section until the simulation tunes where you asked.
 
 ## Step 2: stuffing smooths the response
 
-The stuffing's job is to damp the line's higher resonances without killing the fundamental. For the offset TL in the example, stuffing the part behind the driver:
+The stuffing's job is to damp the line's higher resonances without killing the fundamental. For the offset TL in the example, with its first two thirds stuffed:
 
 | Stuffing | F3 (no filter) | Ripple above F3 |
 |---|---|---|
 | None | {{num:tl-stuff-0/1/f3line}} Hz | {{num:tl-stuff-0/1/ripple}} dB |
-| 3 kg/m³ | {{num:tl-stuff-3/1/f3line}} Hz | {{num:tl-stuff-3/1/ripple}} dB |
-| 6 kg/m³ | {{num:tl-example/2/f3line}} Hz | {{num:tl-example/2/ripple}} dB |
-| 10 kg/m³ | {{num:tl-stuff-10/1/f3line}} Hz | {{num:tl-stuff-10/1/ripple}} dB |
+| 2 kg/m³ | {{num:tl-stuff-2/1/f3line}} Hz | {{num:tl-stuff-2/1/ripple}} dB |
+| 4 kg/m³ (the preset) | {{num:tl-example/2/f3line}} Hz | {{num:tl-example/2/ripple}} dB |
+| 8 kg/m³ | {{num:tl-stuff-8/1/f3line}} Hz | {{num:tl-stuff-8/1/ripple}} dB |
 
-An empty line is a mess of peaks and dips. A little stuffing does most of the work; more keeps smoothing it, but costs bass. In the app, stuffing is set per section, in kg/m³ (light polyester fibre is around 4–8 kg/m³). Why fibre slows sound and makes air act springier is explained in the [box stuffing guide](/guides/box-stuffing/). **Best line** searches the driver position and the stuffing for the smoothest response or the deepest bass, then retunes the length.
+An empty line is a mess of peaks and dips. A little stuffing does most of the work; more keeps smoothing it, but costs bass. In the app, stuffing is set per section, in kg/m³ (light polyester fibre is around 4–8 kg/m³). Why fibre slows sound and makes air act springier is explained in the [box stuffing guide](/guides/box-stuffing/). **Find best line** searches the driver position and the stuffing for the smoothest response or the deepest bass, then retunes the length.
 
 ## Step 3: look inside the line
 
 Two views help you understand what a line is doing:
 
 - **Cone + mouth** (the button on the response chart) splits the response into the sound from the front of the cone and from the mouth. You'll see the mouth take over around the tuning, and where the two cancel.
-- **Pressure and air speed inside**, in the design's card: how the pressure and the moving air are spread along the line at any frequency you pick. Stuffing absorbs where the air moves. At the fundamental, the air barely moves near the closed end, so stuffing there damps the higher resonances while costing little bass. That's why lines are usually stuffed behind the driver and left open towards the mouth.
+- **Pressure and air speed inside**, in the design's card: how the pressure and the moving air are spread along the line at any frequency you pick. Stuffing absorbs where the air moves. At the fundamental, the air barely moves near the closed end, so stuffing there damps the higher resonances while costing little bass. That's why lines are usually stuffed from the closed end and left open towards the mouth.
 
 The **Line load (Za)** chart shows the line's acoustic impedance as Hornresp does, for checking against it.
 
@@ -93,10 +93,10 @@ A 2 m line has to be folded to fit in a cabinet. Under **Fold it into a box**, s
 ## Checklist
 
 1. Press **Compare types** to see which line type suits your driver and space.
-2. Set the tuning with **Set line length** (or **Set port length** for an MLTL).
-3. Stuff the line until the ripple is under control; use **Best line** to fine-tune.
+2. Type the tuning in **Fb** (an MLTL sizes its port instead).
+3. Stuff the line until the ripple is under control; use **Find best line** to fine-tune.
 4. Check the cone excursion (and an MLTL's port speed) at your real power, with a high-pass filter.
-5. Fold it, check the side view, and print the cut list (**Build → Export → PDF**).
+5. Fold it, check the side view, and print the cut list (**Build → Cut list → Export**).
 
 [[Open the worked example|tl-example]]
 

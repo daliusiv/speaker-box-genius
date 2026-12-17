@@ -20,21 +20,44 @@
   },
   "physical": {
     "cutout_mm": 275,
+    "depth_overall_mm": 153,
+    "frame_od_mm": 306,
+    "vc_mm": 65.5,
+    "weight_kg": 6.033,
+    "bolt_holes": 8,
+    "materials": {
+      "cone": "composite",
+      "surround": "rubber",
+      "frame": "stamped"
+    },
     "depth_mm": 153
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/DCS305-4_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/39/dcs305-4-12-classic-subwoofer-4-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-204-dayton-audio-dcs305-4-specifications-46582.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "traced": {
+    "url": "https://www.daytonaudio.com/images/resources/295-204-dayton-audio-dcs305-4-specifications-46582.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-538.803.uBkKAgMAAAEAAAADAQIAAAABAAICAQABAgACAQIAAAEAAQQBAAICAQECAQIBAgEAAAAEAQABAgAAAAACAQEAAAQBAQACAAACAAEBAAAABgMAAAAAAAEAAgIABQAAAAABAQABAgAAAQYABAQCAwABAAUCAwICAAAAAQIDAgIAAQABAgIAAQIBAgIBAwICAAAAAAIAAgEAAgMDAAQAAAAAAAAAAAIAAAAAAQACAAAABQIAAgAAAAAAAAABAgAAAgEBAgEAAQQAAAACAQQBAAIBAAEAAAAAAAABAQIBAgEAAAACAQACAAIAAAAAAAICAwMEAQIAAQECAAABAgAAAAECAQQDAAACAAAAAQIAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAIBAAIAAgAAAAIAAAABAAAAAAAAAAEAAAIBAwQCAAAAAAACAAAAAQIAAQEAAgAFBAIAAQAAAQQAAAAAAAAAAAAAAAAAAQABBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgECAQIBAgECAQIBAgABAgECAAAAAAAAAAIBAgECAQIBAgECAQIBAgECAQACAgABAgMEAAABAgMCAAICAQMAAgIEAwEAAgAAAAAAAAADAAACAAIAAQABAAICAQECAQAAAAABAQAEAQECAQAEAQABAAAAAQABAAQCAQMABAABBAABAAACAgAAAgEEAAAAAgACAQIBAAIAAAIAAAAAAAIBAQIEAQABAAAAAAAAAAABAQMEAAEBAgMCAQEAAQABAgEDAQEAAAMFAgACAgMFBAYAAgwEBAQABAICAwEAAQABAwUCAQEBAQEBAwIAAAQBAwIEAgACBgIAAgECAQAAAwIDAQADAgABAAACAAEEBgICAgYAAAEBAAAABQEBBQADBQAAAwEMAhIOCBICAAEJAAAJCwUDAQUBBQEBCwUCAQEFAAAEBgAHAgEMCBAGAQwGAgIAAAEAAwMBCQAJBQkTBwkHEQACFCQgFgQKAAEDBwMFBwkDBQABCAQBAgUJAwEDAQEACAYCBAwEAAECAAoeAwEFCQYCAQACEAMJDQsNGQETBwcO"
+  }
 }

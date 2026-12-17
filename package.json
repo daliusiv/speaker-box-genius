@@ -6,7 +6,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=22.6"
+    "node": ">=22.22.2"
   },
   "scripts": {
     "dev": "pnpm --filter @sbg/web dev",
@@ -15,10 +15,24 @@
     "build:db": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/bundle.ts --out packages/web/public/db",
     "validate:db": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/validate.ts",
     "db:review": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/review.ts",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"packages/*/test/*.test.ts\" \"site/*.test.ts\"",
-    "typecheck": "tsc -p packages/schema && tsc -p packages/engine && tsc -p packages/db-tools && tsc -p packages/headless && tsc -p packages/mcp && tsc -p packages/submit-worker && tsc -p packages/web",
+    "db:drawings": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/drawings.ts",
+    "db:traces": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/traces.ts",
+    "db:traces-propose": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/traces-propose.ts",
+    "db:fetch-sheets": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/fetch-sheets.ts",
+    "db:shape-ratios": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/shape-ratios.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/test.ts",
+    "proof": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/proof.ts",
+    "test:affected": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/test.ts --affected",
+    "typecheck": "tsc -p packages/schema && tsc -p packages/engine && tsc -p packages/db-tools && tsc -p packages/headless && tsc -p packages/mcp && tsc -p packages/submit-worker && tsc -p packages/web && tsc -p packages/web/tsconfig.test.json && tsc -p tsconfig.tools.json",
+    "shots": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/shots.ts",
+    "walkthrough": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/walkthrough.ts",
+    "shots:landing": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/landingShots.ts",
+    "shots:guides": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/guideShots.ts",
+    "shots:readme": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/readmeShots.ts",
+    "ui:budget": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/uiBudget.ts",
     "tokens": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/tokens.ts",
-    "lint": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/tokens.ts --check && pnpm --filter @sbg/web exec stylelint \"src/**/*.css\"",
+    "codeint": "codeint check",
+    "lint": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/web/scripts/tokens.ts --check && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/changelog.ts lint CHANGELOG.md && pnpm --filter @sbg/web exec stylelint \"src/**/*.css\"",
     "test:ui": "pnpm --filter @sbg/web exec playwright test",
     "test:ui:update": "pnpm --filter @sbg/web exec playwright test --update-snapshots",
     "db:import-wdr": "node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/import-wdr.ts",
@@ -36,12 +50,16 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "codeint": "0.9.0",
     "typescript": "^7.0.0"
   },
   "pnpm": {
     "overrides": {
+      "@anthropic-ai/mcpb>node-forge": "1.4.4",
       "@anthropic-ai/mcpb>zod": "4.6.7",
-      "tmp": "0.2.7"
+      "tmp": "0.2.7",
+      "@modelcontextprotocol/sdk>cross-spawn": "7.1.2",
+      "posthog-js>dompurify": "3.5.1"
     }
   }
 }

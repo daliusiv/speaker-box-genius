@@ -1,4 +1,5 @@
 import {
+  qesWithRg,
   keeleAlignment,
   prAddedMassForFb,
   prFb,
@@ -13,6 +14,7 @@ import {
   type VentedAlignment,
   moreVentedAlignments,
   type ShapedAlignment,
+  ventedFb,
   winisdBb4Alignment,
   winisdC4Alignment,
   winisdQb3Alignment,
@@ -20,7 +22,7 @@ import {
 import { actingFactor, runDesigns, enclosureOptsOf, airLimitOf, airOf, endCorrectionOf, alignmentDriver, driverInputOf, enclosureOf, limitsOf, lossesFor, portLimitOf, portOf, portRoom_cm, prGroupsOf, ratedPowerOf, simOptionsOf, solveDriver } from "./sim.ts";
 import { newDesign, type AppState, type BandpassDesign, type DesignState, type PrDesign, type VentedDesign } from "./state.ts";
 import { sizeBandpass } from "./bandpassSize.ts";
-import { choosePortCount, portCandidates, portFieldsOf, portSpeedFor, type AssistantPort } from "./ports.ts";
+import { choosePortCount, minPortLength, portCandidates, portFieldsOf, portSpeedFor, type AssistantPort } from "./ports.ts";
 import { stuffFactor } from "./stuffing.ts";
 
 /** "31.1 L", or for a stuffed box "31.1 L (stuffed, acting as 37.3 L)", or with Qa's volume gain "31.1 L (acting as 37.3 L with Qa)". */
@@ -34,8 +36,6 @@ const sizeText = (s: AppState, d: DesignState, acting: number) => {
 const PRESET_SUFFIX = / (Qtc [\d.]+|QB3|B4|Keele)$/;
 /** A design's name without a preset appended by older versions: "Ported QB3" → "Ported". */
 export const stripPreset = (name: string) => name.replace(PRESET_SUFFIX, "");
-/** The preset an older version appended to the name, if any. */
-export const presetInName = (name: string) => PRESET_SUFFIX.exec(name)?.[1];
 /** A preset applied to a design: the name stays (minus any old suffix), the preset becomes its tag. */
 export const withPreset = (name: string, preset: string) => ({ name: stripPreset(name), preset });
 
@@ -66,7 +66,7 @@ const asWinisd = (a: AlignmentDriver) => a.style !== "textbook";
 
 /**
  * The flat vented alignment for this driver. As WinISD (default): WinISD's QB3, for Qts up to
- * about 0.62 (its Qts, with the 0.1 Ω amplifier resistance). Textbook: QB3/B4 up to Qts ≈ 0.38,
+ * about 0.62 (its Qts, with the amplifier's resistance: the user's Rg, 0.1 Ω by default). Textbook: QB3/B4 up to Qts ≈ 0.38,
  * Keele's above it (to Qts 0.6).
  */
 export const ventedAlignmentFor = (a: AlignmentDriver, drivers: number): VentedAlignment | null =>
@@ -87,7 +87,7 @@ export function flatPresetHelp(a: AlignmentDriver | null, pr: boolean): string {
   const tail = pr ? ", reached with added mass" : "";
   return a && !asWinisd(a)
     ? `${how}: QB3 (B4 at Qts ≈ 0.38) for low-Qts drivers, Keele's alignment for Qts 0.38–0.6${tail} (textbook presets, set in Settings)`
-    : `${how}: QB3 as WinISD's wizard sizes it, for Qts up to about 0.62${tail} (Settings → Box → Box presets)`;
+    : `${how}: QB3 as WinISD's wizard sizes it, for Qts up to about 0.62${tail} (System → Settings → Box → Box presets)`;
 }
 
 /** What a family's preset does, for its chip's tooltip. */
@@ -118,7 +118,7 @@ export const SEALED_MAX_VAS = 2;
  * 0.707, where the box size runs away: a Qts of 0.68 asks for 13 × Vas). Then a box of twice
  * Vas and the Qtc that gives, Qts·√1.5.
  */
-export function sealedPreset(align: { qms: number; qes: number; vas_l: number }, drivers: number): { vb_l: number; name: string } | null {
+export function sealedPreset(align: { qms: number; qes: number; vas_l: number; re?: number; rg?: number; style?: "winisd" | "textbook" }, drivers: number): { vb_l: number; name: string } | null {
   const vb = sealedVolumeForAlignment(align as never, 0.707, drivers);
   if (vb === null) return null;
   const cap = SEALED_MAX_VAS * align.vas_l * drivers;
@@ -126,10 +126,20 @@ export function sealedPreset(align: { qms: number; qes: number; vas_l: number },
   return { vb_l: cap, name: `Qtc ${sealedQtc(align, cap, drivers).toFixed(2)}` };
 }
 
-/** A sealed box's Qtc for this driver (Qts·√(1 + Vas/Vb), no losses). */
-export function sealedQtc(align: { qms: number; qes: number; vas_l: number }, vb_l: number, drivers: number): number {
-  const qts = (align.qms * align.qes) / (align.qms + align.qes);
+/**
+ * A sealed box's Qtc for this driver (Qts·√(1 + Vas/Vb); no box losses). As WinISD (the default)
+ * Qes takes its Rg, as the summary counts it; the textbook presets stay lossless (no Rg).
+ */
+export function sealedQtc(align: { qms: number; qes: number; vas_l: number; re?: number; rg?: number; style?: "winisd" | "textbook" }, vb_l: number, drivers: number): number {
+  const qes = align.style === "textbook" ? align.qes : qesWithRg(align);
+  const qts = (align.qms * qes) / (align.qms + qes);
   return qts * Math.sqrt(1 + (align.vas_l * drivers) / vb_l);
+}
+
+/** A box size to aim every design at: a sealed box (Vb, its preset name), a vented one (Vb, Fb, name), or why there's none. */
+export interface SizeTargets {
+  sealed: { vb_l: number; name: string } | string;
+  vented: { vb_l: number; fb: number; name: string } | string;
 }
 
 /**
@@ -138,16 +148,27 @@ export function sealedQtc(align: { qms: number; qes: number; vas_l: number }, vb
  * bandpass → the lowest flat band within its present volume (sizeBandpassDesign). Designs
  * that can't take the preset (driver Qts too high, port or PRs that can't reach the tuning),
  * lines and the design whose volume comes from the volume calculator are left as they are,
- * with a reason.
+ * with a reason. Other goals (sizeGoals.ts) give their own targets to sizeAllWith.
  */
 export function sizeAllForDriver(s: AppState): { state: AppState; changed: string[]; skipped: string[] } {
+  const align = alignmentDriver(solveDriver(s), s);
+  if (!align) return { state: s, changed: [], skipped: ["Enter the driver's parameters first."] };
+  const sealed = sealedPreset(align, s.drivers);
+  const qb3 = ventedAlignmentFor(align, s.drivers);
+  return sizeAllWith(s, {
+    sealed: sealed ?? "the driver's Qts is already above 0.707",
+    vented: qb3 ? { vb_l: qb3.vb_l, fb: qb3.fb, name: qb3.name } : "the driver's Qts is too high for a flat vented alignment (above about 0.6)",
+  });
+}
+
+/** sizeAllForDriver with the sealed and vented targets given (a string: why that kind is left as it is). */
+export function sizeAllWith(s: AppState, t: SizeTargets, opts: { bandpass?: boolean } = {}): { state: AppState; changed: string[]; skipped: string[] } {
   const align = alignmentDriver(solveDriver(s), s);
   const changed: string[] = [];
   const skipped: string[] = [];
   if (!align) return { state: s, changed, skipped: ["Enter the driver's parameters first."] };
   const air = airOf(s);
-  const drivers = s.drivers;
-  const qb3 = ventedAlignmentFor(align, drivers);
+  const qb3 = typeof t.vented === "string" ? null : t.vented;
   const designs = s.designs.map((d): DesignState => {
     if (s.volume.link === d.id) {
       skipped.push(`${d.name}: its volume comes from the volume calculator`);
@@ -155,9 +176,9 @@ export function sizeAllForDriver(s: AppState): { state: AppState; changed: strin
     }
     switch (d.kind) {
       case "sealed": {
-        const sealed = sealedPreset(align, drivers);
-        if (!sealed) {
-          skipped.push(`${d.name}: the driver's Qts is already above 0.707`);
+        const sealed = t.sealed;
+        if (typeof sealed === "string") {
+          skipped.push(`${d.name}: ${sealed}`);
           return d;
         }
         changed.push(`${d.name} → ${sizeText(s, d, sealed.vb_l)} (${sealed.name})`);
@@ -165,20 +186,23 @@ export function sizeAllForDriver(s: AppState): { state: AppState; changed: strin
       }
       case "vented": {
         if (!qb3) {
-          skipped.push(`${d.name}: the driver's Qts is too high for a flat vented alignment (above about 0.6)`);
+          skipped.push(`${d.name}: ${t.vented as string}`);
           return d;
         }
-        const best = bestVentedPort(s, d, qb3.vb_l, qb3.fb);
+        // The port is cut for the volume the box gets (rounded to 0.1 L), not the unrounded
+        // alignment's (#1589).
+        const vb = r1(qb3.vb_l / actingFactor(s, d));
+        const best = bestVentedPort(s, d, vb * actingFactor(s, d), qb3.fb);
         if (!best) {
           skipped.push(`${d.name}: no port fits ${r1(qb3.vb_l)} L tuned to ${r1(qb3.fb)} Hz`);
           return d;
         }
         changed.push(`${d.name} → ${sizeText(s, d, qb3.vb_l)} at ${r1(qb3.fb)} Hz (${qb3.name}), ${best.text}`);
-        return { ...d, vb_l: r1(qb3.vb_l / actingFactor(s, d)), targetFb: r1(qb3.fb), ...best.fields, ...withPreset(d.name, qb3.name) };
+        return { ...d, vb_l: vb, targetFb: r1(qb3.fb), ...best.fields, ...withPreset(d.name, qb3.name) };
       }
       case "pr": {
         if (!qb3) {
-          skipped.push(`${d.name}: the driver's Qts is too high for a flat vented alignment (above about 0.6)`);
+          skipped.push(`${d.name}: ${t.vented as string}`);
           return d;
         }
         const add = prTuning(d, qb3.vb_l, air).massFor(qb3.fb, qb3.vb_l);
@@ -196,6 +220,10 @@ export function sizeAllForDriver(s: AppState): { state: AppState; changed: strin
         };
       }
       case "bandpass": {
+        if (opts.bandpass === false) {
+          skipped.push(`${d.name}: a bandpass box is sized for its band, not for this goal`);
+          return d;
+        }
         const sized = sizeBandpassDesign(s, d);
         if (typeof sized === "string") {
           skipped.push(`${d.name}: ${sized}`);
@@ -222,12 +250,11 @@ export function sizeAllForDriver(s: AppState): { state: AppState; changed: strin
  * A bandpass design re-sized for the current driver within its present total volume (both
  * chambers): the lowest band (−3 dB from its own peak) that reaches up to 80 Hz with under
  * 3 dB of ripple, with ports that fit and, where they can, stay under the chuffing line at
- * the current drive (see sizeBandpass). 4th order and 6th order (parallel) with ports; a
- * reason instead for series 6th order and chambers opened by passive radiators.
+ * the current drive (see sizeBandpass). 4th and 6th order (parallel or series) with ports; a
+ * reason instead for chambers opened by passive radiators.
  */
 export function sizeBandpassDesign(s: AppState, d: BandpassDesign): { design: BandpassDesign; text: string } | string {
-  if (d.order === "6s") return "series-tuned 6th order isn't sized automatically (choose 4th or parallel 6th order)";
-  if (d.frontOpening !== "port" || (d.order === "6p" && d.rearOpening !== "port")) return "a chamber opens through passive radiators: size it with ports, then swap them in";
+  if (d.frontOpening !== "port" || (d.order !== "4" && d.rearOpening !== "port")) return "a chamber opens through passive radiators: size it with ports, then swap them in";
   const solved = solveDriver(s);
   const align = alignmentDriver(solved, s);
   const drv = driverInputOf(s, solved);
@@ -248,6 +275,8 @@ export function sizeBandpassDesign(s: AppState, d: BandpassDesign): { design: Ba
       drivers: s.drivers,
       priority: "low",
       portLimit: vLimit,
+      wide: true,
+      smaller: true,
     },
     // The engine's response, without room or cabin gain (the band is judged as the box makes it).
     (x) => simulate(drv, enclosureOf(x, x.vb_l, losses, s.volume.wall_mm, undefined, enclosureOptsOf(s)), opts),
@@ -335,13 +364,29 @@ export function ventedPresetPatch(
   ec?: number,
 ): { patch: Partial<VentedDesign> | null; msg: string } {
   const box = { vb_l: Math.round((a.vb_l / fill) * 10) / 10, targetFb: Math.round(a.fb * 10) / 10, ...withPreset(v.name, a.name) };
-  const len = portLengthForFb(a.vb_l, portOf(v, 0), a.fb, v.count, ec, air);
+  // The port is cut for the volume the box gets (its rounded Vb, acting), not the alignment's
+  // unrounded one: in a small box the 0.1 L moves the tuning by ~0.5 Hz (#1589).
+  const acting = box.vb_l * fill;
+  const len = portLengthForFb(acting, portOf(v, 0), a.fb, v.count, ec, air);
   const clearance = v.shape === "round" ? v.diameter_cm : v.slotHeight_cm;
-  if (len > 0 && len <= portRoom_cm(a.vb_l, clearance, internalMax_cm)) return { patch: { ...box, length_cm: Math.round(len * 10) / 10 }, msg: "" };
-  const why = len > 0 ? "would be too long to fit" : "is too small for that tuning";
-  const best = pick?.(v, a.vb_l, a.fb);
+  // Never shorter than the port can be cut (its two flares): a shorter cut would tune lower (#1287).
+  const fits = len >= minPortLength(v) && len <= portRoom_cm(acting, clearance, internalMax_cm);
+  if (fits) return { patch: { ...box, length_cm: Math.round(len * 10) / 10 }, msg: "" };
+  const why = len >= minPortLength(v) ? "would be too long to fit" : "is too small for that tuning";
+  const best = pick?.(v, acting, a.fb);
   if (!best) return { patch: null, msg: `${a.name}: ${a.vb_l.toFixed(1)} L tuned to ${a.fb.toFixed(1)} Hz, but this port ${why} and no simple port fits. Try a bent port or a different box.` };
   return { patch: { ...box, ...best.fields }, msg: `${a.name}: this port ${why}, so it's now ${best.text}.` };
+}
+
+/**
+ * The tuning a preset's box really gets, as its Fb field will show it once applied: its Vb as
+ * built (rounded to 0.1 L) times `fill` (acting / built), and its port length (0.1 cm) or added
+ * mass (1 g) as rounded. The alignment's own Fb can be 0.1 Hz off it.
+ */
+export function presetBoxFb(d: DesignState, fill: number, air: Air, ec: number): number | undefined {
+  if (d.kind === "vented") return ventedFb(d.vb_l * fill, portOf(d), d.count, ec, air);
+  if (d.kind === "pr") return prTuning(d, d.vb_l * fill, air).fb;
+  return undefined;
 }
 
 /** A flat tuning may peak this much above the passband (dB). */

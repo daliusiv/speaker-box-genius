@@ -75,3 +75,15 @@ test("a project WinISD saved with a rectangular vent reads as a slot of the same
   // Tuned as the round vent of the same area: 2·√(100 cm² / π).
   near(p.port!.diameter_cm, 2 * Math.sqrt(100 / Math.PI), 1e-9);
 });
+
+test("a damaged [Filters] Count doesn't loop past the filters the file lists (#1212)", () => {
+  const started = performance.now();
+  const huge = parseWpr(fixture("dsa215-dsa270pr.wpr").replace(/^Count=0\r?$/m, "Count=999999999"));
+  assert.equal(huge.highPass, undefined);
+  assert.equal(huge.unsupportedFilters, 0);
+  // The file's own high-pass is still read when Count overstates the list.
+  const hpf = parseWpr(fixture("dsa215-hpf.wpr").replace(/^Count=1\r?$/m, "Count=999999999"));
+  assert.deepEqual(hpf.highPass, parseWpr(fixture("dsa215-hpf.wpr")).highPass);
+  assert.equal(hpf.unsupportedFilters, 0);
+  assert.ok(performance.now() - started < 1000, "parsed without walking Count");
+});

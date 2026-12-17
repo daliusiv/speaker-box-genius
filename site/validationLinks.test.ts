@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseWpr, simulate } from "../packages/engine/src/index.ts";
 import { WINISD_CASES } from "../packages/engine/validation/winisd.ts";
-import { HORNRESP_TITLES, HORNRESP_TOL, hornrespBoxIds, hornrespIds, readBoxCase, readTable, runHornrespBox } from "../packages/engine/validation/hornresp.ts";
+import { HORNRESP_TITLES, HORNRESP_TOL, hornrespBoxIds, hornrespIds, hornrespBoxSetup, readBoxCase, readTable } from "../packages/engine/validation/hornresp.ts";
 import { decodeStateAny } from "../packages/web/src/state.ts";
-import { builtVbOf, driverInputOf, enclosureOf, lossesFor, runDesigns, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
+import { builtVbOf, driverInputOf, enclosureOf, lossesFor, runDesigns, simOptionsOf, wayNetworkOf, solveDriver } from "../packages/web/src/sim.ts";
 import { hornrespBoxState, hornrespLineState, validationLinks, winisdCaseState } from "./validationLinks.ts";
 
 const FIXTURES = join(import.meta.dirname, "../packages/engine/test/fixtures");
@@ -51,16 +51,17 @@ test("every WinISD case opened in the app gives WinISD's values (as the validati
   }
 });
 
-test("every Hornresp line and horn opened in the app matches Hornresp (at the report's resolution)", () => {
+test("every Hornresp line and horn opened in the app matches Hornresp (at Hornresp's frequencies)", () => {
   for (const id of hornrespIds()) {
-    const s = hornrespLineState(id, HORNRESP_TITLES[id as keyof typeof HORNRESP_TITLES] ?? id);
+    const s = hornrespLineState(id, HORNRESP_TITLES[id]?.title ?? id);
     assert.ok(s, `${id}: no project`);
     const d = s.designs[0]!;
-    const r = simulate(driverInputOf(s, solveDriver(s)), enclosureOf(d, builtVbOf(s, d), lossesFor(s, d), s.volume.wall_mm, s.volume), { ...simOptionsOf(s), fMin: 10, fMax: 2000, points: 16000 });
     const rows = readTable(join(FIXTURES, "hornresp", id, "hornresp.txt")).filter((x) => x.Freq! <= 1000);
+    // Simulated at Hornresp's own frequencies: no fine grid to interpolate from.
+    const r = simulate(driverInputOf(s, solveDriver(s)), enclosureOf(d, builtVbOf(s, d), lossesFor(s, d), s.volume.wall_mm, s.volume), { ...simOptionsOf(s), frequencies: rows.map((x) => x.Freq!) });
     const mean = (a: number[]) => a.reduce((p, c) => p + c, 0) / a.length;
-    const spl = mean(rows.map((x) => Math.abs(interp(r.freq, r.spl, x.Freq!) - x.SPL!)));
-    const ze = mean(rows.map((x) => Math.abs(interp(r.freq, r.impedanceOhm, x.Freq!) / x.Ze! - 1) * 100));
+    const spl = mean(rows.map((x, i) => Math.abs(r.spl[i]! - x.SPL!)));
+    const ze = mean(rows.map((x, i) => Math.abs(r.impedanceOhm[i]! / x.Ze! - 1) * 100));
     assert.ok(spl < HORNRESP_TOL.splMean, `${id}: SPL ${spl.toFixed(3)} dB`);
     assert.ok(ze < HORNRESP_TOL.zeMean, `${id}: impedance ${ze.toFixed(2)} %`);
   }
@@ -76,16 +77,20 @@ test("every Hornresp box, filter, EQ and stuffed-line case opened in the app is 
     }
     const s = hornrespBoxState(id);
     assert.ok(s, `${id}: no project`);
-    const ref = runHornrespBox(id).result;
+    // Equal on a coarse grid shows it is the same simulation; the comparison holds that one to Hornresp.
+    const { driver, base } = hornrespBoxSetup(c);
+    const ref = simulate(driver, c.input, { ...base, points: 300 });
     const d = s.designs[0]!;
     // The app's pipeline (sim.ts): its driver, enclosure and options, at the comparison's sweep.
     const eq = s.eq.map(({ id: _i, on: _o, target: _t, ...e }) => e);
     const r = simulate(driverInputOf(s, solveDriver(s)), enclosureOf(d, builtVbOf(s, d), lossesFor(s, d), s.volume.wall_mm, s.volume), {
       ...simOptionsOf(s),
+      // Hornresp's passive filter is the way's crossover parts.
+      network: wayNetworkOf(s),
       eq: eq as never,
       fMin: 10,
       fMax: Math.max(1000, c.zeFMax ?? 0),
-      points: 8000,
+      points: 300,
     });
     for (let i = 0; i < r.freq.length && r.freq[i]! <= (c.fMax ?? 300); i++) {
       assert.ok(Math.abs(r.impedanceOhm[i]! / ref.impedanceOhm[i]! - 1) < 1e-5, `${id}: impedance at ${r.freq[i]} Hz`);

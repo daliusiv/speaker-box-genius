@@ -3,13 +3,14 @@
  *
  *   <out>/index.json          small search index of every entry
  *   <out>/<brand-slug>.json   full records for one brand (fetched on demand)
+ *   <out>/curves/<brand>/<id>.<hash>.json   traced datasheet curves (fetched when a driver is picked)
  *
  *   node … bundle.ts --out packages/web/public/db [--base docs/examples]
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { loadDatabase, REPO_ROOT } from "./load.ts";
-import { buildIndex, buildShards } from "./bundleData.ts";
+import { buildCurves, buildIndex, buildShards } from "./bundleData.ts";
 
 function argValue(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -33,8 +34,13 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "index.json"), JSON.stringify(index));
 for (const [brand, data] of shards) writeFileSync(join(out, `${brand}.json`), JSON.stringify(data));
+const curves = buildCurves(db);
+for (const [path, data] of curves) {
+  mkdirSync(dirname(join(out, path)), { recursive: true });
+  writeFileSync(join(out, path), JSON.stringify(data));
+}
 
 console.log(
   `Bundled ${db.drivers.length} drivers and ${db.passiveRadiators.length} passive radiators ` +
-    `into ${shards.size} brand shard(s) → ${out}`,
+    `into ${shards.size} brand shard(s) and ${curves.size} curve file(s) → ${out}`,
 );

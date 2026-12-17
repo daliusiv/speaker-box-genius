@@ -1,4 +1,4 @@
-import { buildWedgePanels, wedgeGeometry, type MountCheck, type Vec2, type WedgeDims, type WedgeJoinery, type WedgeSlope } from "@sbg/engine";
+import { buildWedgePanels, wedgeGeometry, type MountCheck, type ShapeSection, type Vec2, type WedgeDims, type WedgeJoinery, type WedgeSlope } from "@sbg/engine";
 
 /** Which dimension a focused field changes, to light it up on the drawing. */
 export type WedgeDim = "W" | "H" | "D1" | "D2" | "L" | "theta" | "T" | "Tb" | "driver";
@@ -9,7 +9,7 @@ export type WedgeDim = "W" | "H" | "D1" | "D2" | "L" | "theta" | "T" | "Tb" | "d
  * is one) and θ at the foot of the slope. The back (against the seat) is on the left, the trunk opening on the right. With a
  * driver: its axis and motor outline, red when the motor hits a wall.
  */
-export function WedgeDiagram(props: { d: WedgeDims; slope: WedgeSlope; joinery: WedgeJoinery; focus: WedgeDim | null; mount?: MountCheck | null; cutout?: number }) {
+export function WedgeDiagram(props: { d: WedgeDims; slope: WedgeSlope; joinery: WedgeJoinery; focus: WedgeDim | null; mount?: MountCheck | null; cutout?: number; sections?: ShapeSection[] }) {
   const { d, slope, focus } = props;
   const H = d.height, D2 = d.bottomDepth, D1 = d.topDepth;
   if (!(H > 0 && D2 > 0 && D1 >= 0)) return null;
@@ -118,13 +118,13 @@ export function WedgeDiagram(props: { d: WedgeDims; slope: WedgeSlope; joinery: 
       </text>
 
       {props.mount && props.cutout && props.cutout > 0 && (
-        <DriverSection mount={props.mount} cutout={props.cutout} H={H} bad={!!bad} focus={focus === "driver"} fs={fs} slope={slope} theta={g.theta} />
+        <DriverSection mount={props.mount} cutout={props.cutout} H={H} bad={!!bad} focus={focus === "driver"} fs={fs} slope={slope} theta={g.theta} sections={props.sections} />
       )}
     </svg>
   );
 }
 
-function DriverSection(p: { mount: MountCheck; cutout: number; H: number; bad: boolean; focus: boolean; fs: number; slope: WedgeSlope; theta: number }) {
+function DriverSection(p: { mount: MountCheck; cutout: number; H: number; bad: boolean; focus: boolean; fs: number; slope: WedgeSlope; theta: number; sections?: ShapeSection[] }) {
   const th = (p.theta * Math.PI) / 180;
   const u: Vec2 = p.slope === "front" ? [-Math.cos(th), Math.sin(th)] : [0, 1];
   const c = p.mount.center;
@@ -138,7 +138,19 @@ function DriverSection(p: { mount: MountCheck; cutout: number; H: number; bad: b
   const ext: Vec2 = [c[0] - n[0] * 0.35, c[1] - n[1] * 0.35];
   return (
     <g className={`wedge-driver${p.bad ? " bad" : ""}${p.focus ? " on" : ""}`}>
-      <polygon points={[a, q1, q2, b].map(P).join(" ")} strokeWidth={p.fs * 0.08} />
+      {p.sections ? (
+        // The driver's own outline (#839): flange, basket and motor along its axis.
+        p.sections
+          .filter((x) => x.part !== "cone")
+          .map((x) => {
+            const len = Math.hypot(n[0], n[1]) || 1;
+            const k: Vec2 = [n[0] / len, n[1] / len];
+            const at = (z: number, r: number): Vec2 => [c[0] + k[0] * z + u[0] * r, c[1] + k[1] * z + u[1] * r];
+            return <polygon key={x.part} className={x.estimated ? "est" : undefined} points={[at(x.z0, x.r0), at(x.z1, x.r1), at(x.z1, -x.r1), at(x.z0, -x.r0)].map(P).join(" ")} strokeWidth={p.fs * 0.08} />;
+          })
+      ) : (
+        <polygon points={[a, q1, q2, b].map(P).join(" ")} strokeWidth={p.fs * 0.08} />
+      )}
       <line x1={ext[0]} y1={p.H - ext[1]} x2={p.mount.rear[0]} y2={p.H - p.mount.rear[1]} strokeWidth={p.fs * 0.06} strokeDasharray={`${p.fs * 0.4} ${p.fs * 0.2}`} />
     </g>
   );

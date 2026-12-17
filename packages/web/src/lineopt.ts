@@ -9,7 +9,7 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 /** Tuning of a line design, by simulation (impedance minimum between the first two peaks). */
 export function lineTuning(driver: DriverInput, d: LineDesign, sim: SimulationOptions, wall_mm = 18): number | null {
   try {
-    const r = simulate(driver, lineInputOf(d, wall_mm), { ...sim, fMin: 8, fMax: 400, points: 260, highPass: null, eq: [] });
+    const r = simulate(driver, lineInputOf(d, wall_mm), { ...sim, fMin: 8, fMax: 400, points: 260, highPass: null, lowPass: null, eq: [] });
     return r.summary.fb ?? null;
   } catch {
     return null;
@@ -76,10 +76,10 @@ export function tuneLine(driver: DriverInput, d: LineDesign, target: number, sim
 export type PresetId = "tl" | "tqwt" | "otl" | "mltl" | "th" | "flh";
 
 export const PRESETS: { id: PresetId; label: string; title: string }[] = [
-  { id: "tl", label: "Classic TL", title: "Tapered line, driver at the closed end, stuffed for two thirds; tuned to Fs" },
-  { id: "tqwt", label: "TQWT", title: "Tapered quarter-wave tube (Voigt pipe): narrow closed end opening to a wide mouth, driver a third along, lightly stuffed" },
-  { id: "otl", label: "Offset TL", title: "Straight line with the driver a fifth of the way along (suppresses the 5th harmonic), stuffed behind the driver" },
-  { id: "mltl", label: "MLTL", title: "Mass-loaded line: straight, driver a quarter along and stuffed behind it, port at the mouth (sized for the power); tuned like a vented box" },
+  { id: "tl", label: "Classic TL", title: "Tapered line, driver 15 % along, lightly stuffed for two thirds; tuned to Fs" },
+  { id: "tqwt", label: "TQWT", title: "Tapered quarter-wave tube (Voigt pipe): narrow closed end opening to a wide mouth, driver a quarter along, lightly stuffed throughout" },
+  { id: "otl", label: "Offset TL", title: "Straight line with the driver 15 % along, lightly stuffed for two thirds" },
+  { id: "mltl", label: "MLTL", title: "Mass-loaded line: straight, driver a quarter along, stuffed for two thirds, port at the mouth (sized for the power); tuned like a vented box" },
   { id: "th", label: "Tapped horn", title: "Starting point: expanding horn, driver's rear just below the closed end, front tapped level with it in the next run (folded twice); tuned near Fs" },
   { id: "flh", label: "Front horn", title: "Front-loaded exponential horn: throat half the cone area, mouth sized for the cutoff (half space), sealed rear chamber, throat chamber for a top end about 4 × the cutoff" },
 ];
@@ -128,6 +128,25 @@ export function frontHorn(d: LineDesign, driver: DriverInput, drivers: number, f
   };
 }
 
+/** Where a line preset starts: stuffed from the closed end to `stuffedTo` × its length at `fill` kg/m³, the driver `driverAt` × its length along. */
+export interface LineStart {
+  stuffedTo: number;
+  fill: number;
+  driverAt: number;
+}
+
+/**
+ * The presets' starts (#1286 item 9, T-041/T-042): lighter stuffing and the driver off the closed
+ * end, so every line preset starts tunable with its ripple under about 10 dB (RSS315HO-4,
+ * SB23NRXS45, SB17NRXC35).
+ */
+export const LINE_STARTS: Record<"tl" | "tqwt" | "otl" | "mltl", LineStart> = {
+  tl: { stuffedTo: 2 / 3, fill: 4, driverAt: 0.15 },
+  tqwt: { stuffedTo: 1, fill: 4, driverAt: 0.25 },
+  otl: { stuffedTo: 2 / 3, fill: 4, driverAt: 0.15 },
+  mltl: { stuffedTo: 2 / 3, fill: 12, driverAt: 0.25 },
+};
+
 /** A preset sized for the driver, before tuning. */
 export function presetFor(id: PresetId, d: LineDesign, driver: DriverInput, align: AlignmentDriver | null, drivers: number): LineDesign | string {
   const sd = driver.sd_cm2 * drivers;
@@ -137,11 +156,11 @@ export function presetFor(id: PresetId, d: LineDesign, driver: DriverInput, alig
   const base = { ...d, portFlare_cm: 0, fold: { ...d.fold, width_cm } };
   switch (id) {
     case "tl":
-      return { ...base, end: "open", ...twoPart(lq, 1.25 * sd, 0.8 * sd, (lq * 2) / 3, 8), driverAt_cm: 0, targetFb: r1(driver.fs) };
+      return { ...base, end: "open", ...twoPart(lq, 1.25 * sd, 0.8 * sd, lq * LINE_STARTS.tl.stuffedTo, LINE_STARTS.tl.fill), driverAt_cm: r1(lq * LINE_STARTS.tl.driverAt), targetFb: r1(driver.fs) };
     case "tqwt":
-      return { ...base, end: "open", ...twoPart(lq, 0.3 * sd, 3 * sd, lq / 3, 4), driverAt_cm: r1(lq / 3), targetFb: r1(driver.fs * 0.9) };
+      return { ...base, end: "open", ...twoPart(lq, 0.3 * sd, 3 * sd, lq * LINE_STARTS.tqwt.stuffedTo, LINE_STARTS.tqwt.fill), driverAt_cm: r1(lq * LINE_STARTS.tqwt.driverAt), targetFb: r1(driver.fs * 0.9) };
     case "otl":
-      return { ...base, end: "open", ...twoPart(lq, 1.5 * sd, 1.5 * sd, lq / 3, 6), driverAt_cm: r1(lq / 5), targetFb: r1(driver.fs) };
+      return { ...base, end: "open", ...twoPart(lq, 1.5 * sd, 1.5 * sd, lq * LINE_STARTS.otl.stuffedTo, LINE_STARTS.otl.fill), driverAt_cm: r1(lq * LINE_STARTS.otl.driverAt), targetFb: r1(driver.fs) };
     case "mltl": {
       // The matching ported box from the textbook flat alignment (QB3/B4, Keele's above B4),
       // whichever vented presets Settings picks: WinISD has no lines, and the guides' MLTL
@@ -153,7 +172,7 @@ export function presetFor(id: PresetId, d: LineDesign, driver: DriverInput, alig
       const L = 0.4 * (C / (4 * a.fb)) * 100;
       const area = (1.5 * a.vb_l * 1000) / L;
       const portD = 2 * Math.sqrt((0.2 * sd) / Math.PI);
-      return { ...base, end: "port", ...twoPart(L, area, area, L / 4, 8), driverAt_cm: r1(L / 4), portDiameter_cm: r1(portD), portLength_cm: 10, targetFb: r1(a.fb) };
+      return { ...base, end: "port", ...twoPart(L, area, area, L * LINE_STARTS.mltl.stuffedTo, LINE_STARTS.mltl.fill), driverAt_cm: r1(L * LINE_STARTS.mltl.driverAt), portDiameter_cm: r1(portD), portLength_cm: 10, targetFb: r1(a.fb) };
     }
     case "th":
     {
@@ -179,7 +198,7 @@ export interface LineScore {
 
 export function scoreLine(driver: DriverInput, d: LineDesign, sim: SimulationOptions, wall_mm = 18): LineScore | null {
   try {
-    const r = simulate(driver, lineInputOf(d, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 200, highPass: null, eq: [] });
+    const r = simulate(driver, lineInputOf(d, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 200, highPass: null, lowPass: null, eq: [] });
     const f3 = r.summary.f3;
     if (f3 === null) return null;
     const ref = r.summary.referenceSpl;
@@ -199,19 +218,41 @@ export function scoreLine(driver: DriverInput, d: LineDesign, sim: SimulationOpt
 
 export type LineGoal = "smooth" | "deep";
 
+/** Find best line's Driver row: where the driver sits (`pos` 0 = the closed end, else a fraction of the line); none for a tapped horn. */
+export function driverTextOf(pos: number, tapped: boolean): string | null {
+  if (tapped) return null;
+  return pos === 0 ? "At the closed end" : `${Math.round(pos * 100)} % along`;
+}
+
+/** Find best line's Stuffing row: `k` sections stuffed from the start at `dens` kg/m³, of `sections`. */
+export function stuffingTextOf(k: number, dens: number, sections: number): string {
+  if (k === 0) return "None";
+  if (k === sections) return `${dens} kg/m³ in the whole line`;
+  if (k === 1) return `${dens} kg/m³ in section 1`;
+  return `${dens} kg/m³ in sections 1–${k}`;
+}
+
 export interface LineBest {
   design: LineDesign;
   score: LineScore;
   before: LineScore | null;
   /** What changed, in words. */
   summary: string;
+  /** The driver's place as a value row ("15 % along"); null for a tapped horn. */
+  driverText: string | null;
+  /** The stuffing as a value row ("12 kg/m³ in section 1"). */
+  stuffingText: string;
   tried: number;
   /** Clearly better than the line as it is. */
   better: boolean;
+  /** `design` (and `score`) already has its length retuned to the line's tuning. */
+  retuned: boolean;
 }
 
 const POSITIONS = [0, 0.1, 0.15, 0.2, 0.25, 0.33, 0.4];
 const DENSITIES = [4, 8, 12];
+/** How many of the best picks bestLine tries to retune before it gives the top one untuned. */
+const RETUNE_TRIES = 8;
 
 /**
  * Best driver position and stuffing for the line as drawn: every combination of a driver
@@ -271,7 +312,20 @@ export function* bestLineSteps(
       ? tried.filter((t) => t.score.f3 <= 1.1 * f3Ref).sort((a, b) => a.score.ripple - b.score.ripple || a.score.f3 - b.score.f3)
       : tried.filter((t) => t.score.ripple <= rippleRef + 1).sort((a, b) => a.score.f3 - b.score.f3 || a.score.ripple - b.score.ripple);
   if (pool.length === 0) return null;
-  const best = pool[0]!;
+  // The length retuned to the line's tuning, as Use applies it: the score is the result's.
+  // The best few in order: the first that retunes and still keeps the goal's limit is the answer,
+  // so what's shown is what Use leaves (#1428: Smoothest's top pick had no clear impedance dip to
+  // tune by). None does: the top pick as it is, and Use says so.
+  const keeps = (x: LineScore) => (goal === "smooth" ? x.f3 <= 1.1 * f3Ref : x.ripple <= rippleRef + 1);
+  let best: (typeof pool)[number] & { retuned: boolean } = { ...pool[0]!, retuned: false };
+  for (const pick of pool.slice(0, RETUNE_TRIES)) {
+    const tuned = tuneLine(driver, pick.design, d.targetFb, sim, wall_mm);
+    const tunedScore = typeof tuned === "string" ? null : scoreLine(driver, { ...tuned, targetFb: d.targetFb }, sim, wall_mm);
+    if (typeof tuned !== "string" && tunedScore && keeps(tunedScore)) {
+      best = { ...pick, design: { ...tuned, targetFb: d.targetFb }, score: tunedScore, retuned: true };
+      break;
+    }
+  }
   const where = best.pos === 0 ? "at the closed end" : `${Math.round(best.pos * 100)} % along the line`;
   const stuffing =
     best.fill.k === 0
@@ -283,14 +337,17 @@ export function* bestLineSteps(
     before,
     better: !before || (goal === "smooth" ? best.score.ripple < before.ripple - 0.5 : best.score.f3 < before.f3 * 0.97),
     summary: d.end === "tapped" ? `Stuffing: ${stuffing}.` : `Driver ${where}; ${stuffing}.`,
+    driverText: driverTextOf(best.pos, d.end === "tapped"),
+    stuffingText: stuffingTextOf(best.fill.k, best.fill.dens, d.sections.length),
     tried: tried.length,
+    retuned: best.retuned,
   };
 }
 
 /** Peak air speed (m/s) at the mouth or port of a line, at the drive in `sim`. */
 export function exitVelocity(driver: DriverInput, d: LineDesign, sim: SimulationOptions, wall_mm = 18): number | null {
   try {
-    const r = simulate(driver, lineInputOf(d, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 160, highPass: null, eq: [] });
+    const r = simulate(driver, lineInputOf(d, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 160, highPass: null, lowPass: null, eq: [] });
     if (!r.portVelocity) return null;
     let v = 0;
     for (const x of r.portVelocity) v = Math.max(v, x);
@@ -370,7 +427,7 @@ export function compareOne(id: PresetId, driver: DriverInput, d: LineDesign, sim
   if (typeof made === "string") return { ...empty, error: made };
   const design = { ...made, vb_l: r1(lineVolume(made)) };
   try {
-    const r = simulate(driver, lineInputOf(design, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 200, highPass: null, eq: [] });
+    const r = simulate(driver, lineInputOf(design, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 200, highPass: null, lowPass: null, eq: [] });
     const score = scoreLine(driver, design, sim, wall_mm);
     const f3 = score?.f3 ?? r.summary.f3 ?? null;
     let x = 0;
@@ -409,6 +466,44 @@ export function rankLines(rows: LineCompare[], xmax_mm: number | undefined, velo
     if (r.exitVelocity !== null && r.exitVelocity > velocityLimit) tags.push("Noisy mouth");
     return { ...r, tags };
   });
+}
+
+/** Bar lengths (0–1) under the Compare types values: F3, ripple and cone against the largest; size on a log scale. */
+export type LineBars = { f3?: number; size?: number; ripple?: number; cone?: number };
+
+/**
+ * Each row's bars against the other rows that have that value. F3, ripple and cone excursion:
+ * `value / max`. Cabinet size (rows with a design only): `0.15 + 0.85 × ln(v / min) / ln(max / min)`,
+ * 1 when all are the same. A row without a value gets no bar for it.
+ */
+export function barWidths(rows: readonly LineCompare[]): Partial<Record<PresetId, LineBars>> {
+  const lin = (get: (r: LineCompare) => number | null) => {
+    const vs = rows.map(get).filter((v): v is number => v !== null && Number.isFinite(v));
+    const max = Math.max(...vs);
+    return (r: LineCompare) => {
+      const v = get(r);
+      if (v === null || !Number.isFinite(v)) return undefined;
+      return max > 0 ? v / max : 1;
+    };
+  };
+  const f3 = lin((r) => r.f3);
+  const ripple = lin((r) => r.ripple);
+  const cone = lin((r) => r.excursion_mm);
+  const sizes = rows.filter((r) => r.design && r.volume_l > 0).map((r) => r.volume_l);
+  const lo = Math.min(...sizes);
+  const hi = Math.max(...sizes);
+  const size = (r: LineCompare) => {
+    if (!r.design || !(r.volume_l > 0)) return undefined;
+    return hi === lo ? 1 : 0.15 + (0.85 * Math.log(r.volume_l / lo)) / Math.log(hi / lo);
+  };
+  const out: Partial<Record<PresetId, LineBars>> = {};
+  for (const r of rows) {
+    const b: LineBars = {};
+    const v = { f3: f3(r), size: size(r), ripple: ripple(r), cone: cone(r) };
+    for (const k of ["f3", "size", "ripple", "cone"] as const) if (v[k] !== undefined) b[k] = v[k];
+    out[r.id] = b;
+  }
+  return out;
 }
 
 export function compareLines(driver: DriverInput, d: LineDesign, sim: SimulationOptions, align: AlignmentDriver | null, drivers: number, wall_mm = 18): LineCompare[] {

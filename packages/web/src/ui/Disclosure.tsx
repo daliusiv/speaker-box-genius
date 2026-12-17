@@ -8,7 +8,7 @@ import { Icon } from "../Icon.tsx";
 export function Disclosure(props: { title: ReactNode; value?: ReactNode; defaultOpen?: boolean; off?: boolean; children: ReactNode }) {
   return (
     <details className="ui-disclosure" open={props.defaultOpen} data-off={props.off || undefined}>
-      <summary>
+      <summary data-ph-capture-attribute-ui_part="section">
         <span className="ui-disclosure-title">{props.title}</span>
         <span className="ui-disclosure-value" data-numeric>
           {props.value}

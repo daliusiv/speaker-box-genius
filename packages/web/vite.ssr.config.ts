@@ -10,7 +10,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: "node22",
     sourcemap: false,
-    rollupOptions: { output: { entryFileNames: "guideCharts.mjs" } },
+    rolldownOptions: { output: { entryFileNames: "guideCharts.mjs" } },
   },
   // The workspace packages are TypeScript sources: bundle them (Node won't strip types in node_modules).
   ssr: { noExternal: [/^@sbg\//] },

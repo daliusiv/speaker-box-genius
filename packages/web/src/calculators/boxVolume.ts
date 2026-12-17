@@ -2,7 +2,7 @@
  * The box volume calculator page (/calculators/box-volume/). The page's HTML comes from the site
  * build (site/calculators.ts); this script reads its form, works out the net volume with the
  * app's own volume code (boxVolumeMath.ts), or the outside size for a net volume, and keeps the
- * form in the page address. "Open in the simulator" opens the box in the app's Build tab, linked
+ * form in the page address. "Open in the simulator" opens the box in the app's Build, linked
  * to a sealed, ported or PR box that follows it.
  */
 import { DEFAULT_STATE, encodeStateShort, type AppState, type ShapeKind } from "../state.ts";
@@ -11,6 +11,7 @@ import { estimateDriverDisplacement } from "@sbg/engine";
 import { loadDriver, loadIndex, loadPassiveRadiator, type DbIndex, type LoadedDriver } from "../library.ts";
 import { $, applyValues, esc, pageQuery, readForm, val, wireCopyLink } from "./common.ts";
 import { wireCombos } from "./combo.ts";
+import { dropdowns } from "./calcSelect.ts";
 import type { QuerySpec } from "./query.ts";
 import { ALL_SIZINGS, boxVolume, SHAPE_IDS, sizeFor, sizingFor, sizingOptions, stateOf, type BoxForm, type BoxVolume, type PickedPr, type Sizing } from "./boxVolumeMath.ts";
 import { MM_KEYS, OUTLINES, outlineCaption, SHAPE_FIELDS, SHAPE_NOUN, SIZE_KEYS } from "./boxShapes.ts";
@@ -379,7 +380,7 @@ function doneText(f: BoxForm): string {
 function hintFor(f: BoxForm, b: BoxVolume): string {
   const who = driver ? "this driver" : "the simulator's example driver";
   const portAnd = driver ? "this port and driver" : `this port and ${who}`;
-  const follow = `its volume following this ${SHAPE_NOUN[f.shape]} (Build → Box, Used by)`;
+  const follow = `its volume following this ${SHAPE_NOUN[f.shape]} (Build → Box)`;
   if (b.kind === "vented") return `Opens as a ported box with ${portAnd}, ${follow}.`;
   if (b.kind === "pr") {
     const n = Math.max(1, Math.round(f.np));
@@ -417,7 +418,7 @@ async function update(resize: boolean) {
   const base: AppState = driver ? withDriver(DEFAULT_STATE, driver) : DEFAULT_STATE;
   const state = stateOf(f, { ...base, settings: { ...base.settings, units: imperial() ? "imperial" : "metric" } }, b.kind === "pr" ? pr : null);
   open.hidden = false;
-  open.href = `/#${await encodeStateShort(state)}`;
+  open.href = `/app/#${await encodeStateShort(state)}`;
   // Left out of the link: the shape's own default sizing, and fields still at their default (shown in inches or ft³).
   const omit = Object.entries(BOX_VOLUME_QUERY)
     .filter(([k, q]) => {
@@ -448,6 +449,7 @@ export async function start() {
   syncShape(fields.r);
   syncMode();
   syncPort();
+  dropdowns(form);
 
   const sizeIds = new Set(SIZE_KEYS.filter((k) => !MM_KEYS.has(k)).map((k) => `bv-${k}`));
   form.addEventListener("input", (e) => {

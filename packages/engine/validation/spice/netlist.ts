@@ -92,13 +92,16 @@ function horner(c: number[]): string {
 export function buildNetlist(c: SpiceCase, o: NetlistOptions = {}): Netlist {
   const { driver, box, opts, air } = c;
   const lt = o.dialect === "ltspice";
+  // A header line stays one comment line whatever its text (a name with a line break would start
+  // a netlist line of its own). Kept here: the builder imports nothing from the engine but types.
+  const oneLine = (t: string, max: number) => t.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, " ").slice(0, max);
   const d = driverElements(driver, air, opts.coilTemp_C);
   const bank = bankOf(d, opts);
   const L: string[] = [];
   const el = (s: string) => L.push(lt && /^L\S*\s/.test(s) ? `${s} Rser=0` : s);
-  if (o.header) L.push(...o.header.map((h) => `* ${h}`.trimEnd()));
+  if (o.header) L.push(...o.header.map((h) => `* ${oneLine(h, 400)}`.trimEnd()));
   else {
-    L.push(`* ${c.id}: ${c.title}`);
+    L.push(`* ${oneLine(`${c.id}: ${c.title}`, 400)}`);
     L.push(`* Speaker Box Genius SPICE validation netlist. SI units; acoustic side: Pa, m^3/s. See packages/engine/validation/spice/elements.ts.`);
   }
 

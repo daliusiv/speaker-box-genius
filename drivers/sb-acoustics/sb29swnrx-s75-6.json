@@ -18,17 +18,31 @@
     "xmax_mm": 11,
     "pe_w": 200
   },
+  "physical": {
+    "vc_mm": 75.6,
+    "weight_kg": 5.38,
+    "frame_od_mm": 290,
+    "bolt_circle_mm": 268,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 5.5,
+    "flange_mm": 10,
+    "depth_mm": 119,
+    "depth_overall_mm": 133.1,
+    "cutout_mm": 249,
+    "magnet_od_mm": 145,
+    "vented_pole": true
+  },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/product/10in-sb29swnrx-s75-6-norex/",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://sbacoustics.com/wp-content/uploads/2020/11/10in-SB29SWNRX-S75-6.pdf",
-      "retrieved": "2026-11-21",
+      "retrieved": "2026-12-05",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

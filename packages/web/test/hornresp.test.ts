@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fromHornresp, mechanicalFromTs, toHornresp, tsFromMechanical } from "../src/hornresp.ts";
 import { DEFAULT_STATE, newDesign, type LineDesign } from "../src/state.ts";
-import { driverInputOf, lineLength, solveDriver } from "../src/sim.ts";
+import { driverInputOf, lineInputOf, lineLength, runDesigns, solveDriver } from "../src/sim.ts";
 
 const s = DEFAULT_STATE;
 const driver = driverInputOf(s, solveDriver(s));
@@ -349,4 +349,17 @@ test("Mmd typed in the T/S editor follows Hornresp's definition (DSA215-8 record
   // And back: the solver's Mmd is the Mmd the Hornresp export writes.
   const back = mechanicalFromTs({ ...typed.values } as Parameters<typeof mechanicalFromTs>[0]);
   assert.ok(Math.abs(back.mmd_g - typed.values.mmd_g!) < 1e-9, `Mmd ${back.mmd_g} vs ${typed.values.mmd_g}`);
+});
+
+test("tapped horn: a tap typed past the mouth or before the driver is held inside the horn, so the box stays on the charts (#1229)", () => {
+  const L = lineLength(base);
+  for (const [driverAt_cm, tapAt_cm] of [[20, L + 50], [20, 5], [L + 10, L + 50], [0, 0]] as const) {
+    const d: LineDesign = { ...base, end: "tapped", driverAt_cm, tapAt_cm };
+    const line = lineInputOf(d);
+    assert.ok(line.tap_cm! > line.driverAt_cm && line.tap_cm! < L, `driver ${driverAt_cm}, tap ${tapAt_cm}: ${line.driverAt_cm} / ${line.tap_cm} of ${L}`);
+    const run = runDesigns({ ...s, designs: [d] }, solveDriver(s));
+    assert.equal(run.length, 1, `driver ${driverAt_cm}, tap ${tapAt_cm}: the box is simulated`);
+  }
+  // A tap already inside is left alone.
+  assert.equal(lineInputOf({ ...base, end: "tapped", driverAt_cm: 20, tapAt_cm: 90 }).tap_cm, 90);
 });

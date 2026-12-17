@@ -4,7 +4,7 @@
  * site build (src/ssr/guideCharts.tsx). The app adds its controls (actions, handles, editor).
  */
 import type { LogChartProps, Series } from "./LogChart.tsx";
-import { baffleDbFor, checkFromHz, coilLabel, DEEP_ALLOW, DEEP_FLOOR_HZ, deepSplitOf, driveLabel, lowEdge, minus3Points, portLimitOf, prAreas, prGroupLabels, prLimits, type Design } from "./sim.ts";
+import { airOf, baffleDbFor, checkFromHz, coilLabel, DEEP_ALLOW, DEEP_FLOOR_HZ, deepSplitOf, driveLabel, lowEdge, minus3Points, portLimitOf, prAreas, prGroupLabels, prLimits, type Design } from "./sim.ts";
 import type { AppState } from "./state.ts";
 import type { SimulationResult } from "@sbg/engine";
 import { unitOf, type UnitSystem } from "./units.ts";
@@ -25,7 +25,7 @@ export const LIMIT_KINDS: Record<string, { label: string; short: string; color: 
 /** The props a chart builder fills in; the rest (controls, handles) are the app's. */
 export type ChartDraw = Pick<
   LogChartProps,
-  "chartId" | "title" | "shortTitle" | "detail" | "unit" | "freq" | "series" | "limits" | "limitStyle" | "yStep" | "yMin" | "yMax" | "points" | "zones" | "bands" | "markers" | "ribbons" | "ribbonKinds" | "best" | "noteLabel" | "digits" | "sig" | "summary" | "worst"
+  "chartId" | "title" | "shortTitle" | "detail" | "unit" | "freq" | "series" | "limits" | "limitStyle" | "yStep" | "yMin" | "yMax" | "points" | "zones" | "bands" | "spans" | "markers" | "ribbons" | "ribbonKinds" | "best" | "noteLabel" | "digits" | "sig" | "summary" | "worst"
 >;
 
 /**
@@ -44,7 +44,7 @@ export const XVIEWS: Record<XView, { name: string; hint: string }> = {
 };
 const G0 = 9.80665;
 
-/** How excursion is shown (Settings → Port speed & excursion): one way peak, peak-to-peak or RMS. */
+/** How excursion is shown (System → Settings → Port speed & excursion): one way peak, peak-to-peak or RMS. */
 export const excursionFactor = (e: AppState["settings"]["excursion"]) => (e === "pp" ? 2 : e === "rms" ? Math.SQRT1_2 : 1);
 const kindText = (e: AppState["settings"]["excursion"], oneWay = false) => (e === "pp" ? "peak-to-peak" : e === "rms" ? "RMS" : oneWay ? "peak, one way" : "peak");
 const kindTag = (e: AppState["settings"]["excursion"]) => (e === "pp" ? " p-p" : e === "rms" ? " RMS" : "");
@@ -61,6 +61,21 @@ export function excursionText(x_mm: number | null | undefined, state: AppState):
   const v = x_mm * excursionFactor(state.settings.excursion) * u.k;
   const digits = u.unit === "mm" ? (v < 10 ? 1 : 0) : 3;
   return `${v.toFixed(digits)} ${u.unit}${kindTag(state.settings.excursion)}`;
+}
+
+/**
+ * A peak beside its limit, one unit for both: "23 / 30 mm" (a passive radiator's travel and its
+ * Xmax, #903). Without a known limit, the peak alone, as excursionText.
+ */
+export function excursionOfText(x_mm: number | null | undefined, limit_mm: number | null | undefined, state: AppState): string {
+  if (x_mm === null || x_mm === undefined || !Number.isFinite(x_mm) || !limit_mm || !(limit_mm > 0)) return excursionText(x_mm, state);
+  const u = unitOf(state.settings.units, "mm");
+  const k = excursionFactor(state.settings.excursion) * u.k;
+  const show = (mm: number) => {
+    const v = mm * k;
+    return v.toFixed(u.unit === "mm" ? (v < 10 ? 1 : 0) : 3);
+  };
+  return `${show(x_mm)} / ${show(limit_mm)} ${u.unit}${kindTag(state.settings.excursion)}`;
 }
 
 interface Radiator {
@@ -193,7 +208,7 @@ export interface ChartInput {
 
 /**
  * The level a design's relative response is drawn against: the level F3 is measured from
- * (a plain cone's level, a bandpass box's band peak, or with Settings → F3 from "peak" a box's
+ * (a plain cone's level, a bandpass box's band peak, or with System → Settings → F3 from "peak" a box's
  * bass peak), so the −3 dB guide, the F3 dots and the summary agree.
  */
 export function relRefOf(r: SimulationResult): number {
@@ -223,8 +238,7 @@ export function partsOf(d: Design, map: (y: Float64Array) => Float64Array, showP
 /** A box with its port or PRs some way off: faint dashed, the same box with them side by side. */
 export function sideBySideOf(d: Design, map: (y: Float64Array) => Float64Array): Series[] {
   // Only when the user placed the port or PRs (not the Settings-wide "Port sound" delay).
-  const at = "ventAt" in d.design ? d.design.ventAt : undefined;
-  const placed = at === "back" || at === "custom";
+  const placed = d.design.kind === "vented" || d.design.kind === "pr" ? d.design.ventAt === "custom" || (d.design.vent?.wall ?? "front") !== "front" : false;
   return placed && d.result.splSideBySide && !d.compare ? [{ label: `${d.label} · side by side`, color: d.color, y: map(d.result.splSideBySide), dash: "2 4", thin: true }] : [];
 }
 
@@ -239,6 +253,19 @@ export function spaceOf(designs: Pick<Design, "design">[], long: boolean): strin
   return long ? "half space (open baffles free-standing)" : "half space, open baffles free-standing";
 }
 
+/**
+ * Where the response curve is drawn, in a few words: in the room or car when that gain is added,
+ * else free-standing (baffle step) or the box's own space. The response chart's caption and the
+ * forum image's subtitle both say this, so they can't disagree (#906).
+ */
+export function placeOf(state: Pick<AppState, "roomGain" | "baffle">, designs: Pick<Design, "design">[]): string {
+  const mode = state.roomGain.mode;
+  if (mode === "car") return "in the car";
+  if (mode === "room") return "in the room";
+  if (mode === "curve") return "your room curve";
+  return state.baffle.on ? "free-standing" : spaceOf(designs, false);
+}
+
 export function responseChart(c: ChartInput, mode: "relative" | "absolute"): ChartDraw {
   const { state, designs } = c;
   const hp = state.highPass;
@@ -249,17 +276,7 @@ export function responseChart(c: ChartInput, mode: "relative" | "absolute"): Cha
     best: "high",
     noteLabel: mode === "absolute" ? "Note" : "vs loudest",
     shortTitle: mode === "relative" ? "Response" : "SPL",
-    detail: `${mode === "relative" ? "Relative" : "dB SPL"} · ${driveLabel(state)}${coilLabel(state)}, 1 m, ${
-      state.roomGain.mode === "car"
-        ? "in the car"
-        : state.roomGain.mode === "room"
-          ? "in the room"
-          : state.roomGain.mode === "curve"
-            ? "your room curve"
-            : state.baffle.on
-              ? "free-standing"
-              : spaceOf(mainDesigns, false)
-    }${hp.on ? ` · ${hp.order * 6} dB/oct high-pass at ${hp.freq} Hz` : ""}`,
+    detail: `${mode === "relative" ? "Relative" : "dB SPL"} · ${driveLabel(state)}${coilLabel(state)}, 1 m, ${placeOf(state, mainDesigns)}${hp.on ? ` · ${hp.order * 6} dB/oct high-pass at ${hp.freq} Hz` : ""}`,
     title: `${mode === "relative" ? "Relative response" : "SPL"} at ${driveLabel(state)}${coilLabel(state)}, 1 m, ${
       state.roomGain.mode === "car"
         ? "in the car (cabin gain added)"
@@ -342,7 +359,8 @@ export function responseChart(c: ChartInput, mode: "relative" | "absolute"): Cha
         y: step ? valueAt(d.result.freq, rel, f) : -3,
         color: d.color,
         // With the baffle step the dot sits on the curve away from −3 dB: say whose F3 it is.
-        label: `${step ? "Box F3" : "F3"} ${f < 100 ? f.toFixed(1) : f.toFixed(0)}`,
+        // "Box" only when there is one (#1050): a tweeter on the front with no box is just F3.
+        label: `${step && d.design.kind !== "ib" ? "Box F3" : "F3"} ${f < 100 ? f.toFixed(1) : f.toFixed(0)}`,
         of: d.label,
       }));
     }),
@@ -441,7 +459,7 @@ export function maxSplChart(c: ChartInput, mode: MaxMode): ChartDraw {
     ? progs.reduce<DesignProgram["overall"]>((w, p) => (p.overall && (!w || p.overall.db < w.db) ? p.overall : w), null)
     : null;
   const target = sig.target_dB;
-  // Settings → Power rating vs → Coil temperature: the thermal limit is the coil's temperature, not Pe.
+  // System → Settings → Power rating vs → Coil temperature: the thermal limit is the coil's temperature, not Pe.
   const coilMode = s.thermalLimit === "coil";
   const kinds = coilMode ? { ...LIMIT_KINDS, thermal: { label: "Coil temperature", short: `coil at ${state.tmax_C} °C`, color: LIMIT_KINDS.thermal!.color } } : LIMIT_KINDS;
   return {
@@ -588,11 +606,12 @@ export function portChart(c: ChartInput): ChartDraw {
     best: "low",
     shortTitle: "Port speed",
     title: `Port air velocity (${state.settings.velocity === "rms" ? "RMS" : "peak"})`,
-    detail: `${state.settings.velocity === "rms" ? "RMS" : "peak"} · ${driveLabel(state)}`,
+    // Mach for the reader who thinks in it (#909): one conversion, in the axis's own convention.
+    detail: `${state.settings.velocity === "rms" ? "RMS" : "peak"}${designs.some((d) => d.result.summary.portVelocityAt === "ends") ? " · flared ports at their flares" : ""} · ${driveLabel(state)} · Mach 0.1 = ${((0.1 * airOf(state).c) / (state.settings.velocity === "rms" ? Math.SQRT2 : 1)).toFixed(0)} m/s`,
     unit: "m/s",
     freq: freqOf(designs),
     series: [
-      ...designs.map((d) => ({ label: d.design.kind === "bandpass" ? `${d.label} (front port)` : d.label, color: d.color, dash: d.dash, y: d.result.portVelocity, over: limit, deepFloor: floor(d) })),
+      ...designs.map((d) => ({ label: `${d.design.kind === "bandpass" ? `${d.label} (front port)` : d.label}${d.result.summary.portVelocityAt === "ends" ? " (at the flares)" : ""}`, color: d.color, dash: d.dash, y: d.result.portVelocity, over: limit, deepFloor: floor(d) })),
       ...designs.map((d) => ({ label: `${d.label} (rear port)`, color: d.color, dash: "5 3", y: d.result.rearPortVelocity, over: limit, deepFloor: floor(d) })),
     ].filter((s) => s.y),
     limits: [{ value: limit, label: `Chuffing risk ${limit} m/s`, color: LIMIT.xmax }],

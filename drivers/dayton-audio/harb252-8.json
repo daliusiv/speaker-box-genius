@@ -19,15 +19,30 @@
   },
   "physical": {
     "cutout_mm": 20.8,
+    "depth_overall_mm": 29,
+    "frame_od_mm": 131.1,
+    "vc_mm": 16,
+    "materials": {
+      "surround": "other",
+      "frame": "other"
+    },
     "depth_mm": 29
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/HARB252-8_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1282/harb252-8-1-x-5-dual-motor-high-aspect-ratio-bmt-8-ohms",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "notes": "Published voice-coil diameter 0.63 has no unit; read as inches (16 mm)."
 }

@@ -1,8 +1,12 @@
 import { coilLabel, driveLabel, prGroupLabels, type Design } from "../sim.ts";
 import type { AppState } from "../state.ts";
-import type { Motion } from "@sbg/engine";
+import { oneLine, type Motion } from "@sbg/engine";
 import { excursionFactor } from "../chartProps.ts";
 import { safeName, type ExportFormat } from "./types.ts";
+import { allWays, canonical, wayCount, wayName } from "../speaker.ts";
+import { boxSummary } from "../wayStyle.ts";
+import { projectName } from "./project.ts";
+import { csvCell } from "./csvCell.ts";
 
 /** One line on how the designs are driven and filtered (the forum posts and the CSV header). */
 export function subtitle(state: AppState): string {
@@ -10,12 +14,37 @@ export function subtitle(state: AppState): string {
   if (state.isobaric) parts.push(`${state.drivers} isobaric pair${state.drivers > 1 ? "s" : ""}`);
   else if (state.drivers > 1) parts.push(`${state.drivers} drivers (${state.wiring})`);
   if (state.highPass.on) parts.push(`${state.highPass.order * 6} dB/oct high-pass at ${state.highPass.freq} Hz`);
-  if (state.passive.on && state.passive.branches.some((b) => (b.r ?? 0) > 0 || (b.l_mH ?? 0) > 0 || (b.c_uF ?? 0) > 0)) parts.push("passive parts");
+  if (state.speaker.ways[state.speaker.viewWay ?? 0]?.network.some((p) => !p.off)) parts.push("crossover parts");
   if (state.roomGain.mode === "curve") parts.push(`room curve "${state.roomGain.curve?.name ?? ""}" added`);
   else if (state.roomGain.mode !== "off") parts.push(`${state.roomGain.mode === "car" ? "cabin" : "room"} gain from ${(34320 / (2 * state.roomGain.length_cm)).toFixed(0)} Hz`);
   parts.push(state.xmax_mm > 0 ? `Xmax ${state.xmax_mm} mm` : "Xmax not set");
   if (state.compare) parts.push(`compared with ${state.compare.driverName} (dashed)`);
   return parts.join(" · ");
+}
+
+/** A share's title: the driver, or with 2+ ways "3-way: woofer · mid · tweeter" by their drivers. */
+export function shareTitle(state: AppState): string {
+  const n = wayCount(state);
+  if (n < 2) return state.driverName;
+  return `${n}-way: ${allWays(state)
+    .map((v) => v.driverName.trim() || "unnamed driver")
+    .join(" · ")}`;
+}
+
+/** A share's one line under the title: as subtitle(), or with 2+ ways each way's box and the crossover. */
+export function shareSubtitle(state: AppState): string {
+  const s = canonical(state);
+  if (wayCount(s) < 2) return subtitle(state);
+  const xo = s.speaker.ways;
+  const ways = allWays(s).map((v, i) => {
+    const host = xo[i]!.sharesBoxWith ? xo.findIndex((w) => w.id === xo[i]!.sharesBoxWith) : -1;
+    return `${wayName(s, i)} ${boxSummary(v, xo[i]!.inSpeaker, host >= 0 ? wayName(s, host).toLowerCase() : undefined)}`;
+  });
+  const c = s.speaker.crossover;
+  const preset = typeof c.preset === "string" ? c.preset : "LR4";
+  const points = Array.isArray(c.points) ? (c.points as unknown[]).filter((p): p is number => typeof p === "number" && p > 20) : [];
+  const at = points.length ? ` at ${points.map((hz) => (hz >= 1000 ? `${Number((hz / 1000).toPrecision(2))} kHz` : `${Math.round(hz)} Hz`)).join(" / ")}` : "";
+  return [driveLabel(state), ...ways, `${preset} crossover${at}`].join(" · ");
 }
 
 /** Every curve of every design, one row per frequency. Opens in Excel / Sheets / LibreOffice. */
@@ -63,10 +92,10 @@ export function curvesCsv(state: AppState, designs: Design[]): string {
       if (r.airModel === "spring") add("Box air compression dV/Vb (%)", r.airCompression && r.airCompression.map((v) => v * 100));
     }
   }
-  const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
+  const q = (s: string) => csvCell(s, true);
   const freq = designs[0]!.result.freq;
   const lines = [
-    `# ${state.driverName}, ${subtitle(state)}, 1 m half space, air: ${state.settings.air === "custom" ? `${state.settings.airConditions.temp_C} °C, ${state.settings.airConditions.humidity_pct} % RH, ${state.settings.airConditions.pressure_hPa} hPa` : state.settings.air}`,
+    q(`# ${oneLine(state.driverName)}, ${subtitle(state)}, 1 m half space, air: ${state.settings.air === "custom" ? `${state.settings.airConditions.temp_C} °C, ${state.settings.airConditions.humidity_pct} % RH, ${state.settings.airConditions.pressure_hPa} hPa` : state.settings.air}`),
     ["Frequency (Hz)", ...cols.map((c) => c.head)].map(q).join(","),
   ];
   for (let i = 0; i < freq.length; i++) {
@@ -87,6 +116,6 @@ export const csvFormat: ExportFormat = {
     const picked = designs.filter((d) => ids.includes(d.design.id));
     const csv = curvesCsv(state, picked);
     if (!csv) return "Pick at least one box.";
-    return { files: [{ name: `${safeName(state.driverName)}.csv`, data: csv, type: "text/csv" }] };
+    return { files: [{ name: `${safeName(projectName(state))}.csv`, data: csv, type: "text/csv" }] };
   },
 };

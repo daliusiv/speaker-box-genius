@@ -37,7 +37,7 @@ The tube's longest inside run is {{calc:t-longest}} cm, between the end caps, so
 
 - **Whether the box suits your driver.** For that, the [sealed box](/calculators/sealed-box/), [ported box](/calculators/ported-box/) or [subwoofer box](/calculators/subwoofer-box/) calculator gives the net volume to aim for.
 - **The port's length for a tuning.** The [port length calculator](/calculators/port-length/) works it out for the net volume you get here.
-- **Saw angles, cut lists and a 3D view.** Open the box in the simulator: its Build tab has them for every shape, and a FreeCAD export.
+- **Saw angles, cut lists and a 3D view.** Open the box in the simulator: its Build has them for every shape, and a FreeCAD export.
 
 ## Related guides
 

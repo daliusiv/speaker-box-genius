@@ -8,15 +8,16 @@
   font-size: var(--text-sm);
 }
 
-/* Headroom: plain at 3 dB or more, amber under 3 dB, red short of the target. */
-[data-tone="warn"],
-[data-tone="warn"] .legend-val {
+/* Headroom: plain at 3 dB or more, amber under 3 dB, red short of the target. Table cells only (legend, hover
+   box, summary): an unscoped [data-tone] also coloured every kit Notice and Chip. */
+td[data-tone="warn"],
+td[data-tone="warn"] .legend-val {
   color: var(--warn);
   font-weight: var(--weight-semibold);
 }
 
-[data-tone="over"],
-[data-tone="over"] .legend-val {
+td[data-tone="over"],
+td[data-tone="over"] .legend-val {
   color: var(--over);
   font-weight: var(--weight-bold);
 }
@@ -68,14 +69,7 @@
   text-align: center;
 }
 
-.headroom-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: inherit;
-  cursor: pointer;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
+/* Its empty cell over the other columns draws no line: one hairline above the titles (#1473). */
+.summary .headroom-groups th:not(.headroom-group) {
+  border-bottom: 0;
 }

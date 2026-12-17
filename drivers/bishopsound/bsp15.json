@@ -16,17 +16,25 @@
     "bl": 13.459,
     "mms_g": 94.37,
     "xmax_mm": 4,
-    "pe_w": 350
+    "pe_w": 400
   },
   "physical": {
     "cutout_mm": 351,
-    "depth_mm": 160
+    "depth_mm": 160,
+    "frame_od_mm": 393,
+    "bolt_circle_mm": 372,
+    "flange_mm": 6,
+    "weight_kg": 5,
+    "vc_mm": 75.5,
+    "materials": {
+      "frame": "stamped"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.bishopsound.com/products/bsp15-bass-mid-range-driver",
-      "retrieved": "2026-11-19",
+      "retrieved": "2026-11-30",
       "note": "Values from BishopSound's published datasheets (bishopsound.com), used with BishopSound's permission (18 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0 while the licence question is open: do not reuse outside Speaker Box Genius without BishopSound's permission. See LICENSE-DATA."
     }
   ],

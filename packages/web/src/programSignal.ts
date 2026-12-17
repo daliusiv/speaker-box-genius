@@ -1,6 +1,6 @@
 import { headroomBySide, programEnvelope, SINE_CREST_DB, upperBandEdge, type LimitKind, type SimulationResult } from "@sbg/engine";
 
-/** The Max SPL chart's signal (Settings → `signal`). Off: a steady sine, as WinISD and Hornresp. */
+/** The Max SPL chart's signal (System → Settings → `signal`). Off: a steady sine, as WinISD and Hornresp. */
 export type ProgramSignal = {
   /** On: Max SPL is the program's (peak limits lowered by crest − 3.01 dB) and headroom is shown. */
   program: boolean;

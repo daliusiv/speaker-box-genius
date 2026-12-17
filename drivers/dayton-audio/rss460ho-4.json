@@ -20,21 +20,46 @@
   },
   "physical": {
     "cutout_mm": 424,
+    "depth_overall_mm": 227,
+    "frame_od_mm": 461.5,
+    "vc_mm": 76.2,
+    "weight_kg": 19.232,
+    "bolt_holes": 8,
+    "materials": {
+      "cone": "aluminium",
+      "surround": "rubber",
+      "frame": "cast"
+    },
     "depth_mm": 227
   },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/RSS460HO-4_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/product/1098/rss460ho-4-18-reference-ho-subwoofer-4-ohm",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
     },
     {
       "kind": "datasheet",
       "url": "https://www.daytonaudio.com/images/resources/295-472-dayton-audio-rss460ho-4-specifications.pdf",
-      "retrieved": "2026-11-03",
+      "retrieved": "2026-12-05",
       "note": "Dayton Audio specification sheet (PDF)."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "traced": {
+    "url": "https://www.daytonaudio.com/images/resources/295-472-dayton-audio-rss460ho-4-specifications.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "frd": "g-537.797.jBoIAQIBAAEAAAABAQAAAAIEAAEBAAIBAgEAAgEAAQAAAAAAAAQAAAAAAAAAAQABAAYAAQABAgEBBAECAAIBAwAAAAQAAQEEAAAAAwAEAAMCAQIBAgEAAgABAAAAAgECAgACAwICBAABAQEBAQABAAMBAgIABAECAAABAwEGAgAAAAAAAAEBAgIAAAAAAAADAgAAAQIEAQACAQIBAAIBAgIBAQACAAABAgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQIDAAAAAgACAAIBAgEEAQAAAQAAAAAAAwEBAAICAQIAAgACAAEAAQQAAAAAAAAAAAECAQIAAAAAAAAAAQACAAMCAQIBAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAQAAAAEBBAECAAAAAAAAAAEAAAAAAAABAAAEAAAAAAAAAAAAAQACAgECAQIAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQACAQQCAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQICAAAAAQECAgECAQACAAABAgECAAEBBAECAAMABAECAAAABQACAgABAgABAQQBAQIAAgAAAQABAgEABAIDAAACAgACAAIBAAIAAAAAAgECAQIAAAAAAgECAQUCAQYBAgAAAQEBAAIAAgMBAAEEAAEAAQACAQIAAAABAAQBAgAAAAIBAgIBAQAAAgIBAgMAAQABAAAAAgEDAAIABAIEBAYACgAAAAgCBQMBAAACBwEDAQEBAQEBAQUCAwIFAQMBBAQBAgoBBgAGAAIBAAACAAAAAQAAAQACAQEDAAMCAwABAQAAAAEDAAIABAEBAQwCAgAAAgYBCAECAAICAQACAgsAAwABAgUDAQEEAgAADAIAAwQAAAEHAAkBBQAAAAAABgQMAAAAAQANAwsAFwAFAxgCMA4ICAoCDQAPAwsFCQUPAAECEgYOAgACAAACAgAJAwIAAQEFBgIAAgUHEwIjBxEJAAIK",
+    "ref": "2.83V/1m",
+    "sensitivity_db": 93
+  }
 }

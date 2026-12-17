@@ -84,7 +84,7 @@ export function parseChartSrc(src: string, file = "page"): ChartPanel[] {
   });
 }
 
-/** Draws one panel (both layouts, or the phone one beside another panel). */
+/** Draws one panel (both layouts; the page shows one by width). */
 function drawPanel(render: Renderer, p: ChartPanel, layout: "both" | "narrow", src: string, file: string): string {
   try {
     return render(
@@ -122,8 +122,7 @@ export async function guideCharts(body: string, file = "page"): Promise<{ count:
         } catch (e) {
           throw new Error(`${file}: "${src}": ${(e as Error).message}`);
         }
-        const layout = f.panels.length === 1 ? "both" : "narrow";
-        const html = f.panels.map((p) => ("plot" in p ? r.plot(p.plot, layout) : "xy" in p ? renderXY(p.xy, layout) : drawPanel(r.chart, parseChartSrc(`chart:${p.chart}`, file)[0]!, layout, src, file)));
+        const html = f.panels.map((p) => ("plot" in p ? r.plot(p.plot, "both") : "xy" in p ? renderXY(p.xy) : drawPanel(r.chart, parseChartSrc(`chart:${p.chart}`, file)[0]!, "both", src, file)));
         labelled.set(src, f.panels.map((p) => p.label ?? ""));
         drawn.set(src, f.panels.length === 1 ? html[0]! : html);
         numbers.set(
@@ -139,7 +138,8 @@ export async function guideCharts(body: string, file = "page"): Promise<{ count:
       }
       const panels = parseChartSrc(src, file);
       // Drawn first: a bad panel's error names the file and the chart.
-      drawn.set(src, panels.length === 1 ? drawPanel(r.chart, panels[0]!, "both", src, file) : panels.map((p) => drawPanel(r.chart, p, "narrow", src, file)));
+      const html = panels.map((p) => drawPanel(r.chart, p, "both", src, file));
+      drawn.set(src, panels.length === 1 ? html[0]! : html);
       numbers.set(src, panels.map((p) => panelData(r, p)));
     }
   }
@@ -169,7 +169,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 /** The app's chart styles, fitted into a guide page (whose own figure, table and caption styles are broader). */
 export const GUIDE_CHART_STYLE = `
-.guide-chart .chart{padding:.8rem .9rem .6rem;border:1px solid var(--border);border-radius:.7rem;background:var(--card)}
+.guide-chart .chart{--chart:var(--card);padding:.8rem .9rem .6rem;border:1px solid var(--border);border-radius:.7rem;background:var(--card)}
 .guide-chart .chart figcaption{margin:0 0 .3rem;color:var(--fg);font-size:.85rem}
 .guide-chart .chart-title{white-space:normal!important;overflow:visible!important}
 .guide-chart .legend th,.guide-chart .legend td{border-bottom:0}
@@ -178,11 +178,8 @@ export const GUIDE_CHART_STYLE = `
 .guide-chart > figcaption{margin-top:.5rem}
 .gc-narrow{display:none}
 .gc-panels{display:grid;gap:.6rem;align-items:start}
-.gc-panels.gc-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.gc-panels.gc-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.gc-panels .chart{padding:.6rem .5rem .5rem}
 .gc-label{margin:0 0 .3rem;color:var(--muted);font-size:.85rem;font-weight:600}
-@media (max-width:560px){.gc-wide{display:none}.gc-narrow{display:block}.guide-chart .chart{padding:.6rem .4rem .5rem}.gc-panels.gc-2,.gc-panels.gc-3{grid-template-columns:1fr}}
+@media (max-width:560px){.gc-wide{display:none}.gc-narrow{display:block}.guide-chart .chart{padding:.6rem .4rem .5rem}}
 `;
 
 /** "Name": the curve labels and colours from a drawn chart's legend, for a share card. */

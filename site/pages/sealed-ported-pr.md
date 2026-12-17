@@ -1,5 +1,6 @@
 ---
 title: "Sealed, ported or passive radiator: which box for your driver?"
+short_title: "Sealed, ported or passive radiator: which box?"
 description: One 10-inch sub at its full 350 W rating in all three boxes, side by side. Size, depth, output, cone travel with and without a subsonic filter, and what the Qts and EBP rules of thumb get right and wrong.
 path: guides/sealed-vs-ported
 image: chart:box-types-example/response
@@ -41,7 +42,7 @@ It's driven at **its full 350 W**, behind a 24 dB/oct high-pass at 18 Hz. The bo
 Some practical notes:
 - **The sealed box** is Qtc 0.707. The textbook formula, Vb = Vas ÷ ((0.707/Qts)² − 1), gives 37.3 L [2]; the app sizes it the way WinISD's wizard does, allowing for the 0.1 Ω of amplifier and cable and the box's own damping, which makes it 39.8 L.
 - **The ported box** is the QB3 alignment, the flattest response for a driver with this Qts, sized the way WinISD's box wizard sizes it (the app gives the same box as WinISD to within 0.3 % [3]). The textbook lossless equations give a slightly smaller box (82.8 L for this driver, by Keele's curve fit); WinISD's allows for a box that leaks a little.
-- **The port** keeps its air at {{num:box-types-example/2/port}} m/s at 350 W, under the 17 m/s chuffing line. But at 50.5 cm it won't fit straight in a cube-shaped 86.4 L box: use a taller box or one bend. **Size all boxes** picks a straight 7.5 cm tube that does fit, and tells you it chuffs at the driver's rating ([port chuffing](/guides/port-chuffing/) covers the trade).
+- **The port** keeps its air at {{num:box-types-example/2/port}} m/s at 350 W, under the 17 m/s chuffing line. But at 50.5 cm it won't fit straight in the cabinet the app sizes for an 86.4 L box: use a taller box or one bend. **Size all boxes** picks a straight 7.5 cm tube that does fit, and tells you it chuffs at the driver's rating ([port chuffing](/guides/port-chuffing/) covers the trade).
 - **The passive radiators** come with five 75 g disks each [4]. The PR preset asks for 164 g each, a little over two disks. Two disks (150 g) tune the box to 22.8 Hz, three (225 g) to 20.7 Hz.
 
 ## Depth: an octave between them
@@ -85,12 +86,12 @@ Switch the chart to **Volts** or **Amps** to see the whole curve; [matching an a
 
 ![Cone excursion at 350 W. With no filter, below 20 Hz the ported cone (orange) climbs to {{num:box-types-nofilter/2/x}} mm at 10 Hz and the PR cone (green) to {{num:box-types-nofilter/3/x}} mm, while the sealed cone (blue) stays at {{num:box-types-nofilter/1/x}} mm. With a 24 dB/oct high-pass at 18 Hz the peaks drop to {{num:box-types-example/2/x}}, {{num:box-types-example/3/x}} and {{num:box-types-example/1/x}} mm.](chart:box-types-nofilter/excursion|box-types-example/excursion "No filter|24 dB/oct high-pass at 18 Hz")
 
-Look at the left panel first, below 20 Hz. With no filter:
+Look at the **No filter** chart first, below 20 Hz. With no filter:
 - **The ported cone (orange) shoots to {{num:box-types-nofilter/2/x}} mm** at 10 Hz, more than three times its 12.3 mm Xmax. Below its tuning the port no longer holds the cone back, so it flaps against nothing [7].
 - **The PR cone (green) reaches {{num:box-types-nofilter/3/x}} mm.** It's a little better controlled, because the radiators' mass and suspension still load it [6].
 - **The sealed cone (blue) peaks at {{num:box-types-nofilter/1/x}} mm.** The trapped air keeps acting as a spring, so the sealed box is the gentlest, but at 350 W it's still well over Xmax.
 
-Now the right panel, with an 18 Hz, 24 dB/oct high-pass:
+Now the second chart, with an 18 Hz, 24 dB/oct high-pass:
 - **Ported:** {{num:box-types-example/2/x}} mm at {{num:box-types-example/2/xf}} Hz.
 - **PR:** {{num:box-types-example/3/x}} mm at {{num:box-types-example/3/xf}} Hz.
 - **Sealed:** {{num:box-types-example/1/x}} mm at {{num:box-types-example/1/xf}} Hz.
@@ -136,9 +137,9 @@ Our 10″ is the interesting one. EBP 48 says sealed, but Qts 0.45 is comfortabl
 
 ## Doing it in the app
 
-1. **Driver:** pick yours from the database or type in its parameters. Under the parameters (**Edit T/S**), a box hint shows its EBP, its Qts and which box they point to.
-2. **Boxes:** add a sealed, a ported and a passive radiator design, or press **Size all**. Each card's **Preset** choice resizes it: **Qtc 0.707** on sealed; **QB3** on ported and PR; all sized as WinISD sizes them. The other families that suit the driver (**C4** and **BB4** for this one) are in the same list, each with its box, a line on what it does and a small response curve. (**Settings → Simulation → Box → Box presets → Textbook** switches to the lossless textbook alignments.)
-3. **Power slider:** set it to what you'll use (**Rated** jumps to the driver's rating), and turn on **Signal → High-pass**.
+1. **Driver:** pick yours from the database or type in its parameters. Under the parameters (**Edit T/S**), **Box fit** shows its EBP and which box it points to.
+2. **Boxes:** add a sealed, a ported and a passive radiator design, or press **Size all** and pick a goal: **Balanced** (the presets below), **Compact** or **Deep** (the subwoofer calculator's other boxes), or **To a tuning…**, which sizes every ported and PR box for a flat response at the Fb you type. Each card's **Preset** choice resizes it: **Qtc 0.707** on sealed; **QB3** on ported and PR; all sized as WinISD sizes them. The other families that suit the driver (**C4** and **BB4** for this one) are in the same list, each with its box, a line on what it does and a small response curve. (**System → Settings → Simulation → Box → Box presets → Textbook** switches to the lossless textbook alignments.)
+3. **Power slider:** set it to what you'll use (**Rated** jumps to the driver's rating), and turn on **System → Input → High-pass**.
 4. **Charts:**
    - **Response:** depth (F3).
    - **Cone excursion:** against the red Xmax line.

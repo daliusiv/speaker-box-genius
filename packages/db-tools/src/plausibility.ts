@@ -28,6 +28,8 @@ export const XMAX_RATIO_HIGH = { driver: 0.15, pr: 0.25 } as const;
 export const XMAX_RATIO_LOW = 0.004;
 /** Effective cone diameter / nominal size outside this range: wrong size or wrong Sd units. */
 export const SIZE_RATIO = [0.5, 1.2] as const;
+/** Tweeters are sized by the dome, while Sd takes in part of the surround: up to 1.5 × the dome. */
+export const TWEETER_SIZE_MAX = 1.5;
 
 const BASS_TYPES = new Set(["woofer", "subwoofer", "midbass", "car-audio"]);
 
@@ -57,7 +59,7 @@ function check(kind: "driver" | "pr", xmax: number | undefined, sd: number, size
   }
   if (size_in !== undefined && dia > 0) {
     const q = dia / 25.4 / size_in;
-    if (q < SIZE_RATIO[0] || q > SIZE_RATIO[1]) {
+    if (q < SIZE_RATIO[0] || q > (type === "tweeter" ? TWEETER_SIZE_MAX : SIZE_RATIO[1])) {
       flags.push({
         code: "size-sd",
         message: `Sd ${f1(sd)} cm² means a ${f1(dia / 25.4)}-inch effective cone, which doesn't match the ${size_in}-inch size. Check Sd and the size.`,

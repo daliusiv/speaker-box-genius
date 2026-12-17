@@ -332,13 +332,17 @@ export interface HornrespImport {
   warnings: string[];
 }
 
+/** Longer text than this isn't read as a record. */
+const MAX_RECORD_CHARS = 50_000;
+
 /** Read a Hornresp record (file text, or pasted from a forum on one line). */
 export function fromHornresp(text: string, base: LineDesign): HornrespImport | string {
   const warnings: string[] = [];
   // Key = value pairs in order. Values: numbers (comma or point decimals), or "2.0 x Pi".
   const re = /(?:^|[\s|])([A-Za-z][A-Za-z0-9']*(?: [A-Za-z][A-Za-z0-9']*)*)\s*=\s*([-+]?\d(?:[\d.,]*\d)?(?:E[-+]?\d+)?(?:\s*x\s*Pi|,\s*[A-Za-z]{3}\b)?|[A-Za-z][^\s|]*)/gi;
   const pairs: [string, string][] = [];
-  for (const m of text.matchAll(re)) pairs.push([m[1]!.trim(), m[2]!.trim()]);
+  // A record is a few KB; the pattern above is slow on text far longer than any record.
+  if (text.length <= MAX_RECORD_CHARS) for (const m of text.matchAll(re)) pairs.push([m[1]!.trim(), m[2]!.trim()]);
   if (pairs.length === 0) return "No Hornresp values found: paste a whole record (it starts with ID = …).";
   // Regional decimals: "0,000151" is 0.000151 (Hornresp writes the user's decimal separator).
   const num = (v: string) => {
@@ -433,7 +437,7 @@ export function fromHornresp(text: string, base: LineDesign): HornrespImport | s
   if (path > 0) {
     design.mouth = "custom";
     design.mouthDistance_cm = Math.round(path * 10) / 10;
-    warnings.push(`Acoustic Path Length ${design.mouthDistance_cm} cm is the mouth's extra distance; it matches Hornresp with SPL from radiated power (Settings → SPL).`);
+    warnings.push(`Acoustic Path Length ${design.mouthDistance_cm} cm is the mouth's extra distance; it matches Hornresp with SPL from radiated power (System → Settings → SPL).`);
   }
   if ((get("Ap1") ?? 0) > 0 || (get("Ap") ?? 0) > 0) warnings.push("The record has a port in a chamber (Ap1/Lp), which isn't modelled here.");
   const ang = pairs.find(([k]) => k.toLowerCase() === "ang")?.[1];
@@ -539,7 +543,7 @@ export function signalNotes(sim: SimulationOptions | undefined): string[] {
   if ((sim.coilTemp_C ?? 20) > 20) out.push(`Hot voice coil: Tools → Power Compression at ${fmt(sim.coilTemp_C!)} °C.`);
   const air = sim.air;
   if (air && (Math.abs(air.rho - 1.205) > 1e-3 || Math.abs(air.c - 344) > 0.05)) {
-    out.push("Air: Hornresp uses ρ 1.205 kg/m³ and c 344 m/s. For a like-for-like comparison, set Settings → Air to Hornresp defaults.");
+    out.push("Air: Hornresp uses ρ 1.205 kg/m³ and c 344 m/s. For a like-for-like comparison, set System → Settings → Air to Hornresp defaults.");
   }
   return out;
 }

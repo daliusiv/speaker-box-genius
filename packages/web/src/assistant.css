@@ -1,0 +1,235 @@
+/* Design assistant and the Start a new project launcher (DesignAssistant.tsx). */
+
+/* The body scrolls between the header and the Back / Show row; nothing in it shrinks to fit. */
+.assist-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.assist-body > * {
+  flex-shrink: 0;
+}
+
+dialog.assistant .lib-inner:focus {
+  outline: none;
+}
+
+/* Header: the logo and name, as in the app's own header (phones: the dialog fills the screen). */
+.assist-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.assist-brand .logo {
+  flex: none;
+  width: auto;
+  height: var(--size-row);
+  aspect-ratio: 240 / 344;
+}
+
+.assist-brand b {
+  display: block;
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+}
+
+.assist-brand h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* Wide screens show the dialog over the app, whose header has the logo and name: the title only. */
+@media (min-width: 641px) {
+  .assist-brand .logo,
+  .assist-brand b {
+    display: none;
+  }
+
+  .assist-brand h2 {
+    color: var(--fg);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+  }
+}
+
+.assist-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assist-steps .ui-button[aria-current] {
+  color: var(--accent);
+}
+
+.assist-nav {
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--border);
+}
+
+/* The launcher: three ways to start side by side on wide screens. */
+@media (min-width: 760px) {
+  .ui-tile-grid.assist-launch {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Under the launcher's tiles: recent projects kept in this browser, and Open a file. */
+.assist-recent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: var(--border-hairline) solid var(--divider);
+}
+
+.assist-recent-item {
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.assist-recent-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assist-recent-ago {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+/* Results: the box-type filter and Share list on one row. */
+.assist-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.assist-pending {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.assist-results {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Wide screens: two result cards side by side. */
+@media (min-width: 900px) {
+  .assist-results {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    align-items: start;
+  }
+
+  .assist-results > :not(.assist-card) {
+    grid-column: 1 / -1;
+  }
+}
+
+.assist-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+.assist-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.assist-card-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.assist-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.assist-nums b {
+  color: var(--fg);
+  font-size: var(--text-base);
+}
+
+.assist-sketch {
+  flex: none;
+  width: calc(var(--space-6) * 5);
+  height: calc(var(--space-5) * 2);
+}
+
+.assist-sketch path {
+  fill: none;
+  stroke: var(--kind, var(--draw));
+  stroke-width: 1.6;
+}
+
+.assist-sketch-ref {
+  stroke: var(--faint);
+  stroke-dasharray: 2 3;
+}
+
+.kind-dot {
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--kind);
+}
+
+.assist-facts,
+.assist-note,
+.assist-over,
+.assist-deep,
+.assist-safe {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.assist-facts,
+.assist-note {
+  color: var(--muted);
+}
+
+.assist-over,
+.assist-deep {
+  color: var(--warn);
+}
+
+.assist-safe {
+  color: var(--ok);
+}
+
+/* The box's hardware (port, passive radiators, chambers) stands out from the notes around it. */
+.assist-spec {
+  color: var(--fg);
+  font-weight: var(--weight-medium);
+}

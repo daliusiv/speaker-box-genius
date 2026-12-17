@@ -6,7 +6,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, GetPromptRequestSchema, ListPromptsRequestSchema, ListResourcesRequestSchema, ListToolsRequestSchema, ReadResourceRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { simRequestSchema, SITE, type Database, type LinkRef } from "@sbg/headless";
-import { TOOLS, ToolError, type ToolContext } from "./tools.ts";
+import { nonFinite, TOOLS, ToolError, type ToolContext } from "./tools.ts";
 
 declare const __SBG_VERSION__: string | undefined;
 export const VERSION = typeof __SBG_VERSION__ === "string" ? __SBG_VERSION__ : "dev";
@@ -53,9 +53,13 @@ export function createServer(db: Database, opts: { site?: string; ref?: LinkRef 
     if (!tool) return { isError: true, content: [{ type: "text", text: `Unknown tool ${req.params.name}. Tools: ${TOOLS.map((t) => t.name).join(", ")}` }] };
     try {
       const out = await tool.run((req.params.arguments ?? {}) as Record<string, unknown>, ctx);
+      // A number JSON can't carry would reach the caller as null: say so instead (#1260).
+      const bad = nonFinite(out);
+      if (bad) throw new ToolError(`${tool.name}: no finite result for these inputs (${bad}); check the values for ones far outside what a real driver or box has`);
       return { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out as Record<string, unknown> };
     } catch (e) {
-      const msg = e instanceof Error ? e.message : `Something went wrong: ${String(e)}`;
+      // Errors say what to change; a RangeError (extreme inputs) is named as such, not passed on raw (#1260).
+      const msg = e instanceof RangeError ? `${tool.name}: couldn't work this out for these inputs (${e.message})` : e instanceof Error ? e.message : `Something went wrong: ${String(e)}`;
       return { isError: true, content: [{ type: "text", text: msg }] };
     }
   });

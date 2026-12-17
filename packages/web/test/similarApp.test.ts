@@ -24,7 +24,7 @@ const db = loadDatabase();
 const index = buildIndex(db, "test") as unknown as DbIndex;
 const recs = new Map(db.drivers.map((d) => [d.id, d.data]));
 const rowOf = (id: string) => index.drivers.find((r) => r.id === id)!;
-const loaded = (id: string) => driverFromRecord(id, recs.get(id)!);
+const loaded = (id: string) => driverFromRecord(id, recs.get(id)! as unknown as Parameters<typeof driverFromRecord>[1]);
 const ID = index.drivers.find((r) => r.model === "RSS315HF-4")!.id;
 const state = withDriver(DEFAULT_STATE, loaded(ID));
 

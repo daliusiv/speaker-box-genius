@@ -1,0 +1,249 @@
+/* ---- Datasheet curve tracer (TraceSheet.tsx) ---- */
+
+@media (min-width: 768px) {
+  .trace-sheet {
+    width: min(calc(var(--size-col-control) * 8), calc(100vw - var(--space-8)));
+  }
+}
+
+/* Chart left, the step's fields right; on phones the chart on top. */
+.trace-sheet .ui-sheet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(calc(var(--size-col-control) * 2), 1fr);
+  align-items: start;
+  gap: var(--space-section);
+}
+
+/* The chart stays in view while the fields scroll (beside it, or under it on phones). */
+.trace-chart {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.trace-canvas,
+.trace-empty {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* A tall picture (a whole PDF page) is shown narrower, so it never takes more than --trace-h of the screen. */
+.trace-canvas {
+  --trace-h: 70dvh;
+
+  position: relative;
+  width: min(100%, calc(var(--trace-h) * var(--aspect, 1)));
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.trace-canvas > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+/* The overlay sits exactly on the picture (same box and aspect), above it. */
+.trace-canvas > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.trace-chart[data-step="curve"] svg {
+  cursor: crosshair;
+}
+
+.trace-chart figcaption {
+  margin: 0;
+}
+
+@media (max-width: 767.98px) {
+  .trace-canvas {
+    --trace-h: 38dvh;
+  }
+
+  /* Fields scroll under the chart: give it the sheet's background and a little room below. */
+  .trace-chart {
+    margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    background: var(--card);
+    border-bottom: var(--border-hairline) solid var(--divider);
+  }
+}
+
+.trace-empty {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--size-row) * 6);
+  padding: var(--space-4);
+  background: var(--well);
+  color: var(--muted);
+  text-align: center;
+}
+
+.trace-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.trace-panel > * {
+  margin: 0;
+}
+
+.trace-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Handles: a thin line to place, a wide invisible one to grab; ohms on the right in the warn colour. */
+.trace-handle line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace-handle line.trace-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  stroke-dasharray: none;
+  cursor: grab;
+}
+
+.trace-handle[data-axis="y"] line.trace-hit {
+  cursor: ns-resize;
+}
+
+.trace-handle[data-axis="x"] line.trace-hit {
+  cursor: ew-resize;
+}
+
+.trace-handle[data-axis="r"] line:not(.trace-hit) {
+  stroke: var(--warn);
+}
+
+.trace-handle .trace-pill rect {
+  fill: var(--accent);
+}
+
+.trace-handle[data-axis="r"] .trace-pill rect {
+  fill: var(--warn);
+}
+
+.trace-handle .trace-pill text {
+  fill: var(--on-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.trace-handle:focus {
+  outline: none;
+}
+
+.trace-handle:focus-visible line:not(.trace-hit) {
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+/* Handles stay visible but quiet outside the Axes step. */
+.trace-chart:not([data-step="axes"]) .trace-handle {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.trace-dot {
+  fill: var(--draw);
+}
+
+.trace-dot[data-curve="impedance"] {
+  fill: var(--accent);
+}
+
+.trace-colour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.trace-swatch {
+  background: var(--swatch);
+  width: var(--size-icon);
+  height: var(--size-icon);
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.trace-sheet .ui-sheet-foot {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.trace-sheet .ui-sheet-foot .hint {
+  flex: 1 1 calc(var(--space-12) * 4);
+  margin: 0;
+}
+
+.trace-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 767.98px) {
+  .trace-sheet .ui-sheet-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One line in the footer on phones: Back and the primary action. */
+  .trace-sheet .ui-sheet-foot .hint {
+    display: none;
+  }
+}
+
+.trace-crop {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.trace-chart[data-step="source"] svg {
+  cursor: crosshair;
+}
+
+/* PDF pages: small thumbnails in a wrapping row. */
+.trace-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.trace-pages .ui-button {
+  flex-direction: column;
+  height: auto;
+  padding: var(--space-1);
+}
+
+.trace-pages .ui-button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.trace-pages img {
+  display: block;
+  width: calc(var(--size-control) * 2);
+  height: auto;
+  border-radius: var(--radius-sm);
+}

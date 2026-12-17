@@ -1,5 +1,6 @@
 ---
 title: "Matching an amplifier to your subwoofer: volts, amps and why impedance dips matter"
+short_title: "Matching an amplifier to your subwoofer"
 description: Read an amp's watt ratings as a voltage limit and a current limit, see how far a "4 Ω" sub's impedance really swings in its box, and find out when a dip runs your amp out of current, with a Crown XLS 1002 and two ported 12s you can open and change.
 path: guides/amp-matching
 image: chart:amp-one+amp-parallel+amp-series+amp-bridged/maxspl
@@ -21,7 +22,7 @@ That's what this guide sorts out. We'll turn an amp's watt ratings into the two 
 - **An amp's watt ratings hide two limits.** It runs out of **voltage** into high impedances and **current** into low ones. Two of its ratings give you both: the XLS 1002's 350 W into 4 Ω is 37.4 V, its 550 W into 2 Ω is 16.6 A.
 - **Match volts, not watts.** A driver's power rating is a voltage in disguise, worked out over its lowest impedance, about Re [4][5]. This sub's 400 W is 35.2 V. The "350 W" amp makes 37.4 V, which by the sub's own yardstick is 451 W.
 - **A 4 Ω sub isn't 4 Ω.** In its box this one swings from {{fig:amp-matching/oneMin:2}} Ω to {{fig:amp-matching/oneMax}} Ω. The watts it draws swing with it ({{fig:amp-matching-watts/wMin:0}} W to {{fig:amp-matching-watts/wMax:0}} W at the same 35.2 V) while the sound stays within {{fig:amp-matching-watts/splSpread}} dB.
-- **The dips are where current runs out.** Two subs in parallel dip to {{fig:amp-matching/parZTune:2}} Ω at the tuning and want {{fig:amp-matching/wantTune}} A there. The amp has {{fig:amp-matching/amps}} A, so it's the limit from {{fig:amp-matching/ampFrom:0}} to {{fig:amp-matching/ampTo:0}} Hz and again above {{fig:amp-matching/ampAgain:0}} Hz.
+- **The dips are where current runs out.** Two subs in parallel dip to {{fig:amp-matching/parZTune:2}} Ω at the tuning, but the port's throat limits them there first, at {{fig:amp-matching/wantTune}} A. The amp has {{fig:amp-matching/amps}} A, so it's the limit just above the tuning ({{fig:amp-matching/ampFrom:1}}–{{fig:amp-matching/ampTo:1}} Hz) and again above {{fig:amp-matching/ampAgain:0}} Hz.
 - **The cheapest fix is wiring.** One sub per channel, or both in series on the bridged amp, and the amp never limits.
 
 ## The setup: two 12s and a Crown
@@ -113,7 +114,7 @@ Here's where the impedance curve earns its keep. Two subs on one XLS 1002, four 
 | Wiring | Load | Max SPL at 30 Hz | at 100 Hz | Peak current | What limits it |
 |---|---|---|---|---|---|
 | One sub, one channel | {{fig:amp-matching/oneMin:2}}–{{fig:amp-matching/oneMax}} Ω | {{num:amp-one/1/max@30}} dB | {{num:amp-one/1/max@100}} dB | {{fig:amp-matching/peakOne}} A | the sub (400 W) |
-| Two in parallel, one channel | {{fig:amp-matching/parMin:2}}–{{fig:amp-matching/parMax}} Ω | {{num:amp-parallel/1/max@30}} dB | {{num:amp-parallel/1/max@100}} dB | {{fig:amp-matching/peakPar}} A (wants {{fig:amp-matching/wantPeak:0}}) | the amp's **current** at {{fig:amp-matching/ampFrom:0}}–{{fig:amp-matching/ampTo:0}} Hz and above {{fig:amp-matching/ampAgain:0}} Hz |
+| Two in parallel, one channel | {{fig:amp-matching/parMin:2}}–{{fig:amp-matching/parMax}} Ω | {{num:amp-parallel/1/max@30}} dB | {{num:amp-parallel/1/max@100}} dB | {{fig:amp-matching/peakPar}} A (wants {{fig:amp-matching/wantPeak:0}}) | the amp's **current** at {{fig:amp-matching/ampFrom:1}}–{{fig:amp-matching/ampTo:1}} Hz and above {{fig:amp-matching/ampAgain:0}} Hz |
 | Two in series, one channel | {{fig:amp-matching/serMin}}–{{fig:amp-matching/serMax:0}} Ω | {{num:amp-series/1/max@30}} dB | {{num:amp-series/1/max@100}} dB | {{fig:amp-matching/peakSer}} A | the amp's **voltage**, everywhere |
 | Two in series, bridged | {{fig:amp-matching/serMin}}–{{fig:amp-matching/serMax:0}} Ω | {{num:amp-bridged/1/max@30}} dB | {{num:amp-bridged/1/max@100}} dB | {{fig:amp-matching/peakBri}} A | the subs (400 W each) |
 
@@ -126,15 +127,15 @@ Each wiring hits a different wall:
 
 Two "4 Ω" subs in parallel are a "2 Ω" load, and the XLS 1002 is rated for 2 Ω. Job done? Here's the current the amp would need to drive them to their limits, from the app's Max SPL chart in its **Amps** view:
 
-![From the app: the amplifier current needed for maximum SPL with two subs in parallel on one channel. The curve climbs to the dashed {{fig:amp-matching/amps}} A line around the 24 Hz tuning and again from {{fig:amp-matching/ampAgain:0}} Hz up, where the band underneath turns amplifier blue.](chart:amp-parallel/maxamps)
+![From the app: the amplifier current needed for maximum SPL with two subs in parallel on one channel. The curve climbs to the dashed {{fig:amp-matching/amps}} A line just above the 24 Hz tuning and again from {{fig:amp-matching/ampAgain:0}} Hz up, where the band underneath turns amplifier blue.](chart:amp-parallel/maxamps)
 
 Follow the orange line. It climbs to the dashed **16.6 A** line twice:
-- **Around the tuning ({{fig:amp-matching/ampFrom:0}}–{{fig:amp-matching/ampTo:0}} Hz).** The load dips to {{fig:amp-matching/parZTune:2}} Ω at 23.8 Hz, and the subs would like {{fig:amp-matching/wantTune}} A there. The amp gives {{fig:amp-matching/amps}}, so the output is {{fig:amp-matching/shortTune}} dB short ({{fig:amp-matching/maxTune}} dB instead of {{fig:amp-matching/maxTuneFree}}).
+- **Just above the tuning ({{fig:amp-matching/ampFrom:1}}–{{fig:amp-matching/ampTo:1}} Hz).** The load dips to {{fig:amp-matching/parZTune:2}} Ω at 23.8 Hz, but there the port's narrow throat holds the output first, and the subs take only {{fig:amp-matching/wantTune}} A. Just above it the current touches the amp's {{fig:amp-matching/amps}} A, and the output is at most {{fig:amp-matching/shortNearTuning}} dB short.
 - **From {{fig:amp-matching/ampAgain:0}} Hz up.** The load keeps falling, to {{fig:amp-matching/parZ100:2}} Ω at 100 Hz and {{fig:amp-matching/parMin:2}} Ω near {{fig:amp-matching/parMinF:0}} Hz. The output is {{fig:amp-matching/short100}} dB short at 100 Hz and {{fig:amp-matching/short150}} dB short at 150 Hz.
 
 The coloured band under the chart shows the same thing: blue (amplifier) where current runs out, grey (the sub's rating) in between.
 
-None of this is a disaster: {{fig:amp-matching/shortNearTuning}} dB at the tuning is barely audible. But the shortfall lands at the deepest notes this box plays, so it's exactly the one you wanted.
+None of this is a disaster: {{fig:amp-matching/shortNearTuning}} dB near the tuning is barely audible, and the bigger shortfall sits above {{fig:amp-matching/ampAgain:0}} Hz.
 
 It also explains the "2 Ω stable" fine print. Two 4 Ω subs in parallel never present 2 Ω. They present {{fig:amp-matching/parMin:2}} to {{fig:amp-matching/parMax}} Ω, and the low end of that range is what the amp has to survive.
 
@@ -164,11 +165,11 @@ So the danger isn't "too small an amp", it's an amp of any size driven past its 
 
 ## Doing it in the app
 
-![Settings → Limits → Amplifier: Max volts and Max current, and From the amp's ratings, which works them out from two ratings (350 W into 4 Ω and 550 W into 2 Ω give 37.4 V and 16.6 A).](img/amp-matching-settings.png)
+![System → Settings → Limits → Amplifier: Max volts and Max current, and From the amp's ratings, which works them out from two ratings (350 W into 4 Ω and 550 W into 2 Ω give 37.4 V and 16.6 A).](img/amp-matching-settings.png)
 
-1. **Driver → Drivers and Wiring:** set how many subs and how they're wired. The line underneath says what the amp sees, nominally and at its lowest (here "2 Ω nominal (Re 1.55 Ω), dipping to 1.58 Ω").
-2. **Settings → Limits → Amplifier → From the amp's ratings:** enter two of its ratings (the 4 Ω one and its lowest) and press **Use … V and … A**. That fills in **Max volts** and **Max current**. Use the bridged ratings if you'll bridge it. To hold the amp to a continuous power figure as well (a power supply or heat limit), type it in **Max power**: the lowest of the three applies at each frequency, and the line under it says what it is in volts and amps into the nominal load.
-3. **Settings → Simulation → Voice coil → Power rating vs:** leave it on V²/Re (WinISD's way), which matches how drivers are rated. **Real power** lets the sub take more voltage at its impedance peaks, as Hornresp does. **Coil temperature** holds the coil's temperature instead: the coil heats with each note's current up to its max temperature (Driver → Large signal), and the amplifier's limits are checked with it hot.
+1. **Driver → Wiring:** set how many subs and how they're wired. The line underneath says what the amp sees, nominally and at its lowest (here "2 Ω nominal (Re 1.55 Ω), dipping to 1.58 Ω").
+2. **System → Settings → Limits → Amplifier → From the amp's ratings:** enter two of its ratings (the 4 Ω one and its lowest) and press **Use … V and … A**. That fills in **Max volts** and **Max current**. Use the bridged ratings if you'll bridge it. To hold the amp to a continuous power figure as well (a power supply or heat limit), type it in **Max power**: the lowest of the three applies at each frequency, and the line under it says what it is in volts and amps into the nominal load.
+3. **System → Settings → Simulation → Voice coil → Power rating vs:** leave it on V²/Re (WinISD's way), which matches how drivers are rated. **Real power** lets the sub take more voltage at its impedance peaks, as Hornresp does. **Coil temperature** holds the coil's temperature instead: the coil heats with each note's current up to its max temperature (Driver → Large signal), and the amplifier's limits are checked with it hot.
 4. **Max SPL chart:** the band underneath shows what limits each frequency, and blue means the amplifier. Switch to **Volts**, **Amps** or **Watts** to see what the amp has to deliver, with its own limit as a dashed line; hover the SPL view and the tooltip names which of the three is the limit (amp volts, amp current or amp power).
 5. **Max SPL → Program:** music isn't a sine. Turn **Program signal** on and pick what you'll play (Pink noise 6 dB, Music 9 dB, Cinema 12 dB): the amp's volts and current clip on the signal's peaks, so they bind sooner by its crest factor, while **Max power** and the driver's rating hold its average. Type a **Target SPL** and the headroom **On peaks** and **On average** says which side runs out first, and where; the tooltip gives the peak volts the amp has to swing.
 6. **Impedance chart:** switch between **Ω** and **Phase** to see how hard a load the boxes are.

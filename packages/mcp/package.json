@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
-    "vite": "7.3.8"
+    "vite": "8.4.3"
   },
   "scripts": {
     "build": "vite build -c vite.config.ts",

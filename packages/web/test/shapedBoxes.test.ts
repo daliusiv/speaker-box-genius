@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_STATE, decodeState, decodeStateAny, encodeState, encodeStateShort } from "../src/state.ts";
+import { DEFAULT_STATE, decodeState, decodeStateAny, encodeState, encodeStateShort, type AppState } from "../src/state.ts";
 import { dimensionsFor, grossForNet, shapeOf, solveWedgeFor, volumeFor, wedgeToVolume } from "../src/sim.ts";
 
 const tube = { ...DEFAULT_STATE, volume: { ...DEFAULT_STATE.volume, shape: "cylinder" as const, diameter_cm: 32, height_cm: 100, wall_mm: 6 } };
@@ -87,7 +87,7 @@ test("car wedge: solving one dimension for a net volume, deductions included", (
   assert.equal(no.ok, false);
   // Keeping the proportions scales all four together: the slope stays.
   const dims = dimensionsFor(s, undefined, 60, "keep")!;
-  const theta = (v: typeof s.volume) => Math.atan2(v.height_cm, v.depth_cm - v.topDepth_cm);
+  const theta = (v: AppState["volume"]) => Math.atan2(v.height_cm, v.depth_cm - v.topDepth_cm);
   assert.ok(Math.abs(theta(dims) - theta(s.volume)) < 0.005);
   assert.equal(dims.shape, "wedge");
 });

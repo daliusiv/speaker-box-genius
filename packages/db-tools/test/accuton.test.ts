@@ -68,7 +68,8 @@ test("product: a valid driver linking to its page, Xmax one-way, Cms checked", (
   assert.equal(d.ts.fs, 26.3);
   assert.equal(d.ts.xmax_mm, 5);
   assert.equal(d.ts.pe_w, 150);
-  assert.deepEqual(d.physical, { cutout_mm: 191, depth_mm: 105 });
+  // "Overall depth" runs from the front-most point (no mounting depth on the page); "Screwfitting DIN 7984 / Ø 4.50" is the hole size.
+  assert.deepEqual(d.physical, { cutout_mm: 191, depth_overall_mm: 105, frame_od_mm: 220, bolt_hole_mm: 4.5, materials: { cone: "ceramic" } });
   assert.equal(d.sources[0]!.url, URL_C220);
   assert.match(d.sources[0]!.note ?? "", /Not covered by CC BY-NC-SA/);
 });

@@ -1,0 +1,148 @@
+name: App matrix nightly
+
+# The app matrix's big run (#1578, not part of `check`): the generated designs (tier T1) at
+# APP_MATRIX=2000 with each case's drivers drawn from the whole database (APP_MATRIX_DRIVERS=all),
+# the action sequences (tier T2, #1607) from every sixth of those cases, and the UI walk
+# (packages/web/e2e/walk.spec.ts, rule 46): seeded random clicks through the built app at 390 and
+# 1280 px. A failure opens one `lane: build` issue (or comments on the open one) with what broke and
+# how to run it again; a clean night closes it.
+on:
+  schedule:
+    # 03:37 UTC: after the PM's night runs, before the nightly walkthrough.
+    - cron: "37 3 * * *"
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: "Generated designs (APP_MATRIX)"
+        default: "2000"
+      walks:
+        description: "UI walks per screen size (UI_WALK_SEEDS)"
+        default: "6"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: app-matrix-nightly
+  cancel-in-progress: false
+
+jobs:
+  matrix:
+    # Private dev repo only: the public mirror has this file too, and its schedule would run there.
+    if: ${{ github.event.repository.private == true }}
+    runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: ${{ !github.event.repository.private && 'pnpm' || '' }}
+
+      - name: Keep the pnpm store on the runner
+        if: github.event.repository.private
+        run: echo "npm_config_store_dir=$RUNNER_TOOL_CACHE/pnpm-store" >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Generated designs, drivers from the whole database
+        id: designs
+        continue-on-error: true
+        env:
+          APP_MATRIX: ${{ github.event.inputs.sample || '2000' }}
+          APP_MATRIX_DRIVERS: all
+        run: |
+          set -o pipefail
+          node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec \
+            packages/web/test/appMatrix.test.ts 2>&1 | tee designs.log
+
+      # T2 (#1607): 5–20 seeded user actions from every sixth generated case, the same sample and
+      # drivers as above (~333 sequences at 2000).
+      - name: Action sequences, from the same designs
+        id: sequences
+        continue-on-error: true
+        env:
+          APP_MATRIX: ${{ github.event.inputs.sample || '2000' }}
+          APP_MATRIX_DRIVERS: all
+        run: |
+          set -o pipefail
+          node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec \
+            packages/web/test/appMatrixSequences.test.ts 2>&1 | tee sequences.log
+
+      - name: Install Chromium
+        # The self-hosted runners have no sudo: Chromium's system libraries are installed there by root.
+        run: pnpm --filter @sbg/web exec playwright install ${{ github.event.repository.private && 'chromium' || '--with-deps chromium' }}
+
+      - name: Build the app, with the driver database
+        run: pnpm build:db && pnpm --filter @sbg/web build
+
+      - name: UI walk
+        id: walk
+        continue-on-error: true
+        env:
+          CI: "1"
+          UI_WALK: "1"
+          UI_WALK_SEEDS: ${{ github.event.inputs.walks || '6' }}
+          # A new set of walks each night (seeds from the run number), so the walk keeps going somewhere new.
+          UI_WALK_FROM: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          pnpm --filter @sbg/web exec playwright test e2e/walk.spec.ts --retries=0 --reporter=line 2>&1 | tee walk.log
+
+      - name: Upload the walk's report
+        if: steps.walk.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: walk-report
+          path: packages/web/test-results
+          retention-days: 7
+
+      - name: Open, update or close the nightly issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DESIGNS: ${{ steps.designs.outcome }}
+          SEQUENCES: ${{ steps.sequences.outcome }}
+          WALK: ${{ steps.walk.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SAMPLE: ${{ github.event.inputs.sample || '2000' }}
+          FROM: ${{ github.run_number }}
+          SEEDS: ${{ github.event.inputs.walks || '6' }}
+        run: |
+          set -euo pipefail
+          title="App matrix nightly: rules broken"
+          n=$(gh api "repos/$GH_REPO/issues?state=open&labels=feature:app-matrix&per_page=100" \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ "$DESIGNS" = success ] && [ "$SEQUENCES" = success ] && [ "$WALK" = success ]; then
+            if [ -n "$n" ]; then
+              gh api "repos/$GH_REPO/issues/$n/comments" -f body="Clean night: every rule held ([run]($RUN_URL))." >/dev/null
+              gh api -X PATCH "repos/$GH_REPO/issues/$n" -f state=closed -f state_reason=completed >/dev/null
+            fi
+            echo "Every rule held." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # What broke, cut short: the failing tests' first lines from each log.
+          excerpt() { grep -E -A14 '^\s*(✖|not ok|[0-9]+\) )' "$1" 2>/dev/null | grep -v '^\s*$' | head -n 80 || true; }
+          body=$(printf 'Found by the nightly app matrix ([run](%s)).\n\n' "$RUN_URL")
+          if [ "$DESIGNS" != success ]; then
+            body+=$(printf '\n### Generated designs (APP_MATRIX=%s, drivers from the whole database)\nRun again: `APP_MATRIX=%s APP_MATRIX_DRIVERS=all node --experimental-strip-types --test packages/web/test/appMatrix.test.ts`. A case names its drivers; fix the cause, or file it with a lane.\n\n```\n%s\n```\n' "$SAMPLE" "$SAMPLE" "$(excerpt designs.log)")
+          fi
+          if [ "$SEQUENCES" != success ]; then
+            body+=$(printf '\n### Action sequences (from every sixth of the APP_MATRIX=%s designs)\nRun again: `APP_MATRIX=%s APP_MATRIX_DRIVERS=all node --experimental-strip-types --test packages/web/test/appMatrixSequences.test.ts`. A sequence names its case and its steps; fix the cause, or file it with a lane.\n\n```\n%s\n```\n' "$SAMPLE" "$SAMPLE" "$(excerpt sequences.log)")
+          fi
+          if [ "$WALK" != success ]; then
+            body+=$(printf '\n### UI walk (seeds %s to %s)\nRun again: `UI_WALK=1 UI_WALK_FROM=<seed> UI_WALK_SEEDS=1 pnpm --filter @sbg/web exec playwright test e2e/walk.spec.ts` (the report is the run'"'"'s `walk-report`).\n\n```\n%s\n```\n' "$FROM" "$((FROM + SEEDS - 1))" "$(excerpt walk.log)")
+          fi
+          body=$(printf '%s' "$body" | head -c 60000)
+          if [ -n "$n" ]; then
+            gh api "repos/$GH_REPO/issues/$n/comments" -F body=@- <<< "$body" >/dev/null
+          else
+            gh api "repos/$GH_REPO/issues" -f title="$title" -F body=@- \
+              -f 'labels[]=lane: build' -f 'labels[]=bug' -f 'labels[]=feature:app-matrix' --jq .html_url <<< "$body"
+          fi
+          echo "Rules broken: see the issue." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

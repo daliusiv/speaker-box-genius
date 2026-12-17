@@ -1,0 +1,63 @@
+{
+  "brand": "Dayton Audio",
+  "model": "ND28F-6",
+  "type": "tweeter",
+  "form": "dome",
+  "nominal_ohms": 6,
+  "size_in": 1.125,
+  "ts": {
+    "fs": 1097,
+    "qms": 2.16,
+    "qes": 2.94,
+    "re": 5.4,
+    "sd_cm2": 4.9,
+    "qts": 1.24,
+    "le_mh": 0.0326,
+    "pe_w": 30,
+    "l2_mh": 0.0484,
+    "r2_ohm": 2.72,
+    "mms_g": 0.132,
+    "bl": 1.29
+  },
+  "physical": {
+    "cutout_mm": 43.5,
+    "depth_overall_mm": 19.5,
+    "frame_od_mm": 65,
+    "vc_mm": 25,
+    "weight_kg": 0.272,
+    "bolt_holes": 4,
+    "materials": {
+      "cone": "other"
+    },
+    "depth_mm": 19.5
+  },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/ND28F-6_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.daytonaudio.com/product/62/nd28f-6-1-1-8-neodymium-dome-tweeter-6-ohm",
+      "retrieved": "2026-12-05",
+      "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.daytonaudio.com/images/resources/275-040-dayton-audio-nd28f-6-specifications-46119.pdf",
+      "retrieved": "2026-12-05",
+      "note": "Dayton Audio specification sheet (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Le, L2 and R2 fitted to Dayton Audio's impedance file (.zma); Mms from the on-axis response file's sensitivity (87.5 dB, 2.83 V / 1 m, 2.7–8 kHz) with Re, Fs, Qes and Sd, and Bl from Qes. Fs, Qms, Qes and Re are Dayton's.",
+  "traced": {
+    "url": "https://www.daytonaudio.com/images/resources/275-040-dayton-audio-nd28f-6-specifications-46119.pdf",
+    "page": 1,
+    "retrieved": "2026-12-08",
+    "zma": "y-726.1131.tAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAQABAgECAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAAIBAAEABAEAAAAAAgEAAAAAAQIAAAIBAAAAAAAAAAAAAQIAAAIBAAAAAAAAAAECAAAAAAACAQAAAAAAAAABAgAAAgEAAAAAAAAAAQIAAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAACAAEAAAAAAAAAAAIBAAAAAAAAAgEAAAAAAAACAQIBAAAAAgEAAAACAQAAAAIAAQAAAgEAAgEAAgEAAgECAQIBAAIAAQIBAgECAAABAgABAgECAAAAAQIAAAAAAAACAwIAAAIBAAIAAAECAAEAAgAAAAACAQIBAgECAAECAQIAAAAAAAAAAAEAAAIDAgABAAECAQEAAAABAAAAAQIBAAABAgECAAADAgQBAAAAAAIAAQACAAIDAgAAAAACAQACAQIAAAECAAAAAQIAAAIBAAIAAQAAAgECAQIBAgAAAQIBAgECAAAAAQIAAAABAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgEAAAAAAAAAAAACAQAAAAAAAAAAAAAAAAAAAAAAAAACAAEAAAAAAAAAAAIBAAAAAgEAAAACAQACAQAAAAAAAAIBAgEAAgEAAAACAQAAAAIBAAAAAgECAQAAAgEAAAAAAgEAAgECAQACAQACAQACAQAAAAIBAAIAAQIBAAAAAgABAAIBAAIBAAIBAAIAAQIBAAIBAAIBAAIBAgECAQIBAgEAAgECAQACAQIBAgABAgEAAAIBAgABAgABAgECAQACAQACAAECAQIBAgABAgECAQIAAQIBAgECAQIAAQIBAgECAQIAAQIBAgAAAQIAAQIBAgECAQIBAgAAAAECAQIBAg"
+  }
+}

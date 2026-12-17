@@ -2,6 +2,8 @@
 // validation/hornresp.ts, shared with the validation report (docs/validation/results.json).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { REPORT_FILE, reportJson } from "../validation/report.ts";
 import { IMPULSE_TOL as I, VELOCITY_TOL as V, type VelocityRun, MAXSPL_TOL as M, hornrespBoxIds, hornrespIds, runHornresp, runHornrespBox, type ImpulseRun, type MaxSplRun } from "../validation/hornresp.ts";
 
 for (const id of hornrespIds()) {
@@ -124,3 +126,15 @@ for (const id of hornrespBoxIds()) {
   impulseTests(`box ${id}`, r.impulse);
   velocityTests(`box ${id}`, r.velocity);
 }
+
+// Here, not in a file of its own: the report is built from the same runs as the tests above
+// (validation/hornresp.ts keeps each case's run), so it costs only the WinISD part again.
+test("docs/validation/results.json is up to date (run `pnpm validation:report`)", () => {
+  const committed = readFileSync(REPORT_FILE, "utf8");
+  const fresh = reportJson();
+  if (committed === fresh) return;
+  // Point at the first line that differs.
+  const a = committed.split("\n"), b = fresh.split("\n");
+  const i = a.findIndex((l, k) => l !== b[k]);
+  assert.fail(`results.json is out of date at line ${i + 1}:\n  committed: ${a[i]?.trim()}\n  now:       ${b[i]?.trim()}\nRun \`pnpm validation:report\` and commit the result.`);
+});

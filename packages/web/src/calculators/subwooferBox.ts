@@ -89,7 +89,7 @@ function cardHtml(p: Pick, kind: BoxKind): string {
     `<article class="calc-pick${best}"><h3>${sw}${p.name}${start}</h3>` +
     `<div class="big">${volumeText(p.vb_l!, imperial()).replace(/ \((.*)\)$/, " <em>($1)</em>")}</div>` +
     `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>` +
-    `<a class="open" data-pick="${p.key}" href="/" hidden>Open in the simulator</a></article>`
+    `<a class="open" data-pick="${p.key}" href="/app/" hidden>Open in the simulator</a></article>`
   );
 }
 
@@ -139,7 +139,7 @@ async function update() {
   for (const p of picks) {
     const a = picksEl.querySelector<HTMLAnchorElement>(`a[data-pick="${p.key}"]`);
     if (!a || !p.design) continue;
-    const href = `/#${await encodeStateShort({ ...state, designs: [p.design] })}`;
+    const href = `/app/#${await encodeStateShort({ ...state, designs: [p.design] })}`;
     a.href = href;
     a.hidden = false;
     if (p.key === "balanced") open.href = href;

@@ -20,13 +20,21 @@
   },
   "physical": {
     "cutout_mm": 343,
-    "depth_mm": 168
+    "depth_mm": 168,
+    "frame_od_mm": 393,
+    "bolt_circle_mm": 374,
+    "flange_mm": 12,
+    "weight_kg": 10,
+    "vc_mm": 100,
+    "materials": {
+      "frame": "other"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.bishopsound.com/products/bishopsound-15-inch-lf-sub-bass-driver-woofer-loudspeaker-2000w-program-power-8-ohm-speaker-bwp15-8-v2",
-      "retrieved": "2026-11-19",
+      "retrieved": "2026-11-30",
       "note": "Values from BishopSound's published datasheets (bishopsound.com), used with BishopSound's permission (18 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0 while the licence question is open: do not reuse outside Speaker Box Genius without BishopSound's permission. See LICENSE-DATA."
     }
   ],

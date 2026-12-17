@@ -351,3 +351,12 @@ test("WinISD's watts are the amplifier volts voltsPerRootWatt gives: same result
   // The circuit model: watts set the volts from the cold Re.
   assert.ok(Math.abs(voltsPerRootWatt(D, { rg: 0.5 }) - Math.sqrt(6)) < 1e-12);
 });
+
+test("one frequency: the group delay is 0, not 0/0", () => {
+  const d = { fs: 30, qms: 5, qes: 0.4, vas_l: 60, re: 6, sd_cm2: 330 };
+  for (const o of [{ points: 1 }, { frequencies: [50] }, { frequencies: [50, 50] }]) {
+    const r = simulate(d, { kind: "sealed", vb_l: 40 }, o);
+    assert.ok(Array.from(r.groupDelayMs).every((v) => v === 0), `${JSON.stringify(o)}: ${Array.from(r.groupDelayMs)}`);
+    assert.ok(Number.isFinite(r.spl[0]!));
+  }
+});

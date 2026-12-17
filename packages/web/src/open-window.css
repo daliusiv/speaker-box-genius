@@ -1,0 +1,93 @@
+/* Open / Import (OpenWindow.tsx): recent projects and the drop zone. */
+
+.saved-list {
+  margin: 0;
+  padding: 0;
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.saved-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-end: var(--space-1);
+}
+
+.saved-list li + li {
+  border-top: var(--border-hairline) solid var(--border);
+}
+
+/* A recent project: its name, and when it was saved under it; the row opens it. */
+.saved-list .saved-open {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  height: auto;
+  padding-block: var(--space-2);
+}
+
+.saved-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-when {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.saved-keep {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+}
+
+.saved-keep .ui-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop-zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-4);
+  border: var(--border-hairline) dashed var(--input-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.drop-zone[data-over] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.open-error {
+  margin: 0;
+  color: var(--over);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+/* Touch screens: no dragging, so no zone: the file types and Choose a file below. */
+@media (pointer: coarse) {
+  .drop-only {
+    display: none;
+  }
+
+  .drop-zone {
+    justify-items: start;
+    padding: 0;
+    border: none;
+    text-align: start;
+  }
+}
