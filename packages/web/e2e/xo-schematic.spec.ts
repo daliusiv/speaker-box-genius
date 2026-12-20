@@ -103,3 +103,19 @@ test("the drawings are compact by default; Full size shows the roomy drawing, wh
   await schematic(page).getByRole("button", { name: "Fit to width" }).click();
   expect((await widths()).map((w) => w.svg)).toEqual(compact.map((w) => w.svg));
 });
+
+test("a notch after a part across doesn't write its values over that part's (#1719 item 2)", async ({ page, isMobile }) => {
+  await threeWay(page);
+  const mid = page.locator('#panel-system section.xo-way[aria-label="Mid"]');
+  await mid.getByRole("button", { name: "Add part…" }).click();
+  await page.getByRole("menuitem", { name: /^Notch in line/ }).click();
+  if (isMobile) await settled(page);
+  await toCharts(page);
+  const net = schematic(page).getByRole("group", { name: "Mid network" });
+  await expect(net.getByText("10 µF", { exact: true })).toHaveCount(1);
+  const overlaps = await net.locator("text.xo-sch-value").evaluateAll((els) => {
+    const at = els.map((e) => ({ t: e.textContent, b: e.getBoundingClientRect() }));
+    return at.flatMap((p, i) => at.slice(i + 1).flatMap((q) => (Math.min(p.b.right, q.b.right) - Math.max(p.b.left, q.b.left) > 1 && Math.min(p.b.bottom, q.b.bottom) - Math.max(p.b.top, q.b.top) > 4 ? [`${p.t} / ${q.t}`] : [])));
+  });
+  expect(overlaps).toEqual([]);
+});

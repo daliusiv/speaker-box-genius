@@ -15,7 +15,7 @@ import { linkedDesign } from "./sim.ts";
 import { bentLegs, insideOf } from "./bentPort.ts";
 import { mountPatch, prCutoutOf, prGroupsOf, prMountOf } from "./prMounting.ts";
 import { boxCutOf, ventMoveOf } from "./preview3d.ts";
-import { positionChoiceOf, positionPatch, type PositionChoice } from "./ventPlace.ts";
+import { holePlacesOf, positionChoiceOf, positionPatch, type PositionChoice } from "./ventPlace.ts";
 import { VentPlaceFields, type VentPatch } from "./VentPlaceFields.tsx";
 import { useHoleDrag } from "./holeDrag.ts";
 import { cutoutCells } from "./cutoutCells.ts";
@@ -153,7 +153,7 @@ export function BuildFront(props: { project: AppState; pick: number; editing?: b
         .filter((h) => !(h.slot && slotRect))
         .map((h, k) =>
           h.slot ? (
-            <rect key={`face-${k}`} x={h.x_cm - h.slot.w_cm / 2} y={h.y_cm - h.slot.h_cm / 2} width={h.slot.w_cm} height={h.slot.h_cm} className={`layout-port${h.on === "back" ? " layout-behind" : ""}`} onPointerDown={holeDrag.active && h.on === "front" && h.way === 0 ? holeDrag.down(h.group) : undefined}>
+            <rect key={`face-${k}`} x={h.x_cm - h.slot.w_cm / 2} y={h.y_cm - h.slot.h_cm / 2} width={h.slot.w_cm} height={h.slot.h_cm} className={`layout-port${h.on === "back" ? " layout-behind" : ""}`} pointerEvents={holeDrag.active && h.on === "front" && h.way === 0 ? "all" : undefined} onPointerDown={holeDrag.active && h.on === "front" && h.way === 0 ? holeDrag.down(h.group) : undefined}>
               <title>{`Slot opening ${h.slot.w_cm} × ${h.slot.h_cm} cm${h.on === "back" ? ", on the back" : ""}`}</title>
             </rect>
           ) : h.kind === "pr" ? (
@@ -161,7 +161,7 @@ export function BuildFront(props: { project: AppState; pick: number; editing?: b
               <title>{`Passive radiator, cutout ⌀ ${Math.round(h.d_cm * 10)} mm${h.on === "back" ? ", on the back" : ""}`}</title>
             </circle>
           ) : (
-            <circle key={`face-${k}`} cx={h.x_cm} cy={h.y_cm} r={h.d_cm / 2} className={`layout-port${h.on === "back" ? " layout-behind" : ""}`} onPointerDown={holeDrag.active && h.on === "front" && h.way === 0 ? holeDrag.down(h.group) : undefined}>
+            <circle key={`face-${k}`} cx={h.x_cm} cy={h.y_cm} r={h.d_cm / 2} className={`layout-port${h.on === "back" ? " layout-behind" : ""}`} pointerEvents={holeDrag.active && h.on === "front" && h.way === 0 ? "all" : undefined} onPointerDown={holeDrag.active && h.on === "front" && h.way === 0 ? holeDrag.down(h.group) : undefined}>
               <title>{`Port, hole ⌀ ${Math.round(h.d_cm * 10)} mm${h.on === "back" ? ", on the back" : ""}`}</title>
             </circle>
           ),
@@ -297,7 +297,7 @@ export function FrontPlaces(props: { project: AppState; /** The holes' table (#1
     .sort((a, b) => a.y - b.y || b.i - a.i);
   const len = (cm: number) => fmt(cm, "len", 1);
   return (
-    <>
+    <div className="views-under">
       <div className="views-table-wrap">
         <table className="cut-table views-table">
           <thead>
@@ -325,7 +325,7 @@ export function FrontPlaces(props: { project: AppState; /** The holes' table (#1
       </div>
       {props.holes}
       <HelpText text={props.holes ? "Centres, from the outside edges of each wall as you look at it (the back from behind)." : "Centres, from the cabinet's outside left and top edges."} />
-    </>
+    </div>
   );
 }
 
@@ -340,8 +340,11 @@ export function SideDrivers(props: { project: AppState }) {
   const shapes = views.map((view) => shapeOfWay(view, view.driverOrigin ? mech.get(view.driverOrigin) : null));
   const est = shapes.some((x) => x.estimated.length > 0);
   const color = WAY_COLOR[s.speaker.ways[0]!.role];
+  const prs = prRows(s);
+  // The Front has a hole's row here, and as many table rows as this one: the two notes share a line. Passive radiators add rows to this table only, an MTM pair to the Front's only.
+  const level = prs.length === 0 && holePlacesOf(s).length > 0 && frontOf(s).ways.every((w) => w.drivers === 1);
   return (
-    <>
+    <div className="views-under">
       <div className="views-table-wrap">
         <table className="cut-table views-table">
           <thead>
@@ -368,7 +371,7 @@ export function SideDrivers(props: { project: AppState }) {
                 </tr>
               );
             })}
-            {prRows(s).map((r) => {
+            {prs.map((r) => {
               const pr = prShape(r.cutout, s.volume.wall_mm);
               return (
                 <tr key={`pr${r.k}`}>
@@ -385,8 +388,8 @@ export function SideDrivers(props: { project: AppState }) {
           </tbody>
         </table>
       </div>
-      {est && <Hint>~ estimated from the cutout and depth (not on the datasheet).</Hint>}
-    </>
+      {est && <Hint className={level ? "views-note-level" : undefined}>~ estimated from the cutout and depth (not on the datasheet).</Hint>}
+    </div>
   );
 }
 
@@ -421,18 +424,20 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
     const shape = shapeOfWay(views[0], views[0].driverOrigin ? mech.get(views[0].driverOrigin) : null);
     return <BandpassSide bp={bp} shape={shape} secs={shapeSections(shape, mountOf(views[0], v.wall_mm))} wall={v.wall_mm} name={wayName(s, 0)} color={WAY_COLOR[s.speaker.ways[0]!.role]} />;
   }
-  const drivers = ways.map((w, i) => {
+  const drivers = ways.flatMap((w, i) => {
     const view = views[i]!;
     const shape = shapeOfWay(view, view.driverOrigin ? mech.get(view.driverOrigin) : null);
     const secs = shapeSections(shape, mountOf(view, v.wall_mm));
     const back = Math.max(...secs.map((x) => x.z1)) / 10;
     // What's behind the motor: its own chamber's back wall, else the cabinet's back.
-    const own = chambers.find((c) => c.way === i);
+    const host = s.speaker.ways.findIndex((x) => x.id === s.speaker.ways[i]!.sharesBoxWith);
+    const own = chambers.find((c) => c.way === i || c.way === host);
     const wall = own ? t + own.outer.d / 10 : D - t;
-    return { w, shape, secs, back, wall, y: w.placement.y_cm };
+    // A way of two drivers: each at its own height, as on the front (#1640).
+    const half = view.drivers > 1 ? w.placement.spacing_cm / 2 : 0;
+    return (half ? [-half, half] : [0]).map((dy) => ({ i, w, shape, secs, back, wall, y: w.placement.y_cm + dy }));
   });
-  // Each driver's depth label above its gap line; one that would land on an earlier one's (an MTM's
-  // woofers drawn at their pair's centre, level with the tweeter, #1598) goes under its line instead.
+  // Each driver's depth label above its gap line; one that would land on an earlier one's (#1598) goes under its line instead.
   const labelY = drivers.reduce<number[]>((ys, d, i) => {
     const clash = drivers.slice(0, i).some((o, j) => o.wall > o.back && Math.abs(ys[j]! - (d.y - 0.8)) < 3 && o.back < d.wall && d.back < o.wall);
     return [...ys, clash ? d.y + 2 : d.y - 0.8];
@@ -517,9 +522,9 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
       {sideHoles.map((h, k) => (
         <g key={`side-${k}`} className="build-side-hole">
           <title>{`${h.kind === "pr" ? "Passive radiator" : "Port"} cutout ⌀ ${Math.round(h.d_cm * 10)} mm ${h.far ? "on the right side" : h.both ? "on each side" : "on the left side"}, ${h.y_cm} cm from the top, ${h.x_cm} cm from the front`}</title>
-          <circle cx={h.x_cm} cy={h.y_cm} r={h.d_cm / 2} className={`build-hole${h.far ? " layout-behind" : ""}`} onPointerDown={holeDrag.active ? holeDrag.down(h.group) : undefined} />
-          <line x1={h.x_cm} x2={h.x_cm} y1={h.y_cm - 1.75} y2={h.y_cm + 1.75} className="build-hole-mark" />
-          <line x1={h.x_cm - 1.75} x2={h.x_cm + 1.75} y1={h.y_cm} y2={h.y_cm} className="build-hole-mark" />
+          <circle cx={h.x_cm} cy={h.y_cm} r={h.d_cm / 2} className={`build-hole${h.far ? " layout-behind" : ""}`} pointerEvents={holeDrag.active ? "all" : undefined} onPointerDown={holeDrag.active ? holeDrag.down(h.group) : undefined} />
+          <line x1={h.x_cm} x2={h.x_cm} y1={h.y_cm - 1.75} y2={h.y_cm + 1.75} className="build-hole-mark" pointerEvents={holeDrag.active ? "none" : undefined} />
+          <line x1={h.x_cm - 1.75} x2={h.x_cm + 1.75} y1={h.y_cm} y2={h.y_cm} className="build-hole-mark" pointerEvents={holeDrag.active ? "none" : undefined} />
         </g>
       ))}
       {(cabinetSpotsOf(s)?.spots ?? [])
@@ -529,9 +534,9 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
             <title>{`${x.kind === "pr" ? "Passive radiator" : "Port"} in the ${x.wall}, ${Math.round(x.z / 5) / 2} cm from the front`}</title>
           </line>
         ))}
-      {drivers.map((d, i) => (
-        <g key={i} className="build-drv" style={{ ["--way" as string]: WAY_COLOR[d.w.role] }}>
-          <title>{`${wayName(s, i)}: ${shapeText(d.shape)}`}</title>
+      {drivers.map((d, k) => (
+        <g key={k} className="build-drv" style={{ ["--way" as string]: WAY_COLOR[d.w.role] }}>
+          <title>{`${wayName(s, d.i)}: ${shapeText(d.shape)}`}</title>
           {d.secs
             .filter((x) => x.part !== "cone")
             .map((x) => (
@@ -544,7 +549,7 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
           {d.wall > d.back && (
             <>
               <line className="build-drv-gap" x1={d.back} x2={d.wall} y1={d.y} y2={d.y} />
-              <text className="build-drv-dim build-drv-dim-clear" fontSize={1.5} x={(d.back + d.wall) / 2} y={labelY[i]} textAnchor="middle">{`${(d.wall - d.back).toFixed(1)} cm`}</text>
+              <text className="build-drv-dim build-drv-dim-clear" fontSize={1.5} x={(d.back + d.wall) / 2} y={labelY[k]} textAnchor="middle">{`${(d.wall - d.back).toFixed(1)} cm`}</text>
             </>
           )}
         </g>
@@ -920,16 +925,18 @@ export function MovingNote(props: { onDone: () => void; holes?: boolean }) {
  * Build › Views on a wide card: Front | Side section side by side at one scale (D1). Each column
  * is as wide as its drawing's viewBox, so a centimetre is the same size in both and their tops
  * line up; the Front's head carries Move drivers.
+ * Where a table needs more than its drawing's share (a narrow card, a very deep cabinet), its
+ * column takes it and the two scales differ (by up to about half, #1753).
  */
 export function BuildSplit(props: { front: ReactNode; side: ReactNode; move: ReactNode; /** In place of the "Front" heading: a Front | Back choice (#1065). */ face?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState<string | undefined>(undefined);
   useLayoutEffect(() => {
     const svgs = ref.current ? [...ref.current.querySelectorAll<SVGSVGElement>(".build-view > svg")] : [];
-    // Each column at least 45 % of the wider one: a very narrow (or very shallow) cabinet still leaves room for its heading and Move drivers.
+    // Each column at least 45 % of the wider one: a very narrow (or very shallow) cabinet still leaves room for its heading and Move drivers. Never narrower than its table (#1753).
     const raw = svgs.map((x) => x.viewBox?.baseVal?.width ?? 0);
     const w = raw.map((x) => Math.max(x, 0.45 * Math.max(...raw)));
-    const next = svgs.length === 2 && w[0]! > 0 && w[1]! > 0 ? `minmax(0, ${w[0]!.toFixed(2)}fr) minmax(0, ${w[1]!.toFixed(2)}fr)` : undefined;
+    const next = svgs.length === 2 && w[0]! > 0 && w[1]! > 0 ? `minmax(min-content, ${w[0]!.toFixed(2)}fr) minmax(min-content, ${w[1]!.toFixed(2)}fr)` : undefined;
     if (next !== cols) setCols(next);
   });
   return (

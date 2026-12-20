@@ -42,5 +42,5 @@ export function useUndoable<S>(initial: () => S, normalize: (s: S) => S = (s) =>
   );
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);
-  return { state: h.present, setState, undo, redo, canUndo: h.past.length > 0, canRedo: h.future.length > 0 };
+  return { state: h.present, setState, undo, redo, canUndo: h.past.length > 0, canRedo: h.future.length > 0, stepped: !!h.stepped };
 }

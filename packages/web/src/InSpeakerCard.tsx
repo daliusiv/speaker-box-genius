@@ -4,6 +4,7 @@ import {
   ROLE_NAME,
   setRole,
   sourceLabel,
+  sourceShort,
   speakerDesign,
   WAY_ROLES,
   wayName,
@@ -11,6 +12,7 @@ import {
 } from "./speaker.ts";
 import type { AppState, DesignState } from "./state.ts";
 import { builtVbOf } from "./sim.ts";
+import { roundVb_l } from "./presets.ts";
 import { FieldButton, FieldRow, MenuSelect } from "./ui/index.ts";
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -18,7 +20,7 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 function boxLine(view: AppState, d: DesignState | null): string {
   if (!d || d.kind === "ib") return "None: the driver's own back";
   // As built: the cabinet's net volume when Build sizes this box.
-  const vb = "vb_l" in d && d.kind !== "ob" ? ` ${round1(builtVbOf(view, d))} L` : "";
+  const vb = "vb_l" in d && d.kind !== "ob" ? ` ${roundVb_l(builtVbOf(view, d))} L` : "";
   const fb =
     "targetFb" in d && typeof d.targetFb === "number" && d.targetFb > 0
       ? ` · ${round1(d.targetFb)} Hz`
@@ -89,7 +91,7 @@ export function BoxInSpeakerField(props: {
     <FieldRow label={props.label} help={help}>
       {() =>
         fixed !== null ? (
-          <span className="box-in-speaker">{fixed}</span>
+          <span className={chamber || shared ? "box-in-speaker" : "box-in-speaker ui-calculated"}>{fixed}</span>
         ) : (
           <MenuSelect
             label={props.label}
@@ -103,7 +105,7 @@ export function BoxInSpeakerField(props: {
               ...on.map((o) => ({
                 value: o.id,
                 label: o.name,
-                detail: "vb_l" in o && o.kind !== "ob" ? `${round1(builtVbOf(view, o))} L` : undefined,
+                detail: "vb_l" in o && o.kind !== "ob" ? `${roundVb_l(builtVbOf(view, o))} L` : undefined,
                 // A chamber is a sealed space: another kind can be picked (its volume sizes the chamber), and says so.
                 ...(chamber && o.kind !== "sealed" ? { description: "Built as a sealed chamber of this volume" } : {}),
               })),
@@ -185,7 +187,7 @@ export function InSpeakerRows(props: {
       )}
       {props.onResponse && s.speaker.ways.length > 1 && (
         <FieldRow label="Response">
-          {(id) => <FieldButton select id={id} value={sourceLabel(x.source)} aria-label={`Response: ${sourceLabel(x.source)}`} onClick={props.onResponse} />}
+          {(id) => <FieldButton select id={id} value={sourceShort(x.source)} title={sourceLabel(x.source)} aria-label={`Response: ${sourceShort(x.source)}`} onClick={props.onResponse} />}
         </FieldRow>
       )}
     </>

@@ -1,0 +1,41 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "SWS-12X",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 12,
+  "ts": {
+    "fs": 24.006,
+    "qms": 3.56,
+    "qes": 0.515,
+    "qts": 0.45,
+    "vas_l": 149.612,
+    "re": 3.7,
+    "bl": 10.642,
+    "sd_cm2": 530,
+    "xmax_mm": 31,
+    "pe_w": 300
+  },
+  "physical": {
+    "cutout_mm": 288.9,
+    "depth_mm": 76.2,
+    "vc_mm": 63.5,
+    "weight_kg": 5.897
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/sws-12x-shallow-woofer-system",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/sws_series_manual.pdf",
+      "retrieved": "2026-12-17",
+      "note": "SWS series manual (PDF), SWS parameters table and specifications."
+    }
+  ],
+  "status": "community",
+  "notes": "The manual's table is shifted here: it prints Qts 0.669 (the SWS-8X's) and 0.45 in the sensitivity row. Qms and Qes give 0.45, which is used."
+}

@@ -7,6 +7,8 @@ export interface Scales {
   space: number[];
   font: number[];
   radius: number[];
+  /** From a section's divider to its first control or text, and from its last one to its end (#1725). */
+  section: { top: number; bottom: number };
 }
 
 export function measure({ root: rootSel, scales, demoRows, groups: extraGroups }: { root: string; scales: Scales; demoRows?: string; groups?: string }): string[] {
@@ -170,6 +172,40 @@ export function measure({ root: rootSel, scales, demoRows, groups: extraGroups }
     const label = (sel as HTMLSelectElement).selectedOptions[0]?.text ?? "";
     const room = sel.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     if (ctx.measureText(label).width > room + 1) out.push(`select text cut "${label}" (${Math.round(ctx.measureText(label).width)}px in ${Math.round(room)}px) in ${name(sel)}`);
+  }
+
+  // 11. Every section (closed ones are opened for the look) has the same room above its first and below its last control or text.
+  for (const d of root.querySelectorAll<HTMLDetailsElement>("details.ui-section")) {
+    if (inClosedDetails(d) || !visible(d.querySelector("summary")!)) continue;
+    const was = d.open;
+    d.open = true;
+    const body = d.querySelector<HTMLElement>(":scope > .ui-section-body")!;
+    let [first, last] = [Infinity, -Infinity];
+    const add = (r: DOMRect, height = r.height) => {
+      if (r.width < 1 || r.height < 1) return;
+      first = Math.min(first, r.top + (r.height - height) / 2);
+      last = Math.max(last, r.bottom - (r.height - height) / 2);
+    };
+    for (const e of body.querySelectorAll("*")) {
+      // A number's field is the box round it: its input is taller, for taps.
+      if (!visible(e) || e.closest(".sr-only, .ui-sr-only") || (e.closest("svg") && e.tagName !== "svg") || (e.matches("input") && e.closest(".ui-number, .ui-stepper, .ui-text"))) continue;
+      const s = getComputedStyle(e);
+      const drawn = (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(s.backgroundColor);
+      if (drawn || e.matches("input, select, textarea, button, svg, canvas, img, hr")) add(e.getBoundingClientRect(), e.matches(".ui-slider") ? 20 : undefined);
+      for (const n of e.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent!.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) add(r);
+      }
+    }
+    if (last > first) {
+      const b = body.getBoundingClientRect();
+      const got = { top: first - b.top - parseFloat(getComputedStyle(body).borderTopWidth), bottom: b.bottom - last };
+      for (const side of ["top", "bottom"] as const)
+        if (Math.abs(got[side] - scales.section[side]) > 1) out.push(`section "${text(d.querySelector(".ui-section-title")!)}": ${px(String(got[side]))}px at the ${side} instead of ${scales.section[side]}px`);
+    }
+    d.open = was;
   }
 
   // 10. Touch: small controls still take a tap 21 px above and below their middle.

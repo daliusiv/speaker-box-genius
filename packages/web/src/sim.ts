@@ -100,9 +100,9 @@ export interface Design {
   /** The volume it acts as, when stuffing makes that differ from vb_l. */
   acting_l?: number;
   /**
-   * With room or cabin gain on: the F3 of the box's response with that gain (the summary's
-   * F3 is the box's own, as WinISD gives it, and so are the chart's F3 dots). Null when the
-   * gain keeps it from falling 3 dB in range.
+   * With room or cabin gain on: the F3 of the box's response with that gain, which the chart's
+   * F3 dots show in place of the box's own (the summary's F3 stays the box's own, as WinISD gives
+   * it). Null when the gain keeps it from falling 3 dB in range.
    */
   f3Room?: number | null;
   /** System → Settings → Voice coil → Heated by the drive: where this design's coil settled (the result is at that temperature). */
@@ -815,20 +815,13 @@ function runFor(s: AppState, solved: SolveResult, isCompare: boolean): Design[] 
       const encl = enclosureOf(d, vb, lossesFor(s, d), s.volume.wall_mm, s.volume, enclosureOptsOf(s));
       let result = simulate(driver, encl, { ...opts, eq });
       let coil: HeatedCoil | null = null;
-      if (s.settings.coilMode === "heated" && result.coilParts?.thermal) {
-        // Where the drive heats the coil, then the design again with the coil at that temperature.
-        // With WinISD's watts the drive's volts follow the hot Re, so settle that too (a few rounds).
-        let parts = result.coilParts;
-        for (let k = 0; k < 4; k++) {
-          const eq0 = programEquilibrium(parts, result.freq, parts.thermal!, s.settings.heatBand);
-          if (!eq0) break;
-          const again = simulate(driver, encl, { ...opts, eq, coilTemp_C: eq0.tempC });
-          coil = { tempC: eq0.tempC, runaway: eq0.runaway, re20: parts.re20, reHot: reAt(parts.re20, eq0.tempC), compressionDb: bandMean(result.freq, eq0.compressionDb, s.settings.heatBand) };
-          const moved = s.settings.driveModel === "winisd" && Math.abs(eq0.tempC - parts.simTemp_C) > 0.5;
-          result = again;
-          if (!moved || !again.coilParts) break;
-          parts = again.coilParts;
-        }
+      const eq0 = heatedBy(s, result);
+      if (eq0) {
+        // The design again with the coil where the drive heats it, at the volts shown for the drive
+        // (the cold coil's, #1694): the same volts System plays every way at.
+        const parts = result.coilParts!;
+        result = simulate(driver, encl, { ...opts, eq, coilTemp_C: eq0.tempC, coldWatts: true });
+        coil = { tempC: eq0.tempC, runaway: eq0.runaway, re20: parts.re20, reHot: reAt(parts.re20, eq0.tempC), compressionDb: bandMean(result.freq, eq0.compressionDb, s.settings.heatBand) };
       }
       if (s.settings.velocity === "rms") {
         if (result.portVelocity) result.portVelocity = result.portVelocity.map((v) => v / Math.SQRT2);
@@ -876,6 +869,25 @@ function runFor(s: AppState, solved: SolveResult, isCompare: boolean): Design[] 
     }
   }
   return out;
+}
+
+/** Where the drive heats the coil of a cold simulation (its coilParts); null unless Settings heats it and the driver has a thermal model. */
+function heatedBy(s: AppState, cold: SimulationResult, scale = 1): ReturnType<typeof programEquilibrium> {
+  const parts = cold.coilParts;
+  return s.settings.coilMode === "heated" && parts?.thermal ? programEquilibrium(parts, cold.freq, parts.thermal, s.settings.heatBand, scale) : null;
+}
+
+/**
+ * System's heated coil (#1662): the options that simulate a way (`v`: its view) with its coil where
+ * the drive heats it through its crossover network and EQ, as its own tab does. `gain`: the way's
+ * level trim (×), which scales its drive. Empty when Settings doesn't heat the coil, or without Pe or R_th.
+ */
+export function heatedCoilOpts(v: AppState, driver: DriverInput, box: EnclosureInput, eq: EqStage[], gain = 1): Pick<SimulationOptions, "coilTemp_C" | "coldWatts"> {
+  if (v.settings.coilMode !== "heated") return {};
+  // On the tab's own grid, so one way with no trim settles at the tab's temperature exactly.
+  const cold = simulate(driver, box, { ...simOptionsOf(v, true), coilParts: true, network: wayNetworkOf(v), eq });
+  const at = heatedBy(v, cold, gain);
+  return at ? { coilTemp_C: at.tempC, coldWatts: true } : {};
 }
 
 /** The mean of a curve over a band (log-frequency weights, as pink noise), dB. */
@@ -1115,6 +1127,12 @@ export function portRoom_cm(vb_l: number, clearance_cm: number, internalMax_cm: 
 }
 
 /**
+ * Where a design's cone and PR peaks are taken from (Hz): the top of its deep-bass zone when it has one,
+ * else `checkFromHz`. The summary and the excursion charts' legends share it, so they give the same peak.
+ */
+export const peakFloorOf = (r: SimulationResult, highPassOn: boolean) => deepSplitOf(r, highPassOn) ?? checkFromHz(highPassOn, r.summary.f3);
+
+/**
  * Peak port air speed in the checked band (from checkFromHz up, the band's lower edge included):
  * the one number the summary table, the port chips and Checks all show (#902).
  */
@@ -1150,7 +1168,7 @@ export function portGrade(vp: number, throatRatio: number | undefined, limit: nu
 export function limitsOf(r: SimulationResult, xmax_mm: number, highPassOn: boolean, portLimit = PORT_LIMIT, airLimit = Infinity): Limits {
   const fMin = checkFromHz(highPassOn, r.summary.f3);
   const split = deepSplitOf(r, highPassOn);
-  const lo = split ?? fMin;
+  const lo = peakFloorOf(r, highPassOn);
   const x = peakAbove(r.excursionMm, r.freq, lo);
   const xpr = prPeak(r, lo);
   const { front: vpFront, rear: vpRear } = portPeaks(r, highPassOn);

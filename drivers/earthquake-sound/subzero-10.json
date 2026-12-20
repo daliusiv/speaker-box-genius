@@ -1,0 +1,42 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "Subzero 10",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "size_in": 10,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "ts": {
+    "fs": 28.72,
+    "qms": 1.4489,
+    "qes": 0.6994,
+    "qts": 0.4717,
+    "vas_l": 30.667,
+    "re": 7.7,
+    "le_mh": 4.9888,
+    "bl": 17.5913,
+    "mms_g": 155.762,
+    "sd_cm2": 330,
+    "xmax_mm": 31.75
+  },
+  "physical": {
+    "vc_mm": 50.8
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/subzero-10",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/Subzero10_Manual.pdf",
+      "retrieved": "2026-12-17",
+      "note": "Installation manual (PDF), electro-mechanical parameters table."
+    }
+  ],
+  "status": "community",
+  "notes": "Two 4 Ω voice coils; the published values are for both in series (Re 7.7 Ω, nominal 8 Ω). Measured broken in. Power, cutout and depth are left out because the sources disagree. The page gives no power; the manual's table says 1000 W, the same figure as in the Subzero 12 and 15 manuals, and its header 1500 W. The page gives the Subzero 12's cutout and depth (292 and 195 mm); the manual gives 235 mm (9 1/4 in) for the cutout, and 220 mm or 6 1/2 in for the depth, which don't match each other.",
+  "plausibility_note": "Checked against the manual: its 3.0 in winding in a 0.5 in gap gives 31.75 mm each way."
+}

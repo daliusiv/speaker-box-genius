@@ -168,8 +168,9 @@
   text-align: left;
 }
 
-/* Same gap above a notice as above a group title, so it doesn't touch the last row of fields. */
-.ts-editor > .ui-notice {
+/* Same gap above a notice or the Box fit row as above a group title, so it doesn't touch the last row of fields. */
+.ts-editor > .ui-notice,
+.ts-editor > .ui-value-row {
   margin-top: var(--space-3);
 }
 

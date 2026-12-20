@@ -1,6 +1,8 @@
 name: Fetch brand pages (scratch)
-# Temporary: reads manufacturer websites (with permission) on the self-hosted runner and
-# commits the pages to fetch-data/<branch>, for writing importers. Lives only on fetch/** branches.
+# Reads manufacturer websites (with permission) on the self-hosted runner and commits the pages to
+# fetch-data/<branch>, for writing importers. Runs only on fetch/** branches, for the addresses in
+# the branch's fetch-urls.txt: one a line, with the file name to save it as after a space (else the
+# address's last part); lines starting with # are skipped.
 on:
   push:
     branches: ["fetch/**"]
@@ -15,15 +17,20 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Datasheets
+      - name: Pages
         run: |
           mkdir -p pages/raw
           UA="SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with the manufacturer's permission)"
-          curl -sSL -A "$UA" "https://www.bishopsound.com/products.json?limit=250" -o pages/raw/products.json
-          curl -sSL -A "$UA" https://www.bishopsound.com/products/bsp12-bass-mid-range-driver -o pages/raw/bsp12.html
-          grep -o 'https://cdn.shopify.com/s/files/[^"]*/B[SDW]P[^"]*\.pdf[^"]*' pages/raw/bsp12.html | sort -u > pages/raw/pdfs.txt
-          while read u; do f=$(basename "${u%%\?*}"); sleep 1; curl -sSL -A "$UA" "$u" -o "pages/raw/$f"; done < pages/raw/pdfs.txt
+          # -f: an error page is a failure, not data. One that fails is named and the rest still run.
+          while read -r url name || [ -n "$url" ]; do
+            case "$url" in ""|"#"*) continue ;; esac
+            [ -n "$name" ] || name=$(basename "${url%%\?*}")
+            f="pages/raw/$(basename "$name")"
+            curl -fsSL -A "$UA" -o "$f" -- "$url" || { rm -f "$f"; echo "$url" >> pages/failed.txt; echo "::warning::not fetched: $url"; }
+            sleep 1
+          done < fetch-urls.txt
           ls -la pages/raw
+          [ -n "$(ls pages/raw)" ] || { echo "::error::no page was fetched"; exit 1; }
       - name: Commit pages to a data branch
         run: |
           git config user.name "github-actions[bot]"

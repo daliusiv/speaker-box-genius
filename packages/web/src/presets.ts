@@ -28,8 +28,8 @@ import { stuffFactor } from "./stuffing.ts";
 /** "31.1 L", or for a stuffed box "31.1 L (stuffed, acting as 37.3 L)", or with Qa's volume gain "31.1 L (acting as 37.3 L with Qa)". */
 const sizeText = (s: AppState, d: DesignState, acting: number) => {
   const f = actingFactor(s, d);
-  if (f === 1) return `${r1(acting)} L`;
-  return `${r1(acting / f)} L (${stuffFactor(d) !== 1 ? "stuffed, acting" : "acting"} as ${r1(acting)} L${stuffFactor(d) !== 1 ? "" : " with Qa"})`;
+  if (f === 1) return `${roundVb_l(acting)} L`;
+  return `${roundVb_l(acting / f)} L (${stuffFactor(d) !== 1 ? "stuffed, acting" : "acting"} as ${roundVb_l(acting)} L${stuffFactor(d) !== 1 ? "" : " with Qa"})`;
 };
 
 /** Preset names that older versions appended to a design's name ("Ported QB3"). */
@@ -60,6 +60,12 @@ export function prTuning(d: PrDesign, vb_l: number, air: Air) {
 }
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/**
+ * A box volume (L) as it is set: to 0.1 L, but one under 0.1 L keeps two significant digits. A
+ * 1.5″ full-range driver's sealed box can be 0.04 L, and a 0 L box has no simulation (#1799, #1809).
+ */
+export const roundVb_l = (vb_l: number) => (vb_l > 0 && vb_l < 0.1 ? Number(vb_l.toPrecision(2)) : r1(vb_l));
 
 /** Whether these presets follow WinISD's wizard (the default) or the textbook equations. */
 const asWinisd = (a: AlignmentDriver) => a.style !== "textbook";
@@ -182,7 +188,7 @@ export function sizeAllWith(s: AppState, t: SizeTargets, opts: { bandpass?: bool
           return d;
         }
         changed.push(`${d.name} → ${sizeText(s, d, sealed.vb_l)} (${sealed.name})`);
-        return { ...d, vb_l: r1(sealed.vb_l / actingFactor(s, d)), ...withPreset(d.name, sealed.name) };
+        return { ...d, vb_l: roundVb_l(sealed.vb_l / actingFactor(s, d)), ...withPreset(d.name, sealed.name) };
       }
       case "vented": {
         if (!qb3) {
@@ -191,10 +197,10 @@ export function sizeAllWith(s: AppState, t: SizeTargets, opts: { bandpass?: bool
         }
         // The port is cut for the volume the box gets (rounded to 0.1 L), not the unrounded
         // alignment's (#1589).
-        const vb = r1(qb3.vb_l / actingFactor(s, d));
+        const vb = roundVb_l(qb3.vb_l / actingFactor(s, d));
         const best = bestVentedPort(s, d, vb * actingFactor(s, d), qb3.fb);
         if (!best) {
-          skipped.push(`${d.name}: no port fits ${r1(qb3.vb_l)} L tuned to ${r1(qb3.fb)} Hz`);
+          skipped.push(`${d.name}: no port fits ${roundVb_l(qb3.vb_l)} L tuned to ${r1(qb3.fb)} Hz`);
           return d;
         }
         changed.push(`${d.name} → ${sizeText(s, d, qb3.vb_l)} at ${r1(qb3.fb)} Hz (${qb3.name}), ${best.text}`);
@@ -207,13 +213,13 @@ export function sizeAllWith(s: AppState, t: SizeTargets, opts: { bandpass?: bool
         }
         const add = prTuning(d, qb3.vb_l, air).massFor(qb3.fb, qb3.vb_l);
         if (!(add >= 0) || add === Infinity) {
-          skipped.push(`${d.name}: these PRs can't reach ${r1(qb3.fb)} Hz in ${r1(qb3.vb_l)} L`);
+          skipped.push(`${d.name}: these PRs can't reach ${r1(qb3.fb)} Hz in ${roundVb_l(qb3.vb_l)} L`);
           return d;
         }
         changed.push(`${d.name} → ${sizeText(s, d, qb3.vb_l)} at ${r1(qb3.fb)} Hz (${qb3.name}, ${Math.round(add)} g added)`);
         return {
           ...d,
-          vb_l: r1(qb3.vb_l / actingFactor(s, d)),
+          vb_l: roundVb_l(qb3.vb_l / actingFactor(s, d)),
           targetFb: r1(qb3.fb),
           addedMass_g: Math.round(add),
           ...withPreset(d.name, qb3.name),
@@ -363,7 +369,7 @@ export function ventedPresetPatch(
   pick?: PortPicker,
   ec?: number,
 ): { patch: Partial<VentedDesign> | null; msg: string } {
-  const box = { vb_l: Math.round((a.vb_l / fill) * 10) / 10, targetFb: Math.round(a.fb * 10) / 10, ...withPreset(v.name, a.name) };
+  const box = { vb_l: roundVb_l(a.vb_l / fill), targetFb: Math.round(a.fb * 10) / 10, ...withPreset(v.name, a.name) };
   // The port is cut for the volume the box gets (its rounded Vb, acting), not the alignment's
   // unrounded one: in a small box the 0.1 L moves the tuning by ~0.5 Hz (#1589).
   const acting = box.vb_l * fill;

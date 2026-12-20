@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "VMAXS122",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 12,
+  "ts": {
+    "fs": 33.1,
+    "qms": 6.75,
+    "qes": 0.76,
+    "vas_l": 61.8,
+    "re": 3.58,
+    "sd_cm2": 551.5,
+    "qts": 0.68,
+    "bl": 12.5,
+    "mms_g": 159.6,
+    "xmax_mm": 9,
+    "pe_w": 400
+  },
+  "physical": {
+    "cutout_mm": 280,
+    "depth_mm": 92
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vmaxs122-12-dual-2-ohm-high-performance-shallow-series",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker doesn't say how the coils were wired; the published Qes, Bl and Mms give 3.58 Ω, so series. Re 3.58 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

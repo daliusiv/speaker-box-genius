@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "CVP10S4",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 10,
+  "ts": {
+    "fs": 28.6,
+    "qms": 15.603,
+    "qes": 0.425,
+    "vas_l": 64.79,
+    "re": 3.86,
+    "sd_cm2": 366.44,
+    "qts": 0.414,
+    "bl": 12.17,
+    "mms_g": 90.75,
+    "xmax_mm": 8,
+    "pe_w": 150
+  },
+  "physical": {
+    "cutout_mm": 236,
+    "depth_mm": 134
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/cvp-10s4-10-svc-4-ohm-150w-rms-300w-max-power-handling",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

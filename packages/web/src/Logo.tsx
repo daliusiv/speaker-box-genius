@@ -1,4 +1,4 @@
-/** The flat logo, for small sizes (site/brand.ts draws the same shapes for the browser tab and the website). */
+/** The flat logo, for small sizes (site/mark.ts draws the same shapes for the browser tab, the website and the share pictures). */
 export function Logo(props: { className?: string }) {
   return (
     <svg className={props.className ?? "logo"} viewBox="136 84 240 344" aria-hidden="true">

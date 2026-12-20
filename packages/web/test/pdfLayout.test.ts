@@ -34,3 +34,28 @@ test("pages: a page never ends inside a kept range (a table row, a drawing, a te
   // A forced break wins; a range taller than a page is cut.
   assert.deepEqual(paginate(1500, { keep: [{ top: 100, bottom: 1400 }], breaks: [300] }, H), [[0, 300], [300, 1300], [1300, 1500]]);
 });
+
+test("#1664: a card that ends on a page end keeps its bottom edge, on its own page", async () => {
+  const lines = async (end: boolean) => {
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    // The card's bottom edge at 500, where the next page starts.
+    const edge: PdfItem = { kind: "line", x1: 0, y1: 500, x2: 700, y2: 500, width: 1, color: [0, 0, 0], end };
+    await drawPdf(doc, [text(0, "Response"), edge, text(520, "Cut list")], { keep: [], breaks: [500] }, 600, null);
+    // Each page's own drawing: a line is "x y m / x y l / S".
+    return [1, 2].map((p) => ((doc.internal as unknown as { pages: string[][] }).pages[p]!.join("\n").match(/ l\b/g) ?? []).length);
+  };
+  assert.deepEqual(await lines(true), [1, 0]);
+  // A top edge there belongs to the page that starts.
+  assert.deepEqual(await lines(false), [0, 1]);
+});
+
+test("#1664: a run wider in the PDF's font than on the screen is closed up to its width there; others are left alone", async () => {
+  const spaced = async (w: number | undefined) => {
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: false });
+    await drawPdf(doc, [{ ...text(0, "1.13 m²"), w } as PdfItem], { keep: [], breaks: [] }, 20, null);
+    return / Tc\b/.test(doc.output());
+  };
+  assert.equal(await spaced(20), true);
+  assert.equal(await spaced(200), false);
+  assert.equal(await spaced(undefined), false);
+});

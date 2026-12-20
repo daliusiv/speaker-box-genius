@@ -185,3 +185,20 @@ test("Build: the cut list's Export menu stays on screen, clear of the phone tab 
   expect(box.y + box.height).toBeLessThanOrEqual(floor);
   await expect(list.getByRole("menuitem", { name: "FreeCAD macro" })).toBeInViewport();
 });
+
+test("#1663: a PDF export that fails says so, and the next one works", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "the same export on a phone: desktop only");
+  await page.route(/Inter-Regular.*\.ttf/, (r) => r.abort());
+  await build(page);
+  const cut = await cutList(page);
+  const save = async () => {
+    await cut.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("menuitem", { name: "Cut list only (PDF)" }).click();
+  };
+  await save();
+  await expect(page.getByRole("status").filter({ hasText: "Couldn't make the PDF. Try again." })).toBeVisible();
+  await page.unroute(/Inter-Regular.*\.ttf/);
+  const pdf = page.waitForEvent("download");
+  await save();
+  expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
+});

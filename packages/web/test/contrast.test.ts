@@ -111,7 +111,10 @@ test("graphite: edges that carry a state reach 3:1 on cards", () => {
   reaches(3, [...pairs(["tint-edge", "primary-border", "over-edge"], ["card"]), ["input-border", "well-half"]]);
 });
 
-/** The edges a stylesheet gives a selector, in order: whole or one side, in any rule (one inside an @media counts as any other). */
+/**
+ * The edges a stylesheet gives a selector, in order: whole or one side, in any rule (one inside an @media counts as any other).
+ * Not seen: border-width and border-style on their own, and a selector whose brackets hold a comma before more brackets (":is(.a, :not(.b))").
+ */
 function edgesOf(sheet: string, sel: string): string[] {
   const css = sheet.replace(/\/\*[\s\S]*?\*\//g, "");
   // Selectors part at commas outside brackets; a rule's last declaration may have no ";".

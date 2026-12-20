@@ -955,12 +955,6 @@ button:disabled {
   min-height: 2rem;
 }
 
-details.why > summary {
-  color: var(--muted);
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
 button.chip {
   padding: 0.2rem 0.65rem;
   font-size: 0.8rem;
@@ -2550,13 +2544,6 @@ label.full.long {
   letter-spacing: 0.04em;
 }
 
-/* Touch screens: these "more" links are full-height tap targets. */
-@media (pointer: coarse) {
-  details.why > summary {
-    padding-block: max(0px, calc((var(--size-tap) - 1lh) / 2));
-  }
-}
-
 /* ---- Touch screens: thumb-sized targets ---- */
 /* Delete sits apart from Duplicate on every screen, so one isn't hit for the other. */
 .design-head button.icon + button.icon {
@@ -2897,10 +2884,6 @@ figure.chart.flash {
   }
 }
 
-/* A design's stuffing: below its box fields, set apart a little. */
-.stuffing {
-  padding-top: var(--space-2);
-}
 .stuffing p {
   margin: 0.4rem 0 0;
 }
@@ -2933,11 +2916,9 @@ dialog.library.assistant {
 /* Wide screens: as tall as what's in it (step 1 is short), up to the window; phones keep the full screen. */
 @media (min-width: 641px) {
   /* fit-content: a modal dialog is fixed with inset 0, so "auto" would fill the window. */
-  /* Anchored near the top, not centred: its header stays put as the steps change height. */
   dialog.library.assistant {
     height: fit-content;
     max-height: 86dvh;
-    margin: 7dvh auto auto;
   }
 
   dialog.assistant .lib-inner {
@@ -3126,7 +3107,7 @@ button.secondary svg.sparkle,
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: 0 var(--space-6);
-  align-items: center;
+  align-items: start;
 }
 
 .box3d-reset {

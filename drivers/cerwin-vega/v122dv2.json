@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "V122DV2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 12,
+  "ts": {
+    "fs": 26.7,
+    "qms": 11.4,
+    "qes": 0.68,
+    "vas_l": 67,
+    "re": 4,
+    "sd_cm2": 490,
+    "qts": 0.643,
+    "bl": 13.1,
+    "mms_g": 180.2,
+    "xmax_mm": 17,
+    "pe_w": 450
+  },
+  "physical": {
+    "cutout_mm": 272,
+    "depth_mm": 144
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/v122dv2-12-inch-dual-2-ohm-high-performance-650w-rms-1300-max-power-handling-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Published Re 2 Ω is one coil; the two in series are 4 Ω, which fits the published Qes, Bl and Mms."
+}

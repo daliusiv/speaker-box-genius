@@ -164,6 +164,10 @@ test("proof: the reverse run lists tests the head may have loosened (#1393)", ()
     { file: "packages/web/test/a.test.ts", name: "keeps the limit", detail: "the base's version fails on the head: Expected 1 to be 2" },
     { file: "packages/web/test/a.test.ts", name: "", detail: "asserts 3 → 1" },
   ]);
+  // The head's own copy fails in the same run too: the test can't run there, nothing was loosened.
+  const same = { file: "packages/web/test/a.test.ts", base, head: base };
+  assert.deepEqual(loosened([r("keeps the limit", "assertion")], [same], [r("keeps the limit", "error")]), []);
+  assert.equal(loosened([r("keeps the limit", "assertion")], [same], [r("keeps the limit", "", "pass")]).length, 1);
   const md = table([], new Map(), { base: "0123456789abcdef", files: 1, skipped: [] }, out);
   assert.match(md, /### Loosened\?/);
   assert.match(md, /- web\/test\/a\.test\.ts › keeps the limit: the base's version fails on the head: Expected 1 to be 2/);

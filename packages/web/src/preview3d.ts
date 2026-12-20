@@ -156,8 +156,8 @@ export function boxCutSet(s: AppState): { set: PanelSet; notes: string[]; decide
  * Every hole boxCutSet cuts in a (non-bandpass) box: where Layout puts them in one cabinet
  * (`cabinet`), else each group (all the PRs, all the ports) on the wall the cut list puts it, in a line.
  */
-/** A hole as boxHoles places it, with its PR group (#1065: each group's distance from the cone). */
-type GroupHole = BoxHole & { group?: number };
+/** A hole as boxHoles places it, with its PR group (#1065: each group's distance from the cone); `way`: a higher way's, not the lowest's (#1752). */
+type GroupHole = BoxHole & { group?: number; way?: number };
 
 function boxHoles(s: AppState): { holes: GroupHole[]; notes: string[]; decided: string[]; cabinet: boolean } {
   const v = s.volume;
@@ -236,7 +236,7 @@ function boxHoles(s: AppState): { holes: GroupHole[]; notes: string[]; decided: 
     // The higher ways' ports and passive radiators, each where its own space has it (#1190).
     const higher = (cabinetPlan(s)?.spaces ?? [])
       .filter((sp) => sp.way !== 0)
-      .flatMap((sp) => sp.vents.map((v): GroupHole => ({ kind: v.kind, diameter: v.diameter, ...(v.slot ? { slot: v.slot } : {}), on: v.on === "back" ? "back" : "baffle", y: H - v.y, z: v.x })));
+      .flatMap((sp) => sp.vents.map((v): GroupHole => ({ kind: v.kind, diameter: v.diameter, ...(v.slot ? { slot: v.slot } : {}), on: v.on === "back" ? "back" : "baffle", y: H - v.y, z: v.x, way: sp.way })));
     const all = [...typed(holes), ...higher, ...(alone ? sides : [])];
     return { holes: all, notes, decided, cabinet: true };
   }
@@ -267,7 +267,7 @@ export function faceHolesOf(s: AppState): { kind: "pr" | "port"; on: "front" | "
     .flatMap((sp) => sp.vents.map((v) => ({ kind: v.kind, on: v.on, x_cm: v.x / 10, y_cm: v.y / 10, d_cm: v.diameter / 10, ...(v.slot ? { slot: { w_cm: v.slot.width / 10, h_cm: v.slot.height / 10 } } : {}), way: sp.way, group: 0 })));
   try {
     return [...higher, ...boxHoles(s)
-      .holes.filter((h) => (h.kind === "pr" || h.kind === "port") && (h.on ?? "baffle") !== "left" && h.on !== "right")
+      .holes.filter((h) => h.way === undefined && (h.kind === "pr" || h.kind === "port") && (h.on ?? "baffle") !== "left" && h.on !== "right")
       .map((h) => ({
         kind: h.kind as "pr" | "port",
         on: h.on === "back" ? ("back" as const) : ("front" as const),
@@ -307,7 +307,8 @@ export function cabinetSpotsOf(s: AppState): { W: number; H: number; D: number; 
     const cones = holes.filter((h) => h.kind === "driver" && (h.on ?? "baffle") === "baffle").map((h) => ({ x: h.z ?? W / 2, y: H - (h.y ?? H / 2) }));
     const spots: CabinetSpot[] = [];
     for (const h of holes) {
-      if (h.kind !== "pr" && h.kind !== "port") continue;
+      // The lowest way's own only: a higher way's port averaged in moved its place and distance (#1752).
+      if ((h.kind !== "pr" && h.kind !== "port") || h.way !== undefined) continue;
       const on = h.on ?? "baffle";
       const y = H - (h.y ?? H / 2);
       const base = { kind: h.kind as "pr" | "port", group: h.group ?? 0, y };

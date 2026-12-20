@@ -71,7 +71,7 @@ test("the way's Driver tab picks no box: Used as is in the Driver card, no In th
   test.skip(info.project.name === "phone", "the Driver tab's cards, desktop");
   await twoWayWithMidBoxes(page, false);
   await page.getByRole("tab", { name: /^\s*Driver/ }).locator("visible=true").first().click();
-  const panel = page.locator("aside.panel");
+  const panel = page.locator(".layout > .panel");
   await expect(panel.getByRole("button", { name: /^Box in the speaker/ })).toHaveCount(0);
   await expect(panel.locator(".ui-card-title", { hasText: /^In the speaker$/ })).toHaveCount(0);
   await expect(panel.locator(".dv-card").getByRole("button", { name: /^Used as/ })).toContainText("Mid");

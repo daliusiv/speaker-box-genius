@@ -1,0 +1,37 @@
+{
+  "brand": "Lii Song",
+  "model": "Silver-6",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 6.5,
+  "ts": {
+    "fs": 62.89,
+    "qms": 14.525,
+    "qes": 0.292,
+    "vas_l": 26.051,
+    "re": 7.2,
+    "sd_cm2": 132.73,
+    "qts": 0.286,
+    "bl": 7.747,
+    "mms_g": 6.152,
+    "pe_w": 25
+  },
+  "physical": {
+    "depth_mm": 69,
+    "frame_od_mm": 175,
+    "flange_mm": 8,
+    "bolt_circle_mm": 165,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 4.2
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/one-pair-new-6-fullrange-drivers-exquisite-human-voice-silver-6/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Fs 62.9 Hz is worked out from the sheet's Mms and Cms. The sheet prints 48.9 Hz, but its own impedance curve peaks at about 63 Hz, and its Qes and Bl only fit 62.9 Hz. Power 25 W is the lower end of the published 25–50 W."
+}

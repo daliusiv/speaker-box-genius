@@ -1,0 +1,35 @@
+{
+  "brand": "Diamond Audio",
+  "model": "DMD104",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 10,
+  "ts": {
+    "fs": 36,
+    "qms": 6,
+    "qes": 0.68,
+    "vas_l": 23.6,
+    "re": 6.7,
+    "sd_cm2": 325,
+    "qts": 0.61,
+    "bl": 16.6,
+    "mms_g": 124,
+    "xmax_mm": 8.1,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 231.5,
+    "depth_mm": 131.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://diamondaudio.com/products/400w-max-4-ohm-10-inch-subwoofer-dmd104",
+      "retrieved": "2026-12-11",
+      "note": "Values from Diamond Audio's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Diamond Audio's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Diamond Audio's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

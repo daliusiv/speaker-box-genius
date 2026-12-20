@@ -12,7 +12,7 @@ test("desktop: the way tabs, System, Build and Checks stay in reach when the cha
   await expect(bar.getByRole("tab", { name: "Build" })).toBeInViewport();
   await expect(page.getByRole("button", { name: /Checks/ }).first()).toBeInViewport();
   // The drive bar sits under the Speaker bar, not over it; the side panel under both edges.
-  const [b, d, p] = await Promise.all([bar.boundingBox(), page.locator(".drive-bar").boundingBox(), page.locator("aside.panel").boundingBox()]);
+  const [b, d, p] = await Promise.all([bar.boundingBox(), page.locator(".drive-bar").boundingBox(), page.locator(".layout > .panel").boundingBox()]);
   expect(b!.y).toBeLessThanOrEqual(1);
   expect(d!.y).toBeGreaterThanOrEqual(b!.y + b!.height - 1);
   expect(p!.y).toBeGreaterThanOrEqual(b!.y + b!.height - 1);

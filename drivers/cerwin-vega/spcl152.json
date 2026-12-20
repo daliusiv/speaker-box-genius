@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "SPCL152",
+  "type": "car-audio",
+  "nominal_ohms": 2,
+  "size_in": 15,
+  "ts": {
+    "fs": 44,
+    "qms": 16,
+    "qes": 0.35,
+    "vas_l": 62,
+    "re": 1.68,
+    "sd_cm2": 881,
+    "qts": 0.34,
+    "bl": 17.6,
+    "mms_g": 232,
+    "xmax_mm": 24,
+    "pe_w": 1200
+  },
+  "physical": {
+    "cutout_mm": 352,
+    "depth_mm": 207
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/spcl152-stroker-pro-classic-15-dual-2-ohm-spl-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

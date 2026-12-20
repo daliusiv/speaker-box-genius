@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "VMAXS124",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 12,
+  "ts": {
+    "fs": 33.3,
+    "qms": 6.65,
+    "qes": 0.64,
+    "vas_l": 64.4,
+    "re": 6.33,
+    "sd_cm2": 551.5,
+    "qts": 0.59,
+    "bl": 17.7,
+    "mms_g": 151.3,
+    "xmax_mm": 9,
+    "pe_w": 400
+  },
+  "physical": {
+    "cutout_mm": 280,
+    "depth_mm": 92
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vmaxs124-12-dual-4-ohm-high-performance",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker doesn't say how the coils were wired; the published Qes, Bl and Mms give 6.33 Ω, so series. Re 6.33 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

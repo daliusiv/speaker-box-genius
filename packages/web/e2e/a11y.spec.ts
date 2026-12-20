@@ -48,7 +48,7 @@ test("T-066: Used as: a role out of order is marked unavailable for screen reade
   await pickView(page, "Tweeter");
   await settled(page);
   await page.getByRole("tab", { name: /^\s*Driver/ }).locator("visible=true").first().click();
-  await page.locator("aside.panel .dv-card").getByRole("button", { name: /^Used as/ }).click();
+  await page.locator(".layout > .panel .dv-card").getByRole("button", { name: /^Used as/ }).click();
   if (process.env.SHOTS) await page.screenshot({ path: `shots/msa-13-used-as-${info.project.name}.png` });
   const sub = page.getByRole("menuitemradio", { name: /Subwoofer/ });
   await expect(sub).toHaveAttribute("aria-disabled", "true");
@@ -141,6 +141,8 @@ test("#1624: on a phone every screen has one main landmark, and the picked tab p
   const tabs = page.locator(".phone-tabs");
   const check = async (screen: string) => {
     await expect(page.getByRole("main"), `${screen}: one main landmark`).toHaveCount(1);
+    // An <aside> may not take the role main.
+    await expect(page.locator("aside[role=main]"), `${screen}: an aside as main`).toHaveCount(0);
     const missing = await tabs.locator('[role="tab"][aria-selected="true"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-controls")).filter((id) => id !== null && !document.getElementById(id)));
     expect(missing, `${screen}: aria-controls without its element`).toEqual([]);
   };

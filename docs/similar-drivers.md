@@ -39,6 +39,7 @@ A value one of the two doesn't publish is left out and the weights renormalised;
 Each of the 10 is simulated in the driver's own box (same volume, port or passive radiators and their added mass), each at its own power rating (the driver's when the candidate has none, flagged), 120 points at 2.83 V:
 
 - ΔF3, and Δmax SPL averaged over the octave above the driver's F3 (left out when either has no Xmax: an unlimited cone would look better than it is).
+- The Max SPL column on driver pages quotes both drivers at one frequency, each at its own rated power, so it shows "–" where either publishes no power rating (or no Xmax).
 - An F3 more than 15 % higher, or max SPL more than 3 dB lower, moves the candidate down one tier.
 
 The same-box check favours the driver the box was designed for; a candidate may do better in a box of its own. The app's version uses your current box (and your edited T/S), which is the fairer test for your build.

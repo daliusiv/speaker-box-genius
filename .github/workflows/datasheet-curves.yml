@@ -67,11 +67,12 @@ jobs:
         run: pnpm db:fetch-sheets --brands "${{ steps.brands.outputs.list }}" --out sheets
 
       # A brand whose drafting or tracing fails doesn't stop the others, but it's never silent: it's
-      # named at the top of the report (the pull request body, which GitHub cuts at 64 KB) and as a
-      # warning on the run, with the error's last line.
+      # named at the top of the report (the pull request body, which GitHub cuts at 64 KB; the whole
+      # report is kept with the run) and as a warning on the run, with the error's last line.
       - name: Draft recipes and trace
         env:
           BRANDS: ${{ steps.brands.outputs.list }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           r=datasheet-curves-report.md
           body="$RUNNER_TEMP/report-body.md"
@@ -101,6 +102,8 @@ jobs:
           done
           {
             echo "Datasheet curves traced from the makers' datasheets (#1085). Only curves that pass the quality gate are written."
+            echo ""
+            echo "GitHub cuts this text at 64 KB; the whole report is the file \`datasheet-curves-report\` of [the run]($RUN_URL)."
             if [ -n "$failed" ]; then
               echo ""
               echo "**Failed (the rest of each brand still ran):**"
@@ -108,6 +111,12 @@ jobs:
             fi
             cat "$body"
           } > "$r"
+
+      - name: Keep the whole report with the run
+        uses: actions/upload-artifact@v7
+        with:
+          name: datasheet-curves-report
+          path: datasheet-curves-report.md
 
       - name: Keep only real changes (put back files whose only change is a retrieved date)
         run: node --experimental-strip-types --disable-warning=ExperimentalWarning packages/db-tools/src/dropDateOnly.ts

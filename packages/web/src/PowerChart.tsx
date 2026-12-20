@@ -201,6 +201,8 @@ export function PowerChart(p: {
       yMin={yMin}
       yMax={yMax}
       columns={columns}
+      // Only the coil's temperature has a limit its highest value is read against.
+      noPeak={view !== "coil"}
       best={view === "eff" ? "high" : view === "split" ? undefined : "low"}
       noteLabel={view === "eff" ? "Power" : view === "split" ? "Watts" : "Coil"}
       actions={actions}

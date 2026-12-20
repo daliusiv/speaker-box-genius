@@ -50,7 +50,7 @@ import { SYSTEM_VOLTS, simulateSpeaker, wayExcursions } from "./speakerSim.ts";
 import { sumShift } from "./shareNotes.ts";
 import { unpackCurve } from "./curveCodec.ts";
 import { setContext, track, trackOnce } from "./telemetry.ts";
-import { bestVentedPort, sizeBandpassDesign } from "./presets.ts";
+import { bestVentedPort, roundVb_l, sizeBandpassDesign } from "./presets.ts";
 import { isExamplePr, SIZE_GOALS, sizeAllForGoal, TO_A_TUNING, type SizeGoal } from "./sizeGoals.ts";
 import { loadCandidates, type FinderContext } from "./PrFinder.tsx";
 import { sizeForNewDriver } from "./quickStart.ts";
@@ -63,7 +63,6 @@ import {
   encodeState,
   encodeStateShort,
   MAX_DESIGNS,
-  newDesign,
   newId,
   swapCompare,
   type AppState,
@@ -75,6 +74,7 @@ import {
   MAX_MEASURED,
   CONVERTED,
 } from "./state.ts";
+import { newDesignFor } from "./newLine.ts";
 import { applyOwpr, withOpenisdDriver } from "./owprImport.ts";
 import { applyWpr } from "./wprImport.ts";
 import { addWayRowsFor, flagText, loadCurves, loadDriver, loadIndex, type DbIndex, type LoadedDriver } from "./library.ts";
@@ -112,7 +112,7 @@ import { cleanScaleOf, fixCardOf, hpLossDb, otherOverCount, pickFixInput, planFi
 import { WaysCard } from "./WaysCard.tsx";
 import { cabinetPlan, mainSpaceOff } from "./sections.ts";
 import { cabinetStep, removeWayAt, setBuiltAs, changeExtraMode, resizeCabinet, setChamber, setSpeakerVb, type ExtraSpace, type LastResize } from "./cabinet.ts";
-import { withVent } from "./ventPlace.ts";
+import { holePlacesOf, withVent } from "./ventPlace.ts";
 import { BuildBack, HolePlaces } from "./VentViews.tsx";
 import { asBuilt, buildFindingsOf, defaultBuildWhat, shownInBuild } from "./buildCut.ts";
 import { buildTabOf } from "./layoutWarnings.ts";
@@ -255,7 +255,7 @@ import { AppFooter } from "./AppFooter.tsx";
 import { DspExportPanel } from "./DspExport.tsx";
 import { EqSection, TYPE_LABEL as EQ_TYPE_LABEL } from "./Eq.tsx";
 import { measurementOf, MeasurePanel, type Measurement } from "./Measure.tsx";
-import { fmtQ, UnitsContext } from "./units.ts";
+import { fmtQ, fmtVb, UnitsContext } from "./units.ts";
 import { AppMenu } from "./AppMenu.tsx";
 import { OpenWindow } from "./OpenWindow.tsx";
 import { XsimImportSheet, type XsimPending } from "./XsimImportSheet.tsx";
@@ -339,7 +339,7 @@ const BAD_LINK = "This link couldn't be opened. It may be damaged or from a newe
 
 export function App(props: { initial: AppState | null; resumed?: Draft | null; /** The address carried a project that couldn't be read. */ badLink?: boolean }) {
   // The project as stored (way 0 on top, other ways in `speaker`) with undo; screens see the selected way's view.
-  const { state: stored, setState: setStored, undo: undoStored, redo: redoStored, canUndo, canRedo } = useUndoable<AppState>(() => (props.initial ? boxForMultiWay(props.initial) : DEFAULT_STATE), cabinetStep);
+  const { state: stored, setState: setStored, undo: undoStored, redo: redoStored, canUndo, canRedo, stepped } = useUndoable<AppState>(() => (props.initial ? boxForMultiWay(props.initial) : DEFAULT_STATE), cabinetStep);
   useEffect(prefetchViews, []);
   /** The selected way (speaker.ts): navigation, so outside undo and links. 0 for one-way projects. */
   // /crossover/#… (and ?view=system) opens a multi-way speaker on its System view.
@@ -485,7 +485,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
     wayAdded.current = false;
     const boxedNow = boxedByAdd.current;
     boxedByAdd.current = false;
-    if (!plan || undoFrom.current || opened || boxedNow) return;
+    // `stepped`, not `undoFrom`: the effect above has cleared that by now (#1666).
+    if (!plan || stepped || opened || boxedNow) return;
     if (!prev.joined && joined && wayCount(stored) > 1 && wayCount(prev.s) > 1) {
       notify(`Every way is now built in the one cabinet, each box at its own volume: depth ${stored.volume.depth_cm} cm.`, { label: "Undo", run: undo }, { changed: true });
       return;
@@ -629,7 +630,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   }, [systemOpen, systemTab]);
   // Handlers that run later (a toast's button) read the state as it is then.
   const latest = useRef(state);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   usePanelFit(panelRef);
   // Under 768 px (where the bottom bar shows): no Speaker bar; the view switcher is the bottom bar's first slot.
   const phoneBar = useNarrow();
@@ -2212,7 +2213,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const scrollToNew = useRef<string | null>(null);
   const addDesign = (kind: DesignState["kind"]) => {
     if (state.designs.length >= MAX_DESIGNS) return;
-    const d = newDesign(kind, state.designs);
+    const d = newDesignFor(state, kind);
     track("design_added", { box_type: kind });
     scrollToNew.current = d.id;
     setStep((s) => (s.designs.length >= MAX_DESIGNS ? s : { ...s, designs: [...s.designs, d] }));
@@ -2872,7 +2873,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   ) : (
     <>
       <BuildFront project={bStored} pick={buildPick} editing={moveDrivers} onPick={setBuildPick} onWay={(i, patch, gesture) => setBuilt((s) => setWayXo(s, i, patch), gesture ? { [gesture]: true } : { step: true })} onVent={mountApi.onVent} />
-      {bState.volume.shape === "box" ? <FrontPlaces project={bStored} holes={hasHoles ? <HolePlaces project={bStored} /> : undefined} /> : <p className="hint">{moveDrivers ? "Drag a driver to move it." : "Tap a driver to pick it."} Dashed: chambers and the divider behind the front.</p>}
+      {bState.volume.shape === "box" ? <FrontPlaces project={bStored} holes={hasHoles || holePlacesOf(bStored).length ? <HolePlaces project={bStored} /> : undefined} /> : <p className="hint">{moveDrivers ? "Drag a driver to move it." : "Tap a driver to pick it."} Dashed: chambers and the divider behind the front.</p>}
     </>
   );
   // The back panel as seen from behind (#1065): a box's port or PRs on it, dragged there.
@@ -3108,7 +3109,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
         onAdd={starting ? startFrom : addWayFrom}
       />
       {/* On a phone with a panel open the charts' <main> is hidden: the panel is the page's main landmark then (#1624). */}
-      <aside className="panel" ref={panelRef} role={narrow && phoneView === "panel" ? "main" : undefined}>
+      <div className="panel" ref={panelRef} role={narrow && phoneView === "panel" ? "main" : "complementary"}>
         {!narrow && journeyLine}
         {packedOnly.length > 0 && (
           <Notice tone="warn">
@@ -3791,7 +3792,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
                   notify(`“${d.name}” now uses ${summary}.`);
                 }}
                 onUnlink={() => {
-                  const vb = Math.round(builtVbOf(state, d) * 10) / 10;
+                  const vb = roundVb_l(builtVbOf(state, d));
                   setStep((s) => ({
                     ...s,
                     designs: s.designs.map((x) => (x.id === d.id ? { ...x, vb_l: vb } : x)),
@@ -3845,7 +3846,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
         )}
         </>
         )}
-      </aside>
+      </div>
 
       <main className="charts">
         {buildOpen ? (
@@ -3953,7 +3954,6 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
           {/* Phones: the drive bar sits under System's first chart (#1345 item 22). */}
           {!phone && driveBar}
           {phone && driveSheetEl}
-          {state.settings.coilMode === "heated" && <Notice>Hot coil: on each way's charts only for now. The speaker's sum here uses the cold coil.</Notice>}
           {perRowSwitch}
           <ViewFallback>
           <Suspense fallback={<SystemChartsLoading perRow={narrow ? 1 : perRow} />}>
@@ -4085,6 +4085,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             <LogChart
               forum
               {...responseProps}
+              noPeak
+              pointLabels={false}
               hidden={!onScreen("response")}
               handles={chartHandles}
               onSelect={(id) => {
@@ -4384,7 +4386,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             )}
             {hasBoxPressure && (
               <div className="chart-cell" hidden={!onScreen("pressure")} style={cellStyle("pressure")} data-ph-capture-attribute-ui_area="chart_pressure">
-                <LogChart forum {...pressureChart(chartInput)} hidden={!onScreen("pressure")} />
+                <LogChart forum {...pressureChart(chartInput)} noPeak hidden={!onScreen("pressure")} />
               </div>
             )}
             {hasAir && (
@@ -4403,6 +4405,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             <div className="chart-cell" hidden={!onScreen("maxspl")} style={cellStyle("maxspl")} data-ph-capture-attribute-ui_area="chart_maxspl">
             <LogChart
               {...maxSplChart(chartInput, maxMode)}
+              // The amp views keep it: the most volts, amps or watts needed is what sizes the amplifier.
+              noPeak={maxMode === "spl"}
               hidden={!onScreen("maxspl")}
               foot={
                 state.settings.signal.program ? (
@@ -4458,6 +4462,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             <LogChart
               hidden={!onScreen("impedance")}
               {...impedanceChart(chartInput, zMode, impedanceExtra)}
+              noPeak
               actions={
                 <Segmented
                   variant="pill"
@@ -4480,6 +4485,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
               <div className="chart-cell" hidden={!onScreen("za")} style={cellStyle("za")} data-ph-capture-attribute-ui_area="chart_za">
               <LogChart
                 {...zaChart(chartInput)}
+                noPeak
                 hidden={!onScreen("za")}
                 foot={
               <p className="hint">
@@ -4961,12 +4967,12 @@ function Summary({
                 // The compare driver in the same box: one dimmed line under the box's own row; its marks aren't buttons.
                 return (
                   <tr key={`${d.id}-vs`} data-dim="">
-                    <td>
+                    <th scope="row">
                       <span className="summary-name">
                         <Dot color={color} hollow />
                         <span title={label}>vs {state.compare ? compareShort(state.compare.driverName, state.compare.driverBrand) : ""}</span>
                       </span>
-                    </td>
+                    </th>
                     <td />
                     <td className="summary-f3">{f3Cell}</td>
                     <td>
@@ -5011,12 +5017,12 @@ function Summary({
               ].filter(Boolean);
               return [
                 <tr key={d.id} className="summary-row" data-open={isOpen ? "" : undefined} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : d.id)}>
-                  <td>
+                  <th scope="row">
                     <span className="summary-name">
                       <Dot color={color} />
                       <span>{shortName(d.name)}</span>
                     </span>
-                  </td>
+                  </th>
                   <td>
                     {d.kind === "ib" && d.rear === "open" ? (
                       <SumQty value="" unit="Open" />
@@ -5261,10 +5267,10 @@ function RoomF3({ f3, car, peak }: { f3: number | null; car: boolean; peak: bool
 
 /** A design's volume for the summary tables: "40.0 L", or "40.0 → 48.0 L" when stuffing makes it act bigger. */
 function volCell(built: number, acting: number | undefined, units: "metric" | "imperial") {
-  if (acting === undefined) return fmtQ(built, "vol", units);
+  if (acting === undefined) return fmtVb(built, units);
   return (
-    <span title={`Built ${fmtQ(built, "vol", units)}; its stuffing makes it act as ${fmtQ(acting, "vol", units)}`}>
-      {fmtQ(built, "vol", units).split(" ")[0]} → {fmtQ(acting, "vol", units)}
+    <span title={`Built ${fmtVb(built, units)}; its stuffing makes it act as ${fmtVb(acting, units)}`}>
+      {fmtVb(built, units).split(" ")[0]} → {fmtVb(acting, units)}
     </span>
   );
 }

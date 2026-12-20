@@ -26,24 +26,28 @@ test("app matrix, action sequences: the cheap rules after every action, every ru
   for (const p of picks(SAMPLE).filter((_, i) => i % 6 === 0)) {
     const key = `seq:${keyOf(p)}`;
     const seed = seedOf(key);
-    const q = actionSequence(build(p), seed);
-    const out = [...q.broken];
-    if (!out.length) {
-      try {
+    const out: [AnyRule, string][] = [];
+    let steps: string[] = [];
+    // A crash is this case's own broken rule: the other sequences still run (#1799).
+    try {
+      const q = actionSequence(build(p), seed);
+      steps = q.steps;
+      out.push(...q.broken);
+      if (!out.length) {
         const r = runCase(q.state);
         out.push(...(await fullSet(q.state, r)));
         // Rule 3: the same sequence again ends with the same result.
         if (digestOf(runCase(actionSequence(build(p), seed).state)) !== digestOf(r)) out.push(["same", "the same sequence again gives another result"]);
-      } catch (e) {
-        out.push(["throws", (e as Error).stack?.split("\n").slice(0, 3).join(" | ") ?? String(e)]);
       }
+    } catch (e) {
+      out.push(["throws", (e as Error).stack?.split("\n").slice(0, 3).join(" | ") ?? String(e)]);
     }
     const rules = [...new Set(out.map(([x]) => x))];
     if (rules.length) now.set(key, rules);
     const unknown = out.filter(([x]) => !KNOWN_SEQUENCES[key]?.includes(x));
     if (unknown.length)
       bad.push(
-        `${nameOf(p)} [${key}], after ${q.steps.join(" → ")}\n    ${unknown
+        `${nameOf(p)} [${key}], after ${steps.join(" → ")}\n    ${unknown
           .slice(0, 4)
           .map(([x, t]) => `${x}: ${t}`)
           .join("\n    ")}`,

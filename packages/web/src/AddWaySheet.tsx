@@ -212,7 +212,7 @@ export function AddWaySheet(props: {
               <DriverBrowser
                 rows={matching}
                 button={role === "driver" ? "Choose a driver" : `Choose a ${(offered.find((x) => x.role === role)?.label ?? name).toLowerCase()}`}
-                title={`${name} drivers`}
+                title={role === "driver" ? "Drivers" : `${name} drivers`}
                 current={pickedRow ? `${pickedRow.brand} ${pickedRow.model}` : undefined}
                 chosen={pickedRow ? { model: pickedRow.model, meta: [pickedRow.brand, pickedRow.coil_ohms ? `${pickedRow.coil_ohms}+${pickedRow.coil_ohms} Ω` : `${pickedRow.ohms} Ω`, pickedRow.size_in ? `${pickedRow.size_in}″` : null].filter(Boolean).join(" · ") } : undefined}
                 onPick={setPicked}

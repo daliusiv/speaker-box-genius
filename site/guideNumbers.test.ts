@@ -665,7 +665,7 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   const { loadDatabase } = await import("../packages/db-tools/src/load.ts");
   const { prCandidate } = await import("./drivers.ts");
   const { DEFAULT_STATE } = await import("../packages/web/src/state.ts");
-  const { evaluateDriver, goalFor, openResults, prefilter, prShortlist, rankResults } = await import("../packages/web/src/assistant.ts");
+  const { evaluateDriver, goalFor, openResults, prefilter, prShortlist, rankResults, shortlistAllOrders } = await import("../packages/web/src/assistant.ts");
   const { limitsOf } = await import("../packages/web/src/sim.ts");
   const db = loadDatabase();
   const rows = db.drivers.map(({ id, data: d, flags }) => ({
@@ -686,7 +686,8 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   const cands = prefilter(rows as never, goal);
   const base = DEFAULT_STATE;
   let res = cands.flatMap((r) => evaluateDriver(base, r, loaded(r.id) as never, goal));
-  res = [...res, ...prShortlist(rankResults(res, goal), cands).flatMap((r) => evaluateDriver(base, r, loaded(r.id) as never, goal, "pr", db.passiveRadiators.map(prCandidate)))];
+  // PR boxes are tried for the app's shortlist: the best drivers under every sort, not only Balanced.
+  res = [...res, ...shortlistAllOrders(res, goal, (r) => prShortlist(r, cands)).flatMap((r) => evaluateDriver(base, r, loaded(r.id) as never, goal, "pr", db.passiveRadiators.map(prCandidate)))];
   const ranked = rankResults(res, goal);
   const top = ranked[0]!;
   assert.deepEqual([top.driverId, top.box, top.vb_l, top.fb, top.pr?.name, top.pr?.count, top.pr?.addedMass_g, top.over], ["dayton-audio/rss315ho-44", "pr", 43.5, 23, "Dayton Audio RSS315-PR", 2, 723, []]);
@@ -700,25 +701,25 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   assert.deepEqual(ported.over, ["port"]);
   assert.equal(ported.safe_w, 37);
   assert.equal(sealed.vb_l, 23.6);
-  assert.equal(ranked.findIndex((r) => r.driverId === "18-sound/18ntlw5000-8ohm" && r.box === "vented") + 1, 5);
-  assert.equal(ranked.indexOf(sealed) + 1, 3);
-  assert.equal(ranked.indexOf(ported) + 1, 648);
+  assert.equal(ranked.findIndex((r) => r.driverId === "18-sound/18ntlw5000-8ohm" && r.box === "vented") + 1, 12);
+  assert.equal(ranked.indexOf(sealed) + 1, 8);
+  assert.equal(ranked.indexOf(ported) + 1, 691);
   assert.equal(sealed.subsonic, undefined);
   // Re-sorted: Deepest and Loudest on the same results; Smallest sizes the boxes again.
   const deep = rankResults(res, { ...goal, priority: "deep" })[0]!;
-  assert.deepEqual([deep.driverId, deep.box, deep.vb_l, Math.round(deep.f3 * 10) / 10, deep.pr?.name, deep.over], ["dayton-audio/rss315ho-44", "pr", 43.5, 24.9, "Dayton Audio RSS315-PR", []]);
+  assert.deepEqual([deep.driverId, deep.box, deep.vb_l, Math.round(deep.f3 * 10) / 10, deep.pr?.name, deep.over], ["diamond-audio/hxp102", "pr", 38.8, 19.2, "SB Acoustics SB34NRX-00", []]);
   const loud = rankResults(res, { ...goal, priority: "loud" })[0]!;
-  assert.deepEqual([loud.driverId, loud.box, loud.vb_l, loud.loud_db, loud.pr?.name], ["peerless/sdf-375f75pr01-04", "pr", 80, 110.6, "Dayton Audio RSS460-PR"]);
+  assert.deepEqual([loud.driverId, loud.box, loud.vb_l, loud.loud_db, loud.pr?.name], ["earthquake-sound/sws-12x", "pr", 80, 109.5, "Dayton Audio RSS390-PR"]);
   const sgoal = goalFor("home", "small");
   const scands = prefilter(rows as never, sgoal);
   let sres = scands.flatMap((r) => evaluateDriver(base, r, loaded(r.id) as never, sgoal));
-  sres = [...sres, ...prShortlist(rankResults(sres, sgoal), scands).flatMap((r) => evaluateDriver(base, r, loaded(r.id) as never, sgoal, "pr", db.passiveRadiators.map(prCandidate)))];
+  sres = [...sres, ...shortlistAllOrders(sres, sgoal, (r) => prShortlist(r, scands)).flatMap((r) => evaluateDriver(base, r, loaded(r.id) as never, sgoal, "pr", db.passiveRadiators.map(prCandidate)))];
   const small = rankResults(sres, sgoal)[0]!;
   assert.deepEqual([small.driverId, small.box, small.vb_l, small.pr?.name, small.pr?.count, small.pr?.addedMass_g], ["gladen/sigma-sswx10", "pr", 18.4, "SEAS SL26R", 2, 628]);
   assert.ok(small.notes.some((n) => n.includes("won't all fit")));
   // The counts the guide gives for these defaults.
   const grade = (g: string) => ranked.filter((r) => (g === "over" ? r.over.length > 0 : g === "deep" ? !r.over.length && !!r.deep : !r.over.length && !r.deep)).length;
-  assert.deepEqual([cands.length, ranked.length, grade("ok"), grade("deep"), grade("over")], [965, 1853, 530, 75, 1248]);
+  assert.deepEqual([cands.length, ranked.length, grade("ok"), grade("deep"), grade("over")], [1016, 1932, 556, 82, 1294]);
   // Opening it with ported too, plus the sealed box, gives the example's designs.
   const opened = openResults(DEFAULT_STATE, loaded(top.driverId) as never, [top, ported, sealed], goal);
   const ex = EXAMPLES["assistant-example"]!();

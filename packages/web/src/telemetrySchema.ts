@@ -183,10 +183,12 @@ function fits(rule: Rule, v: unknown): boolean {
 type Outgoing = { event: string; properties?: Record<string, unknown> };
 
 /**
- * Errors no visitor ever saw: link scanners (Outlook Safe Links / Defender) open an emailed link in a
- * headless browser and leave this non-Error rejection behind (#585).
+ * Errors no visitor ever saw:
+ * - link scanners (Outlook Safe Links / Defender) open an emailed link in a headless browser and leave
+ *   this non-Error rejection behind (#585);
+ * - the browser's notice that a resize led to another one, which it puts off to the next frame (#1765).
  */
-const NOISE_ERRORS = [/Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+/];
+const NOISE_ERRORS = [/Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+/, /^ResizeObserver loop /];
 
 function isNoiseError(p: Record<string, unknown>): boolean {
   const list = Array.isArray(p.$exception_list) ? p.$exception_list.map((x) => (x as { value?: unknown } | null)?.value) : [];
@@ -204,7 +206,7 @@ function isSelectDeadClick(p: Record<string, unknown>): boolean {
 /**
  * The event as it may leave the browser, or null to drop it. Crash reports always pass (unless the
  * browser asked not to be tracked, handled in telemetry.ts); everything else only with usage stats on
- * and only if listed; known noise (link-scanner errors, dead clicks on a native select) is dropped. Properties: PostHog's own `$…` ones and SDK_KEYS pass, ours must fit their rule.
+ * and only if listed; known noise (link-scanner errors, resize notices, dead clicks on a native select) is dropped. Properties: PostHog's own `$…` ones and SDK_KEYS pass, ours must fit their rule.
  * Every string then loses any `#…` design part (errorScrub.ts).
  */
 export function cleanEvent<T extends Outgoing>(e: T | null | undefined, usage: boolean): T | null {

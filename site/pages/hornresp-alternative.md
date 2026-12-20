@@ -80,7 +80,7 @@ Sealed, ported and passive radiator boxes go both ways too. **Save & Export → 
 
 ## What it adds
 
-- **A driver database** of about 2,210 drivers, so you don't need to type parameters in, each with [its own page](/drivers/).
+- **A driver database** of about 2,270 drivers, so you don't need to type parameters in, each with [its own page](/drivers/).
 - **Line types side by side:** **Compare types** makes and tunes a classic TL, TQWT, offset TL, MLTL and front horn for your driver, and ranks them by bass extension, size and smoothness.
 - **Tuning by simulation:** typing the tuning in **Fb** scales the whole line until it tunes where you ask; **Find best line** searches the driver position and stuffing.
 - **Inside the line:** the cone and mouth contributions on their own, and the pressure and air speed along the line at any frequency.

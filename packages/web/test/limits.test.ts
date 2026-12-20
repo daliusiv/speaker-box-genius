@@ -88,3 +88,23 @@ test("no high-pass: the cone's peak below the floor is reported when it passes X
   // The offer: 0.8 × the lowest tuning, whole Hz.
   assert.equal(subsonicHz([r, ported(30).r]), Math.round(0.8 * fb));
 });
+
+test("the excursion charts' legend peaks start where the summary's do (a tuned box's deep bass left out)", async () => {
+  const { excursionChart, portChart, prChart } = await import("../src/chartProps.ts");
+  for (const on of [false, true]) {
+    const s: AppState = { ...DEFAULT_STATE, highPass: { ...DEFAULT_STATE.highPass, on } };
+    const designs = runDesigns(s, solveDriver(s));
+    const input = { state: s, designs } as Parameters<typeof excursionChart>[0];
+    const peaks = (c: ReturnType<typeof excursionChart>) =>
+      Object.fromEntries(c.series.filter((x) => x.y).map((x) => [x.label, peakFrom(c.freq, x.y!, x.peakFrom!)]));
+    const cone = peaks(excursionChart(input));
+    const pr = peaks(prChart(input));
+    const port = Object.values(peaks(portChart(input)));
+    for (const d of designs) {
+      const l = limitsOf(d.result, s.xmax_mm, on);
+      assert.ok(Math.abs(cone[d.label]! - l.x!) < 1e-9, `${d.label}: chart ${cone[d.label]}, summary ${l.x}`);
+      if (l.xpr) assert.ok(Math.abs(pr[d.label]! - l.xpr.mm) < 1e-9, `${d.label} PR: chart ${pr[d.label]}, summary ${l.xpr.mm}`);
+      if (d.result.portVelocity) assert.ok(port.some((v) => Math.abs(v - l.vp!) < 1e-9), `${d.label} port: chart ${port}, summary ${l.vp}`);
+    }
+  }
+});

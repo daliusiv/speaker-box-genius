@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { IssueLine } from "./Checks.tsx";
 import { downloadMacro } from "./freecadExport.ts";
-import { AMP_LOAD_OHM, AMP_POWERS, ampWOf, coilCore, driverShares, speakerLimit, partsCsv, partsList, partValue, roundPart, stressText, valueFor, type ListedPart, type Rounding } from "./partsList.ts";
+import { AMP_LOAD_OHM, AMP_POWERS, ampWOf, coilCore, driverShares, keepUnits, speakerLimit, partsCsv, partsList, partValue, roundPart, stressText, valueFor, type ListedPart, type Rounding } from "./partsList.ts";
 import { allWays, type WayRole, type WayXo } from "./speaker.ts";
 import type { SpeakerResult } from "./speakerSim.ts";
 import { ratedPowerOf } from "./sim.ts";
 import { buildQty, type AppState } from "./state.ts";
-import { Button, Card, FieldRow, Notice, MenuSelect, NumberField, Section, Segmented, useFoldMemory, HelpText } from "./ui/index.ts";
+import { Button, Card, FieldRow, Notice, type MenuOption, MenuSelect, NumberField, Section, useFoldMemory, HelpText } from "./ui/index.ts";
 import { WayBadge } from "./AddWaySheet.tsx";
 import { track } from "./telemetry.ts";
 import { WAY_COLOR } from "./wayStyle.ts";
@@ -16,10 +16,10 @@ const fmtW = (w: number) => (w >= 100 ? String(Math.round(w / 5) * 5) : w >= 10 
 
 type XoPatch = Partial<Omit<WayXo, "id" | "role">>;
 
-const ROUNDINGS: { value: Rounding; label: string; title: string }[] = [
-  { value: "exact", label: "Exact", title: "Values as typed" },
-  { value: "E12", label: "E12", title: "Nearest E12 value (12 per decade, the usual stock)" },
-  { value: "E24", label: "E24", title: "Nearest E24 value (24 per decade)" },
+const ROUNDINGS: MenuOption<Rounding>[] = [
+  { value: "exact", label: "Exact" },
+  { value: "E12", label: "E12" },
+  { value: "E24", label: "E24" },
 ];
 
 /**
@@ -70,7 +70,7 @@ export function PartsTab(props: {
         }
       >
         <FieldRow label="Values" help="E12 and E24 are the values parts are sold in. The charts keep the typed values until you use these.">
-          {(id) => <Segmented id={id} label="Values" value={rounding} options={ROUNDINGS} onChange={setRounding} />}
+          {(id) => <MenuSelect id={id} label="Values" helpOptions={false} value={rounding} options={ROUNDINGS} onChange={setRounding} />}
         </FieldRow>
         {rounding !== "exact" && anyRounded && (
           <div className="xo-actions">
@@ -82,8 +82,10 @@ export function PartsTab(props: {
         </FieldRow>
         {reaching.length > 0 && (
           <p className="hint parts-reaching">
-            One amplifier for the whole speaker. At {ampW} W the drivers get: {reaching.map((r) => `${r.name.toLowerCase()} ${fmtW(r.watts)} W${r.rated ? ` of ${r.rated}` : ""}`).join(", ")}.
-            {limit && ` The speaker's rated power: about ${fmtW(limit.watts)} W (the ${names[limit.way]!.toLowerCase()} reaches its rating first).`}
+            {keepUnits(
+              `One amplifier for the whole speaker. At ${ampW} W the drivers get: ${reaching.map((r) => `${r.name.toLowerCase()} ${fmtW(r.watts)} W${r.rated ? ` of ${r.rated}` : ""}`).join(", ")}.` +
+                (limit ? ` The speaker's rated power: about ${fmtW(limit.watts)} W (the ${names[limit.way]!.toLowerCase()} reaches its rating first).` : ""),
+            )}
           </p>
         )}
         {xo.map((x, i) => {
@@ -103,10 +105,10 @@ export function PartsTab(props: {
                         {r.ref}
                       </span>
                       <span className="parts-value">
-                        {valueFor(r.value, buildQty(project))}
-                        {r.rounded && <small> (typed {partValue(x.network[r.index]!).replace(/ \(.*\)/, "")})</small>}
+                        {keepUnits(valueFor(r.value, buildQty(project)))}
+                        {r.rounded && <small> (exact {keepUnits(partValue(x.network[r.index]!).replace(/ \(.*\)/, ""))})</small>}
                         <small className="parts-stress">
-                          {stressText(r)} · {r.unit !== "A" ? `buy ${r.suggested} ${r.unit}` : coilCore(r.part, x.role) === "iron" ? `iron core ${r.suggested} A` : "air core"}
+                          {keepUnits(`${stressText(r)} · ${r.unit !== "A" ? `buy ${r.suggested} ${r.unit}` : coilCore(r.part, x.role) === "iron" ? `iron core ${r.suggested} A` : "air core"}`)}
                         </small>
                       </span>
                       <span className={r.under ? "parts-rating under" : "parts-rating"}>

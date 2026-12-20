@@ -17,7 +17,7 @@
 import { frontRowAt } from "./ventCut.ts";
 import { clearanceNeeded, netVolume, reachBehindBaffle, shapeSections, type VolumeResult } from "@sbg/engine";
 import { cachedMechanics, mountOf, shapeOfWay } from "./driverMechanics.ts";
-import { boxChamberInside, CHAMBER_CLEARANCE, cutoutFromSd, placements, type Placement } from "./placement.ts";
+import { boxChamberInside, CHAMBER_CLEARANCE, cutoutFromSd, placements, wayCutoutMm, type Placement } from "./placement.ts";
 import { prTotal, volumeInputOf } from "./volumeInput.ts";
 import { prCutoutOf, prGroupsOf } from "./prMounting.ts";
 import { canonical, speakerDesign, viewOf, wayName, type ChamberShape } from "./speaker.ts";
@@ -70,6 +70,8 @@ export interface Space {
   /** The way's cutout (mm) and its centre(s) on the front. */
   cutout_mm: number;
   centres: { x: number; y: number }[];
+  /** How far up and down the front the cutouts in it reach (mm): its way's, and those of the ways that share its box. */
+  reach: { y0: number; y1: number };
   /** A section: the boxes standing in it (their ways). The main space: absent (every box not in a section stands in it). */
   within?: number[];
   /** Its port or passive radiators (a higher way's; the lowest way's go through the cut list's own layout): each hole's centre, mm. */
@@ -161,6 +163,8 @@ interface WayIn {
   brace: number;
   disp_l: number;
   cut: number;
+  /** A dome with no size in the database (#1693): the cutout its boards must clear at least; they keep clear of `cut` where there is room. Else `cut`. */
+  cutLeast: number;
   span: number;
   /** Least depth behind the front's inner face (mm), and why. */
   floor: number;
@@ -172,6 +176,14 @@ interface WayIn {
   portFloor: number;
   shape: ChamberShape | "main" | null;
   sd: number;
+  /** The ways that share its box (a 2.5-way's other woofer): the box is built round their drivers too. */
+  sharers: number[];
+}
+
+/** A way's cutouts on the front (mm): centres and radius. */
+function cutoutsOf(w: WayIn, place: Placement): { x: number; y: number; r: number }[] {
+  const half = w.view.drivers > 1 ? (place.spacing_cm * 10) / 2 : 0;
+  return (half ? [-half, half] : [0]).map((dy) => ({ x: place.x_cm * 10, y: place.y_cm * 10 + dy, r: w.cut / 2 }));
 }
 
 /** True when the project is a one-cabinet speaker the solver sizes (§3.1 of the plan). */
@@ -191,15 +203,15 @@ const netOf = (gross: number, fixed: number, brace: number) => gross * (1 - brac
 function wayInputs(s: AppState): WayIn[] {
   const ways = s.speaker.ways;
   const t = s.volume.wall_mm;
-  return ways.map((x, i) => {
+  const ins = ways.map((x, i): WayIn => {
     const view = viewOf(s, i);
     const d = speakerDesign(view, x.inSpeaker);
     const kind: WayIn["kind"] = x.sharesBoxWith && i > 0 ? "shared" : !d || d.kind === "ib" ? "nobox" : BOXED.has(d.kind) ? "boxed" : i === 0 ? "boxed" : "left";
     const sd = view.ts.sd_cm2 ?? 50;
-    const cut = view.volume.driverCutout_mm > 0 ? view.volume.driverCutout_mm : cutoutFromSd(sd);
+    const cut = wayCutoutMm(x.role, view.volume.driverCutout_mm, sd);
     const n = view.drivers;
     const disp = Math.max(0, view.volume.driverDisp_l) * n * (view.isobaric ? 2 : 1);
-    const base: WayIn = { i, kind, design: d, view, vb: 0, fixed_l: 0, brace: 0, disp_l: disp, cut, span: cut, floor: 0, floorWhy: "", ventH: 0, ventW: 0, portFloor: 0, shape: x.chamberShape, sd: sd * n };
+    const base: WayIn = { i, kind, design: d, view, vb: 0, fixed_l: 0, brace: 0, disp_l: disp, cut, cutLeast: view.volume.driverCutout_mm > 0 ? cut : cutoutFromSd(sd), span: cut, floor: 0, floorWhy: "", ventH: 0, ventW: 0, portFloor: 0, shape: x.chamberShape, sd: sd * n, sharers: [] };
     // Least depth behind the driver: its reach behind the front and the clearance its motor needs.
     const shape = shapeOfWay(view, cachedMechanics(view.driverOrigin));
     // Measured from the front's inner face, as Checks' clearance is (#1301: a board less left the motor 3 mm from its box's back).
@@ -233,27 +245,43 @@ function wayInputs(s: AppState): WayIn[] {
     }
     return base;
   });
+  // A shared box holds the other way's drivers too (#1687): their volume comes off its air, and it is deep enough for them.
+  for (const w of ins) {
+    if (w.kind !== "shared") continue;
+    const host = ins.find((h) => h.kind === "boxed" && ways[h.i]!.id === ways[w.i]!.sharesBoxWith);
+    if (!host) continue;
+    host.sharers.push(w.i);
+    host.fixed_l += w.disp_l;
+    if (w.floor > host.floor) {
+      host.floor = w.floor;
+      host.floorWhy = w.floorWhy;
+    }
+  }
+  return ins;
 }
 
-/** A box inside the cabinet round way w's driver, for these inside sizes. */
-function boxFor(w: WayIn, need_l: number, place: Placement, W: number, top: number, bottom: number, Di: number, t: number, forced: "box" | "section" | null, roomBelow = Infinity): Space {
+/** A box inside the cabinet round way w's driver (and those of the ways sharing its box, at `places`), for these inside sizes. */
+function boxFor(w: WayIn, need_l: number, ins: WayIn[], places: Placement[], W: number, top: number, bottom: number, Di: number, t: number, forced: "box" | "section" | null, roomBelow = Infinity): Space {
   const Wi = W - 2 * t;
-  const cx = place.x_cm * 10;
-  const cy = place.y_cm * 10;
-  const half = w.view.drivers > 1 ? (place.spacing_cm * 10) / 2 : 0;
-  const centres = (half ? [cy - half, cy + half] : [cy]).map((y) => ({ x: Math.round(cx), y: Math.round(y) }));
+  const own = cutoutsOf(w, places[w.i]!);
+  const all = [...own, ...w.sharers.flatMap((j) => cutoutsOf(ins[j]!, places[j]!))];
+  const x0 = Math.min(...all.map((c) => c.x - c.r)), x1 = Math.max(...all.map((c) => c.x + c.r));
+  const y0 = Math.min(...all.map((c) => c.y - c.r)), y1 = Math.max(...all.map((c) => c.y + c.r));
+  const cx = (x0 + x1) / 2, wide = x1 - x0;
+  const span = w.sharers.length ? y1 - y0 : w.span;
+  const centres = own.map((c) => ({ x: Math.round(c.x), y: Math.round(c.y) }));
   const vol = need_l * 1e6;
   const floor = Math.max(w.floor, w.portFloor);
   const open: SpaceOpen = { top: false, bottom: false, left: false, right: false, back: false };
   // Round its driver (and its vents below it on the front), as deep as its volume needs.
-  let h = boxChamberInside(w.span) + w.ventH;
-  let bw = Math.max(boxChamberInside(w.cut), round5(w.ventW));
+  let h = boxChamberInside(span) + w.ventH;
+  let bw = Math.max(boxChamberInside(wide), round5(w.ventW));
   // No room for the vents' row above the next driver down (#1190): beside its driver instead, when the cabinet is wide enough.
   let beside = 0;
-  if (w.ventH > 0 && w.ventH + CHAMBER_CLEARANCE + t + MIN_CLEARANCE > roomBelow && boxChamberInside(w.cut) + round5(w.ventW) + 2 * t <= Wi) {
+  if (w.ventH > 0 && w.ventH + CHAMBER_CLEARANCE + t + MIN_CLEARANCE > roomBelow && boxChamberInside(wide) + round5(w.ventW) + 2 * t <= Wi) {
     beside = round5(w.ventW);
-    h = Math.max(boxChamberInside(w.span), w.ventH + 2 * HOLE_MARGIN);
-    bw = boxChamberInside(w.cut) + beside;
+    h = Math.max(boxChamberInside(span), w.ventH + 2 * HOLE_MARGIN);
+    bw = boxChamberInside(wide) + beside;
   }
   let d = Math.max(vol / (bw * h), floor);
   let section = forced === "section";
@@ -285,7 +313,7 @@ function boxFor(w: WayIn, need_l: number, place: Placement, W: number, top: numb
   }
   // Up and down: the driver at the top of its box, kept inside the spaces.
   let oh = h + 2 * t;
-  let oy = Math.min(Math.max(cy - half - w.cut / 2 - CHAMBER_CLEARANCE - t, top), bottom - oh);
+  let oy = Math.min(Math.max(y0 - CHAMBER_CLEARANCE - t, top), bottom - oh);
   oy = Math.max(oy, top);
   if (oy - top < t) {
     open.top = true;
@@ -343,6 +371,7 @@ function boxFor(w: WayIn, need_l: number, place: Placement, W: number, top: numb
     takes_l: (ow * oh * od) / 1e6,
     cutout_mm: w.cut,
     centres,
+    reach: { y0: Math.min(...all.map((c) => Math.round(c.y) - c.r)), y1: Math.max(...all.map((c) => Math.round(c.y) + c.r)) },
     passage,
     vents: [],
     panels,
@@ -377,10 +406,10 @@ function fitNeighbours(s: AppState, spaces: Space[], ins: WayIn[], t: number, Di
       const across = A.outer.x < B.outer.x + B.outer.w - 0.5 && B.outer.x < A.outer.x + A.outer.w - 0.5;
       // Overlapping, or closer than a board: one board between them does.
       if (!across || A.outer.y + A.outer.h <= B.outer.y - t + 0.5) continue;
-      const wa = ins[A.way]!, wb = ins[B.way]!;
+      const wa = ins[A.way]!;
       // What each box must keep: A's driver and the vents below it; B's driver.
-      const aLow = Math.max(...A.centres.map((c) => c.y)) + wa.cut / 2 + (A.ventRow ?? wa.ventH);
-      const bHigh = Math.min(...B.centres.map((c) => c.y)) - wb.cut / 2;
+      const aLow = A.reach.y1 + (A.ventRow ?? wa.ventH);
+      const bHigh = B.reach.y0;
       // A's port row reaching past B's cutout is an overlap too (#1190): no room at all between them.
       const covers = (X: Space, Y: Space) => Y.outer.x >= X.outer.x - 0.5 && Y.outer.x + Y.outer.w <= X.outer.x + X.outer.w + 0.5 && Y.outer.d <= X.outer.d + 0.5;
       // The board between them is the bigger box's own, or A's bottom made to cover both (Dalius 7 Dec).
@@ -409,21 +438,15 @@ function fitNeighbours(s: AppState, spaces: Space[], ins: WayIn[], t: number, Di
       const lo = aLow + CHAMBER_CLEARANCE, hi = bHigh - CHAMBER_CLEARANCE - t;
       const top = lo <= hi ? Math.min(Math.max(was, lo), hi) : aLow + (gap - boards * t) / 2;
       // A ends at its bottom board (or on B's top board when B owns it); B starts below the board.
-      const aEnd = top + (owner === "B" ? 0 : t);
-      const bStart = top + (owner === "A" ? t : 0);
-      reshape(A, ins, t, Di, { end: aEnd, open: owner === "B" ? "bottom" : null }, W);
-      reshape(B, ins, t, Di, { start: bStart, open: owner === "A" ? "top" : null }, W);
+      reshape(A, ins, t, Di, { end: top + (owner === "B" ? 0 : t), open: owner === "B" ? "bottom" : null }, W);
+      reshape(B, ins, t, Di, { start: top + (owner === "A" ? t : 0), open: owner === "A" ? "top" : null }, W);
       if (owner === "A" && !covers(A, B)) {
         // A's bottom made to cover B's top: one board across both boxes.
         const x0 = Math.min(A.outer.x, B.outer.x), x1 = Math.max(A.outer.x + A.outer.w, B.outer.x + B.outer.w);
         A.board = { x: x0, w: x1 - x0, d: Math.max(A.outer.d, B.outer.d) };
         // What the board takes beyond A's own footprint comes out of the air round the boxes.
         A.takes_l += ((A.board.w * A.board.d - A.outer.w * A.outer.d) * t) / 1e6;
-        const own = A.panels.find((p) => p.name === "top and bottom");
-        const shared: SpacePanel = { name: `bottom, shared with the ${wayName(s, B.way).toLowerCase()}'s box`, qty: 1, a: Math.max(A.board.w, A.board.d), b: Math.min(A.board.w, A.board.d) };
-        // Its back stands on the shared board.
-        A.panels = A.panels.map((p) => (p.name === "back" ? { ...p, a: Math.max(A.outer.w, A.outer.h - t), b: Math.min(A.outer.w, A.outer.h - t) } : p));
-        A.panels = own ? A.panels.flatMap((p) => (p === own ? [{ ...p, name: "top", qty: 1 }, shared] : [p])) : A.panels.map((p) => (p.name === "bottom" ? shared : p));
+        sharedBottom(s, A, B, t);
       }
     }
   }
@@ -435,6 +458,7 @@ function fitNeighbours(s: AppState, spaces: Space[], ins: WayIn[], t: number, Di
  * driver, a dome): its board keeps at least 10 mm from that cutout, the box made shorter (and
  * deeper) for it (#1190, as #1185 does between two boxes). A box that can't (its own driver, or its
  * port row, is in the way) is returned as an overlap, with where the lower driver would clear it.
+ * An estimated dome (cutLeast) is cleared as far as there is room, and is an overlap only past its least.
  */
 function clearCutouts(spaces: Space[], ins: WayIn[], places: Placement[], t: number, Di: number, W: number): CabinetPlan["overlaps"] {
   const out: CabinetPlan["overlaps"] = [];
@@ -446,24 +470,28 @@ function clearCutouts(spaces: Space[], ins: WayIn[], places: Placement[], t: num
       const half = w.view.drivers > 1 ? (p.spacing_cm * 10) / 2 : 0;
       const cx = p.x_cm * 10, cy = p.y_cm * 10, r = w.cut / 2;
       if (cx + r <= B.outer.x || cx - r >= B.outer.x + B.outer.w) continue;
-      const cTop = cy - half - r, cLow = cy + half + r;
+      const cTop = cy - half - r, cLow = cy + half + r, spare = (w.cut - w.cutLeast) / 2;
       if (cLow + MIN_CLEARANCE <= B.outer.y || cTop - MIN_CLEARANCE >= B.outer.y + B.outer.h) continue;
-      const ownTop = Math.min(...B.centres.map((c) => c.y)) - wb.cut / 2;
-      const ownLow = Math.max(...B.centres.map((c) => c.y)) + wb.cut / 2 + (B.ventRow ?? wb.ventH);
-      const ownHalf = (Math.max(...B.centres.map((c) => c.y)) - Math.min(...B.centres.map((c) => c.y))) / 2;
+      const ownTop = B.reach.y0;
+      const ownLow = B.reach.y1 + (B.ventRow ?? wb.ventH);
+      const ownUp = B.centres.reduce((a, c) => a + c.y, 0) / B.centres.length - ownTop;
       if (cy > (ownTop + ownLow) / 2) {
         // The cutout is below the box's driver: the box ends above it.
-        const end = cTop - MIN_CLEARANCE;
+        const end = Math.max(cTop - MIN_CLEARANCE, Math.min(cTop + spare - MIN_CLEARANCE, ownLow + MIN_CLEARANCE + t));
+        if (end >= B.outer.y + B.outer.h) continue;
         if (end - t >= ownLow + MIN_CLEARANCE) {
           B.open = { ...B.open, bottom: false };
+          partFrom(spaces, B, "bottom", B.outer.y + B.outer.h - end, t);
           reshape(B, ins, t, Di, { end, open: null }, W);
-        } else out.push({ upper: B.way, lower: w.i, mm: Math.round(B.outer.y + B.outer.h - cTop), moveTo_cm: Math.ceil(ownLow + 2 * MIN_CLEARANCE + t + r + half) / 10, cutout: true, space: B.way });
+        } else out.push({ upper: B.way, lower: w.i, mm: Math.round(B.outer.y + B.outer.h - cTop - spare), moveTo_cm: Math.ceil(ownLow + 2 * MIN_CLEARANCE + t + r + half) / 10, cutout: true, space: B.way });
       } else {
-        const start = cLow + MIN_CLEARANCE;
+        const start = Math.min(cLow + MIN_CLEARANCE, Math.max(cLow - spare + MIN_CLEARANCE, ownTop - MIN_CLEARANCE - t));
+        if (start <= B.outer.y) continue;
         if (start + t <= ownTop - MIN_CLEARANCE) {
           B.open = { ...B.open, top: false };
+          partFrom(spaces, B, "top", start - B.outer.y, t);
           reshape(B, ins, t, Di, { start, open: null }, W);
-        } else out.push({ upper: w.i, lower: B.way, mm: Math.round(cLow - B.outer.y), moveTo_cm: Math.ceil(cLow + 2 * MIN_CLEARANCE + t + wb.cut / 2 + ownHalf) / 10, cutout: true, space: B.way });
+        } else out.push({ upper: w.i, lower: B.way, mm: Math.round(cLow - spare - B.outer.y), moveTo_cm: Math.ceil(cLow + 2 * MIN_CLEARANCE + t + ownUp) / 10, cutout: true, space: B.way });
       }
     }
   }
@@ -489,11 +517,11 @@ function clashes(spaces: Space[], ins: WayIn[], places: Placement[], t: number, 
     if (w.kind === "left") continue;
     const p = places[w.i]!;
     const half = w.view.drivers > 1 ? (p.spacing_cm * 10) / 2 : 0;
-    const r = w.cut / 2, cx = p.x_cm * 10;
+    const r = w.cutLeast / 2, cx = p.x_cm * 10;
     const own = spaces.find((sp) => sp.way === w.i) ?? spaces.find((sp) => sp.holds.includes(w.i));
     for (const cy of half ? [yOf(w.i) - half, yOf(w.i) + half] : [yOf(w.i)]) {
-      if (own && own.shape !== "main" && own.way === w.i) {
-        // Its own space's boards.
+      if (own && own.shape !== "main" && (own.way === w.i || w.kind === "shared")) {
+        // Its own space's boards (a shared box is its space too).
         const y0 = own.outer.y + (own.open.top ? 0 : t), y1 = own.outer.y + own.outer.h - (own.open.bottom ? 0 : t);
         const by = Math.max(y0 - (cy - r), cy + r - y1);
         // What it runs into: the driver on that side, else the main space's.
@@ -521,10 +549,21 @@ function reshape(sp: Space, ins: WayIn[], t: number, Di: number, to: { start?: n
   const h = y1 - y0 - (open.top ? 0 : t) - (open.bottom ? 0 : t);
   if (!(h > 0)) return;
   let d = Math.max((builtOld * 1e6) / (sp.inside.w * h), w.floor, w.portFloor);
-  // Deeper than the cabinet leaves behind it: it reaches the back (its own back board goes).
+  // Deeper than the cabinet leaves behind it, or less than a board short of it (#1688: its back would stand
+  // against the cabinet's, with a sealed pocket between), as boxFor: it reaches the back (its own back board goes).
   let iw = sp.inside.w, ox = sp.outer.x;
   open.back = false;
-  if (d + t > Di) {
+  // Only the last board's depth short: a little wider leaves its back its own, with air behind it.
+  if (W !== undefined && d + 2 * t > Di && d + t <= Di && !open.left && !open.right) {
+    const most = Di - 2 * t, wider = round5((builtOld * 1e6) / (h * most));
+    if (Math.max(w.floor, w.portFloor) <= most && wider + 4 * t <= W - 2 * t) {
+      iw = Math.max(iw, wider);
+      d = Math.max((builtOld * 1e6) / (iw * h), w.floor, w.portFloor);
+      const ow = iw + 2 * t;
+      ox = Math.min(Math.max(sp.outer.x + sp.outer.w / 2 - ow / 2, t), W - t - ow);
+    }
+  }
+  if (d + 2 * t > Di) {
     d = Di;
     open.back = true;
     // Still short of its volume at the full depth (#1190): wider, as far as wall to wall.
@@ -566,6 +605,68 @@ function reshape(sp: Space, ins: WayIn[], t: number, Di: number, to: { start?: n
   } else if (open.bottom) delete sp.board;
 }
 
+/**
+ * Box `sp` is about to leave its neighbour on one side (its board there moves by `by` mm, or it becomes a
+ * section, whose divider goes elsewhere): a board the two shared becomes the neighbour's own (its inside
+ * stays as it is), and a board made to cover both is cut back to the box that has it (#1688).
+ */
+function partFrom(spaces: Space[], sp: Space, side: "top" | "bottom", by: number, t: number) {
+  // Less than a board: the neighbour's own one would stand in this one's way.
+  if (by < t) return;
+  const at = side === "top" ? sp.outer.y : sp.outer.y + sp.outer.h;
+  for (const x of spaces) {
+    if (x === sp || x.shape !== "box") continue;
+    const meets = Math.abs((side === "top" ? x.outer.y + x.outer.h : x.outer.y) - at) <= 1.5;
+    if (!meets || x.outer.x >= sp.outer.x + sp.outer.w || sp.outer.x >= x.outer.x + x.outer.w) continue;
+    if (side === "top" && x.board) delete x.board;
+    else if (side === "bottom" && x.open.top) {
+      x.open = { ...x.open, top: false };
+      x.outer = { ...x.outer, y: x.outer.y - t, h: x.outer.h + t };
+      delete sp.board;
+    } else if (side === "top" && x.open.bottom) {
+      x.open = { ...x.open, bottom: false };
+      x.outer = { ...x.outer, h: x.outer.h + t };
+    } else continue;
+    x.takes_l = (x.outer.w * x.outer.h * x.outer.d) / 1e6;
+    x.panels = boxPanels(x.open, x.outer.w, x.outer.h, x.inside.h, x.inside.d);
+  }
+}
+
+/**
+ * Boxes made shorter come out deeper (and wider), so a board two of them share may no longer reach over
+ * both (#1688): it becomes the upper box's bottom, as wide and deep as both need. Their insides stay as they are.
+ */
+function coverShared(s: AppState, spaces: Space[], t: number) {
+  const boxes = spaces.filter((sp) => sp.shape === "box");
+  for (const A of boxes) {
+    const under = boxes.filter((B) => B !== A && Math.abs(A.outer.y + A.outer.h - B.outer.y) <= 1.5 && A.outer.x < B.outer.x + B.outer.w && B.outer.x < A.outer.x + A.outer.w);
+    for (const B of under) {
+      const o = A.open.bottom ? B.outer : (A.board ?? A.outer), need = A.open.bottom ? A.outer : B.outer;
+      if (A.open.bottom === B.open.top || (o.x <= need.x + 1.5 && o.x + o.w >= need.x + need.w - 1.5 && o.d >= need.d - 1.5)) continue;
+      if (A.open.bottom) {
+        A.open = { ...A.open, bottom: false };
+        A.outer = { ...A.outer, h: A.outer.h + t };
+        B.open = { ...B.open, top: true };
+        B.outer = { ...B.outer, y: B.outer.y + t, h: B.outer.h - t };
+        B.panels = boxPanels(B.open, B.outer.w, B.outer.h, B.inside.h, B.inside.d);
+        B.takes_l = (B.outer.w * B.outer.h * B.outer.d) / 1e6;
+      }
+      const x0 = Math.min(A.board?.x ?? A.outer.x, A.outer.x, B.outer.x), x1 = Math.max(A.board ? A.board.x + A.board.w : 0, A.outer.x + A.outer.w, B.outer.x + B.outer.w);
+      A.board = { x: x0, w: x1 - x0, d: Math.max(A.outer.d, B.outer.d) };
+      sharedBottom(s, A, B, t);
+    }
+    if (A.board) A.takes_l = (A.outer.w * A.outer.h * A.outer.d + (A.board.w * A.board.d - A.outer.w * A.outer.d) * t) / 1e6;
+  }
+}
+
+/** A's boards in the cut list when its bottom (`A.board`) covers the box below it, B, as well: its back stands on that board. */
+function sharedBottom(s: AppState, A: Space, B: Space, t: number) {
+  const bottom: SpacePanel = { name: `bottom, shared with the ${wayName(s, B.way).toLowerCase()}'s box`, qty: 1, a: Math.max(A.board!.w, A.board!.d), b: Math.min(A.board!.w, A.board!.d) };
+  A.panels = boxPanels(A.open, A.outer.w, A.outer.h, A.inside.h, A.inside.d).flatMap((p) =>
+    p.name === "back" ? [{ ...p, a: Math.max(A.outer.w, A.outer.h - t), b: Math.min(A.outer.w, A.outer.h - t) }] : p.name === "top and bottom" ? [{ ...p, name: "top", qty: 1 }, bottom] : p.name === "bottom" ? [bottom] : [p],
+  );
+}
+
 interface Layout {
   spaces: Space[];
   overlaps: CabinetPlan["overlaps"];
@@ -587,25 +688,27 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
   // From a way's cutout down to the next cutout below it (mm).
   const roomBelowOf = (i: number) => {
     const edge = (j: number, side: 1 | -1) => places[j]!.y_cm * 10 + side * ((ins[j]!.view.drivers > 1 ? (places[j]!.spacing_cm * 10) / 2 : 0) + ins[j]!.cut / 2);
-    const low = edge(i, 1);
-    return Math.min(Infinity, ...ins.filter((x) => x.i !== i && x.kind !== "left" && edge(x.i, -1) >= low - 0.5).map((x) => edge(x.i, -1) - low));
+    const low = Math.max(edge(i, 1), ...ins[i]!.sharers.map((j) => edge(j, 1)));
+    return Math.min(Infinity, ...ins.filter((x) => x.i !== i && !ins[i]!.sharers.includes(x.i) && x.kind !== "left" && edge(x.i, -1) >= low - 0.5).map((x) => edge(x.i, -1) - low));
   };
-  const holdsOf = (way: number) => ins.filter((w) => (w.kind === "shared" && s.speaker.ways[w.i]!.sharesBoxWith === s.speaker.ways[way]!.id)).map((w) => w.i);
+  const holdsOf = (way: number) => [...ins[way]!.sharers];
   for (const w of ins) {
     if (w.kind !== "boxed" || w.i === main) continue;
-    const extra = holdsOf(w.i).reduce((a, j) => a + ins[j]!.disp_l, 0);
-    const need = grossFor(w.vb, w.fixed_l + extra, w.brace);
+    const need = grossFor(w.vb, w.fixed_l, w.brace);
     const forced = w.shape === "shelf" ? "section" : w.shape === "box" ? "box" : null;
-    const sp = boxFor(w, need, places[w.i]!, W, top, bottom, Di, t, forced, roomBelowOf(w.i));
+    const sp = boxFor(w, need, ins, places, W, top, bottom, Di, t, forced, roomBelowOf(w.i));
     sp.holds = holdsOf(w.i);
     spaces.push(sp);
   }
   // No-box ways: in the box their centre falls in, else the main space.
   const nobox = ins.filter((w) => w.kind === "nobox");
   const extraIn = new Map<number, number>();
-  for (const w of nobox) {
+  const boxAt = (w: WayIn) => {
     const p = places[w.i]!;
-    const at = spaces.find((sp) => p.x_cm * 10 >= sp.outer.x && p.x_cm * 10 <= sp.outer.x + sp.outer.w && p.y_cm * 10 >= sp.outer.y && p.y_cm * 10 <= sp.outer.y + sp.outer.h);
+    return spaces.find((sp) => p.x_cm * 10 >= sp.outer.x && p.x_cm * 10 <= sp.outer.x + sp.outer.w && p.y_cm * 10 >= sp.outer.y && p.y_cm * 10 <= sp.outer.y + sp.outer.h);
+  };
+  for (const w of nobox) {
+    const at = boxAt(w);
     const host = at ? at.way : main;
     extraIn.set(host, (extraIn.get(host) ?? 0) + w.disp_l);
     if (at) {
@@ -618,18 +721,39 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
     const add = extraIn.get(sp.way) ?? 0;
     if (add <= 0) continue;
     const w = ins[sp.way]!;
-    const need = grossFor(w.vb, w.fixed_l + add + holdsOf(w.i).reduce((a, j) => a + ins[j]!.disp_l, 0), w.brace);
+    const need = grossFor(w.vb, w.fixed_l + add, w.brace);
     const forced = w.shape === "shelf" ? "section" : w.shape === "box" ? "box" : null;
-    const again = boxFor(w, need, places[w.i]!, W, top, bottom, Di, t, forced, roomBelowOf(w.i));
+    const again = boxFor(w, need, ins, places, W, top, bottom, Di, t, forced, roomBelowOf(w.i));
     again.holds = sp.holds;
     again.net_l -= add;
     spaces[k] = again;
   }
   const overlaps = fitNeighbours(s, spaces, ins, t, Di, W);
   overlaps.push(...clearCutouts(spaces, ins, places, t, Di, W));
+  // Moved apart, a box may have left a no-box way's driver behind, or taken one in (#1689): it counts
+  // where it is now, and a box it isn't in any more keeps clear of its cutout.
+  let left = false;
+  for (const w of nobox) {
+    const was = spaces.find((sp) => sp.holds.includes(w.i)), now = boxAt(w);
+    if (was === now) continue;
+    if (was) {
+      was.holds = was.holds.filter((i) => i !== w.i);
+      was.net_l += w.disp_l;
+      left = true;
+    }
+    if (now) {
+      now.holds.push(w.i);
+      now.net_l -= w.disp_l;
+    }
+    for (const [way, by] of [[was?.way ?? main, -w.disp_l], [now?.way ?? main, w.disp_l]] as const) extraIn.set(way, (extraIn.get(way) ?? 0) + by);
+  }
+  if (left) overlaps.push(...clearCutouts(spaces, ins, places, t, Di, W).filter((o) => !overlaps.some((x) => x.upper === o.upper && x.lower === o.lower)));
+  coverShared(s, spaces, t);
   // A box made full depth and wall to wall for its volume is a section: it is sized as one below.
   for (const sp of spaces) {
     if (sp.shape !== "box" || !(sp.open.left && sp.open.right && sp.open.back)) continue;
+    // A box that stood on its board, or under it, keeps that board as its own: the section ends at its divider (#1688).
+    for (const side of ["top", "bottom"] as const) partFrom(spaces, sp, side, t, t);
     sp.shape = "section";
     sp.passage = null;
     delete sp.board;
@@ -637,7 +761,8 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
   // A section cuts the cabinet in two: the side away from the main space's driver is its way's (the
   // boxes standing there in it), so it reaches the cabinet's top (above the main driver) or the bottom.
   const mainY = places[main]!.y_cm * 10;
-  const m0 = ins[main]!;
+  const mainCuts = [main, ...ins[main]!.sharers].flatMap((j) => cutoutsOf(ins[j]!, places[j]!));
+  const mainReach = { y0: Math.min(...mainCuts.map((c) => c.y - c.r)), y1: Math.max(...mainCuts.map((c) => c.y + c.r)) };
   const Wi0 = W - 2 * t;
   // Sections stack from the cabinet's ends (#1190): the one nearest the top first, the next one under
   // its divider, so no section runs through another; the same from the bottom up.
@@ -661,12 +786,11 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
     sp.holds = sp.holds.filter((i) => ins[i]!.kind !== "nobox");
     const others = spaces.filter((x) => x !== sp && x.shape === "box" && !taken.has(x.way));
     const need = sp.gross_l * 1e6;
-    const driverTop = Math.min(...sp.centres.map((c) => c.y)) - w.cut / 2 - CHAMBER_CLEARANCE;
-    const driverLow = Math.max(...sp.centres.map((c) => c.y)) + w.cut / 2 + CHAMBER_CLEARANCE;
+    const driverTop = sp.reach.y0 - CHAMBER_CLEARANCE;
+    const driverLow = sp.reach.y1 + CHAMBER_CLEARANCE;
     // Its divider stays clear of the main space's driver (#1181): past it, that driver would sit in
     // this section's air with no box of its own.
-    const mainHalf = m0.view.drivers > 1 ? (places[main]!.spacing_cm * 10) / 2 : 0;
-    const hCap = above ? mainY - mainHalf - m0.cut / 2 - CHAMBER_CLEARANCE - t - top : bottom - t - (mainY + mainHalf + m0.cut / 2 + CHAMBER_CLEARANCE);
+    const hCap = above ? mainReach.y0 - CHAMBER_CLEARANCE - t - top : bottom - t - (mainReach.y1 + CHAMBER_CLEARANCE);
     // The divider's face inside the cabinet for a section h tall.
     const edge = (hh: number) => (above ? top + hh : bottom - hh);
     // The other boxes' heights, merged where they overlap or leave less than a board between them,
@@ -700,14 +824,15 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
     within = others.filter((x) => (above ? x.outer.y + x.outer.h <= top + h + 0.5 : x.outer.y >= bottom - h - 0.5));
     const oh = h + t;
     const oy = above ? top : bottom - oh;
-    const ins2 = { ...sp.inside, h: Math.round(h) };
+    // Wall to wall and front to back, whatever it was as a box (#1688).
+    const ins2 = { w: Wi0, h: Math.round(h), d: Di };
     const built = (Wi0 * h * Di) / 1e6;
-    const net = netOf(built, w.fixed_l + within.reduce((a, x) => a + x.takes_l, 0) + (extraIn.get(sp.way) ?? 0) + holdsOf(sp.way).reduce((a, j) => a + ins[j]!.disp_l, 0), w.brace);
+    const net = netOf(built, w.fixed_l + within.reduce((a, x) => a + x.takes_l, 0) + (extraIn.get(sp.way) ?? 0), w.brace);
     spaces[k] = {
       ...sp,
       inside: ins2,
-      outer: { ...sp.outer, y: Math.round(oy), h: Math.round(oh) },
-      open: { ...sp.open, top: above, bottom: !above },
+      outer: { x: t, y: Math.round(oy), w: Wi0, h: Math.round(oh), d: Di },
+      open: { left: true, right: true, back: true, top: above, bottom: !above },
       takes_l: (Wi0 * oh * Di) / 1e6,
       net_l: net,
       least_l: net > w.vb + 0.05 + 0.005 * w.vb ? Math.round(net * 10) / 10 : null,
@@ -734,7 +859,7 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
   const Wi = W - 2 * t;
   // As the volume calculator works it out: bracing a share of the whole inside, the boxes standing in it taken off.
   const gross = (Wi * (bottom - top) * Di) / 1e6;
-  const fixed = m.fixed_l + (extraIn.get(main) ?? 0) + holdsOf(main).reduce((a, j) => a + ins[j]!.disp_l, 0) + spaces.filter((sp) => !inSection.has(sp.way)).reduce((a, sp) => a + sp.takes_l, 0);
+  const fixed = m.fixed_l + (extraIn.get(main) ?? 0) + spaces.filter((sp) => !inSection.has(sp.way)).reduce((a, sp) => a + sp.takes_l, 0);
   const mainNet = netOf(gross, fixed, m.brace);
   const place = places[main]!;
   const half = m.view.drivers > 1 ? (place.spacing_cm * 10) / 2 : 0;
@@ -764,6 +889,7 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
     takes_l: 0,
     cutout_mm: m.cut,
     centres: (half ? [cy - half, cy + half] : [cy]).map((y) => ({ x: Math.round(place.x_cm * 10), y: Math.round(y) })),
+    reach: mainReach,
     passage: null,
     vents: [],
     panels: [],
@@ -1073,7 +1199,7 @@ export function ventsOf(s: AppState, sp: Space, t: number, around?: Pick<Cabinet
     const inner = row - 2 * HOLE_MARGIN;
     const holes = around.places.flatMap((p, i) => {
       const v = viewOf(s, i);
-      const r = (v.volume.driverCutout_mm > 0 ? v.volume.driverCutout_mm : cutoutFromSd(v.ts.sd_cm2 ?? 50)) / 2 + HOLE_MARGIN;
+      const r = wayCutoutMm(v.speaker.ways[i]?.role, v.volume.driverCutout_mm, v.ts.sd_cm2 ?? 50) / 2 + HOLE_MARGIN;
       const n = v.drivers > 1 ? (p.spacing_cm * 10) / 2 : 0;
       return (n ? [-n, n] : [0]).map((dy) => ({ x: p.x_cm * 10, y: p.y_cm * 10 + dy, r }));
     });

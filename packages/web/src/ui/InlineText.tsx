@@ -6,5 +6,6 @@ import type { InputHTMLAttributes } from "react";
  */
 export function InlineText(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { "aria-label": string }) {
   // A long name ends in … while not being edited; the whole name shows on hover.
-  return <input title={typeof props.value === "string" ? props.value : undefined} {...props} type="text" className={["ui-inline-text", props.className].filter(Boolean).join(" ")} />;
+  // `size`: about as wide as the name, for a browser without `field-sizing` (a card head's title, ui.css).
+  return <input title={typeof props.value === "string" ? props.value : undefined} size={typeof props.value === "string" ? Math.max(1, props.value.length) : undefined} {...props} type="text" className={["ui-inline-text", props.className].filter(Boolean).join(" ")} />;
 }

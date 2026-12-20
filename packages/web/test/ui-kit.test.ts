@@ -140,6 +140,23 @@ test("kit parts draw icons with <Icon>, never a text glyph (▾ ▼ × ‹ › �
   }
 });
 
+test("section spacing is the kit's alone: no screen stylesheet pads or spaces a section's body (#1725)", () => {
+  const kit = read("src/ui/ui.css");
+  assert.match(kit, /\.ui-section-body \{[^}]*padding: var\(--size-section-top\) var\(--space-4\) var\(--size-section-bottom\);/);
+  // A rule whose last part is the body, or that picks out the body's first or last child.
+  const BODY = /\.ui-section-body(?:[^\s>+~,{]*|\s*[>\s]\s*[^\s>+~,{]*:(?:first|last)-child[^\s>+~,{]*)\s*(?:,|$)/;
+  const spaces = (css: string) =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((m) => m[1]!.split(",").some((sel) => BODY.test(sel.trim())) && /(?:^|[;\s])(?:padding|margin)(?:-[a-z-]+)?\s*:/.test(m[2]!))
+      .map((m) => m[1]!.trim());
+  for (const f of globSync("src/**/*.css", { cwd: WEB })) if (f !== "src/ui/ui.css") assert.deepEqual(spaces(read(f)), [], f);
+  // The check catches what it is for, and leaves the grid and corner rules alone.
+  assert.equal(spaces(".sg-list .ui-section-body { padding-bottom: var(--space-6); }").length, 1);
+  assert.equal(spaces(".a, .sg-list .ui-section-body > :first-child { margin-top: 0; }").length, 1);
+  assert.equal(spaces(".sg-list .ui-section-body { display: grid; }").length, 0);
+  assert.equal(spaces(".ui-section-body .row { margin: 0; }").length, 0);
+});
+
 test("Split and InlineFields: ui.css's @container widths are tokens.json's `container` widths", () => {
   const t = JSON.parse(read("src/ui/tokens.json")) as { container: Record<string, number> };
   const css = read("src/ui/ui.css");

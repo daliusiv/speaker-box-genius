@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { askAi, askAiPrompt, build, contents, tabTitle, TITLE_MAX, GOATCOUNTER, markdown, parsePage, resolveExamples, topHeadings, withAskAi } from "./build.ts";
-import { allDriverPages, cardData, COMPACT, DEEP_MIN_GAIN_HZ, describe, designDriver, driverContent, driverSearchTitle, driverState, driverTitle, hubSizes, loadDb, mergeNotes, PAGE_MAX_L, prCandidate, PR_MAX_SD, PR_OTHERS, prsFor, typeLabel, SIZE_HUB_MIN, sizeLabel, sizePath, sizeSlug, withPr, type DriverPage } from "./drivers.ts";
+import { allDriverPages, cardData, COMPACT, DEEP_MIN_GAIN_HZ, describe, DRIVERS_STYLE, designDriver, driverContent, driverSearchTitle, driverState, driverTitle, hubSizes, loadDb, mergeNotes, PAGE_MAX_L, prCandidate, PR_MAX_SD, PR_OTHERS, prsFor, typeLabel, SIZE_HUB_MIN, sizeLabel, sizePath, sizeSlug, withPr, type DriverPage } from "./drivers.ts";
 import { chart } from "./chart.ts";
 import { markSvg } from "./mark.ts";
 import { cardSvg } from "./og.ts";
@@ -352,11 +352,18 @@ test("a driver page shows Max SPL only when the maker gives both Xmax and a powe
   assert.match(both, /<th>Max SPL at \d+ Hz<\/th>/);
   assert.match(both, /<figcaption>Maximum SPL at 1 m/);
   assert.match(both, /Maximum SPL is the loudest each box can play/);
+  assert.equal(both.match(/class="ch-wide"><svg class="chart" viewBox="0 0 686 300"/g)?.length, 5, "every chart (three of the boxes, two from the datasheet) is drawn at the page's width");
+  assert.equal(both.match(/<figure>/g)?.length, 5);
+  assert.match(DRIVERS_STYLE, /\.charts\.rows\{grid-template-columns:minmax\(0,1fr\)\}/, "one chart a row");
+  assert.match(DRIVERS_STYLE, /\n\.ch-narrow\{display:none\}\n@media \(max-width:591\.98px\)\{\.ch-wide\{display:none\}\.ch-narrow\{display:block\}\}/, "one of each chart's two drawings shows");
+  assert.match(DRIVERS_STYLE, /\n\.ts td:first-child\{width:12rem\}/, "values start at the same place in both tables");
+  assert.match(DRIVERS_STYLE, /@media \(max-width:600px\)\{.*#mechanical~\.table \.ts\{table-layout:fixed\}#mechanical~\.table \.ts td\.n\{white-space:normal;overflow-wrap:anywhere\}\}/, "on phones a long value wraps instead of moving the column");
+  assert.doesNotMatch(DRIVERS_STYLE, /\.ts\{width:auto/, "the Parameters and Mechanical tables fill their card");
   const flags = [{ code: "xmax-high" as const, message: "Xmax is very large." }];
   for (const [what, html] of [["no Xmax", page({ xmax_mm: undefined })], ["no power rating", page({ pe_w: undefined })], ["neither", page({ xmax_mm: undefined, pe_w: undefined })], ["a doubted Xmax, no power rating", page({ pe_w: undefined }, flags)]] as const) {
     assert.doesNotMatch(html, /max(imum)? spl/i, what);
     assert.match(html, /<th>F3<\/th><\/tr>/, `${what}: F3 is the last column`);
-    assert.match(html, /<div class="charts one"><figure>.*?<figcaption>Response/s, `${what}: the response chart stays, at its usual size`);
+    assert.match(html, /<div class="charts rows"><figure><div class="ch-wide"><svg class="chart" viewBox="0 0 686 300".*?<div class="ch-narrow"><svg class="chart" viewBox="0 0 340 220".*?<figcaption>Response/s, `${what}: the response chart stays, at the page's width`);
     assert.match(html, /Below the tuning a ported/, `${what}: the filter advice stays`);
   }
 });
@@ -464,12 +471,14 @@ test("every guide has its own share card: an image or a chart, never the site's"
 });
 
 test("the app at /app/: out of search (noindex, its own canonical), and its links go to built pages", async () => {
-  const { paths } = await built();
+  const { out, paths } = await built();
   const index = readFileSync(new URL("../packages/web/app/index.html", import.meta.url), "utf8");
   assert.match(index, /<meta name="robots" content="noindex, follow" \/>/);
   assert.match(index, /<link rel="canonical" href="https:\/\/speakerboxgenius.com\/app\/" \/>/);
   assert.doesNotMatch(index, /application\/ld\+json/, "the landing page carries the structured data");
   assert.ok(!paths.includes("/app/"), "the app isn't a site page");
+  assert.match(readFileSync(join(out, "test/project/index.html"), "utf8"), /location\.replace\("\/app\/\?internal=1#z=/);
+  assert.ok(!paths.includes("/test/project/"), "the stress-test project isn't listed");
   // The loading text (read by crawlers without JavaScript) and the app's footer link to site pages.
   const app = readFileSync(new URL("../packages/web/src/AppFooter.tsx", import.meta.url), "utf8");
   const links = [...`${index}\n${app}`.matchAll(/href="(\/[a-z0-9/-]*)"/g)].map((m) => m[1]!).filter((h) => h !== "/");
@@ -1031,6 +1040,12 @@ test("driver pages: scored substitutes before the brand's other drivers, no risk
       continue;
     }
     withTable++;
+    // An infinite baffle has no volume or tuning to quote (#1771).
+    assert.doesNotMatch(page.replace(/href="[^"]*"/g, ""), /NaN/, path); // share links are base64
+    // Max SPL only where this driver and the substitute both publish a power rating (#1697).
+    const quoted = [...subs.matchAll(/<tr class="main"><td><a href="\/drivers\/([^"]+)\/">.*?<\/tr>/g)].filter((m) => / dB /.test(m[0])).map((m) => m[1]!);
+    for (const q of quoted) assert.ok(me.rec.ts.pe_w && byId.get(q)!.rec.ts.pe_w, `${path} quotes a Max SPL for ${q}`);
+    if (!me.rec.ts.pe_w) assert.doesNotMatch(subs, /Max SPL|louder|quieter|plays as loud/, path);
     const rows = [...subs.matchAll(/<tr class="main"><td><a href="\/drivers\/([^"]+)\/">/g)].map((m) => m[1]!);
     assert.ok(rows.length >= 1 && rows.length <= 10, path);
     assert.ok(!rows.includes(id), `${path} lists itself`);
@@ -1430,7 +1445,18 @@ test("site header: the section links fold into a Menu on phones (#315), current 
   const html = readFileSync(join(out, "guides/index.html"), "utf8");
   assert.match(html, /<details class="nav-menu"><summary aria-label="Menu">/);
   assert.match(html, /<div class="nav-menu-list"><a href="\/drivers\/">Drivers<\/a><a href="\/guides\/" aria-current="page">Guides<\/a>/);
-  assert.match(html, /@media \(max-width:640px\)\{\.nav>a:not\(\.button\)\{display:none\}\.nav-menu\{display:block\}\}/);
+  assert.match(html, /@media \(max-width:800px\)\{\.nav>a:not\(\.button\)\{display:none\}\.nav-menu\{display:block\}\}/);
+});
+
+test("home page header: no wider than the screen once Open the app shows (measured in e2e/landing-width.spec.ts)", async () => {
+  const { out } = await built();
+  const html = readFileSync(join(out, "index.html"), "utf8");
+  // On phones the site's name gives its place to the button; six section links need 940 px beside both.
+  assert.match(html, /@media \(max-width:520px\)\{\.top:not\(:has\(\.button\.shown\)\) \.brand span\{display:inline\}\}/);
+  assert.match(html, /@media \(max-width:940px\)\{\.nav>a:not\(\.button\)\{display:none\}\.nav-menu\{display:block\}\}/);
+  // A long word in a validation tile may break on the narrowest phones only: at 360 px and up it fits.
+  assert.match(html, /@media \(max-width:340px\)\{\.lp-tile\{min-width:0;overflow-wrap:break-word\}\}/);
+  assert.equal(html.match(/\.lp-tile\{min-width:0/g)?.length, 1);
 });
 
 test("page titles: about 60 characters, the site's name only when it fits (#1383)", async () => {

@@ -44,7 +44,8 @@ type Rule = (typeof RULES)[number];
 
 /** Rules broken today, with how many of the default matrix's cases break them (#1190 lists each with its fix). */
 const KNOWN: Partial<Record<Rule, number>> = {
-  // A forced main space with a box either side: the neck between them (one case).
+  // #1231: a subwoofer forced to a box in a 12 mm cabinet, its box 65 cm over the woofer's (Checks says that overlap);
+  // the neck the two leave together has no row of its own. Main breaks it too with the cabinet 1.1 cm taller, as #1693 makes it.
   "air-neck": 1,
 };
 

@@ -41,7 +41,7 @@ import {
   lowPassResponse,
 } from "@sbg/engine";
 import { dspFiltersFor } from "./dspExport.ts";
-import { actingFactor, baffleGeometry, builtVbOf, driverInputOf, dvcFactors, enclosureOf, enclosureOptsOf, lossesFor, simOptionsOf, solveDriver } from "./sim.ts";
+import { actingFactor, baffleGeometry, builtVbOf, driverInputOf, dvcFactors, enclosureOf, enclosureOptsOf, heatedCoilOpts, lossesFor, peakFloorOf, simOptionsOf, solveDriver } from "./sim.ts";
 import { allWays, canonical, speakerDesign, wayName, type WayRole, type WayXo } from "./speaker.ts";
 import { placements, type Placement } from "./placement.ts";
 
@@ -292,16 +292,28 @@ export function simulateSpeaker(s0: AppState, opts: SpeakerSimOptions): SpeakerR
     let ph: number[];
     let zBank: Complex[] | null = null;
     let sim: ReturnType<typeof simulatedFrd> | null = null;
+    // The same with the coil heated by the drive (#1662): what the heat changes is added to the way's
+    // level and impedance, whether they are simulated or from a file (files are measured cold).
+    let hot: ReturnType<typeof simulatedFrd> | null = null;
+    let horn = false;
     if (canSim) {
       const hostIdx = x.sharesBoxWith ? xo.findIndex((w) => w.id === x.sharesBoxWith) : -1;
       const boxView = hostIdx >= 0 ? views[hostIdx]! : v;
       const d = speakerDesign(boxView, hostIdx >= 0 ? xo[hostIdx]!.inSpeaker : x.inSpeaker);
       if (d) {
+        horn = d.kind === "line" && (d.end === "horn" || d.end === "tapped");
         const vb = builtVbOf(boxView, d) * actingFactor(boxView, d);
         try {
-          sim = simulatedFrd(driverInputOf(v, solved[i]!), shareOf(enclosureOf(d, vb, lossesFor(boxView, d), boxView.volume.wall_mm, boxView.volume, enclosureOptsOf(boxView)), shares[i]!), simOptionsOf(v, true), null, "asSet");
+          const drv = driverInputOf(v, solved[i]!);
+          const box = shareOf(enclosureOf(d, vb, lossesFor(boxView, d), boxView.volume.wall_mm, boxView.volume, enclosureOptsOf(boxView)), shares[i]!);
+          const { eq } = dspFiltersFor(v, speakerDesign(v, x.inSpeaker)?.id ?? "");
+          const simOpts = simOptionsOf(v, true);
+          sim = simulatedFrd(drv, box, simOpts, null, "asSet");
+          const heat = heatedCoilOpts(v, drv, box, eq, 10 ** (x.level_db / 20));
+          if (heat.coilTemp_C !== undefined) hot = simulatedFrd(drv, box, { ...simOpts, ...heat }, null, "asSet");
         } catch {
           sim = null;
+          hot = null;
         }
       }
     }
@@ -312,7 +324,7 @@ export function simulateSpeaker(s0: AppState, opts: SpeakerSimOptions): SpeakerR
       base.spliceHz = splice;
       if (frd) {
         const sheet = toHalfSpace({ f: frd.f, db: frd.v, ...(frd.phase ? { phaseDeg: frd.phase } : {}) }, measuredOnOf(x.source.measuredOn), sdHere);
-        const j = spliceSource({ sim: { f, db: sim.response.v, phaseDeg: sim.response.phase }, sheet, spliceHz: splice });
+        const j = spliceSource({ sim: { f, db: sim.response.v, phaseDeg: sim.response.phase }, sheet, spliceHz: splice, simPhase: !horn });
         db = j.db;
         ph = j.phaseDeg;
       } else {
@@ -354,6 +366,19 @@ export function simulateSpeaker(s0: AppState, opts: SpeakerSimOptions): SpeakerR
       const r = v.ts.re ?? 6;
       zBank = f.map(() => ({ re: parallel ? r / n : r * n, im: 0 }));
       base.problem = "No impedance (load the ZMA): the network is worked out into a plain resistor.";
+    }
+
+    if (sim && hot) {
+      const zOf = (r: NonNullable<typeof sim>, k: number) => scale(polar(0, r.impedance.phase![k]!), r.impedance.v[k]!);
+      const zHot = zBank.map((z, k) => {
+        const a = zOf(sim!, k), b = zOf(hot!, k);
+        return { re: z.re + b.re - a.re, im: z.im + b.im - a.im };
+      });
+      // At the same volts the sound follows the current: the cold impedance over the hot one.
+      const lost = zBank.map((z, k) => mul(z, inv(zHot[k]!)));
+      db = db.map((y, k) => y + 20 * Math.log10(Math.hypot(lost[k]!.re, lost[k]!.im)));
+      ph = ph.map((y, k) => y + deg(Math.atan2(lost[k]!.im, lost[k]!.re)));
+      zBank = zHot;
     }
 
     // 2. On the speaker's baffle (unless the file was measured on this speaker).
@@ -591,7 +616,7 @@ export function excursionPeakText(name: string, ratio: number, hz: number, netwo
     : `${head} (the resistance in line, such as coil DCR, raises the driver's Qts). Coils with a lower DCR calm it.`;
 }
 
-export function wayExcursions(s0: AppState): { id: string; f: Float64Array; pctXmax: Float64Array | null; peak: { hz: number; ratio: number } | null; xmax_mm: number }[] {
+export function wayExcursions(s0: AppState): { id: string; f: Float64Array; pctXmax: Float64Array | null; peak: { hz: number; ratio: number } | null; xmax_mm: number; peakFrom?: number }[] {
   const s = canonical(s0);
   const xo = s.speaker.ways ?? [];
   const shares = sharedBoxShares(s);
@@ -612,10 +637,10 @@ export function wayExcursions(s0: AppState): { id: string; f: Float64Array; pctX
       const box = shareOf(enclosureOf(d, vb, lossesFor(boxView, d), boxView.volume.wall_mm, boxView.volume, enclosureOptsOf(boxView)), shares[i]!);
       // The way's EQ in front of the amplifier, as System's response has it (inputFilter).
       const { eq } = dspFiltersFor(v, speakerDesign(v, x.inSpeaker)?.id ?? "");
-      const base = { ...simOptionsOf(v), fMin: 10, fMax: 20000, points: 400, powerBreakdown: false, passive: null, eq };
-      const withNet = simulate(drv, box, { ...base, network: parts.length ? ladderTwoPort(parts) : null });
       // The way's level trim scales its drive (the model is linear), as it does its response.
       const trim = 10 ** (x.level_db / 20);
+      const base = { ...simOptionsOf(v), ...heatedCoilOpts(v, drv, box, eq, trim), fMin: 10, fMax: 20000, points: 400, powerBreakdown: false, passive: null, eq };
+      const withNet = simulate(drv, box, { ...base, network: parts.length ? ladderTwoPort(parts) : null });
       const pct = withNet.excursionMm.map((mm) => (100 * mm * trim) / xmax);
       let peak: { hz: number; ratio: number } | null = null;
       if (parts.length) {
@@ -630,7 +655,7 @@ export function wayExcursions(s0: AppState): { id: string; f: Float64Array; pctX
         const p = excursionPeak(withNet.freq, withNet.excursionMm, alone.excursionMm, xmax);
         peak = p ? { hz: p.hz, ratio: p.ratio } : null;
       }
-      return { id: x.id, f: withNet.freq, pctXmax: pct, peak, xmax_mm: xmax };
+      return { id: x.id, f: withNet.freq, pctXmax: pct, peak, xmax_mm: xmax, peakFrom: peakFloorOf(withNet, v.highPass.on) };
     } catch {
       return empty;
     }

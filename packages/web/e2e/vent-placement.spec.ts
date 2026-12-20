@@ -73,6 +73,13 @@ test("Boxes › Position for the box in the speaker: placed in Build, with Furth
   if (!(await card.getByText("Placed in Build").isVisible())) await card.getByText(/^Port$/).first().click();
   await expect(card.getByRole("button", { name: "Back · 57 cm farther ›" })).toBeVisible();
   await expect(card.getByText("Placed in Build")).toBeVisible();
+  // It starts where the rows' labels do (#1725 item 20).
+  const left = (el: Element) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return r.getBoundingClientRect().left;
+  };
+  expect(Math.abs((await card.getByRole("button", { name: "Further away by…" }).evaluate(left)) - (await card.locator(".ui-value-row", { hasText: "Position" }).first().evaluate(left)))).toBeLessThanOrEqual(1);
   await card.getByRole("button", { name: "Further away by…" }).click();
   await expect(card.getByRole("button", { name: "Use the placement" })).toBeVisible();
   await card.getByRole("button", { name: "Back · 57 cm farther ›" }).click();

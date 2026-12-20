@@ -40,6 +40,10 @@ export function chart(o: {
   xScale?: "log" | "linear";
   /** Labelled vertical lines, e.g. the driver's Fs. */
   markers?: { x: number; label: string }[];
+  /** A labelled dashed level across the chart that the curves shouldn't pass, e.g. the driver's Xmax. */
+  limit?: { y: number; label: string };
+  /** Words on the chart at a point, moved off it by `dx` and `dy` px: a dot's value, a curve's name. */
+  notes?: { x: number; y: number; label: string; dx?: number; dy?: number; anchor?: "start" | "middle" | "end"; color?: string }[];
   /** Drawing width: the width the chart shows at, so its 12–13 px text stays that size (two-up charts: 340). */
   width?: number;
   height?: number;
@@ -97,7 +101,9 @@ export function chart(o: {
     .join("");
 
   const marks = (o.markers ?? []).map((m) => `<line class="mk" x1="${r1(x(m.x))}" x2="${r1(x(m.x))}" y1="${PAD.t}" y2="${H - PAD.b}"/><text class="mk" x="${r1(x(m.x) + 4)}" y="${H - PAD.b - 6}">${esc(m.label)}</text>`).join("");
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}"><g class="grid">${grid}</g><g class="ax">${labels}<text x="${PAD.l}" y="${PAD.t - 2}" class="unit">${esc(o.unit)}</text></g>${body}${marks}</svg>`;
+  const limit = o.limit ? `<path class="lim" d="M${PAD.l} ${r1(y(o.limit.y))}H${W - PAD.r}"/><text class="lim" x="${W - PAD.r - 4}" y="${r1(y(o.limit.y) - 7)}" text-anchor="end">${esc(o.limit.label)}</text>` : "";
+  const notes = (o.notes ?? []).map((m) => `<text class="nt" x="${r1(x(m.x) + (m.dx ?? 0))}" y="${r1(y(m.y) + (m.dy ?? 0))}" text-anchor="${m.anchor ?? "middle"}"${m.color ? ` style="fill:${m.color}"` : ""}>${esc(m.label)}</text>`).join("");
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}"><g class="grid">${grid}</g><g class="ax">${labels}<text x="${PAD.l}" y="${PAD.t - 2}" class="unit">${esc(o.unit)}</text></g>${body}${marks}${limit}${notes}</svg>`;
 }
 
 
@@ -109,6 +115,9 @@ export const CHART_STYLE = `
 .chart .ref{fill:none;stroke:#d3d8e2;stroke-opacity:.5;stroke-width:6;stroke-linejoin:round;stroke-linecap:round}
 .chart line.mk{stroke:#8e96aa;stroke-width:1;stroke-dasharray:3 3}
 .chart text.mk{fill:#8e96aa;font:12px system-ui,sans-serif}
+.chart path.lim{stroke:#f87171;stroke-width:1.8;stroke-dasharray:6 4}
+.chart text.lim{fill:#fca5a5;font:13px system-ui,sans-serif}
+.chart text.nt{fill:var(--fg);font:13px system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 .chart .pt{fill:#dce3ec;stroke:#0c0f14;stroke-width:1.5}
 .charts{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr))}
 .charts figure{margin:0;padding:.5rem .5rem .3rem;border:1px solid var(--border);border-radius:.7rem;background:var(--card)}

@@ -8,10 +8,11 @@ import type { jsPDF } from "jspdf";
 
 export type Rgb = readonly [number, number, number];
 
-/** One thing to draw, in CSS px from the top-left of the column. Text `y` is its baseline. */
+/** One thing to draw, in CSS px from the top-left of the column. Text `y` is its baseline, `w` its width on the screen. */
 export type PdfItem =
-  | { kind: "text"; x: number; y: number; top: number; bottom: number; text: string; size: number; bold: boolean; color: Rgb }
-  | { kind: "line"; x1: number; y1: number; x2: number; y2: number; width: number; color: Rgb }
+  | { kind: "text"; x: number; y: number; top: number; bottom: number; text: string; size: number; bold: boolean; color: Rgb; w?: number }
+  /** `end`: a box's bottom edge, drawn on the page its box ends on when it falls on a page end. */
+  | { kind: "line"; x1: number; y1: number; x2: number; y2: number; width: number; color: Rgb; end?: boolean }
   | { kind: "svg"; x: number; y: number; w: number; h: number; el: Element }
   | { kind: "image"; x: number; y: number; w: number; h: number; data: string };
 
@@ -87,6 +88,13 @@ export async function drawPdf(
     for (const it of items) {
       if (it.kind === "line") {
         // Clipped to the page, so a cell border going over a page end is drawn on both.
+        if (it.end && it.y1 === it.y2) {
+          if (!(it.y1 > a + 0.5 && it.y1 <= b + 0.5)) continue;
+          doc.setDrawColor(...it.color);
+          doc.setLineWidth(mm(it.width));
+          doc.line(m + mm(it.x1), Y(Math.min(it.y1, b)), m + mm(it.x2), Y(Math.min(it.y1, b)));
+          continue;
+        }
         const y1 = Math.max(Math.min(it.y1, it.y2), a);
         const y2 = Math.min(Math.max(it.y1, it.y2), b);
         if (y2 < y1 || (it.y1 === it.y2 && !on(it.y1))) continue;
@@ -98,7 +106,11 @@ export async function drawPdf(
         doc.setFont(family, it.bold ? "bold" : "normal");
         doc.setFontSize(it.size * 0.75);
         doc.setTextColor(...it.color);
-        doc.text(glyphs(it.text), m + mm(it.x), Y(it.y), { baseline: "alphabetic" });
+        // Some characters (²) are wider in the PDF's font than on the screen: the run is closed up to its
+        // width there, so it doesn't run into the text after it (#1664).
+        const str = glyphs(it.text);
+        const over = it.w === undefined ? 0 : doc.getTextWidth(str) - mm(it.w);
+        doc.text(str, m + mm(it.x), Y(it.y), { baseline: "alphabetic", ...(over > mm(0.5) ? { charSpace: -over / str.length } : {}) });
       } else if (it.kind === "svg") {
         if (on(it.y) && svg) await svg(it.el, m + mm(it.x), Y(it.y), mm(it.w), mm(it.h));
       } else if (on(it.y)) {

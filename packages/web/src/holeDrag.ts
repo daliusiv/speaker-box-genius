@@ -13,6 +13,8 @@ export const half = (x: number) => Math.round(x * 2) / 2;
 /**
  * Drag a hole row of the lowest way's (or a 1-way) box across the face it's cut in: the row's
  * centre moves with the pointer, in the face's own frame (the drawing's axes: right and down).
+ * A port is drawn as an outline, so the drawings give it `pointerEvents="all"` while it can be dragged:
+ * a press in its middle takes hold of it too (#1820).
  * `onVent` gets a start, then holds at most every 150 ms (one undo step per drag).
  */
 export function useHoleDrag(svg: RefObject<SVGSVGElement | null>, project: AppState, wall: VentWall | "side", onVent: ((patch: VentPatch, way: number, gesture: "start" | "hold") => void) | undefined) {

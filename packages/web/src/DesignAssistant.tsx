@@ -8,6 +8,7 @@ import {
   BANDPASS_USES,
   LINE_USES,
   evaluateDriver,
+  firstPassGoal,
   encodeShared,
   encodeSharedShort,
   goalFor,
@@ -277,6 +278,8 @@ export function DesignAssistant(props: {
     // Lines and bandpass boxes found in the second pass: held back (the list doesn't jump
     // under your finger) until it ends, or until you ask to see them.
     const extra: AssistantResult[] = [];
+    // Ported boxes nobody asked for: worked out to pick the drivers for PR boxes, never listed (#1704).
+    const unlisted: AssistantResult[] = [];
     let stopWorker: (() => void) | null = null;
     const finish = (wasStopped = false) => {
       live = false;
@@ -327,7 +330,7 @@ export function DesignAssistant(props: {
           while (performance.now() - t0 < 30 && i < cands.length) {
             const row = cands[i++]!;
             const d = loadedRef.current.get(row.id);
-            if (d) out.push(...evaluateDriver(props.base, row, d, goal));
+            if (d) for (const r of evaluateDriver(props.base, row, d, firstPass)) (goal.boxes.includes(r.box) ? out : unlisted).push(r);
           }
         } catch (e) {
           live = false;
@@ -349,6 +352,7 @@ export function DesignAssistant(props: {
       const wantLines = goal.boxes.includes("line") && LINE_USES.includes(goal.use);
       const wantBandpass = goal.boxes.includes("bandpass") && BANDPASS_USES.includes(goal.use);
       const wantPr = goal.boxes.includes("pr") && !!props.db && props.db.passiveRadiators.length > 0;
+      const firstPass = wantPr ? firstPassGoal(goal) : goal;
       const startLines = async () => {
         setResults([...out]);
         // The database's passive radiators (one brand file each, cached), for the PR boxes.
@@ -360,7 +364,7 @@ export function DesignAssistant(props: {
         }
         // Shortlists under every order-only sort, so switching the sort never loses a design (#1108).
         const picked: { row: IndexRow; stage: "lines" | "bandpass" | "pr" }[] = [
-          ...(prs.length ? shortlistAllOrders(out, goal, (ranked) => prShortlist(ranked, cands)).map((row) => ({ row, stage: "pr" as const })) : []),
+          ...(prs.length ? shortlistAllOrders([...out, ...unlisted], goal, (ranked) => prShortlist(ranked, cands)).map((row) => ({ row, stage: "pr" as const })) : []),
           ...(wantBandpass ? shortlistAllOrders(out, goal, (ranked) => bandpassShortlist(ranked, cands)).map((row) => ({ row, stage: "bandpass" as const })) : []),
           ...(wantLines ? shortlistAllOrders(out, goal, (ranked) => lineShortlist(ranked, cands)).map((row) => ({ row, stage: "lines" as const })) : []),
         ];
@@ -449,7 +453,7 @@ export function DesignAssistant(props: {
   return (
     <dialog
       ref={dlg}
-      className="library assistant"
+      className={`library assistant${launch ? " lib-framed" : ""}`}
       data-ph-capture-attribute-ui_area="assistant"
       aria-label={launch ? "Start a new project" : "Design assistant"}
       // The native close event also follows our own closing (props.open false): only Escape counts here.
@@ -465,7 +469,7 @@ export function DesignAssistant(props: {
     >
       {/* Focus lands on the dialog itself, not its close button (which then looked selected). */}
       <div className="lib-inner" tabIndex={-1} autoFocus>
-        <header className="assist-head">
+        <header className={launch ? "ui-sheet-head" : undefined}>
           {/* The first screen many people see: the app's name and logo, as in its header. */}
           <div className="assist-brand">
             <Logo className="logo" />
@@ -474,7 +478,9 @@ export function DesignAssistant(props: {
               <h2>{launch ? "Start a new project" : "Design assistant"}</h2>
             </div>
           </div>
-          <Button variant="ghost" icon="close" label="Close" onClick={close} />
+          <span className="ui-sheet-actions">
+            <Button variant="ghost" icon="close" label="Close" onClick={close} />
+          </span>
         </header>
         {!launch && (
           <ol className="assist-steps" aria-label="Steps">

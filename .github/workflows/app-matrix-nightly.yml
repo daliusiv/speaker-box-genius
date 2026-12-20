@@ -61,7 +61,7 @@ jobs:
             packages/web/test/appMatrix.test.ts 2>&1 | tee designs.log
 
       # T2 (#1607): 5–20 seeded user actions from every sixth generated case, the same sample and
-      # drivers as above (~333 sequences at 2000).
+      # drivers as above (about 365 sequences at 2000, the ~211 fixed base cases included).
       - name: Action sequences, from the same designs
         id: sequences
         continue-on-error: true

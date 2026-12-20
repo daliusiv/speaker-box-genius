@@ -21,6 +21,7 @@
 // Reverse run: the base's copy of each changed existing test file is also run on the head. A test
 // of it that fails there (while the head's own copy keeps the name), or a file with fewer asserts
 // than on base, is listed under "Loosened?": the head may have weakened a test to pass.
+// A test whose head copy fails in that run too can't run under these hooks, so it isn't listed.
 // Exit code: 0 when at least one new or changed test fails on base for a reason other than missing
 // code or a time limit (or when no test file changed), 1 when none does, 2 on a setup error.
 import { execFileSync, spawn } from "node:child_process";
@@ -159,12 +160,15 @@ export interface Loosened {
 /**
  * The reverse run's findings: tests of the base's copy that fail on the head (an assertion or an
  * error, not missing code) and that the head's copy still has by name, and files whose assert count fell.
+ * `headRun`: the head's own copy in the same run. A test that fails there too fails for another reason
+ * than its wording (it can't run under proof's hooks), so it isn't listed.
  */
-export function loosened(reverse: Result[], files: { file: string; base: string; head: string }[]): Loosened[] {
+export function loosened(reverse: Result[], files: { file: string; base: string; head: string }[], headRun: Result[] = []): Loosened[] {
   const out: Loosened[] = [];
   for (const f of files) {
     for (const r of reverse) {
       if (r.file !== f.file || !proves(r) || r.wholeFile || isNewTest(r.name, f.head)) continue;
+      if (headRun.some((h) => h.file === r.file && h.name === r.name && h.onBase === "fail")) continue;
       out.push({ file: f.file, name: r.name, detail: `the base's version fails on the head: ${r.detail}` });
     }
     const [b, h] = [assertCount(f.base), assertCount(f.head)];
@@ -335,11 +339,12 @@ async function reverseRun(
       written.push(to);
     }
     console.error(`[proof] Reverse run: the base's copy of ${pairs.length} changed test file(s) on the head.`);
-    const { lines } = await run(dir, pairs.map((p) => reverseName(p.file)), timeoutS);
+    const { lines } = await run(dir, pairs.flatMap((p) => [reverseName(p.file), p.file]), timeoutS);
     // Results name the copies: map them back to the test files they stand for.
     const { results } = collect(lines, dir, () => undefined);
-    const back = results.map((r) => ({ ...r, file: r.file.replace(/\.proof-base\.test\.ts$/, ".test.ts") }));
-    return loosened(back, pairs);
+    const copy = /\.proof-base\.test\.ts$/;
+    const back = results.filter((r) => copy.test(r.file)).map((r) => ({ ...r, file: r.file.replace(copy, ".test.ts") }));
+    return loosened(back, pairs, results.filter((r) => !copy.test(r.file)));
   } finally {
     for (const f of written) rmSync(f, { force: true });
     if (head) {

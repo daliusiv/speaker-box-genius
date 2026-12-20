@@ -10,7 +10,8 @@ import { cabinetStep, setBuiltAs } from "../../src/cabinet.ts";
 import { newWayFields } from "../../src/newWayFields.ts";
 import { sizeAllForDriver } from "../../src/presets.ts";
 import { canonical, setRole, setWayXo, viewOf, type WayRole } from "../../src/speaker.ts";
-import { DEFAULT_STATE, newDesign, type AppState, type DesignKind, type DesignState } from "../../src/state.ts";
+import { newDesignFor } from "../../src/newLine.ts";
+import { DEFAULT_STATE, type AppState, type DesignKind, type DesignState } from "../../src/state.ts";
 import { addSpeakerFile } from "../../src/speaker.ts";
 import { withDbCurves } from "../../src/dbCurves.ts";
 import { PRESETS, type PresetId } from "../../src/crossoverPreset.ts";
@@ -437,7 +438,7 @@ function withKind(s: AppState, k: number, kind: DesignKind, order?: "4" | "6s" |
   let designs = view.designs;
   let d = designs.find((x) => x.kind === kind);
   if (!d) {
-    d = newDesign(kind, designs);
+    d = newDesignFor(view, kind);
     if (d.kind === "bandpass" && order) d = { ...d, order } as DesignState;
     designs = [...designs, d];
   } else if (d.kind === "bandpass" && order) {

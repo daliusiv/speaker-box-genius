@@ -4,7 +4,8 @@ name: Merge data-only changes from public
 # merged on the public repo, mostly driver submissions from the website form. When every file it
 # changes is under drivers/ or passive-radiators/ and all its checks are green, this merges it, so
 # the next public sync isn't held up waiting for a person. Anything else in it (code, docs,
-# workflows) or any check that isn't green leaves it for a person, with a line in the run summary.
+# workflows), any check that isn't green, a deleted or renamed file, or a T/S value that moves more
+# than 15 % (scripts/public-data.ts) leaves it for a person, with a line in the run summary.
 # Runs after each of the PR's workflows finishes; the last one to finish does the merge.
 
 on:
@@ -28,6 +29,15 @@ jobs:
     if: ${{ github.event.repository.private == true && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == 'sync/from-public') }}
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     steps:
+      # Main's own copy of the check, never the PR's.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
       - name: Merge when data-only and green
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,6 +66,14 @@ jobs:
           if [ -n "$bad" ]; then
             say "#$number: a check failed, so it waits for a person:"
             echo "$bad" | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Nothing lost and no T/S value moved far: the same limits as for our own data PRs.
+          odd=$(node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/public-data.ts "$number" "$sha")
+          if [ -n "$odd" ]; then
+            say "#$number deletes or renames a file, or moves a T/S value by more than 15 %, so it waits for a person:"
+            echo "$odd" | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 

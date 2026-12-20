@@ -2,7 +2,8 @@
 import { builtVbOf } from "./sim.ts";
 import { speakerDesign, type WayRole } from "./speaker.ts";
 import type { AppState } from "./state.ts";
-import { fmtQ, type UnitSystem } from "./units.ts";
+import { roundVb_l } from "./presets.ts";
+import { fmtVb, type UnitSystem } from "./units.ts";
 
 export const WAY_COLOR: Record<WayRole, string> = {
   subwoofer: "#a98bd0",
@@ -37,7 +38,7 @@ export function boxSummary(w: AppState, inSpeaker?: string | null, sharesWith?: 
   if (sharesWith) return `in the ${sharesWith}'s box`;
   const d = speakerDesign(w, inSpeaker);
   if (!d || d.kind === "ib") return "no box";
-  const vol = (l: number) => (units === "metric" ? `${Math.round(l * 10) / 10} L` : fmtQ(l, "vol", units));
+  const vol = (l: number) => (units === "metric" ? `${roundVb_l(l)} L` : fmtVb(l, units));
   if (chamber) return `chamber ${vol(d.vb_l)}`;
   // The volume as built: a cabinet sized in Build, not the box's own field (they part when the cabinet changes).
   return `${d.name} ${vol(builtVbOf(w, d))}`;

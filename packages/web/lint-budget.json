@@ -1,8 +1,8 @@
 {
   "$comment": "The UI freeze (test/ui-kit.test.ts): styles.css size, stylesheets defining a reserved class (.hint, .row, .secondary, .link, .chip), screen stylesheets' text and margin declarations (placement only, #942), migrated files' styles.css class names (a new screen takes its look from src/ui/ and puts its placement classes in its own linted stylesheet), exempt files' raw form elements and inline styles, and the surfaces the layout check skips. No number may rise and the unchecked list may not grow; when one falls, run pnpm ui:budget --write. Measured by scripts/uiBudget.ts.",
   "stylesCss": {
-    "lines": 3484,
-    "rules": 573
+    "lines": 3465,
+    "rules": 570
   },
   "legacy": {},
   "reservedClasses": {
@@ -48,7 +48,7 @@
     "src/DesignAssistant.tsx": 4,
     "src/Designs.tsx": 15,
     "src/DirectivityCard.tsx": 17,
-    "src/DriverCard.tsx": 5,
+    "src/DriverCard.tsx": 4,
     "src/DspExport.tsx": 1,
     "src/Eq.tsx": 3,
     "src/Library.tsx": 16,

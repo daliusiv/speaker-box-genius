@@ -8,7 +8,7 @@ test("#904: the side panel starts at its top on a new view, not at the last one'
   test.skip(info.project.name === "phone");
   await start(page);
   await page.getByRole("tab", { name: /^\s*Boxes/ }).locator("visible=true").first().click();
-  const panel = page.locator("aside.panel");
+  const panel = page.locator(".layout > .panel");
   await panel.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
   expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   await openSystem(page);

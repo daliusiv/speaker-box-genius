@@ -126,6 +126,9 @@ function rawDesign(spec: DesignSpec, i: number, pr: { name: string; params: obje
  */
 const OWN_KEYS = new Set(["power", "drive", "id", "on", "params", "prId", "prName", "extra", "name"]);
 
+/** Sections with a switch the request sets itself, so theirs is checked like any other field (#1728). */
+const SWITCHED = new Set(["highPass", "lowPass", "baffle"]);
+
 const same = (a: unknown, b: unknown) =>
   typeof a === "number" && typeof b === "number" ? a === b || Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b)) : a === b;
 
@@ -140,7 +143,7 @@ export function unusedFields(raw: Record<string, unknown>, built: object): strin
     if (Array.isArray(asked)) return;
     if (asked !== null && typeof asked === "object") {
       for (const [k, v] of Object.entries(asked as Record<string, unknown>)) {
-        if (v === undefined || OWN_KEYS.has(k)) continue;
+        if (v === undefined || (OWN_KEYS.has(k) && !(k === "on" && SWITCHED.has(path)))) continue;
         walk(v, got !== null && typeof got === "object" ? (got as Record<string, unknown>)[k] : undefined, path ? `${path}.${k}` : k);
       }
       return;
@@ -153,6 +156,15 @@ export function unusedFields(raw: Record<string, unknown>, built: object): strin
     else walk(v, (built as Record<string, unknown>)[k], k);
   }
   return out;
+}
+
+/**
+ * The note for a low-pass that is on but not used, else null. The app's rule (sim.ts lowPassOf):
+ * it acts on a subwoofer only (#1715). `role` is the request's own, undefined when it gives none.
+ */
+export function lowPassNote(s: AppState, role: SimRequest["role"]): string | null {
+  if (!s.lowPass?.on || subOnly(s)) return null;
+  return `\`lowPass\` wasn't used: it acts only with \`role\` "subwoofer", and this request's role is ${role === undefined ? `"${s.speaker.ways[0]?.role ?? "woofer"}" (the default)` : `"${role}"`}.`;
 }
 
 export async function buildState(req: SimRequest, opts: BuildOptions = {}): Promise<Built> {
@@ -199,9 +211,8 @@ export async function buildState(req: SimRequest, opts: BuildOptions = {}): Prom
   // What the way does, as a link's way carries it: the app picks its frequency range by it (#1605).
   const { role } = req;
   if (role !== undefined) s = { ...s, speaker: { ...s.speaker, ways: s.speaker.ways.map((w, i) => (i === 0 ? { ...w, role } : w)) } };
-  // The app's rule (sim.ts lowPassOf): the low-pass acts on a subwoofer only (#1715).
-  if (s.lowPass?.on && !subOnly(s))
-    notes.push(`\`lowPass\` wasn't used: it acts only with \`role\` "subwoofer", and this request's role is ${role === undefined ? `"${s.speaker.ways[0]?.role ?? "woofer"}" (the default)` : `"${role}"`}.`);
+  const unusedLowPass = lowPassNote(s, role);
+  if (unusedLowPass) notes.push(unusedLowPass);
 
   // Driver.
   if (loaded) s = withLoadedDriver(s, loaded);

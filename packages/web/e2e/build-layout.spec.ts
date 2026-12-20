@@ -52,6 +52,11 @@ for (const width of [2560, 1600, 1280]) {
     const cut = page.locator(".build-sheet");
     const [table, sheet] = [await cut.locator(".cut-table:not(.views-table)").boundingBox(), await cut.locator(".build-sheets").boundingBox()];
     if (width >= 1600) expect(sheet!.x).toBeGreaterThan(table!.x + table!.width - 1);
+    // Extra width goes to the sheet drawing, not the table.
+    if (width === 2560) {
+      expect(table!.width).toBeLessThanOrEqual(720);
+      expect(sheet!.width).toBeGreaterThan(table!.width);
+    }
     await expect(page.locator(".ui-card", { has: page.getByRole("heading", { name: "Cut list" }) }).locator(".ui-card-head").getByRole("button", { name: /Export/ })).toBeVisible();
     await expect(page.locator("main")).toHaveScreenshot(`build-layout-${width}.png`, { maxDiffPixelRatio: 0.01 });
   });
@@ -287,4 +292,43 @@ test("Built as: the Mid's field opens as a window on a phone and sets a section 
   if (process.env.SHOTS) await page.screenshot({ path: `shots/msa-11-${info.project.name}.png` });
   await list.getByRole("menuitemradio", { name: /^A section across the cabinet/ }).click();
   await expect(built).toHaveText("Section");
+});
+
+for (const from of ["the card's Export", "Save & Export"] as const)
+  test(`Build › Cut list at 2560 px: the PDF's part names are sized for the paper, not for the wide drawing (${from})`, async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "desktop widths");
+    await page.setViewportSize({ width: 2560, height: 1400 });
+    await open(page, await prDemo());
+    const cut = page.locator(".ui-card", { has: page.getByRole("heading", { name: "Cut list" }) });
+    const onScreen = await cut.locator("svg.sheet-svg").first().evaluate((e) => e.clientWidth);
+    expect(onScreen).toBeGreaterThan(480);
+    const pdf = page.waitForEvent("download");
+    if (from === "Save & Export") {
+      await page.locator("header").getByRole("button", { name: "Menu" }).click();
+      await page.getByRole("menuitem", { name: /Save & Export/ }).click();
+      const d = page.locator("dialog[open]").last();
+      await d.getByRole("radio", { name: /^Cut list/ }).click();
+      await d.locator(".ui-sheet-foot .ui-button").first().click();
+    } else {
+      await cut.getByRole("button", { name: /Export/ }).click();
+      await page.getByRole("menuitem", { name: "Cut list only (PDF)" }).click();
+    }
+    await pdf;
+    // 12 px on a 480 px wide drawing, as the PDF had when the drawing was always that wide.
+    const sizes = (root: string) =>
+      page.locator(`${root} svg.sheet-svg text.sheet-label`).evaluateAll((els, px) => els.map((t) => (Number(t.getAttribute("font-size")) * px) / (t as SVGTextElement).ownerSVGElement!.viewBox.baseVal.width), root === "#print-root" ? 480 : onScreen);
+    for (const root of ["#print-root", ".ui-card"]) {
+      const got = await sizes(root);
+      expect(got.length).toBeGreaterThan(0);
+      for (const s of got) expect(s).toBeCloseTo(12, 1);
+    }
+  });
+
+test("Build › Cut list: no empty row under the fields when no panel fits the sheet", async ({ page }) => {
+  const s = await prDemo();
+  await open(page, { ...s, volume: { ...s.volume, sheetW_mm: 150, sheetH_mm: 150 } });
+  const tab = page.locator(".phone-tabs").getByRole("tab", { name: /Cut list/ });
+  if (await tab.isVisible()) await tab.click();
+  await expect(page.locator(".build-usage")).toContainText("No panel fits");
+  await expect(page.locator(".build-sheet-grid")).toHaveCount(0);
 });

@@ -1,0 +1,37 @@
+{
+  "brand": "Lii Song",
+  "model": "Platinum-15",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 26.402,
+    "qms": 11.117,
+    "qes": 0.208,
+    "vas_l": 696.978,
+    "re": 7.2,
+    "sd_cm2": 855.3,
+    "qts": 0.223,
+    "bl": 17.413,
+    "mms_g": 61.183,
+    "pe_w": 25
+  },
+  "physical": {
+    "depth_mm": 197,
+    "frame_od_mm": 408,
+    "flange_mm": 12,
+    "bolt_circle_mm": 395,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 6.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/one-pair-reference-level-15%e2%80%b3-fullrange-drivers-platinum-15/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Three of the sheet's values disagree with the rest: Qts 0.223 (0.204 from its Qes and Qms), Vas 697 L (about 616 L from its Sd and Cms) and Bl 17.4 T·m (about 18.7 from its Fs, Mms, Re and Qes). All are kept as printed. Power 25 W is the lower end of the published 25–50 W."
+}

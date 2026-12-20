@@ -5,8 +5,9 @@ import tokens from "./tokens.json";
  * Two columns once the part itself is wide enough, one under the other below that. The width is
  * the part's own (a container query), not the window's: a card in a narrow main area stacks.
  * - `even`: two equal columns from `container.split-even` (Build › Views: Front | Side).
- * - `aside`: a main column and a `size.split-aside` column from `container.split-aside`
- *   (Build › Cut list: the table and the sheet).
+ * - `aside`: a main column of at most `size.split-main` and a side column of at least
+ *   `size.split-aside` that takes the rest, from `container.split-aside` (Build › Cut list: the
+ *   table and the sheet; on a wide screen the drawing grows, not the table).
  * `cols` sets the side-by-side columns (`--split-cols`), e.g. two drawings at one scale.
  */
 export function Split(props: { kind: "even" | "aside"; children: [ReactNode, ReactNode]; className?: string; cols?: string }) {
@@ -22,6 +23,9 @@ export function Split(props: { kind: "even" | "aside"; children: [ReactNode, Rea
 
 /** The width at which a Split of this kind goes side by side (px). */
 export const SPLIT_AT = { even: tokens.container["split-even"], aside: tokens.container["split-aside"] } as const;
+
+/** The least width of the side column of an `aside` Split (px). */
+export const SPLIT_ASIDE_PX = tokens.size["split-aside"].default;
 
 /**
  * Whether an element is at least `at` px wide, followed as it resizes: for a screen that shows

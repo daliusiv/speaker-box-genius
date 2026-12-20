@@ -1,0 +1,35 @@
+{
+  "brand": "Diamond Audio",
+  "model": "DES84",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 8,
+  "ts": {
+    "fs": 40,
+    "qms": 11,
+    "qes": 0.51,
+    "vas_l": 8.2,
+    "re": 6.2,
+    "sd_cm2": 196,
+    "qts": 0.48,
+    "bl": 18,
+    "mms_g": 105,
+    "xmax_mm": 10.6,
+    "pe_w": 250
+  },
+  "physical": {
+    "cutout_mm": 184,
+    "depth_mm": 114.3
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://diamondaudio.com/products/500w-max-4-ohm-8-inch-subwoofer-des84",
+      "retrieved": "2026-12-11",
+      "note": "Values from Diamond Audio's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Diamond Audio's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Diamond Audio's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

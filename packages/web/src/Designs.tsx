@@ -24,7 +24,7 @@ import { ObDiagram, obDimOf, type ObDim } from "./ObDiagram.tsx";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "./iconPaths.ts";
 import type { VentMove } from "./preview3d.ts";
-import { ActionRow, Button, CardHead, Chip, collectHelp, Disclosure, Dot, FieldRow, type HelpEntry, HelpScope, HelpSheet, Hint, useCardHelp, InlineText, Menu, type MenuItem, type MenuOption, MenuSelect, MiniResponse, Notice, NoticeFold, RadioCards, Section, Segmented, Stack, Stepper, TextButton, ValueRow, HelpText } from "./ui/index.ts";
+import { ActionRow, Button, CardHead, Chip, collectHelp, Disclosure, Dot, FieldRow, type HelpEntry, HelpScope, HelpSheet, Hint, useCardHelp, InlineText, LinkRow, Menu, type MenuItem, type MenuOption, MenuSelect, MiniResponse, Notice, NoticeFold, RadioCards, Section, Segmented, Stack, Stepper, TextButton, ValueRow, HelpText } from "./ui/index.ts";
 import { changedText, prModification, type DatabasePr } from "./driverOrigin.ts";
 import { ModifiedLine } from "./ModifiedLine.tsx";
 import { PassiveRadiatorBrowser } from "./Library.tsx";
@@ -41,10 +41,10 @@ export interface PrPhysical {
 import { KIND_COLORS, KIND_LABEL, OB_FRAME, PORT_LIMIT, portOf, portRoom_cm, type PresetPreview } from "./sim.ts";
 import { useUnits } from "./units.ts";
 import { bandpassLossesFrom, NO_LOSS, qText } from "./state.ts";
-import { alignmentHelp, flatPresetHelp, moreVentedFor, presetBoxFb, prTuning, withPreset, ventedAlignmentFor, ventedPresetPatch, type PortPicker } from "./presets.ts";
+import { alignmentHelp, flatPresetHelp, moreVentedFor, presetBoxFb, prTuning, roundVb_l, withPreset, ventedAlignmentFor, ventedPresetPatch, type PortPicker } from "./presets.ts";
 import { chuffingFix, machText, shapeSwitchNote, SLOT_WALL_K, slotTuningRange, switchPortShape, throatSpeed } from "./ports.ts";
 import { useNotify } from "./notify.ts";
-import { burstHold, keepChamberPrsFb, keepChamberPrsOnEdit, keepPortFb, keepPortOnEdit, keepPrFb, keepPrOnEdit, keptNoteText, keptText, tuneChamberPrs, tunePort, tunePr, type KeptNote, type KeptTuning, type TuningMiss } from "./keepTuning.ts";
+import { burstHold, keepChamberPrsFb, keepChamberPrsOnEdit, keepPortFb, keepPortOnEdit, keepPrFb, keepPrOnEdit, keptNoteText, keptText, settleNote, tuneChamberPrs, tunePort, tunePr, type KeptNote, type KeptTuning, type TuningMiss } from "./keepTuning.ts";
 import { PrFinder, type FinderContext } from "./PrFinder.tsx";
 import { StuffingFields, type StuffingFitContext } from "./StuffingFields.tsx";
 import { stuffFactor, stuffable, stuffingEffect, type StuffableKind, type Stuffing } from "./stuffing.ts";
@@ -129,11 +129,11 @@ function VentPosition(p: { d: DesignState; what: "port" | "PRs"; backDepth_cm: n
             </ActionRow>
           </>
         ) : (
-          <ActionRow>
+          <LinkRow>
             <Button variant="ghost" size="sm" onClick={() => p.onChange(positionPatch(p.d, "custom", Math.max(1, Math.round(distance_cm ?? 30))))}>
               Further away by…
             </Button>
-          </ActionRow>
+          </LinkRow>
         )}
       </div>
     );
@@ -145,7 +145,7 @@ function VentPosition(p: { d: DesignState; what: "port" | "PRs"; backDepth_cm: n
         help={`Where the ${p.what} sit${p.what === "port" ? "s" : ""} relative to the driver. ${PATH_HELP}`}
         value={value}
         options={[
-          { value: "front", label: "Beside driver", description: "On the front baffle, next to the cone" },
+          { value: "front", label: "Beside driver", short: "Beside", description: "On the front baffle, next to the cone" },
           { value: "back", label: "On the back", description: `On the rear panel${back}` },
           { value: "sides", label: "Both sides", description: `Split left and right, mirrored${side}` },
           { value: "custom", label: "Further away by…", description: "Your own distance from the cone" },
@@ -188,8 +188,8 @@ function VentMoveNotice(p: { d: DesignState; what: "port" | "PRs"; ctx?: PortCon
   );
 }
 
-/** The volume to build for a preset's (acting) volume, to 0.1 L. */
-const toBuilt = (acting: number, fill: number) => Math.round((acting / fill) * 10) / 10;
+/** The volume to build for a preset's (acting) volume, to 0.1 L (never 0, #1799). */
+const toBuilt = (acting: number, fill: number) => roundVb_l(acting / fill);
 
 const LINKED_NOTE = "Presets change the box volume, so they're off while the volume calculator feeds this design.";
 
@@ -234,7 +234,7 @@ const lineOf = (o: PresetOption) => PRESET_LINE[o.name] ?? o.help.split(/(?<=[.:
  * it is and its response for this driver (worked out as the list opens).
  */
 function PresetRow(props: { current?: string; options: PresetOption[]; disabled?: boolean; note?: string; color: string; preview?: (d: DesignState) => PresetPreview | null }) {
-  const { fmt } = useUnits();
+  const { fmtVb } = useUnits();
   const [previews, setPreviews] = useState<(PresetPreview | null)[]>([]);
   const known = props.options.some((o) => o.name === props.current);
   // One line per preset in the help sheet (T-030).
@@ -244,7 +244,7 @@ function PresetRow(props: { current?: string; options: PresetOption[]; disabled?
     props.options.map((o, i) => {
       const pv = previews[i];
       const design = o.design();
-      const nums = design ? [fmt(builtOf(design), "vol"), o.fb ? `${o.fb.toFixed(1)} Hz` : "", pv?.f3 ? `F3 ${pv.f3.toFixed(0)} Hz` : ""].filter(Boolean).join(" · ") : "Can't be reached";
+      const nums = design ? [fmtVb(builtOf(design)), o.fb ? `${o.fb.toFixed(1)} Hz` : "", pv?.f3 ? `F3 ${pv.f3.toFixed(0)} Hz` : ""].filter(Boolean).join(" · ") : "Can't be reached";
       return {
         value: o.name,
         label: o.name,
@@ -332,7 +332,7 @@ function DesignShell(props: {
   children: ReactNode;
 }) {
   const d = props.design;
-  const { fmt } = useUnits();
+  const { fmtVb } = useUnits();
   const g = props.glance;
   const open = d.on && !props.folded;
   const card = useRef<HTMLElement>(null);
@@ -379,7 +379,7 @@ function DesignShell(props: {
         sub={
           d.on && props.folded && g ? (
             <>
-              {trim0(d.kind === "ib" && d.rear === "open" ? "Open rear" : d.kind === "ob" ? OB_FRAME[d.frame] : fmt(g.vb_l, "vol", 1))}
+              {trim0(d.kind === "ib" && d.rear === "open" ? "Open rear" : d.kind === "ob" ? OB_FRAME[d.frame] : fmtVb(g.vb_l, 1))}
               {g.fb ? ` · Fb ${trim0(`${g.fb.toFixed(1)} Hz`)}` : ""}
               {g.f3 === null ? " · F3 –" : ` · F3 ${g.f3.toFixed(0)} Hz`}
               {" · "}
@@ -425,9 +425,10 @@ function DesignShell(props: {
 const actingOf = (p: { vb_l: number; built_l: number }) => (p.built_l > 0 ? p.vb_l / p.built_l : 1);
 
 function VbField(props: { vb_l: number; value: number; linked: boolean; label?: string; onChange: (v: number) => void }) {
+  const { fmtVb } = useUnits();
   const label = props.label ?? "Vb";
   return props.linked ? (
-    <Fixed label={label} num={props.vb_l} q="vol" title="From the volume calculator" />
+    <Fixed label={label} value={fmtVb(props.vb_l)} title="From the volume calculator" />
   ) : (
     <Num help="Net internal air volume of the box (after the driver, port and bracing)." label={label} q="vol" value={props.value} onChange={props.onChange} />
   );
@@ -1105,19 +1106,24 @@ function VentedBody(p: CommonProps<VentedDesign> & { portCtx: PortContext; pickP
   const fb = ventedFb(p.vb_l, portOf(v), v.count, p.ec, p.air);
   // The tuning from before a burst of port-size keystrokes (typing "15" passes 1).
   const sizeHold = useState(() => burstHold())[0];
+  /** The line under Fb for an edit that gives the box `applied`: it names the tuning Fb then shows. */
+  const noteKept = (r: KeptTuning<PortFields> | null, applied: Partial<VentedDesign>) => setKept({ text: (shown) => keptText(r, (x) => fmt(x, "len"), shown), applied });
+  const note = settleNote(kept, v, fb);
+  if (note !== kept) setKept(note);
   /** A port edit: a new size, flare or count re-cuts the length to keep Fb (Length itself sets it). */
   const editPort = (patch: Partial<VentedDesign>) => {
     const r = keepPortOnEdit(v, patch, p.vb_l, p.ec, p.air, sizeHold.take(fb, v.length_cm));
     if (!r.kept) sizeHold.clear();
     hold.clear();
     change({ ...r.patch, preset: undefined });
-    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: r.patch });
+    noteKept(r.kept, r.patch);
   };
   /** A new Vb keeps the tuning: the port is re-cut for it (WinISD's way). */
   const onVb = (vb_l: number) => {
     const r = keepPortFb(v, p.vb_l, vb_l * actingOf(p), p.ec, p.air, hold.take(fb, v.length_cm));
-    change({ vb_l, ...(r?.patch ?? {}), preset: undefined });
-    setKept({ text: keptText(r, (x) => fmt(x, "len")), applied: { vb_l, ...(r?.patch ?? {}) } });
+    const applied = { vb_l, ...(r?.patch ?? {}) };
+    change({ ...applied, preset: undefined });
+    noteKept(r, applied);
   };
 
   /** A typed tuning: the port length cut for it, or why it can't be. */
@@ -1185,7 +1191,7 @@ function VentedBody(p: CommonProps<VentedDesign> & { portCtx: PortContext; pickP
         />
         <VbField vb_l={p.built_l} value={v.vb_l} linked={p.linked} onChange={onVb} />
         <FbField fb={fb} help={FB_HELP_PORT} boxType="vented" onSet={setFb} onClear={() => setReach(null)} />
-        {keptNoteText(kept, v) && <p className="hint">{keptNoteText(kept, v)}</p>}
+        {keptNoteText(note, v, fb) && <p className="hint">{keptNoteText(note, v, fb)}</p>}
         {msg && <Notice tone="warn">{msg}</Notice>}
       </div>
       <Section icon="port" title="Port" value={portText(v, fmt)} markBefore={portOver ? <IssueMark id={boxIssue("port", v.id)} /> : undefined}>
@@ -1331,20 +1337,25 @@ function PrBody(
   // Which group "Set mass" puts the added mass on (mixed PRs): 0 = group 1. Not saved.
   const [massGroupRaw, setMassGroup] = useState(0);
   const massGroup = Math.min(massGroupRaw, groupCount - 1);
+  /** The line under Fb for an edit that gives the box `applied`: it names the tuning Fb then shows. */
+  const noteKept = (r: KeptTuning<PrDesign> | null, applied: Partial<PrDesign>) => setKept({ text: (shown) => keptText(r, (x) => fmt(x, "len"), shown), applied });
+  const note = settleNote(kept, pr, t.fb);
+  if (note !== kept) setKept(note);
   /** A PR edit: a new model or count re-sets the added mass (on the Add mass to group) to keep Fb. */
   const editPr = (patch: Partial<PrDesign>) => {
     const r = keepPrOnEdit(pr, patch, p.vb_l, p.air, massGroup);
     hold.clear();
     change({ ...r.patch, preset: undefined });
-    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: r.patch });
+    noteKept(r.kept, r.patch);
   };
   const setGroup = (i: number, patch: Partial<PrGroupState>) => editPr({ extra: pr.extra.map((g, k) => (k === i ? { ...g, ...patch } : g)) });
   /** A new Vb keeps the tuning: the added mass (on the group Set mass uses) is re-set for it. */
   const onVb = (vb_l: number) => {
     const from = massGroup === 0 ? pr.addedMass_g : pr.extra[massGroup - 1]!.addedMass_g;
     const r = keepPrFb(pr, p.vb_l, vb_l * actingOf(p), p.air, massGroup, hold.take(t.fb, from));
-    change({ vb_l, ...(r?.patch ?? {}), preset: undefined });
-    setKept({ text: keptText(r, (x) => fmt(x, "len")), applied: { vb_l, ...(r?.patch ?? {}) } });
+    const applied = { vb_l, ...(r?.patch ?? {}) };
+    change({ ...applied, preset: undefined });
+    noteKept(r, applied);
   };
   const unreachable = (target: number, group = 0) =>
     `Added mass on group ${group + 1} can't bring the tuning down to ${target} Hz: past a point those PRs just stop moving and the other groups set the tuning. Add mass to another group, use fewer of them, or a bigger box.`;
@@ -1429,7 +1440,7 @@ function PrBody(
         />
         <PrTuning inMenu ctx={p.finder} design={pr} vb_l={p.vb_l} linked={p.linked} onApply={(patch, summary) => p.onFound(patch, summary)} />
         {t.mixed && <MassGroupSelect count={groupCount} value={massGroup} onChange={setMassGroup} />}
-        {keptNoteText(kept, pr) && <p className="hint">{keptNoteText(kept, pr)}</p>}
+        {keptNoteText(note, pr, t.fb) && <p className="hint">{keptNoteText(note, pr, t.fb)}</p>}
         {msg && <Notice tone="warn">{msg}</Notice>}
       </div>
       <Section icon="radiator" title={t.mixed ? "Passive radiators" : "Passive radiator"} value={prSectionValue(pr)}>
@@ -1634,8 +1645,10 @@ function ChamberPrs(props: {
   const setGroup = (i: number, patch: Partial<PrGroupState>) => {
     const r = keepChamberPrsOnEdit(gs, gs.map((g, k) => (k === i ? { ...g, ...patch } : g)), props.vb_l, props.air, massGroup);
     props.onChange(r.groups);
-    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: { groups: r.groups } });
+    setKept({ text: (shown) => keptText(r.kept, (x) => fmt(x, "len"), shown), applied: { groups: r.groups } });
   };
+  const note = settleNote(kept, { groups: gs }, fb);
+  if (note !== kept) setKept(note);
   /** A typed tuning: the chosen group's added mass set for it, or why it can't be. */
   const setFb = (x: number): FbMiss | null => {
     const r = tuneChamberPrs(gs, props.vb_l, x, props.air, massGroup);
@@ -1666,7 +1679,7 @@ function ChamberPrs(props: {
         onSet={setFb}
       />
       {mixed && <MassGroupSelect count={gs.length} value={massGroup} onChange={setMassGroup} />}
-      {keptNoteText(kept, { groups: gs }) && <p className="hint">{keptNoteText(kept, { groups: gs })}</p>}
+      {keptNoteText(note, { groups: gs }, fb) && <p className="hint">{keptNoteText(note, { groups: gs }, fb)}</p>}
       <Button variant="secondary" icon="plus" className="bx-add-pr" onClick={() => props.onChange([...gs, { ...gs[gs.length - 1]!, count: 1, params: { ...gs[gs.length - 1]!.params } }])}>
         Add a different PR
       </Button>
@@ -1720,8 +1733,10 @@ function PortEditor(props: {
     const r = keepPortOnEdit(v, patch, props.vb_l, props.ec, props.air, sizeHold.take(fb, v.length_cm));
     if (!r.kept) sizeHold.clear();
     set(r.patch);
-    setKept({ text: keptText(r.kept, (x) => fmt(x, "len")), applied: r.patch });
+    setKept({ text: (shown) => keptText(r.kept, (x) => fmt(x, "len"), shown), applied: r.patch });
   };
+  const note = settleNote(kept, v, fb);
+  if (note !== kept) setKept(note);
   /** A typed tuning: the port length cut for it, or why it can't be. */
   const setFb = (x: number): FbMiss | null => {
     const r = tunePort(v, props.vb_l, x, props.ec, props.air);
@@ -1735,7 +1750,7 @@ function PortEditor(props: {
     <>
       <PortRows port={v} what="chamber's port" shapeHelp="Round tube, or a slot (rectangular, often along a wall)." onChange={editPort} sizeMark={props.sizeMark} tuning={{ vb_l: props.vb_l, ec: props.ec, air: props.air }} />
       <FbField fb={fb} boxType="bandpass" help={`${FB_HELP_PORT} This chamber's tuning.`} onSet={setFb} />
-      {keptNoteText(kept, v) && <p className="hint">{keptNoteText(kept, v)}</p>}
+      {keptNoteText(note, v, fb) && <p className="hint">{keptNoteText(note, v, fb)}</p>}
       {props.checks}
     </>
   );
@@ -1821,7 +1836,7 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
   const portInChecks = useHasIssue(portIssue);
   const over = (vp: number | null | undefined) => portInChecks && vp != null && vp > (p.portCtx.portLimit ?? PORT_LIMIT);
   // What the last chamber-volume edit did to that chamber's port or PRs. View state only.
-  const [kept, setKept] = useState<KeptNote | null>(null);
+  const [kept, setKept] = useState<{ side: "front" | "rear"; note: KeptNote } | null>(null);
   const holds = useState(() => ({ front: burstHold(), rear: burstHold() }))[0];
   const change = (patch: Partial<BandpassDesign>) => {
     setKept(null);
@@ -1833,25 +1848,37 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
     holds.rear.clear();
     change(patch);
   };
+  /** A chamber's tuning in `vb_l` litres, as its Fb field reads. */
+  const fbIn = (opening: ChamberOpening, port: PortFields, prs: PrGroupState[], vb_l: number) => {
+    if (opening === "port") return ventedFb(vb_l, portOf(port), port.count, p.ec, p.air);
+    const g0 = prs[0];
+    if (!g0) return 0;
+    const engine = prs.map((g) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g }));
+    return prs.length > 1 ? prGroupsFb(vb_l, engine, p.air) : prFb(vb_l, g0.params, g0.count, g0.addedMass_g, p.air);
+  };
   /** A chamber's new volume keeps its tuning: its port re-cut, or its first PR group's mass re-set. */
   const keepChamber = (side: "front" | "rear", opening: ChamberOpening, port: PortFields, prs: PrGroupState[], from: number, to: number) => {
-    if (opening === "port") return keepPortFb(port, from, to, p.ec, p.air, holds[side].take(ventedFb(from, portOf(port), port.count, p.ec, p.air), port.length_cm));
+    const fbNow = fbIn(opening, port, prs, from);
+    if (opening === "port") return keepPortFb(port, from, to, p.ec, p.air, holds[side].take(fbNow, port.length_cm));
     const g0 = prs[0];
-    if (!g0) return null;
-    const engine = prs.map((g) => ({ pr: g.params, count: g.count, addedMass_g: g.addedMass_g }));
-    const fbNow = prs.length > 1 ? prGroupsFb(from, engine, p.air) : prFb(from, g0.params, g0.count, g0.addedMass_g, p.air);
-    return keepChamberPrsFb(prs, from, to, p.air, holds[side].take(fbNow, g0.addedMass_g)) as KeptTuning<unknown> | null;
+    return g0 ? (keepChamberPrsFb(prs, from, to, p.air, holds[side].take(fbNow, g0.addedMass_g)) as KeptTuning<unknown> | null) : null;
   };
+  /** The line for a volume edit that gives the box `applied`: it names the tuning that chamber then has. */
+  const noteKept = (side: "front" | "rear", r: KeptTuning<unknown> | null, applied: Partial<BandpassDesign>) =>
+    setKept({ side, note: { text: (shown) => keptText(r, (x) => fmt(x, "len"), shown).replace(/^(?=.)/, side === "front" ? "Front chamber: " : "Rear chamber: "), applied } });
+  const keptFb = kept?.side === "front" ? fbIn(b.frontOpening, b.front, b.frontPrs, b.frontVb_l) : fbIn(b.rearOpening, b.rear, b.rearPrs, p.vb_l);
+  const note = kept && settleNote(kept.note, b, keptFb);
+  if (kept && note && note !== kept.note) setKept({ ...kept, note });
   const onFrontVb = (frontVb_l: number) => {
     const r = keepChamber("front", b.frontOpening, b.front, b.frontPrs, b.frontVb_l, frontVb_l);
     const applied = change({ frontVb_l, ...(r?.kept ? (b.frontOpening === "port" ? { front: { ...b.front, ...(r.patch as Partial<PortFields>) } } : { frontPrs: (r.patch as { groups: PrGroupState[] }).groups }) : {}) });
-    setKept({ text: keptText(r, (x) => fmt(x, "len")).replace(/^(?=.)/, "Front chamber: "), applied });
+    noteKept("front", r, applied);
   };
   const onRearVb = (vb_l: number) => {
     if (b.order === "4") return set({ vb_l });
     const r = keepChamber("rear", b.rearOpening, b.rear, b.rearPrs, p.vb_l, vb_l * actingOf(p));
     const applied = change({ vb_l, ...(r?.kept ? (b.rearOpening === "port" ? { rear: { ...b.rear, ...(r.patch as Partial<PortFields>) } } : { rearPrs: (r.patch as { groups: PrGroupState[] }).groups }) : {}) });
-    setKept({ text: keptText(r, (x) => fmt(x, "len")).replace(/^(?=.)/, "Rear chamber: "), applied });
+    noteKept("rear", r, applied);
   };
   const rearOpen = b.order !== "4";
   const into = b.order === "6s" ? "into the front chamber" : "to the outside";
@@ -1866,7 +1893,7 @@ function BandpassBody(p: CommonProps<BandpassDesign> & { portCtx: PortContext; d
         <Choose help={typeHelp} helpOptions={false} label="Type" value={b.order} options={BP_ORDERS} onChange={(order) => set({ order })} />
         <Num help="Air volume of the front chamber (the one the cone fires into). A new volume keeps the chamber's tuning: its port is re-cut (or its PRs' mass re-set)." label="Front Vb" q="vol" value={b.frontVb_l} onChange={onFrontVb} />
         <VbField label="Rear Vb" vb_l={p.built_l} value={b.vb_l} linked={p.linked} onChange={onRearVb} />
-        {keptNoteText(kept, b) && <p className="hint">{keptNoteText(kept, b)}</p>}
+        {keptNoteText(note, b, keptFb) && <p className="hint">{keptNoteText(note, b, keptFb)}</p>}
         {p.onSize && (
           <div className="bx-actions">
             <Button

@@ -1,8 +1,11 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Button } from "./Button.tsx";
 
+/** An open card's name is only as wide as its text with a subtitle beside it: a click anywhere on the line edits it, as on a name alone. */
+const editTitle = (e: MouseEvent<HTMLElement>) => e.currentTarget.querySelector("input")?.focus();
+
 /**
- * A card's header band: lead (a `Dot` or an icon) · title over an optional subtitle · actions ·
+ * A card's header band: lead (a `Dot` or an icon) · title, then an optional subtitle (on its line; under it when folded) · actions ·
  * an optional fold chevron. It sits on the same half-strength well as a `Section` row, with the
  * same padding and columns, so the lead lines up with the section icons below it and the chevron
  * with theirs. Folded, the band is the whole card.
@@ -12,7 +15,7 @@ export function CardHead(props: {
   lead?: ReactNode;
   /** A string becomes the card's h2; anything else (an inline name editor) is used as it is. */
   title?: ReactNode;
-  /** A muted line under the title (a folded card's summary). */
+  /** Muted text after the title; under it on a folded card (its summary). */
   sub?: ReactNode;
   /** Icon buttons and a `Menu`, in that order. */
   actions?: ReactNode;
@@ -24,7 +27,7 @@ export function CardHead(props: {
   return (
     <div className={["ui-card-head", props.className].filter(Boolean).join(" ")} data-folded={f && !f.open ? true : undefined}>
       {props.lead && <span className="ui-card-head-lead">{props.lead}</span>}
-      <div className="ui-card-head-text">
+      <div className="ui-card-head-text" onClick={props.sub && !(f && !f.open) ? editTitle : undefined}>
         {typeof props.title === "string" ? <h2 className="ui-card-title">{props.title}</h2> : props.title}
         {props.sub && <span className="ui-card-sub">{props.sub}</span>}
       </div>

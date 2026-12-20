@@ -122,6 +122,8 @@ test("Summary table: the Limits column's warning marks line up with its OK ticks
   const summary = page.locator(".summary").first();
   await summary.locator(".summary-fold").click();
   const table = summary.locator("table.summary-table");
+  // A screen reader hears a box's name with each of its values (#1431).
+  await expect(table.getByRole("rowheader")).toHaveText(["Sealed", "Ported", "PR"]);
   const ok = table.locator("tbody tr td:last-child .ui-ok svg").first();
   const warn = table.locator("tbody tr td:last-child button.ui-button svg").first();
   await expect(ok).toBeVisible();

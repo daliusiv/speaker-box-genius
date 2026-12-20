@@ -95,14 +95,15 @@ export function keepChamberPrsFb(groups: PrGroupState[], vbFrom: number, vbTo: n
 
 /**
  * The hint line under Fb after a volume change: "Port re-cut 68.2 → 81.4 cm to keep 22.0 Hz." or
- * why the tuning moved. `len` formats a length in the reader's units.
+ * why the tuning moved. `len` formats a length in the reader's units; `shown`: the tuning the box
+ * has now, as its Fb field reads (a length or mass is rounded, so it can be 0.1 Hz off the one held).
  */
-export function keptText(k: KeptTuning<unknown> | null, len: (cm: number) => string): string {
+export function keptText(k: KeptTuning<unknown> | null, len: (cm: number) => string, shown?: number): string {
   if (!k) return "";
   const hz = (f: number) => `${r1(f).toFixed(1)} Hz`;
   if (k.kept) {
     if (k.from === k.to) return "";
-    return k.what === "length" ? `Port re-cut ${len(k.from)} → ${len(k.to)} to keep ${hz(k.fb)}.` : `Added mass ${k.from} → ${k.to} g to keep ${hz(k.fb)}.`;
+    return k.what === "length" ? `Port re-cut ${len(k.from)} → ${len(k.to)} to keep ${hz(shown ?? k.fb)}.` : `Added mass ${k.from} → ${k.to} g to keep ${hz(shown ?? k.fb)}.`;
   }
   const why =
     k.why === "too-short"
@@ -110,23 +111,37 @@ export function keptText(k: KeptTuning<unknown> | null, len: (cm: number) => str
       : k.why === "no-mass"
         ? "these PRs would need less than no added mass"
         : "no added mass brings these PRs down that far";
-  return `Couldn't keep ${hz(k.fb)}: ${why}. The tuning is now ${hz(k.now)}.`;
+  return `Couldn't keep ${hz(k.fb)}: ${why}. The tuning is now ${hz(shown ?? k.now)}.`;
 }
 
 /**
  * The hint line under Fb with the values it was written for (the new Vb, port length, added mass…):
  * shown only while the box still has them, so an undo, or a change made anywhere else, takes it away.
+ * `fb`: the tuning it had then; stuffing, the air or the end correction can move it later (#1720).
+ * A `text` that names the tuning is written once the box has it (`settleNote`): in a box sized from
+ * its dimensions the edit moves the net volume too, so the tuning isn't known before.
  */
 export interface KeptNote {
-  text: string;
+  text: string | ((fb: number) => string);
+  fb?: number;
   applied: Record<string, unknown>;
 }
 
-/** The note's text while `now` still has every value it was written for, else "". */
-export function keptNoteText(n: KeptNote | null, now: object): string {
-  if (!n?.text) return "";
+const holds = (n: KeptNote, now: object) => {
   const d = now as Record<string, unknown>;
-  return Object.entries(n.applied).every(([k, v]) => JSON.stringify(d[k]) === JSON.stringify(v)) ? n.text : "";
+  return Object.entries(n.applied).every(([k, v]) => JSON.stringify(d[k]) === JSON.stringify(v));
+};
+
+/** The note with the tuning its edit gave (`fb`, as the Fb field reads) once the box (`now`) has the edit; else as it was. */
+export function settleNote(n: KeptNote | null, now: object, fb: number): KeptNote | null {
+  return n && typeof n.text === "function" && holds(n, now) ? { ...n, text: n.text(fb), fb } : n;
+}
+
+/** The note's text while `now` still has every value it was written for and the box its tuning (`fb`), else "". */
+export function keptNoteText(n: KeptNote | null, now: object, fb?: number): string {
+  if (!n || typeof n.text === "function") return "";
+  if (n.fb !== undefined && fb !== undefined && !(Math.abs(n.fb - fb) < 0.01)) return "";
+  return holds(n, now) ? n.text : "";
 }
 
 /** Why a typed tuning can't be reached, with the nearest one that can (Hz), when there is one. */

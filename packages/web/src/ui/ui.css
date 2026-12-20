@@ -137,6 +137,8 @@
  */
 :root {
   --tap-overhang: calc((var(--size-control) - 2 * var(--border-hairline) - var(--size-tap)) / 2);
+  /* How tall Inter's letters draw (ascent + descent), in em. */
+  --glyph-height: 1.21;
 }
 
 .ui-button,
@@ -152,6 +154,7 @@ button.ui-chip,
 .ui-segmented button::after,
 .ui-stepper button::after,
 button.ui-chip::after,
+.ui-notice-fold-head::after,
 .ui-text-button::after {
   content: "";
   position: absolute;
@@ -205,7 +208,8 @@ button.ui-chip::after,
   align-items: center;
   column-gap: var(--space-3);
   min-height: var(--size-control);
-  padding: 0 var(--space-3);
+  /* Room above and below a title that wraps; one line stays a control's height. */
+  padding: var(--space-1) var(--space-3);
   color: var(--fg);
   font-size: var(--text-md);
   list-style: none;
@@ -252,6 +256,23 @@ button.ui-chip::after,
   align-items: center;
   column-gap: var(--space-3);
   min-height: var(--size-row);
+
+  /* How tall its control is, and which sides of it a section's edge rule cuts (Section, below). */
+  --row-content: var(--size-control);
+  --cut-top: 0;
+  --cut-bottom: 0;
+}
+
+.ui-field:has(> .ui-switch) {
+  --row-content: var(--space-6);
+}
+
+.ui-field:has(> .ui-slider) {
+  --row-content: var(--space-5);
+}
+
+.ui-field:is(.ui-value-row, .ui-readout, :has(> .ui-value-row-value)):not(:has(.ui-value-row-value > :is(.ui-button, .ui-chip))) {
+  --row-content: calc(var(--glyph-height) * var(--text-md));
 }
 
 .ui-field[data-wide] {
@@ -976,10 +997,94 @@ button.ui-chip:disabled {
   display: none;
 }
 
+/* An open row (#1725): from the divider to its first control or text, and from its last one to its
+   end, is the same in every section. Only this rule and the two below set it. */
 .ui-section-body {
-  padding: var(--space-1) var(--space-4) var(--space-3);
+  padding: var(--size-section-top) var(--space-4) var(--size-section-bottom);
   border-top: var(--border-hairline) solid var(--divider);
   background: var(--well-half);
+}
+
+/* What a first or last part has of its own above or below its control or text comes off: a margin,
+   and half of what a row is taller than its content (a wrapped row taller than that has none). */
+.ui-section-body :nth-child(1 of :not([hidden])):not(.ui-section-body :nth-child(n + 2 of :not([hidden])) *, .ui-field *, .ui-notice *, .ui-disclosure *, button *) {
+  &:is(p, div, ul, dl, table, fieldset, details, h3, h4, button) {
+    margin-top: 0;
+  }
+
+  &:is(p, h3, h4) {
+    margin-top: calc((var(--glyph-height) * 1em - 1lh) / 2);
+  }
+
+  &.ui-field {
+    --cut-top: 1;
+
+    align-content: start;
+    min-height: calc(var(--size-row) - (var(--size-row) - var(--row-content)) / 2 * (var(--cut-top) + var(--cut-bottom)));
+  }
+
+  /* Radio cards, and a screen's row of buttons (…-actions), space themselves with padding. */
+  &:is(.ui-radio-cards, div[class*="-actions"]) {
+    padding-top: 0;
+  }
+
+  /* A list's option has its own room round its text; a card option has a border. */
+  &.ui-radio-cards[data-variant="list"] {
+    margin-top: calc(-1 * var(--space-2));
+  }
+
+  /* On touch a slider's tap area is the whole row. */
+  @media (pointer: coarse) {
+    &.ui-field:has(> .ui-slider) {
+      margin-top: calc((var(--space-5) - var(--size-tap)) / 2);
+    }
+  }
+}
+
+.ui-section-body :nth-last-child(1 of :not([hidden])):not(.ui-section-body :nth-last-child(n + 2 of :not([hidden])) *, .ui-field *, .ui-notice *, .ui-disclosure *, button *) {
+  &:is(p, div, ul, dl, table, fieldset, details, h3, h4, button) {
+    margin-bottom: 0;
+  }
+
+  &:is(p, h3, h4) {
+    margin-bottom: calc((var(--glyph-height) * 1em - 1lh) / 2);
+  }
+
+  &.ui-field {
+    --cut-bottom: 1;
+
+    align-content: end;
+    min-height: calc(var(--size-row) - (var(--size-row) - var(--row-content)) / 2 * (var(--cut-top) + var(--cut-bottom)));
+  }
+
+  /* Radio cards, and a screen's row of buttons (…-actions), space themselves with padding. */
+  &:is(.ui-radio-cards, div[class*="-actions"]) {
+    padding-bottom: 0;
+  }
+
+  /* A list's option has its own room round its text; a card option has a border. */
+  &.ui-radio-cards[data-variant="list"] {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+
+  /* On touch a slider's tap area is the whole row. */
+  @media (pointer: coarse) {
+    &.ui-field:has(> .ui-slider) {
+      margin-bottom: calc((var(--space-5) - var(--size-tap)) / 2);
+    }
+  }
+}
+
+/* Where the browser can halve what a row really has (Chrome), a wrapped value keeps its gap to the row
+   next to it too; elsewhere the rules above take the control or one line as the content. */
+@supports (height: calc-size(max-content, size)) {
+  .ui-section-body :nth-child(1 of :not([hidden])):not(.ui-section-body :nth-child(n + 2 of :not([hidden])) *, .ui-field *, .ui-notice *, .ui-disclosure *, button *),
+  .ui-section-body :nth-last-child(1 of :not([hidden])):not(.ui-section-body :nth-last-child(n + 2 of :not([hidden])) *, .ui-field *, .ui-notice *, .ui-disclosure *, button *) {
+    &.ui-field {
+      height: calc-size(max-content, max(size, var(--size-row) - (var(--size-row) - size) / 2 * (var(--cut-top) + var(--cut-bottom))));
+      min-height: 0;
+    }
+  }
 }
 
 /* The last fold row of a card follows the card's rounded corners. */
@@ -1098,9 +1203,12 @@ button.ui-chip:disabled {
 }
 
 /* The app's sticky side panel is its own layer: while a menu or popover in it is open, lift it
-   over the charts beside it, or their labels draw on top of the list. */
-.panel:has(.ui-menu-list, .ui-popover-panel) {
-  z-index: var(--z-menu);
+   over the charts beside it, or their labels draw on top of the list. Not on a phone: the panel is
+   the page there, and lifted it would cover the bottom bar (#1819). */
+@media (min-width: 768px) {
+  .panel:has(.ui-menu-list, .ui-popover-panel) {
+    z-index: var(--z-menu);
+  }
 }
 
 /* A list given a max height (pinned, or short of room) scrolls; its items keep their height. */
@@ -1196,7 +1304,6 @@ button.ui-chip:disabled {
   align-items: baseline;
   column-gap: var(--space-2);
   font-weight: var(--weight-semibold);
-  color: var(--menu-fg);
 }
 
 .ui-menu-item-detail {
@@ -1859,6 +1966,44 @@ button.ui-chip {
   min-width: 0;
 }
 
+/* A subtitle sits on the title's line, so an open card's head is as tall with one as without. Folded,
+   the subtitle is the card's whole summary and keeps a line of its own. */
+.ui-card-head:not([data-folded]) > .ui-card-head-text:has(> .ui-card-sub) {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  contain: inline-size; /* a long name is cut to the card, it never widens it */
+}
+
+.ui-card-head:not([data-folded]) > .ui-card-head-text:has(> .ui-inline-text) {
+  cursor: text;
+}
+
+.ui-card-head:not([data-folded]) > .ui-card-head-text > .ui-card-sub {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ui-card-head:not([data-folded]) > .ui-card-head-text:has(> .ui-card-sub) > .ui-inline-text {
+  flex: 0 1 auto;
+  width: auto;
+  field-sizing: content;
+}
+
+/* On touch, a subtitle with room for no more than a letter or two beside the name drops to a second
+   line, which the head cuts off (#1825): the name is a control tall there, and so is this box. */
+@media (pointer: coarse) {
+  .ui-card-head:not([data-folded]) > .ui-card-head-text:has(> .ui-inline-text):has(> .ui-card-sub) {
+    flex-wrap: wrap;
+    height: var(--size-control);
+    overflow: clip;
+  }
+
+  .ui-card-head:not([data-folded]) > .ui-card-head-text:has(> .ui-inline-text) > .ui-card-sub {
+    min-width: var(--space-8);
+  }
+}
+
 .ui-card-head-actions {
   display: flex;
   flex: none;
@@ -1936,16 +2081,18 @@ button.ui-chip {
   margin-top: var(--space-3);
 }
 
-/* ---- Notice ---- */
+/* ---- Notice: one line is as tall as a field, with its corners and the toggles' text size ---- */
 .ui-notice {
   display: grid;
   grid-template-columns: var(--size-icon) minmax(0, 1fr);
-  column-gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  column-gap: var(--space-2);
+  align-content: center;
+  min-height: var(--size-control);
+  padding: var(--space-1) var(--space-2);
   border: var(--border-hairline) solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   color: var(--fg);
-  font-size: var(--text-md);
+  font-size: var(--text-control);
   line-height: var(--leading-base);
 }
 
@@ -1962,12 +2109,17 @@ button.ui-chip {
   border-color: var(--over);
 }
 
+/* As tall as the text's first line, so the icon is centred on it and doesn't make the box taller. */
 .ui-notice-icon {
+  display: flex;
+  align-items: center;
+  height: calc(1em * var(--leading-base));
   color: var(--muted);
 }
 
 /* NoticeFold: the line is a button the width of the notice, the chevron on its right; open, the explanation follows. */
 .ui-notice-fold-head {
+  position: relative;
   display: flex;
   min-width: 0;
   align-items: center;
@@ -1995,8 +2147,13 @@ button.ui-chip {
 
 .ui-notice-fold-more {
   grid-column: 2;
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
   color: var(--muted);
+}
+
+/* The gap above is the whole gap: a paragraph's own top margin doesn't add to it. */
+.ui-notice-fold-more > :first-child {
+  margin-top: 0;
 }
 
 /* A notice's buttons: one row under the text, aligned with it (Notice `actions`). */
@@ -2336,6 +2493,12 @@ button.ui-chip {
   color: var(--fg);
   font-size: var(--text-md);
   text-align: right;
+}
+
+/* A value worked out by the app (text alone, no link, button or chip) leads, as a Readout's does. */
+:not([data-remark]) > .ui-value-row-value:not(:has(> *)),
+.ui-calculated {
+  font-weight: var(--weight-semibold);
 }
 
 .ui-value-row[data-tone="over"] .ui-value-row-value {
@@ -2760,7 +2923,7 @@ th.num,
 
 @container (min-width: 1100px) {
   .ui-split[data-kind="aside"] > .ui-split-grid {
-    grid-template-columns: minmax(0, 1fr) var(--size-split-aside);
+    grid-template-columns: minmax(0, var(--size-split-main)) minmax(var(--size-split-aside), 1fr);
     gap: var(--space-6);
     align-items: start;
   }
@@ -3091,6 +3254,16 @@ table.ui-table {
 /* The name column; a row-wide cell (a row's details) stays in regular weight. */
 .ui-table tbody td:first-child:not([colspan]) {
   font-weight: var(--weight-medium);
+}
+
+/* A row's name as its header (`th scope="row"`) looks like a name cell; the tight table has its own. */
+.ui-table:not([data-density="tight"]) tbody th {
+  padding: 0;
+  color: var(--fg);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  vertical-align: middle;
 }
 
 .ui-table tbody tr[data-dim] {

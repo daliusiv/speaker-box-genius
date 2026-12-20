@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "V10DV2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 10,
+  "ts": {
+    "fs": 45,
+    "qms": 8.43,
+    "qes": 0.5,
+    "vas_l": 15.86,
+    "re": 3.59,
+    "sd_cm2": 346.36,
+    "qts": 0.47,
+    "bl": 17.67,
+    "mms_g": 153.88,
+    "xmax_mm": 7.5,
+    "pe_w": 1000
+  },
+  "physical": {
+    "cutout_mm": 233,
+    "depth_mm": 151
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vega-2024-edition-subwoofer-10-2%CF%89-dvc-subwoofer-v10dv2-1",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Re 3.59 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

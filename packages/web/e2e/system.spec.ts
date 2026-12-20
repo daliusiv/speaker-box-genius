@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SURFACES, TWO_WAY } from "./surfaces.ts";
 import { openSystem, settled, start, choose, pickView, openView } from "./nav.ts";
 
 /** Open the app on System (one way: Input, the way's parts, Listening). */
@@ -267,4 +268,59 @@ test("System › Ways: an old link's switched-off parts are faded rows marked of
   await expect(way.locator(".xo-filter")).toHaveText("Parts switched off: the driver straight from the amplifier");
   await expect(way.locator(".xo-part[data-off]")).toHaveCount(2);
   await expect(way.locator(".xo-part-name b")).toHaveText(["L1 · off", "C1 · off"]);
+});
+
+/** A two-way speaker's System, on Ways or Parts. */
+async function twoWay(page: Page, tab: "Ways" | "Parts") {
+  await start(page, `/app/${TWO_WAY}`);
+  await openSystem(page, tab);
+  await settled(page);
+}
+
+test("#1725 item 9: System's first card is 15 px under the tabs, as on a way's tabs", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "a phone has no tabs there");
+  await twoWay(page, "Ways");
+  for (const tab of ["Ways", "Parts"] as const) {
+    await openSystem(page, tab);
+    const tabs = (await page.locator(".system-tabs").boundingBox())!;
+    const card = (await page.locator(".layout > .panel .ui-card").filter({ visible: true }).first().boundingBox())!;
+    expect(Math.abs(card.y - tabs.y - tabs.height - 15)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("#1725 item 10: 12 px above and below the Crossover card's buttons; stacked, they are equally wide", async ({ page }) => {
+  await twoWay(page, "Ways");
+  const row = page.locator(".xo-start");
+  const boxes = async () => {
+    const at = async (name: string) => (await row.getByRole("button", { name }).boundingBox())!;
+    return { a: await at("Apply starting point"), m: await at("Match levels") };
+  };
+  const below = async () => (await page.locator(".ui-field", { hasText: "Zobels" }).first().boundingBox())!.y;
+  // A card wide enough for both, then one that isn't (a desktop panel with a scrollbar).
+  await row.evaluate((r) => (r.parentElement!.style.width = "374px"));
+  const wide = await boxes();
+  expect(wide.m.y).toBeCloseTo(wide.a.y, 0);
+  expect((await below()) - wide.m.y - wide.m.height).toBeCloseTo(12, 0);
+  await row.evaluate((r) => (r.parentElement!.style.width = "280px"));
+  const tight = await boxes();
+  expect(tight.m.y).toBeGreaterThan(tight.a.y);
+  expect(tight.m.width).toBeCloseTo(tight.a.width, 0);
+  expect((await below()) - tight.m.y - tight.m.height).toBeCloseTo(12, 0);
+});
+
+test("#1725 item 24: a value the app works out is bold in Build as in Boxes; a link is not", async ({ page }) => {
+  const build = await SURFACES["build-vent"]!.open(page);
+  const weight = (label: string) => build.locator(".ui-field", { hasText: label }).first().locator(".ui-value-row-value").evaluate((v) => getComputedStyle(v).fontWeight);
+  expect(await weight("Farther than the cone")).toBe("600");
+  expect(await weight("Vb")).toBe("600");
+  expect(await weight("Built for")).toBe("400");
+});
+
+test("#1710: Parts › Values is a dropdown; a rounded part shows its exact value (#1719 item 6)", async ({ page }) => {
+  await twoWay(page, "Ways");
+  await page.getByRole("button", { name: "Apply starting point" }).click();
+  await openSystem(page, "Parts");
+  await choose(page.locator(".system-panel").filter({ hasText: "Parts list" }), "Values", "E12");
+  await expect(page.getByRole("button", { name: "Use the E12 values" })).toBeVisible();
+  await expect(page.locator(".parts-value small").first()).toHaveText(/^\s*\(exact [\d.]+\s(mH|µF)\)$/);
 });

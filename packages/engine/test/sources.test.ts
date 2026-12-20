@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { baffleTransfer } from "../src/baffle.ts";
+import { minimumPhase } from "../src/minphase.ts";
 import { simFrdGrid } from "../src/simFrd.ts";
 import { defaultSpliceHz, zPhaseFromMagnitude, joinImpedance, spliceSource, toHalfSpace, type Response } from "../src/sources.ts";
 
@@ -150,4 +151,93 @@ test("impedance: a driver's |Z| (Re, Le and a motional peak) gives back its phas
 test("default splice: ka = 1 (about 1 kHz for a 5\" cone, 420 Hz for a 12\")", () => {
   assert.ok(Math.abs(defaultSpliceHz(86) - 1044) < 10);
   assert.ok(Math.abs(defaultSpliceHz(530) - 421) < 10);
+});
+
+/** Group delay (ms) of a phase in degrees on F; the ends are left out. */
+function delayMs(phase: number[]): number[] {
+  const un = [phase[0]!];
+  for (let i = 1; i < phase.length; i++) un.push(un[i - 1]! + wrap(phase[i]! - phase[i - 1]!));
+  return un.map((_, i) => (i === 0 || i === un.length - 1 ? NaN : (-(un[i + 1]! - un[i - 1]!) / (360 * (F[i + 1]! - F[i - 1]!))) * 1000));
+}
+/** How often a curve turns between two frequencies. */
+function turnsIn(y: number[], lo: number, hi: number): number {
+  let n = 0;
+  let was = 0;
+  for (let i = 2; i < y.length - 1; i++) {
+    if (F[i]! < lo || F[i]! > hi) continue;
+    const now = Math.sign(y[i]! - y[i - 1]!);
+    if (was && now && now !== was) n++;
+    if (now) was = now;
+  }
+  return n;
+}
+/** High-pass sections (corner, Q) times the driver's own top: a box with a known phase. */
+function boxOf(sections: [number, number][]): Response {
+  const at = F.map((f) => {
+    let db = 87;
+    let ph = 0;
+    for (const [fc, q] of sections) {
+      const x = f / fc;
+      db += 40 * Math.log10(x) - 10 * Math.log10((1 - x * x) ** 2 + (x / q) ** 2);
+      ph += 180 - deg(Math.atan2(x / q, 1 - x * x));
+    }
+    return { db, ph: wrap(ph) };
+  });
+  return { f: F, db: at.map((a) => a.db), phaseDeg: at.map((a) => a.ph) };
+}
+
+test("splice: below it the group delay is the simulation's own, not the FFT bins' staircase (#1718)", () => {
+  const boxes: [string, [number, number][]][] = [["sealed", [[50, 0.707]]], ["ported", [[30, 0.541], [30, 1.307]]]];
+  const from = F.findIndex((f) => f >= 100);
+  for (const [name, sections] of boxes) {
+    const box = boxOf(sections);
+    const top = F.map((f) => 10 * Math.log10(1 + (f / 5000) ** 4)); // a 2nd-order roll-off at 5 kHz
+    const bare = { f: F.slice(from), db: box.db.slice(from).map((v, i) => v - top[from + i]!) };
+    const withPhase = { ...bare, phaseDeg: bare.f.map((f, i) => wrap(box.phaseDeg[from + i]! - deg(Math.atan2((Math.SQRT2 * f) / 5000, 1 - (f / 5000) ** 2)))) };
+    const want = delayMs(box.phaseDeg);
+    for (const sheet of [bare, withPhase]) {
+      const r = spliceSource({ sim: box, sheet, spliceHz: 1000 });
+      const got = delayMs(r.phaseDeg);
+      for (let i = 1; i < F.length - 1; i++) {
+        if (F[i]! > 500) break;
+        // What's left is the roll-off above the splice: 0.05 ms, the same all the way down.
+        assert.ok(Math.abs(got[i]! - want[i]!) < 0.1, `${name}, ${r.phaseFrom}, ${F[i]!.toFixed(1)} Hz: ${got[i]!.toFixed(2)} ms, the simulation ${want[i]!.toFixed(2)}`);
+      }
+      assert.equal(turnsIn(got, 5, 40), turnsIn(want, 5, 40), `${name}, ${r.phaseFrom}: turns below 40 Hz`);
+    }
+  }
+});
+
+test("splice: a simulation that isn't minimum phase keeps its group delay below, with no jump at the splice (#1718)", () => {
+  // An all-pass on top of the box (a second source that plays late), and a plain delay: 0.1 ms.
+  const box = boxOf([[40, 0.707]]);
+  const late: Response = { ...box, phaseDeg: box.phaseDeg.map((p, i) => wrap(p - 2 * deg(Math.atan2(F[i]! / 60 / 0.7, 1 - (F[i]! / 60) ** 2)) - 0.036 * F[i]!)) };
+  const from = F.findIndex((f) => f >= 100);
+  const r = spliceSource({ sim: late, sheet: { f: F.slice(from), db: box.db.slice(from) }, spliceHz: 1000 });
+  const got = delayMs(r.phaseDeg);
+  const want = delayMs(late.phaseDeg);
+  const step = (p: number[], i: number) => Math.abs(wrap(p[i]! - p[i - 1]!));
+  for (let i = 1; i < F.length - 1; i++) {
+    if (F[i]! < 500) assert.ok(Math.abs(got[i]! - want[i]!) < 0.15, `${F[i]!.toFixed(1)} Hz: ${got[i]!.toFixed(2)} ms, the simulation ${want[i]!.toFixed(2)}`);
+    if (F[i]! > 700 && F[i]! < 1400) assert.ok(step(r.phaseDeg, i) < 1, `${step(r.phaseDeg, i).toFixed(1)}° in one step at ${F[i]!.toFixed(0)} Hz`);
+  }
+});
+
+test("splice: above the grid's top, the simulation's phase is kept to the top (#1718)", () => {
+  const box = boxOf([[50, 0.707]]);
+  const late: Response = { ...box, phaseDeg: box.phaseDeg.map((p, i) => wrap(p - 2 * deg(Math.atan2(F[i]! / 60 / 0.7, 1 - (F[i]! / 60) ** 2)) - 0.036 * F[i]!)) };
+  const from = F.findIndex((f) => f >= 100);
+  const r = spliceSource({ sim: late, sheet: { f: F.slice(from), db: box.db.slice(from) }, spliceHz: F[F.length - 1]! * 1.2 });
+  const got = delayMs(r.phaseDeg);
+  const want = delayMs(late.phaseDeg);
+  for (let i = 1; i < F.length - 1; i++) if (F[i]! < 500) assert.ok(Math.abs(got[i]! - want[i]!) < 0.15, `${F[i]!.toFixed(1)} Hz: ${got[i]!.toFixed(2)} ms, the simulation ${want[i]!.toFixed(2)}`);
+});
+
+test("splice: with simPhase off (horns) the phase is the joined curve's minimum phase all the way down", () => {
+  const box = boxOf([[40, 0.707]]);
+  const late: Response = { ...box, phaseDeg: box.phaseDeg.map((p, i) => wrap(p - 0.36 * F[i]!)) }; // 1 ms of path
+  const sheet = { f: F.slice(200), db: box.db.slice(200) };
+  const off = spliceSource({ sim: late, sheet, spliceHz: 1000, simPhase: false });
+  const want = minimumPhase(F, off.db, F);
+  off.phaseDeg.forEach((p, i) => assert.ok(Math.abs(wrap(p - deg(want[i]!))) < 1e-6, `${F[i]!.toFixed(1)} Hz`));
 });

@@ -73,3 +73,18 @@ test("bandpass with a dip in its band: the chart's F3 dots are the table's F3 an
   assert.equal(pts.length, 2, `${pts}`);
   assert.ok(Math.abs(pts[0]! / f3! - 1) < 0.01 && Math.abs(pts[1]! / f3High! - 1) < 0.01, `${pts} vs ${f3}–${f3High}`);
 });
+
+test("the response chart has no F3 dot while the baffle step is in the curve, and has it back without", async () => {
+  const { responseChart } = await import("../src/chartProps.ts");
+  const dots = (on: boolean) => {
+    const base = sealed(8);
+    const s: AppState = { ...base, baffle: { ...base.baffle, on } };
+    const designs = run(s);
+    return { points: responseChart({ state: s, designs } as never, "relative").points ?? [], f3: designs[0]!.result.summary.f3! };
+  };
+  assert.equal(dots(true).points.length, 0);
+  const off = dots(false);
+  assert.equal(off.points.length, 1);
+  assert.equal(off.points[0]!.y, -3);
+  assert.ok(Math.abs(off.points[0]!.f / off.f3 - 1) < 0.01, `${off.points[0]!.f} vs ${off.f3}`);
+});

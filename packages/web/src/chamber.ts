@@ -12,7 +12,7 @@
  * Pure: geometry in mm, volumes in litres. The host's net volume takes `takes_l` off (sim.ts
  * volumeFor); the mid's own simulation keeps its design's Vb (the chamber is sized for it).
  */
-import { boxChamberInside, CHAMBER_CLEARANCE, cutoutFromSd, EDGE_MM, placements } from "./placement.ts";
+import { boxChamberInside, CHAMBER_CLEARANCE, cutoutFromSd, EDGE_MM, placements, wayCutoutMm } from "./placement.ts";
 import { boxVolumeOf, canonical, speakerDesign, viewOf, wayHasBox, wayName, type ChamberShape } from "./speaker.ts";
 import type { AppState } from "./state.ts";
 import { linkedSlotFold } from "./slotFold.ts";
@@ -83,7 +83,7 @@ const CLOSED: ChamberOpen = { top: false, bottom: false, left: false, right: fal
 const round5 = (mm: number) => Math.ceil(mm / 5) * 5;
 export { CHAMBER_CLEARANCE, EDGE_MM };
 const litres = (mm3: number) => mm3 / 1e6;
-const cutoutOf = (v: AppState) => (v.volume.driverCutout_mm > 0 ? v.volume.driverCutout_mm : cutoutFromSd(v.ts.sd_cm2 ?? 50));
+const cutoutOf = (v: AppState) => wayCutoutMm(v.speaker.ways[v.speaker.viewWay ?? 0]?.role, v.volume.driverCutout_mm, v.ts.sd_cm2 ?? 50);
 
 /** Penetration (mm) of a circle into a rectangle: how far the circle reaches past the rectangle's edge into it; 0 when apart. */
 function reach(cx: number, cy: number, r: number, x: number, y: number, w: number, h: number): number {

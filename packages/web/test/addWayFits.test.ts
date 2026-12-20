@@ -32,21 +32,31 @@ test("Add a way's cabinet leaves room behind every driver's motor (its chamber d
   assert.deepEqual(clearances(rows), []);
 });
 
+/** The 5-way without its mid in a narrow cabinet (27.1 cm, as wide as its drivers need): a mid's box has to be deep there. */
+function narrowFour() {
+  const five = canonical(smokeFiveWay());
+  const four = removeWay(five, five.speaker.ways.findIndex((w) => w.role === "mid"));
+  return cabinetStep({ ...four, volume: { ...four.volume, width_cm: 27.1 } });
+}
+const MID = { role: "mid", id: "purifi/ptt5-25x04-naa-05", box: "sealed", drivers: 1 } as const;
+
 test("Add a way gives a new box the least its space in the cabinet can be, when that's more than its driver's size (#1311)", () => {
-  const s = smokeFiveWay();
+  const r = addWayStep(narrowFour(), MID, drv(MID.id));
+  assert.ok(typeof r !== "string");
+  const s = cabinetStep(r.state);
   const mid = canonical(s).speaker.ways.findIndex((w) => w.role === "mid");
   const least = leastForNewWay(s, mid);
   assert.ok(least, "the Purifi mid's 2.1 L box can't be built behind it");
   assert.ok(Math.abs(least.vb_l - 2.1) < 0.05 && least.least_l > least.vb_l, JSON.stringify(least));
   const bumped = cabinetStep(setSpeakerVb(s, mid, least.least_l));
   assert.equal(leastForNewWay(bumped, mid), null);
-  assert.deepEqual(cabinetIssues(bumped).filter((i) => i.kind === "section_small").map((i) => i.title), []);
+  // The mid's only: in this lower cabinet (#1692) the second woofer's section comes out over its box, and Checks says so.
+  assert.deepEqual(cabinetIssues(bumped).filter((i) => i.kind === "section_small" && /mid/.test(i.title)).map((i) => i.title), []);
 });
 
 test("addWayStep: the Purifi mid's box comes back raised to its least, beside the project with the way as picked (#1311)", () => {
-  const five = canonical(smokeFiveWay());
-  const four = cabinetStep(removeWay(five, five.speaker.ways.findIndex((w) => w.role === "mid")));
-  const r = addWayStep(four, { role: "mid", id: "purifi/ptt5-25x04-naa-05", box: "sealed", drivers: 1 }, drv("purifi/ptt5-25x04-naa-05"));
+  const four = narrowFour();
+  const r = addWayStep(four, MID, drv(MID.id));
   assert.ok(typeof r !== "string" && r.least);
   const vb = (s: typeof four) => {
     const v = viewOf(canonical(s), r.index);

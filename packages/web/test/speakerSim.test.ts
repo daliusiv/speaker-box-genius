@@ -426,14 +426,14 @@ test("Rg (#1228): one amplifier's source resistance in front of every way's netw
   assert.deepEqual(r.zin, base.zin);
 });
 
-test("#1299: one way in System is its own tab's level with Watts “Into coil + cable”, Rg and a hot coil", async () => {
+test("#1299, #1662: one way in System is its own tab's level with Watts “Into coil + cable”, Rg and a hot coil, set or heated by the drive", async () => {
   const { runDesigns, solveDriver, systemVoltsOf } = await import("../src/sim.ts");
   const { speakerDesign } = await import("../src/speaker.ts");
   const { SYSTEM_VOLTS } = await import("../src/speakerSim.ts");
   for (const driveModel of ["winisd", "circuit"] as const)
     for (const rg of [0, 0.5])
-      for (const coil of [{}, { coilMode: "fixed" as const, coilTemp_C: 100 }]) {
-        const s: AppState = { ...noBaffle(DEFAULT_STATE), drive: "watts", power: 1, settings: { ...DEFAULT_STATE.settings, rg, driveModel, ...coil } };
+      for (const coil of [{}, { coilMode: "fixed" as const, coilTemp_C: 100 }, { coilMode: "heated" as const }]) {
+        const s: AppState = { ...noBaffle(DEFAULT_STATE), drive: "watts", power: "coilMode" in coil && coil.coilMode === "heated" ? 200 : 1, settings: { ...DEFAULT_STATE.settings, rg, driveModel, ...coil } };
         const res = simulateSpeaker(s, { file: () => null });
         const v = viewOf(s, 0);
         const tab = runDesigns(v, solveDriver(v)).find((d) => d.design.id === speakerDesign(v, s.speaker.ways[0]!.inSpeaker)!.id)!.result;
@@ -452,4 +452,55 @@ test("#1299: one way in System is its own tab's level with Watts “Into coil + 
           assert.ok(Math.abs(gap) < 0.02, `${driveModel}, Rg ${rg}, ${JSON.stringify(coil)}, ${hz} Hz: System − tab ${gap.toFixed(3)} dB`);
         }
       }
+});
+
+test("#1662: with the coil heated by the drive, System hears more drive, less network and less level as a hotter or cooler coil", async () => {
+  const at60 = (s: AppState) => {
+    const r = simulateSpeaker(s, { file: () => null });
+    return dB(r.ways[0]!.h![at(r.f, 60)]!);
+  };
+  const base = noBaffle(DEFAULT_STATE);
+  const of = (power: number, coilMode: "cold" | "heated", level_db = 0, ohm = 0): AppState => ({
+    ...base,
+    drive: "watts",
+    power,
+    settings: { ...base.settings, coilMode },
+    speaker: { ...base.speaker, ways: base.speaker.ways.map((w) => ({ ...w, level_db, network: ohm ? [{ id: "r", pos: "series" as const, kind: "R" as const, R: ohm }] : [] })) } as AppState["speaker"],
+  });
+  // What the heat costs (dB): System's charts scale with the drive, so only the coil differs.
+  const lost = (power: number, level_db = 0, ohm = 0) => at60(of(power, "cold", level_db, ohm)) - at60(of(power, "heated", level_db, ohm));
+  assert.ok(lost(1) < 0.05);
+  assert.ok(lost(200) > 0.3, `${lost(200)} dB at 200 W`);
+  assert.ok(lost(400) > lost(200));
+  assert.ok(lost(200, -10) < lost(200) / 3, "a way turned down 10 dB stays cooler");
+  assert.ok(lost(200, 0, 8) < lost(200) / 2, "a resistor in line keeps the coil cooler");
+});
+
+test("#1662: a way on a file loses the level its heated coil costs, as its simulation does; the network works into the hot coil", () => {
+  const of = (coilMode: "cold" | "heated", kind: "sim" | "datasheet", zma: string | null, network: WayXo["network"] = []): AppState => {
+    const s: AppState = { ...ideal(noBaffle(DEFAULT_STATE)), drive: "watts", power: 200 };
+    const source = kind === "sim" ? s.speaker.ways[0]!.source : ({ kind, splice_hz: null, frd: FLAT, zma, measuredOn: "half", phase: "minimum" } as WayXo["source"]);
+    return setWayXo({ ...s, settings: { ...s.settings, coilMode } }, 0, { source, network });
+  };
+  const run = (...a: Parameters<typeof of>) => simulateSpeaker(of(...a), { file: files });
+  const lost = (hz: number, ...a: ["sim" | "datasheet", string | null, WayXo["network"]?]) => {
+    const c = run("cold", ...a), h = run("heated", ...a);
+    return dB(c.ways[0]!.h![at(c.f, hz)]!) - dB(h.ways[0]!.h![at(h.f, hz)]!);
+  };
+  for (const hz of [60, 200, 1000]) {
+    assert.ok(lost(hz, "sim", null) > 0.1, `${hz} Hz: ${lost(hz, "sim", null)}`);
+    assert.ok(Math.abs(lost(hz, "datasheet", null) - lost(hz, "sim", null)) < 1e-6, `${hz} Hz`);
+  }
+  // Behind a coil in line the hot way is quieter too, not louder into its higher impedance.
+  const choke: WayXo["network"] = [{ pos: "series", kind: "L", L: 1.5, rL: 0 }];
+  for (const zma of [null, OHMS]) for (const hz of [300, 1000, 2000, 8000]) assert.ok(lost(hz, "datasheet", zma, choke) > 0, `${hz} Hz, ${zma ? "ZMA" : "no ZMA"}: ${lost(hz, "datasheet", zma, choke)}`);
+  // A ZMA's 8 Ω rises by the hot coil's extra ohms, as the simulated coil does.
+  const rise = (zma: string | null) => {
+    const c = run("cold", "datasheet", zma), h = run("heated", "datasheet", zma);
+    const k = at(c.f, 1000);
+    return h.ways[0]!.zBank![k]!.re - c.ways[0]!.zBank![k]!.re;
+  };
+  assert.ok(rise(null) > 0.1);
+  assert.ok(Math.abs(rise(OHMS) - rise(null)) < 1e-6);
+  assert.ok(Math.abs(lost(1000, "datasheet", OHMS) - 20 * Math.log10((8 + rise(OHMS)) / 8)) < 1e-3, "8 Ω over the hot coil's ohms");
 });

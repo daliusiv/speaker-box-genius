@@ -17,7 +17,7 @@ async function demo(page: Page) {
 async function panel(page: Page, tab: "Boxes" | "Driver" | "Charts") {
   const phoneTab = page.locator(".phone-tabs").getByRole("tab", { name: new RegExp(tab) });
   if (await phoneTab.isVisible()) return phoneTab.click();
-  if (tab !== "Charts") await page.locator("aside.panel").getByRole("tab", { name: new RegExp(`^\\s*${tab}`) }).click();
+  if (tab !== "Charts") await page.locator(".layout > .panel").getByRole("tab", { name: new RegExp(`^\\s*${tab}`) }).click();
 }
 
 const height = async (page: Page, selector: string) => (await page.locator(selector).locator("visible=true").first().boundingBox())!.height;
@@ -45,7 +45,7 @@ test("density: fields, rows, readouts, folds, card heads, labels and the input c
     const cs = getComputedStyle(l);
     return [cs.gridTemplateColumns.split(" ")[0], l.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)];
   });
-  if (t) expect(Math.round((await page.locator("aside.panel").boundingBox())!.width)).toBe(Math.round(inner));
+  if (t) expect(Math.round((await page.locator(".layout > .panel").boundingBox())!.width)).toBe(Math.round(inner));
   else expect(col).toBe("336px");
 });
 

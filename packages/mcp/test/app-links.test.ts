@@ -26,3 +26,12 @@ test("read_share_link says a multi-way link is read as its lowest way", async ()
   const one = json(await c.callTool({ name: "read_share_link", arguments: { url: `https://speakerboxgenius.com/app/#${await encodeStateShort(EXAMPLES["pr-example"]!())}` } }));
   assert.ok(!one.result.notes.some((n: string) => /-way speaker/.test(n)));
 });
+
+test("read_share_link gives no low-pass note for a multi-way link: the returned request leaves the low-pass out (#1756)", async () => {
+  const c = await connect();
+  // Its lowest way isn't a subwoofer, so the same low-pass on a one-way link does get the note (server.test.ts).
+  const two = { ...EXAMPLES["two-way"]!(), lowPass: { on: true, type: "butterworth" as const, order: 2, freq: 60 } };
+  const r = json(await c.callTool({ name: "read_share_link", arguments: { url: `https://speakerboxgenius.com/app/#${await encodeStateShort(two)}` } }));
+  assert.equal(r.request.lowPass, undefined);
+  assert.deepEqual(r.result.notes.filter((n: string) => n.startsWith("`lowPass` ")), []);
+});

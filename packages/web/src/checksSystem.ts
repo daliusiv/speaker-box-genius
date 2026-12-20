@@ -5,16 +5,16 @@
  * them on every tab, not only while System is open (the speaker's sim runs in a worker then,
  * speakerChecks.ts). System and Parts show their lines (IssueLine) from these.
  */
-import { hardestLoad, suggestCrossovers } from "@sbg/engine";
+import { hardestLoad, suggestCrossovers, type Part } from "@sbg/engine";
 import type { Issue, IssueAction } from "./checks.ts";
 import { noCrossoverWay } from "./checksData.ts";
 import { passageTunedIssues } from "./checksBuild.ts";
-import { wayEdges } from "./crossoverPreset.ts";
+import { isBsc, wayEdges } from "./crossoverPreset.ts";
 import { ampWOf, partsList } from "./partsList.ts";
 import { lowPassOf } from "./sim.ts";
 import { excursionPeakText, gapPoint, gapText, invertFixOf, usableRanges, type SpeakerResult, type wayExcursions } from "./speakerSim.ts";
 import { canonical, pistonOnly, wayName } from "./speaker.ts";
-import { crossoverPoints, halfWaysOf } from "./startingPoint.ts";
+import { crossoverPoints, halfWaysOf, type MadeStep } from "./startingPoint.ts";
 import type { AppState } from "./state.ts";
 import { loadBand, loudestWay } from "./systemCurves.ts";
 import { xmaxBelowHz } from "./systemLevel.ts";
@@ -55,8 +55,11 @@ export const levelsStale = (project: AppState) => {
   return project.speaker.ways.length > 1 && was !== undefined && was !== levelSigOf(project);
 };
 
-/** The Crossover card's optional parts asked for; `stepDb`: the step the baffle step part was last made for (several give the same part). */
-export type WishedParts = { zobels?: boolean; bsc?: boolean; bscDb?: number; stepDb?: number };
+/**
+ * The Crossover card's optional parts asked for; `stepDb`: the step the baffle step part was last made for (several give
+ * the same part). `byHand`: asked for while the parts were changed by hand, so it waits for Apply.
+ */
+export type WishedParts = { zobels?: boolean; bsc?: boolean; bscDb?: number; stepDb?: number; byHand?: boolean };
 /** The optional parts asked for that the networks don't hold (yet), per speaker: they wait for Apply. This session only. */
 const wishedParts = new Map<string, WishedParts>();
 export const setWishedParts = (project: AppState, w: WishedParts) => void wishedParts.set(speakerKeyOf(project), w);
@@ -73,8 +76,29 @@ export function wishedPartsOf(project: AppState, held: { zobels: boolean; bsc: b
   setWishedParts(project, w);
   return w;
 }
-/** A project was opened: ways' ids repeat between projects (w1, w2…), so nothing asked for in the last one waits here. */
-export const forgetWishedParts = () => wishedParts.clear();
+/**
+ * The parts are a starting point again (an Undo took the edits by hand back): what waited because of those edits is
+ * dropped, so the switches and the Step show the parts that are there (#1732).
+ */
+export function settleWishedParts(project: AppState): WishedParts {
+  const { stepDb } = wishedParts.get(speakerKeyOf(project)) ?? {};
+  const w = stepDb === undefined ? {} : { stepDb };
+  setWishedParts(project, w);
+  return w;
+}
+/** The baffle step parts Apply made this session and the step each was made for, per speaker, newest first. */
+const madeSteps = new Map<string, MadeStep[]>();
+export const madeStepsOf = (project: AppState): readonly MadeStep[] => madeSteps.get(speakerKeyOf(project)) ?? [];
+/** Remembers the step these networks' baffle step part was made for, so the Step stays as typed when the way's impedance changes (#1734). */
+export function rememberStep(project: AppState, nets: readonly (readonly Part[])[], db: number): void {
+  const part = nets.flat().find((p) => !p.off && isBsc(p));
+  if (part) madeSteps.set(speakerKeyOf(project), [{ part, db }, ...madeStepsOf(project).slice(0, 19)]);
+}
+/** A project was opened: ways' ids repeat between projects (w1, w2…), so nothing asked for or made in the last one counts here. */
+export const forgetWishedParts = () => {
+  wishedParts.clear();
+  madeSteps.clear();
+};
 
 /** A hard load for the amplifier: low impedance at a large phase angle (EPDR), in the speaker's band. */
 export function hardLoadOf(project: AppState, result: SpeakerResult): { epdr: number; hz: number } | null {

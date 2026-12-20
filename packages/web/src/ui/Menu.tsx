@@ -153,6 +153,26 @@ export function Menu(props: Omit<MenuBaseProps, "field" | "value" | "id" | "head
   return <MenuBase {...props} />;
 }
 
+/** Further left than any window is wide (px). */
+const AWAY = 10_000;
+
+/**
+ * Measures a list that may reach past the window's side, moved far to the left meanwhile (`left` and
+ * `right` are where it really is). Measured in place, a phone's browser widens the whole page to it and
+ * keeps that width after the list has slid back in (#1819); nothing left of the page widens it.
+ */
+function measured<T>(list: HTMLElement, read: (r: { left: number; right: number; top: number }) => T): T {
+  const { transform } = list.style;
+  const at = Number(/translateX\((-?[\d.]+)px\)/.exec(transform)?.[1] ?? 0);
+  list.style.transform = `translateX(${at - AWAY}px)`;
+  try {
+    const r = list.getBoundingClientRect();
+    return read({ left: r.left + AWAY, right: r.right + AWAY, top: r.top });
+  } finally {
+    list.style.transform = transform;
+  }
+}
+
 /**
  * The list under a trigger, with every trigger look: what `Menu` and `MenuSelect` (the field and
  * the chart-header pill) draw. Used inside the kit only; screens use `Menu` or `MenuSelect`.
@@ -208,12 +228,13 @@ export function MenuBase(props: MenuBaseProps) {
     }
     const list = root.current?.querySelector<HTMLElement>(".ui-menu-list");
     if (!list) return;
-    const r = list.getBoundingClientRect();
-    const margin = 8;
-    const left = r.left - shift;
-    const right = r.right - shift;
-    const vw = document.documentElement.clientWidth;
-    setShift(left < margin ? margin - left : right > vw - margin ? Math.max(margin - left, vw - margin - right) : 0);
+    measured(list, (r) => {
+      const margin = 8;
+      const left = r.left - shift;
+      const right = r.right - shift;
+      const vw = document.documentElement.clientWidth;
+      setShift(left < margin ? margin - left : right > vw - margin ? Math.max(margin - left, vw - margin - right) : 0);
+    });
   }, [open, place]);
   // A list that would run off the window's bottom (or under a bar fixed there, `data-bottom-bar`)
   // opens upward when there's more room above, and scrolls if it fits neither way.
@@ -224,30 +245,33 @@ export function MenuBase(props: MenuBaseProps) {
       return;
     }
     const list = root.current?.querySelector<HTMLElement>(".ui-menu-list");
-    const b = root.current?.querySelector("button")?.getBoundingClientRect();
-    if (!list || !b) return;
-    // A bar at the window's foot: the list opens upward (CSS); here it only gets a max height when it is taller than the room above.
-    if (props.bar) {
-      const room = Math.max(120, b.top - 8 - 16);
-      return setVertical(list.scrollHeight > room ? { maxHeight: room, overflowY: "auto" } : undefined);
-    }
-    const margin = 8;
-    const gap = list.getBoundingClientRect().top - b.bottom;
-    const bar = [...document.querySelectorAll<HTMLElement>("[data-bottom-bar]")].map((e) => e.getBoundingClientRect()).find((r) => r.height > 0);
-    // Inside a window (a Sheet's <dialog>, which clips and scrolls) its edges are the limits, not the page's.
-    const box = root.current?.closest("dialog")?.getBoundingClientRect();
-    const floor = Math.min(innerHeight, bar ? bar.top : innerHeight, box ? box.bottom : innerHeight) - margin;
-    const ceil = Math.max(0, box ? box.top : 0) + margin;
-    // Only for a button on screen (one just tapped), not a list shown open off screen (/ui catalogue).
-    // A button partly under the window's foot still counts: its list opens upward (Build › Export, T-069).
-    if (b.bottom < 0 || b.top > floor + margin) return setVertical(undefined);
-    const below = floor - b.bottom - Math.max(gap, 0);
-    const above = b.top - ceil - Math.max(gap, 0);
-    const h = list.scrollHeight;
-    if (h <= below) return setVertical(undefined);
-    const up = above > below;
-    const room = Math.max(120, up ? above : below);
-    setVertical({ ...(up ? { top: "auto", bottom: `calc(100% + ${Math.max(gap, 0)}px)` } : {}), ...(h > room ? { maxHeight: room, overflowY: "auto" } : {}) });
+    if (!list) return;
+    measured(list, (r) => {
+      const b = root.current?.querySelector("button")?.getBoundingClientRect();
+      if (!b) return;
+      // A bar at the window's foot: the list opens upward (CSS); here it only gets a max height when it is taller than the room above.
+      if (props.bar) {
+        const room = Math.max(120, b.top - 8 - 16);
+        return setVertical(list.scrollHeight > room ? { maxHeight: room, overflowY: "auto" } : undefined);
+      }
+      const margin = 8;
+      const gap = r.top - b.bottom;
+      const bar = [...document.querySelectorAll<HTMLElement>("[data-bottom-bar]")].map((e) => e.getBoundingClientRect()).find((r) => r.height > 0);
+      // Inside a window (a Sheet's <dialog>, which clips and scrolls) its edges are the limits, not the page's.
+      const box = root.current?.closest("dialog")?.getBoundingClientRect();
+      const floor = Math.min(innerHeight, bar ? bar.top : innerHeight, box ? box.bottom : innerHeight) - margin;
+      const ceil = Math.max(0, box ? box.top : 0) + margin;
+      // Only for a button on screen (one just tapped), not a list shown open off screen (/ui catalogue).
+      // A button partly under the window's foot still counts: its list opens upward (Build › Export, T-069).
+      if (b.bottom < 0 || b.top > floor + margin) return setVertical(undefined);
+      const below = floor - b.bottom - Math.max(gap, 0);
+      const above = b.top - ceil - Math.max(gap, 0);
+      const h = list.scrollHeight;
+      if (h <= below) return setVertical(undefined);
+      const up = above > below;
+      const room = Math.max(120, up ? above : below);
+      setVertical({ ...(up ? { top: "auto", bottom: `calc(100% + ${Math.max(gap, 0)}px)` } : {}), ...(h > room ? { maxHeight: room, overflowY: "auto" } : {}) });
+    });
   }, [open, place, props.bar]);
   const focusTrigger = () => root.current?.querySelector<HTMLButtonElement>("button")?.focus();
 

@@ -15,7 +15,7 @@ import {
   type SimulationOptions,
 } from "@sbg/engine";
 import { cachedLoad, DRIVER_AS_PR, loadDriverAsPassiveRadiator, loadPassiveRadiator, type DbIndex } from "./library.ts";
-import { ventedAlignmentFor } from "./presets.ts";
+import { roundVb_l, ventedAlignmentFor } from "./presets.ts";
 import { useUnits } from "./units.ts";
 import { startSearch } from "./search.ts";
 import type { PrDesign, PrParams } from "./state.ts";
@@ -188,6 +188,8 @@ export function PrFinder(props: {
     error: "",
   });
   useEffect(() => {
+    // Closed with nothing to clear: no state set, so typing elsewhere doesn't render this again (#1815).
+    if (!isOpen && !found.results && !found.error && !simming) return;
     setFound({ results: null, error: "" });
     setSimming(null);
     if (!isOpen || !cands || !ctx.driver || (withDrivers && !driverCands)) return;
@@ -261,7 +263,7 @@ export function PrFinder(props: {
       addedMass_g: Math.round(r.addedMass_g),
       targetFb: Math.round(target.fb * 10) / 10,
       extra: [],
-      ...(useAlign ? { vb_l: Math.round(target.vb_l * 10) / 10 } : {}),
+      ...(useAlign ? { vb_l: roundVb_l(target.vb_l) } : {}),
     };
     props.onUse(patch, `${r.count} × ${c.name}, ${Math.round(r.addedMass_g)} g added`, { displacement_l: c.displacement_l, cutout_mm: c.cutout_mm });
     close();
@@ -275,7 +277,7 @@ export function PrFinder(props: {
   const ok = orderFinderResults(results?.filter((r) => r.ok) ?? [], ref, inUse, (id) => loaded.find((x) => x.id === id)?.params, order);
   const bad = results?.filter((r) => !r.ok) ?? [];
   const shown = more ? ok : ok.slice(0, 5);
-  const isUsed = (r: PrFinderResult) => isFinderResultInUse(r, props.design, inUse, useAlign ? Math.round(target.vb_l * 10) / 10 : undefined);
+  const isUsed = (r: PrFinderResult) => isFinderResultInUse(r, props.design, inUse, useAlign ? roundVb_l(target.vb_l) : undefined);
 
   return (
     <>

@@ -216,7 +216,7 @@ export function TsEditor(props: {
         const b = v.fs && v.qes && v.qms ? boxSuits(v.fs, v.qes, v.qms, v.qts) : null;
         return b ? (
           <>
-            <ValueRow label="Box fit">
+            <ValueRow label="Box fit" remark>
               EBP {b.ebp.toFixed(0)} · {b.text}
             </ValueRow>
             <HelpText label="Box fit" text="" link={{ href: "/guides/sealed-vs-ported/", text: "Sealed, ported or PR?" }} />

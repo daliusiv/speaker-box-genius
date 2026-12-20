@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "CVP12S4",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 12,
+  "ts": {
+    "fs": 28.4,
+    "qms": 17.533,
+    "qes": 0.415,
+    "vas_l": 115.768,
+    "re": 3.82,
+    "sd_cm2": 551.55,
+    "qts": 0.405,
+    "bl": 13.862,
+    "mms_g": 116.995,
+    "xmax_mm": 8,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 301,
+    "depth_mm": 151.1
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/cvp12s4-12-150w-rms-300-w-max-power-handling-4-ohms",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

@@ -323,6 +323,8 @@
 
 .ck-line .chev {
   display: grid;
+  /* Its own column, also in a row without a value (#1725 item 18). */
+  grid-column: 4;
   color: var(--muted);
 }
 
@@ -359,7 +361,8 @@
   gap: var(--space-2);
   width: 100%;
   min-height: var(--size-row);
-  padding: 0;
+  /* Its arrow in the rows' column: their padding and border. */
+  padding: 0 calc(var(--space-2) + var(--border-hairline)) 0 0;
   border: 0;
   background: none;
   color: inherit;

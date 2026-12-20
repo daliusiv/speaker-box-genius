@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "V15DV4",
+  "type": "car-audio",
+  "nominal_ohms": 2,
+  "voice_coils": 2,
+  "ts_wiring": "parallel",
+  "size_in": 15,
+  "ts": {
+    "fs": 31,
+    "qms": 7.5,
+    "qes": 0.42,
+    "vas_l": 77.31,
+    "re": 1.73,
+    "sd_cm2": 829.58,
+    "qts": 0.4,
+    "bl": 15.65,
+    "mms_g": 305.09,
+    "xmax_mm": 10,
+    "pe_w": 1500
+  },
+  "physical": {
+    "cutout_mm": 352,
+    "depth_mm": 215
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vega-2024-edition-subwoofer-15-4%CF%89-dvc-subwoofer-v15dv4-1",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The page labels Re as series, but the published Qes, Bl and Mms give 1.73 Ω, which is the two 4 Ω coils in parallel, so the values are stored as parallel. Re 1.73 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

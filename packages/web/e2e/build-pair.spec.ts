@@ -33,5 +33,5 @@ test("Build a pair (#1127): Speakers 2 doubles the cut list's Qty and the parts 
 
   await openSystem(page, "Parts");
   await settled(page);
-  await expect(page.locator(".parts-list .parts-value").first()).toHaveText(/^2 × 17\.4 µF/);
+  await expect(page.locator(".parts-list .parts-value").first()).toHaveText(/^2 × 17\.4\sµF/);
 });

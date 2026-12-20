@@ -54,7 +54,8 @@ export function useOtherWays(stored: AppState, current: number): WayRun[] {
     const n = wayCount(canonical(stored));
     const others = Array.from({ length: n }, (_, k) => k).filter((k) => k !== current);
     if (!others.length) {
-      setRuns({ of: stored, runs: [] });
+      // Only when there is something to drop: this runs on every change of the project (#1815).
+      if (runs.runs.length) setRuns({ of: stored, runs: [] });
       return;
     }
     let stop = () => {};

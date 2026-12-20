@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "speaker-box-genius@2.0.0",
+        "speaker-box-genius@2.1.0",
         "mcp"
       ]
     }

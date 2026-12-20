@@ -51,6 +51,16 @@ export interface Series {
   deepOver?: number;
   /** Below this frequency nothing is checked (no glow). */
   deepFloor?: number;
+  /**
+   * The legend's peak is taken from this frequency up (the summary's own floor, `peakFloorOf`): below it
+   * nothing is checked, so a higher value there isn't the curve's peak. Guide stills keep the whole curve.
+   */
+  peakFrom?: number;
+  /**
+   * Below `peakFrom`, the legend's peak is marked red only past `over`, and not below `floor` (Hz): the
+   * summary's deep-bass allowance, for a curve whose glow doesn't have it (`deepOver` gives both).
+   */
+  peakDeep?: { over: number; floor: number };
   /** A short note per point, shown in the hover readout (e.g. what limits the design there). */
   notes?: readonly string[];
   /** Per-point text for the chart's own legend columns (Props.columns), by column. */
@@ -170,6 +180,8 @@ interface Props {
   spans?: Span[];
   markers?: Marker[];
   points?: Point[];
+  /** Write each point's label beside its dot (default). Off: dots only; the shared picture, which has no cursor, keeps them. */
+  pointLabels?: boolean;
   ribbons?: Ribbon[];
   ribbonKinds?: Record<string, { label: string; color: string }>;
   yMin?: number;
@@ -328,6 +340,7 @@ export function LogChart({
   spans = [],
   markers = [],
   points = [],
+  pointLabels = true,
   ribbons = [],
   ribbonKinds = {},
   yMin,
@@ -623,8 +636,19 @@ export function LogChart({
     const y = s.y!;
     let pk = -Infinity;
     let pkF = NaN;
+    const from = peakFrom ?? (still ? undefined : s.peakFrom);
     for (let i = 0; i < y.length; i++) {
-      if (peakFrom !== undefined && freq[i]! < peakFrom) continue;
+      if (from !== undefined && freq[i]! < from) {
+        // The floor between two points: the value there counts too, as the summary's peaks have it.
+        const next = freq[i + 1];
+        if (next === undefined || next <= from) continue;
+        const v = y[i]! + (Math.log(from / freq[i]!) / Math.log(next / freq[i]!)) * (y[i + 1]! - y[i]!);
+        if (Number.isFinite(v) && v > pk) {
+          pk = v;
+          pkF = from;
+        }
+        continue;
+      }
       if (Number.isFinite(y[i]!) && y[i]! > pk) {
         pk = y[i]!;
         pkF = freq[i]!;
@@ -636,7 +660,8 @@ export function LogChart({
     // A curve judged on another (`judge`, e.g. velocity on its excursion) is red where that one is over.
     const limit = s.over === undefined ? null : limitOf(s.over, s.deepBelow, s.deepOver, s.deepFloor);
     const judged = s.judge ?? y;
-    const overAnywhere = limit !== null && judged.some((q, i) => Number.isFinite(q) && q > limit(i));
+    const peakLimit = s.over !== undefined && s.peakDeep && !still ? limitOf(s.over, s.peakFrom, s.peakDeep.over, s.peakDeep.floor) : limit;
+    const overAnywhere = peakLimit !== null && judged.some((q, i) => Number.isFinite(q) && q > peakLimit(i));
     const cut = s.label.lastIndexOf(" · ");
     const parent = s.thin && cut > 0 && designLabels.has(s.label.slice(0, cut)) ? s.label.slice(0, cut) : undefined;
     return {
@@ -745,7 +770,9 @@ export function LogChart({
           around the chart moves while you hover or drag (the caption never changes size). */}
       <div className="chart-body">
       {hover !== null && (
+        // A new element on each side, not one that jumps across: a jump counts as a layout shift (#490).
         <div
+          key={xOf(freq[hover]!) > W / 2 ? "left" : "right"}
           className="chart-tip"
           role="status"
           style={
@@ -1109,15 +1136,17 @@ export function LogChart({
             .map((pt, i) => (
               <g key={`${pt.label}-${i}`} className="chart-point" opacity={pt.of && faded.length > 0 && fadedBy(faded, pt.of) ? 0.3 : undefined}>
                 <circle cx={xOf(pt.f)} cy={yOf(pt.y)} r={4 * k} fill={pt.color} stroke="var(--card)" {...sw(1.5)} />
-                <text
-                  className="point-label"
-                  x={xOf(pt.f) + 6 * k}
-                  y={yOf(pt.y) + 14 * k + i * 13 * k}
-                  fill={pt.color}
-                  {...fs(12)}
-                >
-                  {pt.label}
-                </text>
+                {(pointLabels || exportW !== null) && (
+                  <text
+                    className="point-label"
+                    x={xOf(pt.f) + 6 * k}
+                    y={yOf(pt.y) + 14 * k + i * 13 * k}
+                    fill={pt.color}
+                    {...fs(12)}
+                  >
+                    {pt.label}
+                  </text>
+                )}
               </g>
             ))}
           {worst && worst.f >= fMin && worst.f <= fMax && Number.isFinite(worst.y) && (

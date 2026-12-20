@@ -59,7 +59,7 @@ Every case and every difference is on the [validation page](https://speakerboxge
 
 ## The driver database
 
-The database lives in this repo, in [`drivers/`](drivers) and [`passive-radiators/`](passive-radiators): about 2,210 drivers and 62 passive radiators. Sources and credits are in [`docs/data-sources.md`](docs/data-sources.md). Every driver with enough parameters also gets a page on the site with suggested sealed, ported and passive radiator boxes: [speakerboxgenius.com/drivers](https://speakerboxgenius.com/drivers/). It isn't affiliated with or endorsed by any manufacturer. Spotted a mistake? [Ask for a correction or removal](../../issues/new?template=data-correction.yml).
+The database lives in this repo, in [`drivers/`](drivers) and [`passive-radiators/`](passive-radiators): about 2,270 drivers and 63 passive radiators. Sources and credits are in [`docs/data-sources.md`](docs/data-sources.md). Every driver with enough parameters also gets a page on the site with suggested sealed, ported and passive radiator boxes: [speakerboxgenius.com/drivers](https://speakerboxgenius.com/drivers/). The page also shows how the driver compares with others of its size and type, its dimensions, the boxes to scale, its useful range and how deep it goes at each box size. It isn't affiliated with or endorsed by any manufacturer. Spotted a mistake? [Ask for a correction or removal](../../issues/new?template=data-correction.yml).
 
 ## Contributing
 
@@ -86,7 +86,7 @@ pnpm shots:readme  # retake the pictures in docs/img (also shots:landing, shots:
 pnpm build         # production build (what GitHub Pages serves)
 ```
 
-`pnpm build` also builds the content pages (`site/`): the guides, the validation page and a page per driver. Each guide, calculator and reference page is also written as a Markdown twin (`site/aiDocs.ts`), with `llms.txt` and `llms-full.txt`. Each driver page gets a share card drawn with headless Chrome, found at `CHROME_PATH` or the usual install paths; set `SBG_CARDS=0` to skip them (the tests do). Cards are kept in `.cache/cards` (or `SBG_CARD_CACHE`) and only redrawn when a driver's card changes.
+`pnpm build` also builds the content pages (`site/`): the guides, the validation page and a page per driver. Each guide, calculator and reference page is also written as a Markdown twin (`site/aiDocs.ts`), with `llms.txt` and `llms-full.txt`. Each driver page gets a share card drawn with headless Chrome, found at `CHROME_PATH` or the usual install paths; set `SBG_CARDS=0` to skip them (the tests do). Cards are kept in `.cache/cards` (or `SBG_CARD_CACHE`) and only redrawn when a driver's card changes. Each driver's box-size sweep (`site/boxSweep.ts`) is kept in `.cache/sitemap/box-sweep.json` (or `SBG_SWEEP_CACHE`) and only worked out again when the driver or the engine changes.
 
 Merging to `main` builds and deploys to GitHub Pages automatically.
 

@@ -48,6 +48,41 @@ test("Opening another project doesn't toast its cabinet depth against the last o
   await open(a);
 });
 
+test("Undo and Redo of a change that moved the cabinet's depth show no cabinet toast; an edit still does (#1666)", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "same on a phone: desktop only");
+  test.slow();
+  const { encodeState, decodeStateAny } = await import("../src/state.ts");
+  await start(page, "/app/#" + encodeState(await twoWay(40)));
+  const openAs = async () => (await decodeStateAny(new URL(page.url()).hash))?.volume.depth_cm;
+  await openLink(page, await twoWay(20));
+  await page.getByRole("tab", { name: /^\s*Boxes/ }).locator("visible=true").first().click();
+  const use = page.locator('#panel-boxes .bx-card[data-kind="vented"]').getByRole("button", { name: "Use this box in the speaker" });
+  const toast = page.locator(".toast").filter({ hasText: /Cabinet depth [\d.]+ → [\d.]+ cm\./ });
+  const before = await openAs();
+  await use.click();
+  await expect(toast).toBeVisible();
+  await expect.poll(openAs).not.toBe(before);
+  const after = await openAs();
+
+  // The toast's own Undo: the depth goes back, and nothing offers a second Undo.
+  await page.waitForTimeout(450);
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(openAs).toBe(before);
+  await page.waitForTimeout(500);
+  await expect(page.locator(".toast").filter({ hasText: "Cabinet" })).toHaveCount(0);
+  // Redo moves it again, without a toast either.
+  await page.keyboard.press("Control+Shift+z");
+  await expect.poll(openAs).toBe(after);
+  await page.waitForTimeout(500);
+  await expect(page.locator(".toast").filter({ hasText: "Cabinet" })).toHaveCount(0);
+
+  // Undone by key, then the same edit made again: an edit, so it says so.
+  await page.keyboard.press("Control+z");
+  await expect.poll(openAs).toBe(before);
+  await use.click();
+  await expect(toast).toBeVisible();
+});
+
 test("A space bigger than its box: the depth toast's Show opens it in Checks; Build › Ways counts it and marks the way (#1120)", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "same on a phone: desktop only");
   test.slow();

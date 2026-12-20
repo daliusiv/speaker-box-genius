@@ -28,6 +28,17 @@ test("settings: a value out of the app's range is named; ones it takes aren't (#
   assert.deepEqual(unusedFields({ volume: { w: 0.1 + 0.2 }, eq: [1, 2], power: 5 }, { volume: { w: 0.3 }, eq: [2, 1], power: 1 }), []);
 });
 
+test("a switch that isn't true or false is named for the low-pass, high-pass and baffle (#1728)", async () => {
+  const base = fromState(DEFAULT_STATE);
+  const about = async (extra: object) => (await buildState({ ...base, ...extra } as SimRequest, { db })).notes.filter((n) => n.includes(".on`"));
+  for (const k of ["lowPass", "highPass", "baffle"]) {
+    for (const v of ["yes", 1]) assert.deepEqual(await about({ [k]: { on: v } }), [`\`${k}.on\`: ${JSON.stringify(v)} wasn't used; the simulation used false.`]);
+    for (const on of [true, false]) assert.deepEqual(await about({ [k]: { on } }), [], `${k} ${on}`);
+  }
+  // A box's own switch is still left alone: a request's boxes are always simulated.
+  assert.deepEqual(await about({ designs: [{ kind: "sealed", vb_l: 40, on: "yes" }] }), []);
+});
+
 test("the app's own projects, sent as requests, give no unused-field notes", async () => {
   // (site/examples.ts draws charts, so it can't be loaded under this package's tsconfig; the app's
   // default project and a few edits of it stand in.)

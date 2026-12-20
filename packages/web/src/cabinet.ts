@@ -1,9 +1,10 @@
 /** One cabinet: turning a way's chamber on or off, keeping the host box's net volume. */
 import { netVolume, ventedFb } from "@sbg/engine";
 import { legacyChambersOf, lowestOnFront_cm } from "./chamber.ts";
-import { frontMinimum, placements } from "./placement.ts";
+import { frontMinimum, placements, stackHeight } from "./placement.ts";
 import { cabinetPlan, fitCabinet, mainSpaceOff } from "./sections.ts";
 import { retuned } from "./chartEdit.ts";
+import { roundVb_l } from "./presets.ts";
 import { airOf, dimensionsFor, linkCabinet, endCorrectionOf, linkedDesign, MIN_BUILT_VB_L, portOf, vbOf, volumeFor, volumeInputOf } from "./sim.ts";
 import { canonical, chamberProblem, removeWay, setBelow, setWayXo, speakerDesign, viewOf, wayCount, type ChamberShape, type WayXo } from "./speaker.ts";
 import type { AppState } from "./state.ts";
@@ -39,7 +40,7 @@ export function setSpeakerVb(s0: AppState, i: number, vb_l: number): AppState {
   const view = viewOf(s, i);
   const d = speakerDesign(view, s.speaker.ways[i]?.inSpeaker);
   if (!d || !("vb_l" in d)) return s;
-  return canonical({ ...view, designs: view.designs.map((x) => (x.id === d.id ? { ...x, vb_l: Math.round(vb_l * 10) / 10 } : x)) });
+  return canonical({ ...view, designs: view.designs.map((x) => (x.id === d.id ? { ...x, vb_l: roundVb_l(vb_l) } : x)) });
 }
 
 /**
@@ -245,7 +246,7 @@ export function fitFrontForWays(s0: AppState): AppState {
     const plan = cabinetPlan(s);
     if (!min || !plan) break;
     const t = s.volume.wall_mm;
-    const need = Math.ceil(plan.frontNeed_mm + 2 * t + (plan.below_cm > 0 ? plan.below_cm * 10 + t : 0)) / 10;
+    const need = Math.ceil(Math.max(plan.frontNeed_mm + 2 * t, Math.round(stackHeight(s) * 10)) + (plan.below_cm > 0 ? plan.below_cm * 10 + t : 0)) / 10;
     const height = Math.max(s.volume.height_cm, min.height_cm, need);
     const width = Math.max(s.volume.width_cm, min.width_cm);
     if (height - s.volume.height_cm < 0.05 && width - s.volume.width_cm < 0.05) break;
@@ -312,13 +313,25 @@ export function raiseToLeast(s: AppState, i: number): { state: AppState; least_l
 }
 
 /**
- * Remove way i (speaker.ts removeWay). When that leaves one way whose box the cabinet is linked to,
- * the cabinet is sized again for that box's Vb (#1603): the one cabinet was sized for every way's
- * space, and a linked one-way box follows its cabinet, so the box left took the whole cabinet's air
- * (Vb and tuning jumping, with no Checks row). As linkVolume sizes a box when it is first linked.
+ * Remove way i (speaker.ts removeWay). The lowest of three or more leaves the cabinet's front as it
+ * is (#1806), unless that is so big for the boxes left that part of it would be closed off empty (a
+ * subwoofer's cabinet for a 6 L mid): then the cabinet is sized for the new lowest way, in the same
+ * boards. A cabinet with all three sides typed stays as typed: room left over is closed off. When
+ * that leaves one way whose box the cabinet is linked to, the cabinet is sized again for that box's
+ * Vb (#1603): the one cabinet was sized for every way's space, and a linked one-way box follows its
+ * cabinet, so the box left took the whole cabinet's air (Vb and tuning jumping, with no Checks row).
+ * As linkVolume sizes a box when it is first linked.
  */
 export function removeWayAt(s0: AppState, i: number): AppState {
   const next = removeWay(s0, i);
+  if (i === 0 && wayCount(next) > 1 && next.volume.shape === "box") {
+    if (canonical(next).speaker.cabinet?.solve === "none") return next;
+    const empty = (s: AppState) => cabinetPlan(cabinetStep(s))?.spare_cm ?? 0;
+    const was = canonical(s0).speaker.others[0]!.volume;
+    if (was.shape !== "box" || !(empty(next) > empty(s0))) return next;
+    const own = fitFrontForWays({ ...next, volume: { ...next.volume, width_cm: was.width_cm, height_cm: was.height_cm, depth_cm: was.depth_cm } });
+    return empty(own) < empty(next) ? own : next;
+  }
   if (wayCount(s0) < 2 || wayCount(next) !== 1) return next;
   const c = canonical(next);
   const d = speakerDesign(c, c.speaker.ways[0]?.inSpeaker);

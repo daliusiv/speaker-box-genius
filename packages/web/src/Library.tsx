@@ -43,6 +43,8 @@ interface ChipFilter<R> {
 
 type Filters = Record<string, string[]>;
 
+/** A closed list's rows: one array, so its effects don't run on every change of the project (#1815). */
+const NO_ROWS: never[] = [];
 /** Rows drawn first when a browser opens (a screenful and more). */
 const FIRST_ROWS = 60;
 /** Rows added each time the list is scrolled near its end. Drawing all ~2,000 rows made every
@@ -194,7 +196,7 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
   /** Typed words with the list in its own order: rows go best match first (see `shown`). */
   const searchRanked = query.split(/\s+/).some((t) => norm(t)) && sort.key === (props.sortKey ?? "name") && sort.dir === 1;
   const shown = useMemo(() => {
-    if (!isOpen || limit === 0) return [];
+    if (!isOpen || limit === 0) return NO_ROWS;
     const tokens = listQuery.split(/\s+/).map(norm).filter(Boolean);
     const filtered = (r: R) =>
       props.filters.every((f) => {
@@ -345,7 +347,7 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
       )}
       <dialog
         ref={dlg}
-        className="library"
+        className="library lib-framed"
         data-ph-capture-attribute-ui_area="library"
         aria-label={props.title}
         onClose={() => {
@@ -363,10 +365,12 @@ function Browser<R extends { id: string; brand: string; model: string }>(props: 
       >
         {isOpen && (
           <div className="lib-inner">
-            <header>
+            <header className="ui-sheet-head">
               <h2>{props.title}</h2>
-              <ButtonLink icon="plus" label="Missing one? Add it to the database" href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" />
-              <Button variant="ghost" icon="close" label="Close" onClick={close} />
+              <span className="ui-sheet-actions">
+                <ButtonLink icon="plus" label="Missing one? Add it to the database" href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" />
+                <Button variant="ghost" icon="close" label="Close" onClick={close} />
+              </span>
             </header>
             <div className="lib-searchrow">
               <TextField

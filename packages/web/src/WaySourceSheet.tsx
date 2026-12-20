@@ -5,6 +5,7 @@ import { fileId, putFiles } from "./fileStore.ts";
 import { loadDriver, type LoadedDriver } from "./library.ts";
 import { DEFAULT_SOURCE, type OffAxisSource, type WaySource, type WayXo } from "./speaker.ts";
 import type { AppState } from "./state.ts";
+import { switchSource, type KeptSource } from "./sourceSwitch.ts";
 import { curvesFromZip, responsesFromZip, type ZipPick } from "./zipCurves.ts";
 import { polarRows, rowsReady, type PolarRow } from "./polarImport.ts";
 import { Button, ButtonLink, Chip, FieldRow, FileButton, Hint, Notice, MenuSelect, NumberField, RadioCards, Sheet, Switch } from "./ui/index.ts";
@@ -46,8 +47,8 @@ export function WaySourceSheet(props: {
   trace?: boolean;
 }) {
   const [src, setSrc] = useState<WaySource>(props.way.source);
-  // The datasheet's curves while Measured is picked, to put back on leaving it.
-  const [kept, setKept] = useState<{ frd: string | null; zma: string | null } | null>(null);
+  // The datasheet's curves and what they were measured on while Measured is picked, to put back on leaving it.
+  const [kept, setKept] = useState<KeptSource | null>(null);
   const [added, setAdded] = useState<LoadedFile[]>([]);
   const [warn, setWarn] = useState<string[]>([]);
   const [driver, setDriver] = useState<LoadedDriver | null>(null);
@@ -289,15 +290,9 @@ export function WaySourceSheet(props: {
           { value: "measured", title: "Measured", description: "Your own measurements of this driver" },
         ]}
         onChange={(k) => {
-          const s = src;
-          // Measured starts empty (#1253 item 3, T-058): the datasheet's curves stay with Datasheet
-          // and Simulated, and come back on switching back to them.
-          if (k === "measured" && s.kind !== "measured") {
-            const db = { frd: isDb(s.frd) ? s.frd : null, zma: isDb(s.zma) ? s.zma : null };
-            if (db.frd || db.zma) setKept(db);
-            setSrc({ ...s, kind: k, measuredOn: "speaker", frd: db.frd ? null : s.frd, zma: db.zma ? null : s.zma });
-          } else if (k !== "measured" && s.kind === "measured" && kept) setSrc({ ...s, kind: k, frd: s.frd ?? kept.frd, zma: s.zma ?? kept.zma });
-          else setSrc({ ...s, kind: k });
+          const next = switchSource(src, k, kept, isDb);
+          setSrc(next.source);
+          setKept(next.kept);
         }}
       />
 

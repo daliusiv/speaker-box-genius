@@ -1,0 +1,37 @@
+{
+  "brand": "Purifi",
+  "model": "PTT4.0M08-NAC-04",
+  "type": "midrange",
+  "nominal_ohms": 8,
+  "size_in": 4,
+  "ts": {
+    "fs": 50,
+    "qms": 4.7,
+    "qes": 0.34,
+    "vas_l": 4.9,
+    "re": 5.6,
+    "sd_cm2": 56.7,
+    "qts": 0.32,
+    "le_mh": 0.36,
+    "bl": 7,
+    "mms_g": 9.7,
+    "xmax_mm": 2.9
+  },
+  "physical": {
+    "cutout_mm": 101,
+    "depth_mm": 73.5,
+    "frame_od_mm": 125,
+    "bolt_circle_mm": 115,
+    "bolt_hole_mm": 4.2,
+    "weight_kg": 1.25
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://purifi-audio.com/oem-transducers",
+      "retrieved": "2026-12-20",
+      "note": "T/S from Purifi's product page and datasheet on purifi-audio.com, used with Purifi's permission (5 Nov 2026); the link is the Purifi product page. See docs/data-permissions.md."
+    }
+  ],
+  "status": "community"
+}

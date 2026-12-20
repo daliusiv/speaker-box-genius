@@ -200,3 +200,15 @@ test("minimum phase asked for again: the same values in a new array, and another
   // Another grid for the same curve is another answer too.
   assert.equal(minimumPhase(F, db, F.slice(0, 10)).length, 10);
 });
+
+test("the group delay of the minimum phase is smooth from 5 Hz: no staircase from the FFT's bins (#1718)", () => {
+  const G = Array.from({ length: 625 }, (_, i) => 5 * 2 ** (i / 48)); // the app's grid, 5 Hz to 41 kHz
+  const delay = (ph: ArrayLike<number>) => G.map((_, i) => (i === 0 || i === G.length - 1 ? NaN : (-(ph[i + 1]! - ph[i - 1]!) / (2 * Math.PI * (G[i + 1]! - G[i - 1]!))) * 1000));
+  // A sealed box with a known phase: within 0.1 ms all the way down (it was 4 ms off at 5 Hz).
+  const want = delay(unwrap(G.map((f) => bw2hp(f, 50).ph)));
+  const got = delay(minimumPhase(G, G.map((f) => bw2hp(f, 50).db), G));
+  for (let i = 1; i < G.length - 1; i++) if (G[i]! < 200) assert.ok(Math.abs(got[i]! - want[i]!) < 0.1, `${G[i]!.toFixed(1)} Hz: ${got[i]!.toFixed(2)} ms for ${want[i]!.toFixed(2)}`);
+  // A tweeter's datasheet curve from 103 Hz, carried on down at 12 dB/octave: flat below 15 Hz.
+  const low = delay(minimumPhase(G, G.map((f) => (f < 103 ? -12 * Math.log2(103 / f) : 0)), G)).filter((_, i) => i > 0 && G[i]! < 15);
+  assert.ok(Math.max(...low) - Math.min(...low) < 0.1, `${Math.min(...low).toFixed(2)} to ${Math.max(...low).toFixed(2)} ms`);
+});

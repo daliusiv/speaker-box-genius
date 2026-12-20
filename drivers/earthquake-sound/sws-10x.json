@@ -1,0 +1,40 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "SWS-10X",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 10,
+  "ts": {
+    "fs": 28.477,
+    "qms": 5.02,
+    "qes": 0.51,
+    "qts": 0.46,
+    "vas_l": 51.479,
+    "re": 3.7,
+    "sd_cm2": 330,
+    "xmax_mm": 28,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 228.6,
+    "depth_mm": 68.26,
+    "vc_mm": 50.8,
+    "weight_kg": 4.99
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/sws-10x-shallow-subwoofer",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/sws_series_manual.pdf",
+      "retrieved": "2026-12-17",
+      "note": "SWS series manual (PDF), SWS parameters table and specifications."
+    }
+  ],
+  "status": "community",
+  "notes": "The published Bl (22.095 T·m) is twice what the other values give (11.04 T·m), so it is left out."
+}

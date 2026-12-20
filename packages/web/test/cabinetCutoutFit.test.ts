@@ -53,7 +53,7 @@ test("#1106: a project whose box in the speaker isn't linked yet is checked in t
   assert.equal(asBuilt(linked), linked);
 });
 
-test("#1282: a 12″ (RSS315HO-4, 146 mm deep) in a 12.8 L sealed box: the sized cabinet carries the driver, a little over the volume", async () => {
+test("#1282: a 12″ (RSS315HO-4, 146 mm deep) in a 11 L sealed box: the sized cabinet carries the driver, a little over the volume", async () => {
   const { readFileSync } = await import("node:fs");
   const { withDriver } = await import("../src/assistant.ts");
   const { driverFromRecord } = await import("../src/library.ts");
@@ -61,20 +61,20 @@ test("#1282: a 12″ (RSS315HO-4, 146 mm deep) in a 12.8 L sealed box: the sized
   const { volumeFor } = await import("../src/sim.ts");
   const p = "dayton-audio/rss315ho-4";
   const s0 = withDriver(DEFAULT_STATE, driverFromRecord(p, JSON.parse(readFileSync(new URL(`../../../drivers/${p}.json`, import.meta.url), "utf8"))));
-  const d = { ...s0.designs.find((x) => x.kind === "sealed")!, vb_l: 12.8 };
+  const d = { ...s0.designs.find((x) => x.kind === "sealed")!, vb_l: 11 };
   const min = frontMinimum(s0)!;
   for (const proportions of ["keep", "golden"] as const) {
-    const v = dimensionsFor(s0, d, 12.8, proportions)!;
+    const v = dimensionsFor(s0, d, 11, proportions)!;
     assert.ok(v.width_cm >= min.width_cm && v.height_cm >= min.height_cm, `${proportions}: ${v.width_cm} × ${v.height_cm} cm, needs ${min.width_cm} × ${min.height_cm}`);
-    // Room for the magnet behind the front, and no more than that: the nearest box to 12.8 L.
+    // Room for the magnet behind the front, and no more than that: the nearest box to 11 L.
     assert.ok(v.depth_cm * 10 >= 2 * v.wall_mm + s0.volume.driverDepth_mm, `${proportions}: depth ${v.depth_cm} cm`);
     const net = volumeFor({ ...s0, volume: v }, d).net_l;
-    assert.ok(net > 12.8 && net < 15, `${proportions}: ${net.toFixed(1)} L`);
+    assert.ok(net > 11 && net < 15, `${proportions}: ${net.toFixed(1)} L`);
     const cut = buildCutOf({ ...s0, volume: v }, "box", none, none, s0.ts.sd_cm2!);
     const bad = cut.kind === "cut" ? cut.c.warnings.filter((w) => /driver cutout (needs \d+ mm across|is wider than the baffle)/.test(w)) : [];
     assert.deepEqual(bad, [], proportions);
   }
-  // Until Build's box is linked (#1251) the charts use the 12.8 L set: Checks says Build makes more,
+  // Until Build's box is linked (#1251) the charts use the 11 L set: Checks says Build makes more,
   // and offers its volume; at that volume there's nothing to say.
   const { cabinetIssues } = await import("../src/checksBuild.ts");
   const { asBuilt: asBuiltOf } = await import("../src/sim.ts");
@@ -82,10 +82,10 @@ test("#1282: a 12″ (RSS315HO-4, 146 mm deep) in a 12.8 L sealed box: the sized
   const withBox = { ...unlinked, speaker: { ...unlinked.speaker, ways: unlinked.speaker.ways.map((w) => ({ ...w, inSpeaker: d.id })) } };
   const issue = cabinetIssues(withBox).find((i) => i.kind === "section_small");
   assert.ok(issue, "a Checks issue");
-  assert.match(issue.title, /12\.8 L can't be built round its driver/);
+  assert.match(issue.title, /11\.0 L can't be built round its driver/);
   assert.equal(issue.actions?.[0]?.id, "use_vb");
   const least = issue.actions![0]!.data as number;
-  assert.ok(least > 12.8 && least < 15, String(least));
+  assert.ok(least > 11 && least < 15, String(least));
   const used = { ...withBox, designs: withBox.designs.map((x) => (x.id === d.id ? { ...x, vb_l: least } : x)) };
   assert.deepEqual(cabinetIssues(used).filter((i) => i.kind === "section_small"), []);
   // The text's litres round as Build's Net volume does; "Use" rounds up (#1581). Over a range of

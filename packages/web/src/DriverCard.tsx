@@ -1,4 +1,4 @@
-import { useContext, useRef, type ReactNode } from "react";
+import { useContext, useRef, useState, type ReactNode } from "react";
 import { withLoading } from "./loading.ts";
 import { ChecksContext, IssueLine } from "./Checks.tsx";
 import type { AppState } from "./state.ts";
@@ -6,7 +6,7 @@ import { unusualDomeLe } from "./speaker.ts";
 import type { NameKind } from "./driverName.ts";
 import { ModifiedLine } from "./ModifiedLine.tsx";
 import { Icon } from "./Icon.tsx";
-import { Button, ButtonLink, CardHead, cardMenu, collectHelp, FieldRow, HelpButton, HelpScope, Menu, MenuSelect, useCardHelp, Notice, NumberField, Readout, Section, Segmented, Sheet, Stepper, TextField, type MenuItem } from "./ui/index.ts";
+import { Button, ButtonLink, CardHead, cardMenu, collectHelp, FieldRow, FoldRow, HelpButton, HelpScope, Menu, MenuSelect, useCardHelp, Notice, NumberField, Readout, Section, Segmented, Sheet, Stepper, TextField, type MenuItem } from "./ui/index.ts";
 
 /**
  * The Driver tab's card: the driver, how many, then one row per group of settings (each shows
@@ -255,7 +255,7 @@ export function DriverCard(p: DriverCardProps) {
               help="How the voice coil's inductance is modelled. Le (with the optional L2 and R2) is the usual datasheet way. Semi-inductance is Hornresp's model (Thorborg and Futtrup): Re + Leb + (Le ∥ Rss ∥ Ke·√jω), which follows a real coil's impedance from a measured sweep more closely; its values come from fitting tools or forum posts."
               value={s.semi ? "semi" : "le"}
               options={[
-                { value: "le", label: "Le (+ L2/R2)", tag: "Default", description: "The usual model: from the datasheet or fitted to an impedance curve" },
+                { value: "le", label: "Le (+ L2/R2)", short: "Le + L2/R2", tag: "Default", description: "The usual model: from the datasheet or fitted to an impedance curve" },
                 { value: "semi", label: "Semi-inductance", description: "Fitted, like Hornresp" },
               ]}
               onChange={(m) => set("semi", m === "semi" ? (s.semi ?? { leb_mh: 0, le_mh: s.le_mh, ke: 0, rss_ohm: 0 }) : undefined)}
@@ -432,15 +432,12 @@ export function DriverCard(p: DriverCardProps) {
             {p.amp.low?.name && <p className="hint dv-note">Lowest in {p.amp.low.name}.</p>}
           </>
         )}
-        <details className="why dv-note">
-          <summary>How wiring works</summary>
-          <p className="hint">
-            {s.isobaric
-              ? `Each pair is two drivers working as one (face to face or one behind the other): same Fs and Qts, half the Vas, so about half the box. ${s.drivers * 2} drivers in total. `
-              : "Multiple drivers share each box. "}
-            Wiring changes the impedance the amplifier sees and the voltage each driver gets; power is what the amplifier delivers into the whole set.
-          </p>
-        </details>
+        <WiringNote>
+          {s.isobaric
+            ? `Each pair is two drivers working as one (face to face or one behind the other): same Fs and Qts, half the Vas, so about half the box. ${s.drivers * 2} drivers in total. `
+            : "Multiple drivers share each box. "}
+          Wiring changes the impedance the amplifier sees and the voltage each driver gets; power is what the amplifier delivers into the whole set.
+        </WiringNote>
       </Section>
 
       <Section icon="charts" title="Compare" value={s.compare ? s.compare.driverName : "Off"} {...sec("compare")}>
@@ -505,5 +502,18 @@ export function DriverCard(p: DriverCardProps) {
     {help.sheet}
     </section>
     </HelpScope.Provider>
+  );
+}
+
+/** "How wiring works": a fold row over its explanation, closed until asked for. */
+function WiringNote(props: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <FoldRow open={open} onToggle={() => setOpen(!open)}>
+        <span className="ui-field-label">How wiring works</span>
+      </FoldRow>
+      {open && <p className="hint">{props.children}</p>}
+    </>
   );
 }

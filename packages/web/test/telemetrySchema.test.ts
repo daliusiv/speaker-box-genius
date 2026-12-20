@@ -145,6 +145,13 @@ test("noise is dropped: link-scanner rejections and dead clicks on a native sele
   assert.ok(cleanEvent({ event: "$rageclick", properties: { $elements_chain: 'select:nth-child="2"' } }, true), "rage clicks on a select still count");
 });
 
+test("noise is dropped: the browser's resize-loop notice, not errors that mention ResizeObserver (#1765)", () => {
+  const report = (value: string) => ({ event: "$exception", properties: { $exception_list: [{ type: "Error", value }] } });
+  assert.equal(cleanEvent(report("ResizeObserver loop completed with undelivered notifications."), true), null);
+  assert.equal(cleanEvent(report("ResizeObserver loop limit exceeded"), false), null, "older browsers' wording");
+  assert.ok(cleanEvent(report("ResizeObserver is not defined"), true), "a real ResizeObserver error still passes");
+});
+
 test("start launcher choice and returning visitor: listed values only", () => {
   const c = cleanEvent({ event: "start_choice", properties: { choice: "assistant", from: "first_visit" } }, true)!.properties!;
   assert.equal(c.choice, "assistant");

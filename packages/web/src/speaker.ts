@@ -167,6 +167,9 @@ export const DEFAULT_SOURCE: WaySource = { kind: "sim", splice_hz: null, frd: nu
 export const sourceLabel = (s: WaySource): string =>
   s.kind === "sim" ? (s.frd ? "Simulated + datasheet" : "Simulated") : s.kind === "datasheet" ? "Datasheet" : "Measured";
 
+/** `sourceLabel` for a closed field, where the long name would be cut (#1725 item 27). */
+export const sourceShort = (s: WaySource): string => (s.kind === "sim" && s.frd ? "Sim + data" : sourceLabel(s));
+
 export const MAX_PARTS = 12;
 
 /** A way's crossover side with nothing set yet. */
@@ -447,6 +450,19 @@ export function newWay(fields: Partial<WayState> = {}): WayState {
 }
 
 /**
+ * A new lowest way's volume block: its driver's own fields on the cabinet the speaker already has
+ * (#1795, and #1806 when the way below it is removed). A way brings the calculator box it was sized
+ * in; taking that for a speaker of two or more ways resized the whole cabinet (40 cm wide to 8) and
+ * reset its walls. One way keeps its own flow: the cabinet is sized for the new lowest way.
+ */
+function onCabinetOf(s: AppState, own: AppState["volume"]): AppState["volume"] {
+  const v = s.volume;
+  if (v.shape !== "box" || s.speaker.ways.length < 2) return own;
+  const { shape, width_cm, height_cm, depth_cm, wall_mm, bracing_pct, sheetW_mm, sheetH_mm, kerf_mm } = v;
+  return { ...own, shape, width_cm, height_cm, depth_cm, wall_mm, bracing_pct, sheetW_mm, sheetH_mm, kerf_mm };
+}
+
+/**
  * Add a way with this role, at its place in the low-to-high order. Below the lowest way it becomes
  * way 0, the project's top level (the cabinet, baffle and MCP follow it); the old way 0 moves to the
  * other ways. Returns the project and the new way's index, or a reason it can't be added.
@@ -465,7 +481,8 @@ export function addWay(s0: AppState, role: WayRole, fields: Partial<WayState> = 
   if (at === 0) {
     // The new lowest way takes the top level; the old one joins the others.
     others.unshift(pickWay(s));
-    top = withWay(s, newWay(fields));
+    const way = newWay(fields);
+    top = withWay(s, { ...way, volume: onCabinetOf(s, way.volume) });
   } else {
     others.splice(at - 1, 0, newWay(fields));
   }
@@ -484,8 +501,13 @@ export function removeWay(s0: AppState, i: number): AppState {
   let base = s;
   let others = sp.others.slice();
   if (i === 0) {
-    // Way 1 moves to the top.
-    base = withWay(s, others[0]!);
+    // Way 1 moves to the top. With two or more ways left it stays in the cabinet there is, whose
+    // depth is then worked out for the boxes left (#1806). A lowest way with no box of its own (a line,
+    // in a wall, an open baffle) never had that cabinet: the next way's own is taken, as before.
+    const up = others[0]!;
+    const d = speakerDesign(s, sp.ways[0]!.inSpeaker);
+    const boxed = !!d && d.kind !== "line" && d.kind !== "ib" && d.kind !== "ob";
+    base = withWay(s, boxed && sp.ways.length > 2 ? { ...up, volume: onCabinetOf(s, up.volume) } : up);
     others = others.slice(1);
   } else {
     others.splice(i - 1, 1);

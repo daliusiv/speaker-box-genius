@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "XED10V2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 10,
+  "ts": {
+    "fs": 35,
+    "qms": 10.06,
+    "qes": 0.66,
+    "vas_l": 33.8,
+    "re": 3.9,
+    "sd_cm2": 330,
+    "qts": 0.62,
+    "bl": 10.974,
+    "mms_g": 94.3,
+    "xmax_mm": 12.8,
+    "pe_w": 125
+  },
+  "physical": {
+    "cutout_mm": 238,
+    "depth_mm": 121
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/xed10v2-10-single-4-ohm-xtreme-energy-design-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

@@ -97,3 +97,18 @@ test("an amended change joins the present step and leaves undo and redo alone (#
   h = run([set(1, 1000, true), amend(10), set(11, 99999 + 1)]);
   assert.equal(historyReducer(h, { type: "undo" }).present, 10);
 });
+
+test("the history knows an undo or redo from an edit (the cabinet's toast is for edits only, #1666)", () => {
+  let h = run([set(1, 1000), set(2, 5000)]);
+  assert.equal(h.stepped, false);
+  h = historyReducer(h, { type: "undo" });
+  assert.equal(h.stepped, true);
+  h = historyReducer(h, { type: "redo" });
+  assert.equal(h.stepped, true);
+  h = historyReducer(h, set(3, 9000));
+  assert.equal(h.stepped, false, "an edit after it is an edit");
+  // Nothing left to redo: the press changes nothing, so the last change is still the edit.
+  assert.equal(historyReducer(h, { type: "redo" }).stepped, false);
+  h = historyReducer(h, { type: "undo" });
+  assert.equal(historyReducer(h, { type: "set", update: () => 4, now: 9100, amend: true }).stepped, false, "nor is the app's own addition one");
+});

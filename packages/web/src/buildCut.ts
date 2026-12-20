@@ -3,7 +3,7 @@
  * warnings whether or not Build (or its Cut list card) is on the page. BuildSheet draws the same result.
  */
 import { cutList, wedgeCutList, type CutList, type Hole } from "@sbg/engine";
-import { cabinetPlan } from "./sections.ts";
+import { cabinetPlan, ventsOf, type CabinetPlan, type Space, type SpaceVent } from "./sections.ts";
 import { bentLegs, bentStartOf, insideOf } from "./bentPort.ts";
 import { prCutoutOf, prGroupsOf } from "./prMounting.ts";
 import { shapeOfWay, type Mechanics } from "./driverMechanics.ts";
@@ -18,7 +18,7 @@ import { meshForState } from "./preview3d.ts";
 import { reportedIssues, type Issue } from "./checks.ts";
 import type { freecadFor } from "./freecadExport.ts";
 import type { Physical } from "./library.ts";
-import type { AppState, DesignState, LineDesign } from "./state.ts";
+import type { AppState, DesignState, LineDesign, VentedDesign } from "./state.ts";
 
 type Mech = ReadonlyMap<string, Mechanics | null>;
 
@@ -94,6 +94,108 @@ export function bentOf(s: AppState, d: DesignState | null | undefined): { bent: 
   return legs ? { bent: { leg1: legs.leg1_cm * 10, leg2: legs.leg2_cm * 10 } } : null;
 }
 
+/** A vented box's port as the cut list takes it (mm): how many, how long, and its hole or slot. */
+export interface CutPort {
+  count: number;
+  length: number;
+  holeDiameter?: number;
+  slot?: { width: number; height: number };
+  bent?: { leg1: number; leg2: number };
+}
+
+/** The port of a way's vented box (`s`: that way's view); `bent`: its legs, when it is bent and fits. */
+function portOf(s: AppState, d: VentedDesign, bent = bentOf(s, d)): CutPort {
+  return {
+    count: d.count,
+    length: d.length_cm * 10,
+    ...(d.shape === "slot"
+      ? { slot: { width: d.slotWidth_cm * 10, height: d.slotHeight_cm * 10 } }
+      : { holeDiameter: (d.diameter_cm + 2 * (d.flare_cm ?? 0)) * 10 + 2 * s.volume.portWall_mm }),
+    ...(bent ?? {}),
+  };
+}
+
+/** A higher way's bent port (mm): its legs in its own space of the cabinet, from where its hole is cut. Several ports get one pair of legs that fits them all. */
+function bentIn(sp: Space, d: VentedDesign, wall_mm: number): ReturnType<typeof bentOf> {
+  if (d.shape !== "round" || d.bend !== 1) return null;
+  const x0 = sp.outer.x + (sp.shape === "main" || sp.open.left ? 0 : wall_mm), y0 = sp.outer.y + (sp.shape === "main" || sp.open.top ? 0 : wall_mm);
+  const inside = { w: sp.inside.w / 10, h: sp.inside.h / 10, d: sp.inside.d / 10 };
+  let least: ReturnType<typeof bentLegs> = null;
+  for (const v of sp.vents) {
+    const legs = bentLegs(inside, v.on, d.diameter_cm, d.length_cm, { width: (v.x - x0) / 10, height: (v.y - y0) / 10 });
+    if (!legs) return null;
+    if (!least || legs.leg2_cm < least.leg2_cm) least = legs;
+  }
+  return least ? { bent: { leg1: least.leg1_cm * 10, leg2: least.leg2_cm * 10 } } : null;
+}
+
+/**
+ * The free room round a port's hole in its way's space (cm), and where the hole is in it: up, down and
+ * across as far as the tube (radius `r`, mm) meets no other way's box or section, and in to the first
+ * box behind the hole. A port on the back may run behind the boxes no deeper than `pass` (mm).
+ */
+function roomAt(plan: CabinetPlan, sp: Space, v: SpaceVent, r: number, wall_mm: number, pass = 0): { inside: { w: number; h: number; d: number }; start: { width: number; height: number } } {
+  const x0 = sp.outer.x + (sp.shape === "main" || sp.open.left ? 0 : wall_mm), y0 = sp.outer.y + (sp.shape === "main" || sp.open.top ? 0 : wall_mm);
+  let left = x0, right = x0 + sp.inside.w, top = y0, bottom = y0 + sp.inside.h, d = sp.inside.d;
+  if (pass > 0) d -= pass;
+  for (const o of plan.spaces) {
+    // The section it stands in is round it, not in its way.
+    if (o === sp || o.shape === "main" || o.within?.includes(sp.way) || o.outer.d <= pass) continue;
+    const { x, y, w, h } = o.outer;
+    const level = y < v.y + r && y + h > v.y - r, over = x < v.x + r && x + w > v.x - r;
+    if (level && over) {
+      if (v.on === "back") d = Math.min(d, sp.inside.d - o.outer.d);
+    } else if (over) {
+      if (y >= v.y) bottom = Math.min(bottom, y);
+      else top = Math.max(top, y + h);
+    } else if (level) {
+      if (x >= v.x) right = Math.min(right, x);
+      else left = Math.max(left, x + w);
+    }
+  }
+  return { inside: { w: (right - left) / 10, h: (bottom - top) / 10, d: d / 10 }, start: { width: (v.x - left) / 10, height: (v.y - top) / 10 } };
+}
+
+/** One cabinet: the lowest way's bent port (mm): its legs in its own space, clear of the other ways' boxes, from where its hole is cut. Several ports get one pair of legs that fits them all. */
+function bentClear(plan: CabinetPlan, sp: Space, vents: readonly SpaceVent[], d: VentedDesign, volume: AppState["volume"]): ReturnType<typeof bentOf> {
+  if (d.shape !== "round" || d.bend !== 1) return null;
+  const r = d.diameter_cm * 5 + volume.portWall_mm;
+  let least: ReturnType<typeof bentLegs> = null;
+  for (const v of vents) {
+    const passes = [0, ...(v.on === "back" ? plan.spaces.filter((o) => o !== sp && o.shape === "box").map((o) => o.outer.d) : [])].sort((a, b) => a - b);
+    let legs: ReturnType<typeof bentLegs> = null;
+    for (const pass of passes) {
+      const { inside, start } = roomAt(plan, sp, v, r, volume.wall_mm, pass);
+      legs = bentLegs(inside, v.on, d.diameter_cm, d.length_cm, start);
+      if (legs) break;
+    }
+    if (!legs) return null;
+    if (!least || legs.leg2_cm < least.leg2_cm) least = legs;
+  }
+  return least ? { bent: { leg1: least.leg1_cm * 10, leg2: least.leg2_cm * 10 } } : null;
+}
+
+/**
+ * The lowest way's bent port: in one cabinet in its own space (#1801), clear of the other ways' boxes; else in
+ * the whole box. Where no pair of lengths is clear of the other ways' boxes it stays bent, with the
+ * whole box's lengths: never a straight tube nobody asked for.
+ */
+function lowestBent(s: AppState, d: VentedDesign): ReturnType<typeof bentOf> {
+  const plan = d.shape === "round" && d.bend === 1 ? cabinetPlan(s) : null;
+  const sp = plan?.spaces.find((x) => x.way === 0);
+  return (plan && sp ? bentClear(plan, sp, ventsOf(s, sp, s.volume.wall_mm, plan), d, s.volume) : null) ?? bentOf(s, d);
+}
+
+/** One cabinet: the higher ways' ports cut in it (their holes: otherVents), each tube to cut as the lowest way's is (#1751). */
+function otherPorts(s: AppState): { way: number; d: VentedDesign; port: CutPort }[] {
+  return (cabinetPlan(s)?.spaces ?? []).flatMap((sp) => {
+    if (sp.way === 0 || !sp.vents.some((v) => v.kind === "port")) return [];
+    const view = viewOf(s, sp.way);
+    const d = speakerDesign(view, canonical(s).speaker.ways[sp.way]!.inSpeaker);
+    return d?.kind === "vented" ? [{ way: sp.way, d, port: portOf(view, d, bentIn(sp, d, canonical(s).volume.wall_mm)) }] : [];
+  });
+}
+
 export function buildCutOf(s: AppState, what: string, mech: Mech, wayMech: Mech, driverSd_cm2?: number) {
   const v = s.volume;
   const line = buildLineOf(s, what);
@@ -113,20 +215,13 @@ export function buildCutOf(s: AppState, what: string, mech: Mech, wayMech: Mech,
   const prCount = prGroups.reduce((n, g) => n + g.count, 0);
   const prCuts = prGroups.map((g, k) => ({ count: g.count, cutout: prCutoutOf(v, k, g) }));
   const prCutout = prCuts.find((g) => g.count > 0)?.cutout ?? 0;
-  const port: { count: number; length: number; holeDiameter?: number; slot?: { width: number; height: number }; bent?: { leg1: number; leg2: number } } | undefined =
+  const port: CutPort | undefined =
     line
       ? line.end === "port"
         ? { count: 1, length: line.portLength_cm * 10 }
         : undefined
       : d?.kind === "vented"
-      ? {
-          count: d.count,
-          length: d.length_cm * 10,
-          ...(d.shape === "slot"
-            ? { slot: { width: d.slotWidth_cm * 10, height: d.slotHeight_cm * 10 } }
-            : { holeDiameter: (d.diameter_cm + 2 * (d.flare_cm ?? 0)) * 10 + 2 * v.portWall_mm }),
-          ...(bentOf(s, d) ?? {}),
-        }
+      ? portOf(s, d, lowestBent(s, d))
       : undefined;
 
   let fold: ReturnType<typeof lineFoldOf> | null = null;
@@ -233,7 +328,8 @@ export function buildCutOf(s: AppState, what: string, mech: Mech, wayMech: Mech,
     }
     cabinet = { holes: placed.holes, notes: placed.notes, chambers: front.chambers.map((ch) => ({ name: wayName(s, ch.way), shape: ch.shape, outer: ch.outer, dividers: ch.dividers, open: { ...ch.open, back: !!ch.back }, ...(ch.bottomBoard ? { bottomBoard: ch.bottomBoard } : {}) })) };
   }
-  return { kind: "cut" as const, c, cabinet, line, d, shape, rear, wedge, fold, lineCab, bp, front, wayShape, drivers, driverCutout, prGroups, port };
+  const morePorts = !fold && !wedge && !bp ? otherPorts(s) : [];
+  return { kind: "cut" as const, c, cabinet, line, d, shape, rear, wedge, fold, lineCab, bp, front, wayShape, drivers, driverCutout, prGroups, port, morePorts };
 }
 
 export type BuildCut = ReturnType<typeof buildCutOf>;

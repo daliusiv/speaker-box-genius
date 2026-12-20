@@ -96,3 +96,46 @@ test("share notes: with one measured file, a shift past 0.5 dB shows the smoothe
   assert.doesNotMatch(linkNotes(s, link, 0.2).join(" "), /smoothed/);
   assert.doesNotMatch(linkNotes(s, link, null).join(" "), /smoothed/);
 });
+
+test("share table: Peak cone starts where the app checks limits, the value at that floor included (#1779)", async () => {
+  const { speakerTable } = await import("../src/shareNotes.ts");
+  const { canonical } = await import("../src/speaker.ts");
+  const s = twoWay();
+  const ids = canonical(s).speaker.ways.map((w) => w.id);
+  const f = Float64Array.from([10, 40, 80]);
+  const cell = (pct: number[], peakFrom?: number) => {
+    const row = speakerTable(s, {
+      result: { crossings: [2200] } as unknown as import("../src/speakerSim.ts").SpeakerResult,
+      excursion: [
+        { id: ids[0]!, f, pctXmax: Float64Array.from(pct), ...(peakFrom ? { peakFrom } : {}) },
+        { id: ids[1]!, f, pctXmax: null },
+      ],
+      xScale: 1,
+    }).rows[0]!;
+    return [row.cells[3], row.over[3]];
+  };
+  // 150 % at 10 Hz is below the floor; at 20 Hz, halfway to 40 Hz on a log scale, the cone is at 95 %.
+  assert.deepEqual(cell([150, 40, 30], 20), ["95 % Xmax at 20 Hz", false]);
+  // A peak above the floor is found where it is.
+  assert.deepEqual(cell([150, 40, 98], 20), ["98 % Xmax at 80 Hz", false]);
+  // With a floor on a point of the curve, that point counts and nothing below it.
+  assert.deepEqual(cell([150, 40, 30], 40), ["40 % Xmax at 40 Hz", false]);
+  // No floor given: the whole curve, as before.
+  assert.deepEqual(cell([150, 40, 30]), ["150 % Xmax at 10 Hz", true]);
+});
+
+test("share table: a ported woofer's Peak cone is the peak System's Cone excursion chart gives (#1779)", async () => {
+  const { speakerTable } = await import("../src/shareNotes.ts");
+  const { simulateSpeaker, wayExcursions } = await import("../src/speakerSim.ts");
+  const base = twoWay();
+  const s = setWayXo(base, 0, { inSpeaker: base.designs.find((d) => d.kind === "vented")!.id });
+  const excursion = wayExcursions(s);
+  const e = excursion[0]!;
+  const inBand = Math.max(...[...e.pctXmax!].filter((_, i) => e.f[i]! >= e.peakFrom!));
+  const whole = Math.max(...e.pctXmax!);
+  assert.ok(whole > 1.2 * inBand, `the cone unloads below the floor: ${whole} vs ${inBand}`);
+  const cell = speakerTable(s, { result: simulateSpeaker(s, { file: () => null }), excursion, xScale: 1 }).rows[0]!.cells[3]!;
+  const shown = Number(/^(\d+) %/.exec(cell)![1]);
+  // The value at the floor itself can sit a little above the first point past it.
+  assert.ok(shown >= Math.round(inBand) && shown < 1.05 * inBand + 1, `${cell} vs ${inBand}`);
+});

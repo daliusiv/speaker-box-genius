@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "RPM104SL",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 10,
+  "ts": {
+    "fs": 32.94,
+    "qms": 2.837,
+    "qes": 0.491,
+    "vas_l": 45.2,
+    "re": 3.3,
+    "sd_cm2": 360,
+    "qts": 0.419,
+    "bl": 11.591,
+    "mms_g": 96.674,
+    "xmax_mm": 12.3,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 231,
+    "depth_mm": 117.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/rpm104sl-10-rpm-series-single-4-ohm-marine-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

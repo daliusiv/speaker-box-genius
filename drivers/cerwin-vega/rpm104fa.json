@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "RPM104FA",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 10,
+  "ts": {
+    "fs": 36.884,
+    "qms": 5.141,
+    "qes": 0.824,
+    "vas_l": 30.47,
+    "re": 3.3,
+    "sd_cm2": 360,
+    "qts": 0.71,
+    "bl": 10.305,
+    "mms_g": 114.359,
+    "xmax_mm": 12.3,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 231,
+    "depth_mm": 117.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/rpm-10-4-ohm-400w-svc-subwoofer-for-free-air-applications",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "H15DV2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 15,
+  "ts": {
+    "fs": 25,
+    "qms": 7.81,
+    "qes": 0.61,
+    "vas_l": 113.01,
+    "re": 3.71,
+    "sd_cm2": 855.3,
+    "qts": 0.57,
+    "bl": 18.73,
+    "mms_g": 367.65,
+    "xmax_mm": 11,
+    "pe_w": 750
+  },
+  "physical": {
+    "cutout_mm": 354,
+    "depth_mm": 194.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/hed-subwoofer-hed-15-subwoofer-dual-2%CF%89",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Re 3.71 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { programEquilibrium, simulate } from "@sbg/engine";
 import { DEFAULT_STATE, decodeState, encodeState, coilModeFrom, heatBandFrom, rthFrom, tmaxFrom, type AppState } from "../src/state.ts";
-import { runDesigns, simOptionsOf, solveDriver, coilLabel, eta0Of } from "../src/sim.ts";
+import { runDesigns, simOptionsOf, solveDriver, coilLabel, driveOhms, eta0Of, systemVoltsOf } from "../src/sim.ts";
 import { maxSplChart, designProgram } from "../src/chartProps.ts";
 import { simStateOf } from "../src/programSignal.ts";
 
@@ -87,12 +87,26 @@ test("heated coil: each box's coil settles on the drive's pink noise, and its cu
   assert.ok(main(withSettings({ coilMode: "heated", ambient_C: 40 }, { power: 150 }))[0]!.coil!.tempC > hot[0]!.coil!.tempC + 15);
 });
 
-test("heated coil with WinISD's watts: the drive's volts follow the hot Re, and the coil still balances", () => {
-  const s = withSettings({ coilMode: "heated", driveModel: "winisd" }, { power: 150 });
-  for (const d of main(s)) {
-    const eq = programEquilibrium(d.result.coilParts!, d.result.freq, d.result.coilParts!.thermal!, s.settings.heatBand)!;
-    assert.ok(Math.abs(eq.tempC - d.coil!.tempC) < 0.5, `${d.label}: ${eq.tempC} vs ${d.coil!.tempC}`);
-  }
+test("#1694: heated coil with WinISD's watts: the tab plays at the volts shown (the cold coil's), and the coil still balances", () => {
+  for (const rg of [0, 0.5])
+    for (const iso of [{}, { isobaric: true, isoCoils: "series" as const }]) {
+      const s = withSettings({ coilMode: "heated", driveModel: "winisd", rg }, { power: 150, ...iso });
+      const volts = Math.sqrt(150 * driveOhms(s)!);
+      const inVolts = main({ ...s, drive: "volts", volts });
+      for (const d of main(s)) {
+        assert.ok(d.coil!.tempC > 30);
+        assert.ok(Math.abs(d.result.summary.volts / volts - 1) < 1e-9, `${d.label}, Rg ${rg}: ${d.result.summary.volts} V, shown ${volts} V`);
+        assert.ok(Math.abs(systemVoltsOf(s) / volts - 1) < 1e-9);
+        // The same volts typed as volts: the same coil, curve and loudest level.
+        const v = inVolts.find((x) => x.design.id === d.design.id)!;
+        assert.ok(Math.abs(v.coil!.tempC - d.coil!.tempC) < 1e-3);
+        d.result.spl.forEach((x, i) => assert.ok(Math.abs(x - v.result.spl[i]!) < 1e-4));
+        // (With Rg, WinISD's watts count what it takes too, so the rating's limit differs between the two, cold coil or hot.)
+        if (rg === 0) d.result.maxSpl.forEach((x, i) => assert.ok(Math.abs(x - v.result.maxSpl[i]!) < 1e-4, `${d.label}: max SPL ${x} vs ${v.result.maxSpl[i]}`));
+        const eq = programEquilibrium(d.result.coilParts!, d.result.freq, d.result.coilParts!.thermal!, s.settings.heatBand)!;
+        assert.ok(Math.abs(eq.tempC - d.coil!.tempC) < 1e-3, `${d.label}: ${eq.tempC} vs ${d.coil!.tempC}`);
+      }
+    }
 });
 
 test("heated coil without Pe or R_th: stays cold; with R_th alone it heats", () => {
@@ -138,4 +152,10 @@ test("power breakdown reaches the app; η0 from the T/S values", () => {
   const i = d.result.freq.findIndex((f) => f >= 300);
   assert.ok(d.result.power!.efficiency[i]! / e > 0.5 && d.result.power!.efficiency[i]! / e < 2);
   void simulate;
+});
+
+test("#1662: the speaker's .frd and .zma files (2.83 V) stay as with a cold coil when the drive heats it", async () => {
+  const { speakerFrdFiles } = await import("../src/formats/speakerFrd.ts");
+  const of = (coilMode: "cold" | "heated") => speakerFrdFiles(withSettings({ coilMode }, { power: 200 }), "link");
+  assert.deepEqual(of("heated"), of("cold"));
 });

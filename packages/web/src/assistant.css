@@ -1,5 +1,13 @@
 /* Design assistant and the Start a new project launcher (DesignAssistant.tsx). */
 
+/* The steps are anchored near the top, not centred: their header stays put as they change height.
+   The launcher is centred, as the kit's windows are (#1725 item 25). */
+@media (min-width: 641px) {
+  dialog.assistant:not(.lib-framed) {
+    margin: 7dvh auto auto;
+  }
+}
+
 /* The body scrolls between the header and the Back / Show row; nothing in it shrinks to fit. */
 .assist-body {
   display: flex;
@@ -12,6 +20,18 @@
 
 .assist-body > * {
   flex-shrink: 0;
+}
+
+/* Phones: the launcher's header holds the logo and name too, clear of its edges. */
+@media (max-width: 640px) {
+  .lib-framed .assist-brand {
+    padding-block: var(--space-2);
+  }
+}
+
+/* Start a new project: room under its last row, as at the sides (#1725 item 2). */
+.lib-framed .assist-body {
+  padding-bottom: var(--space-4);
 }
 
 dialog.assistant .lib-inner:focus {
@@ -40,7 +60,6 @@ dialog.assistant .lib-inner:focus {
 }
 
 .assist-brand h2 {
-  margin: 0;
   color: var(--muted);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);

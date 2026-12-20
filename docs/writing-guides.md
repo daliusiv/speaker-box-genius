@@ -53,7 +53,7 @@ Not every guide needs every section, but keep the order.
 Every guide is also built as a Markdown file for AI assistants (`/guides/<slug>.md`, listed in `/llms.txt`). A chart there is its caption plus a table of key points (F3 and F6, peak excursion with Xmax, peak port air speed, impedance peaks), one row per design, worked out from the same run as the drawing. The twin has no picture, so:
 
 - Write each chart caption to stand alone: name the designs by colour **and** by what they are, and say what the reader should see ("Ported (orange) is 3 dB down at 21.1 Hz, sealed (blue) at 41.1 Hz").
-- Don't write "left" or "right"; label side-by-side charts with the figure title (`"A|B"`) instead.
+- Don't write "left" or "right": the charts of one figure stand one under the other. Label them with the figure title (`"A|B"`) instead.
 - Nothing to do for the twin itself: it is generated from the page's source, so numbers, links and charts can't drift from the page.
 
 ## Voice

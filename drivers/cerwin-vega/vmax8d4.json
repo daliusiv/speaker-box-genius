@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "VMAX8D4",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 8,
+  "ts": {
+    "fs": 43.6,
+    "qms": 4.75,
+    "qes": 0.62,
+    "vas_l": 7.5,
+    "re": 6.44,
+    "sd_cm2": 200,
+    "qts": 0.55,
+    "bl": 16.9,
+    "mms_g": 100.4,
+    "xmax_mm": 15,
+    "pe_w": 500
+  },
+  "physical": {
+    "cutout_mm": 187,
+    "depth_mm": 122
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vmax8d4-8-dual-4-ohm-high-performance-subwoofer-1000w-max",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker doesn't say how the coils were wired; the published Qes, Bl and Mms give 6.44 Ω, so series. Re 6.44 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

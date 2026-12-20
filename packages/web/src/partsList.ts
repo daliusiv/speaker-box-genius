@@ -184,6 +184,9 @@ export function coilCore(p: Part, role: string): "air" | "iron" {
   return (role === "subwoofer" || role === "woofer" || role === "driver" || role === "midbass") && (p.L ?? 0) >= IRON_FROM_MH ? "iron" : "air";
 }
 
+/** A line of the parts list with each number kept beside its unit when the line wraps ("buy 100 V", #1725 item 27). */
+export const keepUnits = (text: string): string => text.replace(/(\d) (?=[kmµn]?[FHΩWVA](?![a-z]))/g, "$1\u00a0");
+
 /** What a part goes through, in a few words ("3.1 W music", "41 V peak", "2.4 A peak"). */
 export function stressText(x: ListedPart): string {
   if (x.part.off) return "Switched off";

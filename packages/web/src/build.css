@@ -138,6 +138,60 @@
   grid-template-columns: auto auto;
 }
 
+/* The heading's own space above it, given below too: it sits on the line of the controls beside it. */
+.build-view-head > .ui-subheading {
+  padding-bottom: var(--space-2);
+}
+
+/* The note under the Side section's table, as tall as the hole's row under the Front's: one line across both. */
+.build-view .views-note-level {
+  display: grid;
+  align-content: center;
+  align-self: start;
+  min-height: var(--size-row);
+}
+
+/* A table and what's under it: in line with what's above, unless the two sides share rows (below). */
+.views-under {
+  display: contents;
+}
+
+/* Side by side, heads, drawings and tables share rows, so the tables are level when one drawing is shorter too. */
+@container (min-width: 760px) {
+  .ui-split-grid:has(.views-under) {
+    row-gap: var(--space-2);
+  }
+
+  .ui-split-grid:has(.views-under) > *,
+  .ui-split-grid:has(.views-under) .build-view {
+    display: grid;
+    grid-row: span 3;
+    grid-template: subgrid / minmax(min-content, 1fr);
+  }
+
+  .build-view > .views-under {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+
+  /* With the note in line with the hole's row, those share a row of their own. */
+  .ui-split-grid:has(.views-note-level) > *,
+  .ui-split-grid:has(.views-note-level) .build-view {
+    grid-row: span 4;
+  }
+
+  .ui-split-grid:has(.views-note-level) .views-under {
+    display: contents;
+  }
+}
+
+/* A row with a note under it: its first line is as tall as any other row. */
+.bd-list .ui-field:has(> .ui-value-row-value):has(> .ui-field-hint),
+.box3d-controls > .ui-field:has(> .ui-field-hint) {
+  grid-template-rows: minmax(var(--size-row), auto);
+}
+
 .build-view > svg {
   width: 100%;
   max-height: var(--size-drawing-max);
@@ -155,6 +209,18 @@
 /* The sheet drawings: no taller than a screenful each. */
 .build-sheets .sheet-svg {
   max-height: var(--size-drawing-max);
+}
+
+/* On screen (not in the PDF's copy, which has no card around it): each drawing as wide as that height
+   allows, under its fields, and several sheets side by side where two fit. */
+.ui-card .build-sheets .sheet-svg {
+  width: min(100%, calc(var(--size-drawing-max) * var(--sheet-ratio)));
+}
+
+.ui-card .build-sheets .build-sheet-grid {
+  display: grid;
+  column-gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-split-aside)), 1fr));
 }
 
 .build-foot-warn {
@@ -209,6 +275,15 @@
   vertical-align: top;
 }
 
+.views-table td {
+  vertical-align: middle;
+}
+
+/* A long position line wraps: on one line it pushed the table under the sheet drawing. */
+.cut-table td.cut-holes {
+  white-space: normal;
+}
+
 .cut-table td.cut-name {
   min-width: calc(var(--size-col-control) * 1.25);
 }
@@ -224,6 +299,20 @@
   white-space: nowrap;
 }
 
+/* Side by side, each column is at least as wide as its table, so no column of it is cut off. */
+.build-view .views-table-wrap {
+  overflow-x: visible;
+  min-width: auto;
+}
+
+/* Side by side on a narrow card, its columns move closer. */
+@container (max-width: 879px) {
+  .build-view .views-table td,
+  .build-view .views-table th {
+    padding-inline: var(--space-1);
+  }
+}
+
 .views-table [data-numeric] {
   text-align: right;
 }
@@ -231,6 +320,37 @@
 /* Cut list: stacked, the sheet layout comes first and the cut table under it; side by side unchanged (#1345 item 47). */
 .cut-split .ui-split-side {
   order: -1;
+}
+
+/* The sheet's fields on one line beside the table: each box as wide as its number and unit need. */
+@container (min-width: 360px) {
+  .build-sheets .ui-inline-fields {
+    column-gap: var(--space-2);
+  }
+
+  .build-sheets .ui-inline-fields > .ui-field {
+    column-gap: var(--space-1);
+  }
+
+  .build-sheets .ui-inline-fields > .ui-field:not(:has(> .ui-menu, > .ui-menu-select)) {
+    grid-template-columns: auto calc(var(--size-col-inline) * 0.77);
+  }
+
+  /* Kerf takes the room the line has left, up to a whole number in inches ("0.1181"). */
+  .build-sheets .ui-inline-fields > .ui-field:last-child {
+    flex: 1 1 0;
+    grid-template-columns: auto minmax(calc(var(--size-col-inline) * 0.625), calc(var(--size-col-inline) * 0.82));
+    max-width: max-content;
+  }
+
+  /* Right-aligned numbers: no space kept before them, so a full box shows its first digit. */
+  .build-sheets .ui-inline-fields .ui-number input {
+    padding-inline: 0 var(--space-1);
+  }
+
+  .build-sheets .ui-inline-fields .ui-number-unit {
+    padding-right: var(--space-1);
+  }
 }
 
 @container (min-width: 1100px) {

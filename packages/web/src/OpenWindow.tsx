@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActionRow, Button, FileButton, Hint, Sheet, Stack, Subheading, TextField, Tile, TileGrid } from "./ui/index.ts";
+import { Button, FileButton, Hint, LinkRow, Sheet, Stack, Subheading, TextField, Tile, TileGrid } from "./ui/index.ts";
 import "./open-window.css";
 import { Icon } from "./Icon.tsx";
 import { ago, IMPORT_ACCEPT, IMPORT_USES, importUses, type ImportUse } from "./formats/imports.ts";
@@ -157,11 +157,11 @@ export function OpenWindow(props: {
               </ul>
             )}
             {!all && recent.length > RECENT && (
-              <ActionRow>
+              <LinkRow>
                 <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
                   All ({recent.length})
                 </Button>
-              </ActionRow>
+              </LinkRow>
             )}
             {anyDraft && (
               <Hint>

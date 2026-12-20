@@ -84,3 +84,29 @@ test("the fade follows content that changes size while the window is open", asyn
   await search.fill("");
   await expect(fade(page)).toHaveAttribute("data-more");
 });
+
+test("the fade follows a fold that opens in the window", async ({ page }, info) => {
+  phoneOnly(info);
+  const win = await SURFACES["pr-finder"]!.open(page);
+  const fold = win.locator("summary", { hasText: "Why not the others" });
+  await expect(fold).toBeVisible();
+  // Just tall enough for the window's content: no fade, until the fold's rows are there too.
+  for (let h = 700; h < 2400; h += 50) {
+    await page.setViewportSize({ width: 390, height: h });
+    await page.waitForTimeout(50);
+    if ((await fade(page).getAttribute("data-more")) === null) break;
+  }
+  await expect(fade(page)).not.toHaveAttribute("data-more");
+  // Held at its height, as a window that fills the screen is: only the content inside it grows.
+  const box = fade(page).locator("xpath=preceding-sibling::*[1]");
+  const tall = await box.evaluate((b: HTMLElement) => {
+    b.style.flex = "none";
+    b.style.height = `${b.offsetHeight}px`;
+    return b.offsetHeight;
+  });
+  await fold.click();
+  await expect(fade(page)).toHaveAttribute("data-more");
+  expect(await box.evaluate((b: HTMLElement) => b.offsetHeight)).toBe(tall);
+  await fold.click();
+  await expect(fade(page)).not.toHaveAttribute("data-more");
+});

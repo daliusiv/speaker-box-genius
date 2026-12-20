@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "VMAX10D2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 10,
+  "ts": {
+    "fs": 32.6,
+    "qms": 6.73,
+    "qes": 0.61,
+    "vas_l": 24.6,
+    "re": 3.61,
+    "sd_cm2": 360,
+    "qts": 0.56,
+    "bl": 14.7,
+    "mms_g": 178.5,
+    "xmax_mm": 15,
+    "pe_w": 800
+  },
+  "physical": {
+    "cutout_mm": 240.5,
+    "depth_mm": 137
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vmax10d2-10-dual-2-ohm-high-performance-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker doesn't say how the coils were wired; the published Qes, Bl and Mms give 3.61 Ω, so series. Re 3.61 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

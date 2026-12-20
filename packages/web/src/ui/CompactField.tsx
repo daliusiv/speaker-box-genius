@@ -6,7 +6,8 @@ import { Icon } from "../Icon.tsx";
  * the left, the value right-aligned, then the unit. Takes text, so a value can be typed with a
  * unit ("1.9 ft³"). Typed: solid with an accent edge, bold. Calculated: dashed, the value as a
  * grey placeholder. `problem` draws the edge in the warning colour. With `onClear`, a × replaces
- * the unit while the cell is being edited.
+ * the unit while the cell is being edited. An empty `unit` ("") keeps the unit's space, so a value
+ * with no unit ends where the others do.
  */
 export function CompactField(props: {
   label: string;
@@ -50,7 +51,7 @@ export function CompactField(props: {
           <Icon name="close" />
         </button>
       )}
-      {props.unit && <span className="ui-compact-unit">{props.unit}</span>}
+      {props.unit !== undefined && <span className="ui-compact-unit">{props.unit}</span>}
     </label>
   );
 }

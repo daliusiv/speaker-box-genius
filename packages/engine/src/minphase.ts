@@ -135,6 +135,8 @@ export function interpLog(xs: ArrayLike<number>, ys: ArrayLike<number>, grid: Ar
 
 const N_MP = 131072;
 const FS_MP = 192000;
+/** The low end's corner, at least this many bins up (minimumPhaseOf). */
+const PAIR_BINS = 32;
 
 /**
  * Minimum phase (radians) of a magnitude response in dB, on `grid`. Below the first point the
@@ -170,6 +172,15 @@ function sameValues(a: Float64Array, b: ArrayLike<number>): boolean {
   return true;
 }
 
+/**
+ * Between b and c (t from 0 to 1), a cubic through both with the slope their neighbours give
+ * (Catmull–Rom). Straight lines between the bins, 1.5 Hz apart, make the group delay a staircase at
+ * the bottom (#1718).
+ */
+function cubicBetween(a: number, b: number, c: number, d: number, t: number): number {
+  return b + (t / 2) * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
 function minimumPhaseOf(fIn: ArrayLike<number>, dbIn: ArrayLike<number>, grid: ArrayLike<number>): Float64Array {
   const N = N_MP;
   const half = N / 2;
@@ -197,9 +208,13 @@ function minimumPhaseOf(fIn: ArrayLike<number>, dbIn: ArrayLike<number>, grid: A
   // The low end's slope, carried on to DC, can't be sampled: the FFT's lowest bins hold a floor,
   // and a floor of n×6 dB/octave adds about n·(bin/f) rad of phase far above it (3.5° at 20 Hz for a
   // sealed box). So take out an exact minimum-phase pair with the same slope first, (jx/(1 + jx))ⁿ
-  // with x = f/f0, work on what's left (flat towards DC) and add the pair's phase back.
+  // with x = f/fLo, work on what's left (flat towards DC) and add the pair's phase back.
   const order = slope / (20 * Math.log10(2));
-  const pairLo = (f: number) => (order ? -10 * order * Math.log10(1 + (f0 / f) ** 2) : 0);
+  // Any corner gives the same phase in theory; one at least 32 bins up (47 Hz) leaves a remainder the
+  // bins can follow. At the first point (5 Hz on the app's grid, 3 bins) every other bin came out high
+  // and the group delay was a staircase several ms off below about 15 Hz (#1718).
+  const fLo = Math.max(f0, PAIR_BINS * df);
+  const pairLo = (f: number) => (order ? -10 * order * Math.log10(1 + (fLo / f) ** 2) : 0);
   // The top end the same way: a roll-off carried on past the FFT's band (96 kHz) leaves out phase that
   // grows with frequency (26° at 19 kHz for a 12 dB/octave roll-off ending at 20 kHz; VituixCAD's
   // Minimum phase has 0.5°). Take out (1/(1 + jf/fHi))ᵐ with the top slope and add its phase back. Its
@@ -232,7 +247,7 @@ function minimumPhaseOf(fIn: ArrayLike<number>, dbIn: ArrayLike<number>, grid: A
     const x = grid[i]! / df;
     const k = Math.min(half - 1, Math.floor(x));
     const t = x - k;
-    out[i] = ci[k]! + t * (ci[k + 1]! - ci[k]!) + order * (Math.PI / 2 - Math.atan(grid[i]! / f0)) - orderHi * Math.atan(grid[i]! / fHi);
+    out[i] = cubicBetween(k > 0 ? ci[k - 1]! : -ci[1]!, ci[k]!, ci[k + 1]!, k + 2 <= half ? ci[k + 2]! : -ci[half - 1]!, t) + order * (Math.PI / 2 - Math.atan(grid[i]! / fLo)) - orderHi * Math.atan(grid[i]! / fHi);
   }
   return out;
 }

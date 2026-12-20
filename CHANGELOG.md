@@ -2,6 +2,87 @@
 
 What's new in Speaker Box Genius. Each numbered section below is one update of the live site: a new major version (2.0.0) changes saved projects or links, a new minor version (1.1.0) adds features, a new patch (1.0.1) has only changes and fixes. The dated sections are from before 1.0.
 
+## 2.1.0 (2026-12-20)
+
+### Added
+- Driver pages: the main numbers at a glance, a one-line verdict, and **How it compares**: bass depth, loudness, cone travel and power rating against the drivers of its size and type.
+- Driver pages: drawings of the driver with its published sizes (estimated parts are dashed), and of the suggested boxes to scale.
+- Driver pages: new charts of cone excursion at rated power with the Xmax line, and of F3 against box size; a strip shows the useful range for choosing a crossover.
+- 52 Cerwin-Vega and Diamond Audio car and marine subwoofers in the driver database, from the makers' own T/S spreadsheet with their permission.
+- 8 Earthquake Sound drivers (Subzero, Magma, SWS, EQ NEO) and the SLAPS-M8 V3 passive radiator in the database, with Earthquake Sound's permission.
+- 7 Lii Song full-range drivers in the driver database, from Lii Song's own test sheets with its permission.
+- 3 more Purifi drivers in the database, with Purifi's permission: the PTT1.3T04-HAG-01 tweeter and the 8 Ω PTT4.0M08-NAC-04 and PTT4.0M08-NLC-02 midranges.
+
+### Fixed
+- System: with the voice coil heated by the drive, Match levels leaves the ways level as they play. They could stay a few tenths of a dB apart, more at high power.
+- Build › Views, Move drivers and ports: a port can be dragged from anywhere inside it, not only by its outline.
+- Cone excursion, PR excursion and Port speed charts: Peak is the summary table's peak. It counted the deep bass the summary leaves out (2.4 mm instead of 1.4 mm on the demo's ported box).
+- Boxes: a very small driver (Dayton CE4249N-4, SB Acoustics SB36WBAC21-4) gets a sealed box of its real size (0.04 L) and its charts draw. The box was rounded to 0 L.
+- Website: the home page no longer scrolls sideways on phones and tablets, nor do the other pages on tablets.
+- Build: the box two ways share (a 2.5-way's woofers) is built round both woofers and leaves out both woofers' volume. It went round one of them only.
+- Build: a way's box beside another way's section keeps its top and bottom board, the section runs the cabinet's full depth, and no box's back stands just short of the cabinet's.
+- Build: a driver's frame on the front is the size the Side section and Checks use (about 9 % over the cutout plus 12 mm). It was drawn 30 % over, so new cabinets came out too wide or too tall.
+- Add a way: a subwoofer added below two or more ways keeps the cabinet's width and walls; the width grows only for a wider driver. The cabinet could come out a very different size.
+- Remove a way: taking out the lowest of three or more ways keeps the cabinet's front and walls, or sizes it for the boxes left when it would be far too big. The walls went back to 18 mm.
+- System › Group delay: ways with datasheet curves are smooth below 15 Hz. They showed steps of several ms that no speaker has.
+- Design assistant: **Passive radiator** picked without Ported finds its designs. It always said nothing fits.
+- Response data: the note under a datasheet's curves no longer spills out of its frame.
+- Build: drivers not placed by hand sit a little closer together, with room kept for a box's board between two cutouts.
+- Build › Cut list: with two or more ported ways, Assembly and the copied list give every way's port tube, not only the lowest way's.
+- Build › Views: with two or more ported ways, each port has its own line, where it is cut. One line gave the average of them.
+- Charts: with two or more ways with ports or passive radiators, the lowest way's port distance is its own, not the average of every way's.
+- Build: a tweeter with no box of its own is counted in the space it opens into, not in a box that has moved away from it.
+- Build › Cut list: on a wide screen the sheet drawing grows instead of the table, and a long cutout line wraps instead of running under the drawing.
+- Build › Side section: an MTM's two woofers are drawn at their own heights, each with its depth.
+- Undo or Redo of a change that moved the cabinet's depth no longer shows "Cabinet depth …" with an Undo of its own, which took back one step more.
+- A way's response data: going from Datasheet to Measured and back keeps the datasheet's "Measured on". It stayed at "This speaker", so the cabinet's baffle step was left out.
+- Share: a multi-way speaker's Peak cone is taken from where the app checks limits, as on System's Cone excursion chart. It counted deep bass the app leaves out.
+- System: with Voice coil on **Heated by the drive**, every way plays with its heated coil, as on its own charts. The speaker's sum used the cold coil.
+- Voice coil heated by the drive, watts into coil + cable: a box plays at the voltage shown for the drive. It played higher as the coil warmed up.
+- Build: a tweeter whose size isn't in the database gets the room of a real one, so a box's wall no longer stands behind its magnet. New cabinets are about 1 cm taller.
+- Build › Cut list: with several ways, the lowest way's bent port gets lengths that fit its own space, where a pair does. The second length could run through another way's box.
+- Boxes: a new transmission line is sized to hold its drivers. With two 21″ drivers it read 0 L, and a large driver's cutout was wider than the line or its fold too shallow for the magnet.
+- Boxes: an open card's preset sits beside its name, so every open card's header has the same height.
+- Boxes: fold rows with a long title have room above and below it; "Further away by…" lines up with the text around it, as does "All" in Open / Import.
+- Boxes: the line under Fb ("Port re-cut … to keep 27.9 Hz") names the tuning shown, and goes when stuffing or another setting moves it; a bandpass chamber's line too.
+- Boxes on a phone: an open card's preset is left out of the header when there is no room for it, instead of showing part of a letter.
+- Phones: an open menu, as Size all's, no longer makes the page wider than the screen and pushes the bottom bar out of view.
+- Boxes, System and Build: boxes of about 0.1 L or less show their real volume everywhere, in cubic feet too, and a typed 0.05 L stays. Some places read 0 L.
+- Workshop pack PDF: a card that ends a page keeps its bottom edge, and words no longer touch ("1.13 m²of panels").
+- Workshop pack and Cut list: an export that fails says so.
+- MCP server: `read_share_link` says when a link's `lowPass` isn't used, as `simulate` does.
+- MCP server and headless `simulate`: `on` written as "yes" or 1 in `lowPass`, `highPass` or `baffle` gets a note saying it wasn't used.
+- Screen readers: on a phone, each box's name in the Summary table heads its row.
+- Driver pages: the Substitutes note no longer gives an infinite baffle a volume and tuning, and Max SPL is left out where a driver has no published power rating.
+- Driver, Boxes, System and Build: names that were cut in a field show a short form, numbers stay beside their unit, and the Edit T/S numbers line up.
+- Build: rows, headings and table cells line up in Outside size, Views and 3D; the cut list's Sheet, W, H and Kerf share one line; with many ways no column of the Views tables is cut off on a desktop.
+- Start a new project: "Open a file…" no longer touches the window's bottom edge.
+- Checks: every row's arrow is in one column, with or without a value.
+- Start with a driver › Not sure: the list is titled "Drivers", not "Driver drivers".
+- Share: the forum image has no empty white square when the link is too long for a QR code.
+- Settings › Box presets: the help says the presets use your Amp + cable resistance.
+- System › Crossover: after an Undo of a part changed by hand, the Zobels and Baffle step switches and Step show the parts that are there.
+- System › Crossover: a Step typed on parts changed by hand stays until Apply starting point, also when Baffle step is turned off and on.
+- System › Crossover: the baffle step's Step stays as typed when the woofer's impedance changes (a second driver, other wiring). It read 6 dB after 5 dB was typed.
+- System › Crossover: on parts changed by hand, a line says that a switch turned off or a new Step waits for Apply starting point.
+- System › Alignment: on a raised trim, the line suggests a smaller L-pad when the way has one, not lowering the other ways.
+- System › Schematic: a notch's values no longer print over the part before it.
+
+### Changed
+- Notices are more compact: one line is as tall as an input, with smaller text and less space around it.
+- Response chart: each box's F3 is a dot on its line; the number is in the summary table.
+- Response chart: no F3 dot while the baffle step is in the curve. It sat well below −3 dB and looked wrong; the box's F3 stays in the summary table.
+- Charts: the Peak column is left only where it is read against a limit or a size: excursion, port speed, air distortion, coil temperature, amp volts, amps and watts, and group delay.
+- Every row that folds open (Wiring, Stuffing, Crossover, Settings and the rest) has the same space above its first line and below its last, and a way card ends at its last row.
+- System: the cards start as close under the tabs as Driver's, and the Crossover card's buttons have room below them and one width when stacked.
+- The side panel is as wide on every screen: it keeps room for its scrollbar. Values the app works out are bold in System and Build too.
+- System › Parts: Values is a dropdown, and a rounded part shows the exact value it came from.
+- Driver pages: the notes on how the boxes and limits are worked out are in a fold under the charts.
+- Driver pages: every chart has a row of its own at the page's width, and the lines in the Parameters and Mechanical tables reach the table's edge.
+- Driver pages on phones: a long value in the Mechanical table wraps, so all the values line up.
+- Start a new project and the driver database have the same header as the other windows, and Start a new project opens in the middle of the screen.
+- Website and README: the home page's pictures and video, six guide pictures and the README's show the app as it looks now.
+
 ## 2.0.0 (2026-12-17)
 
 ### Breaking

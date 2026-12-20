@@ -475,6 +475,14 @@ export function prShortlist(ranked: AssistantResult[], cands: IndexRow[], n = PR
 }
 
 /**
+ * The goal the first pass runs: passive radiator boxes start from each driver's ported box
+ * (`prShortlist`), so it is worked out when they are asked for without Ported too (#1704).
+ */
+export function firstPassGoal(goal: AssistantGoal): AssistantGoal {
+  return goal.boxes.includes("pr") && !goal.boxes.includes("vented") ? { ...goal, boxes: [...goal.boxes, "vented"] } : goal;
+}
+
+/**
  * Bandpass boxes: a Qts of about 0.2–0.55, closest to 0.38 first (a flat 4th-order band with
  * some gain), then the lowest Fs.
  */

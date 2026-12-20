@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Part } from "@sbg/engine";
-import { ampVolts, networkWarnings, partsCsv, partsList, partValue, roundPart } from "../src/partsList.ts";
+import { ampVolts, keepUnits, networkWarnings, partsCsv, partsList, partValue, roundPart } from "../src/partsList.ts";
 import type { SpeakerResult } from "../src/speakerSim.ts";
 
 // A tweeter on a plain 8 Ω load behind one series cap; a woofer with a series resistor.
@@ -45,4 +45,11 @@ test("parts list: E12 rounding, values text, CSV and a tweeter with no high-pass
   assert.equal(networkWarnings("tweeter", [res]).length, 1);
   assert.equal(networkWarnings("tweeter", [cap]).length, 0);
   assert.equal(networkWarnings("woofer", []).length, 0);
+});
+
+test("parts list: a wrapped line keeps each number beside its unit (#1725 item 27)", () => {
+  assert.equal(keepUnits("45.4 V peak · buy 100 V"), "45.4\u00a0V peak · buy 100\u00a0V");
+  assert.equal(keepUnits("2 × 112 µF"), "2 × 112\u00a0µF");
+  assert.equal(keepUnits("1.2 mH, 0.35 Ω"), "1.2\u00a0mH, 0.35\u00a0Ω");
+  assert.equal(keepUnits("way 2 Fine"), "way 2 Fine", "a word isn't a unit");
 });

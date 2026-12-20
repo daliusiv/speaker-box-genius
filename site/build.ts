@@ -14,7 +14,7 @@
  *   {{link:pr-example}}               the share link of an example design (site/examples.ts)
  *   [[Open this design|pr-example]]   a button opening that example in the app
  *   ![caption](chart:pr-example/excursion)   the app's own chart of that example, drawn at build
- *   ![caption](chart:a/spl|b/maxspl "A|B")   charts side by side, several examples or some designs (site/guideCharts.ts)
+ *   ![caption](chart:a/spl|b/maxspl "A|B")   several charts, one full-width row each, of several examples or some designs (site/guideCharts.ts)
  *                                     (site/guideCharts.ts: response, spl, excursion, maxspl)
  *   {{num:pr-example/1/f3}}           a number from that example, worked out at build
  *   {{color:pr-example/1}}            a design's curve colour in words (site/liveNumbers.ts)
@@ -45,6 +45,11 @@ import { cardSvg, findChrome, Rasterizer } from "./og.ts";
 import { CardCache, cardSalt } from "./cardCache.ts";
 import { CALC_PAGES, CALC_STYLE, CALCULATORS, calcCardSvg, fillCalc, HUB_STYLE, hubCards, liveChartCss, viteScript } from "./calculators.ts";
 import { LastmodStore, sitemapFiles, type SitemapEntry, type SitemapGroup } from "./sitemap.ts";
+import { STRESS_PATH, stressPage } from "./stressProject.ts";
+import { SweepCache } from "./boxSweep.ts";
+import { DRAWING_STYLE } from "./driverDrawing.ts";
+import { FACTS_STYLE } from "./driverFacts.ts";
+import { RANK_STYLE, rankOf } from "./driverRank.ts";
 import { allDriverPages, cardData, brandContent, brandPath, driverContent, driverPath, driversIndexContent, DRIVERS_STYLE, hubSizes, loadDb, refFreq, relatedDrivers, sens283, shareLink, sizeContent, sizeLabel, sizePath, sizeSlug, type PageLd, type PageLinks, type VariantLink, withPr } from "./drivers.ts";
 import { substitutesFor } from "./similar.ts";
 import { asCompare } from "../packages/web/src/state.ts";
@@ -359,7 +364,7 @@ a{color:var(--accent)}
 .nav-menu-list{position:absolute;right:0;top:calc(100% + .4rem);z-index:10;display:flex;flex-direction:column;min-width:12rem;padding:.25rem;border:1px solid var(--border);border-radius:.75rem;background:var(--card)}
 .nav .nav-menu-list a{display:flex;align-items:center;min-height:44px;padding:0 .8rem;border-radius:.5rem;color:var(--fg)}
 .nav .nav-menu-list a[aria-current]{color:var(--accent)}
-@media (max-width:640px){.nav>a:not(.button){display:none}.nav-menu{display:block}}
+@media (max-width:800px){.nav>a:not(.button){display:none}.nav-menu{display:block}}
 .button{display:inline-block;padding:.55rem 1rem;border-radius:.6rem;background:var(--accent);color:#0b1220;font-weight:650;text-decoration:none;white-space:nowrap}
 .button.secondary{padding:calc(.55rem - 1px) calc(1rem - 1px);border:1px solid var(--border);background:transparent;color:var(--fg)}
 .button.secondary:hover{border-color:var(--accent)}
@@ -448,7 +453,7 @@ const NAV = [
   { href: "/validation/", label: "Validation", match: (p: string) => p === "/validation/" },
 ];
 
-/** Phones (≤ 640 px): the section links fold into a menu (no script: a <details>). */
+/** Phones and small tablets (≤ 800 px; ≤ 940 px on the home page): the section links fold into a menu (no script: a <details>). */
 const navMenu = (path: string) =>
   `<details class="nav-menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div class="nav-menu-list">${[
     ...NAV.map((n) => ({ href: n.href, label: n.label, on: n.match(path) })),
@@ -607,7 +612,7 @@ class Cards {
 
 async function buildDriverPages(write: (path: string, html: string) => void, guides: Page[], outDir: string, cards: Cards): Promise<void> {
   const { db, pages } = allDriverPages();
-  const style = CHART_STYLE + DRIVERS_STYLE;
+  const style = CHART_STYLE + DRIVERS_STYLE + RANK_STYLE + DRAWING_STYLE + FACTS_STYLE;
   // Other impedances and voice coils of each driver, among the drivers that got a page.
   const byId = new Map(pages.map((p) => [p.id, p]));
   const families = variantFamilies(db.drivers.filter((e) => byId.has(e.id)));
@@ -633,9 +638,15 @@ async function buildDriverPages(write: (path: string, html: string) => void, gui
     substitutes.set(p.id, { rows, hidden: all.length - shown.length });
   }
   console.log(`Substitutes: ${pages.length} driver pages in ${((performance.now() - subsStart) / 1000).toFixed(1)} s`);
+  // F3 against box size, kept beside the sitemap dates: the folder the deploys keep between builds.
+  const sweepStart = performance.now();
+  const sweeps = new SweepCache(process.env.SBG_SWEEP_CACHE ?? join(HERE, "..", ".cache", "sitemap", "box-sweep.json"));
+  const sweepOf = new Map(pages.map((p) => [p.id, sweeps.sweep(p)]));
+  sweeps.save();
+  console.log(`Box size sweeps: ${sweeps.hits} reused, ${sweeps.misses} worked out in ${((performance.now() - sweepStart) / 1000).toFixed(1)} s`);
   for (const p of pages) {
     const family = families.get(p.id);
-    const page = driverContent(p, { all: await shareLink(SITE, p.state), variants: variantsOf(p.id), sizeHub: p.rec.size_in !== undefined && hubSet.has(p.rec.size_in), related: relatedDrivers(p, pages, family && new Set(family)), substitutes: substitutes.get(p.id), prOthers: p.prOthers && (await Promise.all(p.prOthers.map((o) => shareLink(SITE, withPr(p.state, o))))), deep: p.deep && (await shareLink(SITE, p.deep.state)) }, chart);
+    const page = driverContent(p, { all: await shareLink(SITE, p.state), variants: variantsOf(p.id), sizeHub: p.rec.size_in !== undefined && hubSet.has(p.rec.size_in), ranks: rankOf(p, pages), sweep: sweepOf.get(p.id), related: relatedDrivers(p, pages, family && new Set(family)), substitutes: substitutes.get(p.id), prOthers: p.prOthers && (await Promise.all(p.prOthers.map((o) => shareLink(SITE, withPr(p.state, o))))), deep: p.deep && (await shareLink(SITE, p.deep.state)) }, chart);
     // The page's share card, next to it; pages without one keep the site's card.
     let imagePath: string | undefined;
     const jpg = await cards.jpeg(cardSvg(cardData(p)));
@@ -1007,6 +1018,10 @@ export async function build(outDir: string): Promise<string[]> {
     mkdirSync(join(outDir, "guides/img"), { recursive: true });
     cpSync(imgDir, join(outDir, "guides/img"), { recursive: true });
   }
+
+  // The stress-test project (/test/project/): opens a full project in the app; not in the sitemaps.
+  mkdirSync(join(outDir, STRESS_PATH), { recursive: true });
+  writeFileSync(join(outDir, STRESS_PATH, "index.html"), await stressPage());
 
   // The landing page first in the sitemap (the app at /app/ is noindex and not listed).
   entries.sort((a, b) => (a.path === "/" ? -1 : b.path === "/" ? 1 : 0));

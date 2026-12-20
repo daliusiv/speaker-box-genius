@@ -74,9 +74,8 @@ function draw(p: XYPlot, width: number): string {
   return `<figure class="chart xy"><figcaption><span class="chart-head"><span class="chart-title">${esc(p.title)}</span></span></figcaption><div class="chart-body">${out.join("")}</div><ul class="xy-legend">${legend}</ul></figure>`;
 }
 
-/** Both layouts (the page shows one by width), or the phone one for a panel beside another. */
-export function renderXY(p: XYPlot, layout: "both" | "narrow" = "both"): string {
-  if (layout === "narrow") return draw(p, WIDTHS.narrow);
+/** Both layouts (the page shows one by width). */
+export function renderXY(p: XYPlot): string {
   return `<div class="gc-wide">${draw(p, WIDTHS.wide)}</div><div class="gc-narrow">${draw(p, WIDTHS.narrow)}</div>`;
 }
 

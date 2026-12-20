@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "HS10DV2",
+  "type": "car-audio",
+  "nominal_ohms": 1,
+  "voice_coils": 2,
+  "ts_wiring": "parallel",
+  "size_in": 10,
+  "ts": {
+    "fs": 38.7,
+    "qms": 5.828,
+    "qes": 0.714,
+    "vas_l": 22.9157,
+    "re": 0.9925,
+    "sd_cm2": 380.13,
+    "qts": 0.636,
+    "bl": 7.1505,
+    "mms_g": 151.272,
+    "xmax_mm": 8,
+    "pe_w": 350
+  },
+  "physical": {
+    "cutout_mm": 233.9,
+    "depth_mm": 95
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/hed-slim-subwoofer-hed-10-shallow-mount-subwoofer-dual",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which gives Cerwin-Vega's own factory measurements (Oct 2024) for this model, not the values on its product page. Used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker's measured Re 1.985 Ω is one coil; the two in parallel are 0.9925 Ω, which fits its Qes, Bl and Mms."
+}

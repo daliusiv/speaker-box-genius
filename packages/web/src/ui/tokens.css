@@ -36,12 +36,15 @@
   --size-tap: 29px;
   --size-row: 35px;
   --size-icon: 16px;
+  --size-section-top: 8px;
+  --size-section-bottom: 15px;
   --size-col-control: 136px;
   --size-col-field: 120px;
   --size-col-label: 40px;
   --size-side-panel: 384px;
   --size-col-inline: 96px;
   --size-split-aside: 480px;
+  --size-split-main: 720px;
   --size-drawing-max: 560px;
   --size-app-max: 2400px;
   /* Borders */

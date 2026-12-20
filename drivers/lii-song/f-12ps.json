@@ -1,0 +1,30 @@
+{
+  "brand": "Lii Song",
+  "model": "F-12PS",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 12,
+  "ts": {
+    "fs": 59.383,
+    "qms": 15.161,
+    "qes": 1.116,
+    "vas_l": 115.074,
+    "re": 7.29,
+    "sd_cm2": 543.25,
+    "qts": 1.04,
+    "le_mh": 0.060344,
+    "bl": 7.983,
+    "mms_g": 26.16,
+    "pe_w": 40
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/one-pair-12-inch-full-range-speaker-driver-paper-surrounding-version-f-12ps/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Power 40 W is the lower end of the published 40–80 W."
+}

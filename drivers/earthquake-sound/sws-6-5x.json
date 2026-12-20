@@ -1,0 +1,41 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "SWS-6.5X",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 6.5,
+  "ts": {
+    "fs": 39.31,
+    "qms": 4.192,
+    "qes": 1.723,
+    "qts": 1.221,
+    "vas_l": 9.94,
+    "re": 3.6,
+    "bl": 4.35,
+    "sd_cm2": 125,
+    "xmax_mm": 15,
+    "pe_w": 100
+  },
+  "physical": {
+    "cutout_mm": 146.05,
+    "depth_mm": 44.45,
+    "vc_mm": 25.4,
+    "weight_kg": 2.268
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/sws-6-5x-shallow-subwoofer-system-pair",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/sws_series_manual.pdf",
+      "retrieved": "2026-12-17",
+      "note": "SWS series manual (PDF), SWS parameters table and specifications."
+    }
+  ],
+  "status": "community",
+  "notes": "Power handling is the manual's 100 W RMS; the product page says 150 W."
+}

@@ -12,8 +12,7 @@ import { buildKind } from "../../src/buildKind.ts";
 import { asBuilt, driveLabel, solveDriver, type Design } from "../../src/sim.ts";
 import { canonical, setCrossover, setWayXo, setWaysXo, viewOf, wayCount } from "../../src/speaker.ts";
 import { simulateSpeaker, wayExcursions, type SpeakerResult } from "../../src/speakerSim.ts";
-import { crossoverPoints, halfWaysOf, passOhmsOf, plainStart, startPatches } from "../../src/startingPoint.ts";
-import { matchedLevels, wayBand } from "../../src/wayLevel.ts";
+import { crossoverPoints, levelPatches, passOhmsOf, plainStart, startPatches } from "../../src/startingPoint.ts";
 import { roundNetwork, withLevel } from "../../src/crossoverPreset.ts";
 import { unpackCurve } from "../../src/curveCodec.ts";
 import type { Curve } from "@sbg/engine";
@@ -38,7 +37,7 @@ export interface Ran {
   /** Ways muted in System (their ids). */
   silent?: ReadonlySet<string>;
   /** Match levels after Apply starting point: the project and sum it measured, and System's patches. */
-  match: { project: AppState; applied: SpeakerResult; matched: ReturnType<typeof matchedLevels> } | null;
+  match: { project: AppState; applied: SpeakerResult; matched: ReturnType<typeof levelPatches> | null } | null;
 }
 
 /** A file's curve from its packed copy in the project (what a link carries; the matrix has no file text). */
@@ -85,18 +84,10 @@ export function runCase(built: AppState, opts: RunOpts = {}): Ran {
       s,
       startPatches(s, before, { ...plainStart(s, before), zobels: !!xo.zobels, bsc: !!xo.bsc }, (x) => sim(x)),
     );
-    // Match levels, as System's button does it (matchedLevels).
+    // Match levels, as System's button does it (levelPatches).
     const applied = sim(s);
-    const points = crossoverPoints(s, applied);
-    const half = halfWaysOf(s);
-    const zPass = applied.ways.map((_, i) => passOhmsOf(s, applied, i));
-    const matched = matchedLevels(
-      applied.f,
-      applied.ways,
-      canonical(s).speaker.ways,
-      (i) => wayBand(i, points, applied.ways[i]!.fs, half),
-      (i) => zPass[i]!,
-    );
+    const patches = levelPatches(s, applied, (x) => sim(x));
+    const matched = patches.some((p) => p) ? patches : null;
     match = { project: s, applied, matched };
     if (matched) s = setWaysXo(s, matched);
     const ways = canonical(s).speaker.ways;

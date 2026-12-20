@@ -61,9 +61,13 @@ test("demoteTier: one step down past 15 % higher F3 or −3 dB max SPL; risky st
   assert.equal(demoteTier("usable", { dF3: null, dMaxSpl: null }), "usable");
 });
 
-test("maxSplAt: both curves read at one frequency; identical → equal, more Xmax → louder, null without asking or without Xmax", () => {
+test("maxSplAt: both curves read at one frequency; identical → equal, more Xmax → louder, null without asking, without Xmax or without a power rating", () => {
   assert.equal(simDelta(T, { ...T }, sealed).maxSplAt, null);
   assert.equal(simDelta(T, { ...T, xmax_mm: undefined }, sealed, {}, 30).maxSplAt, null);
+  // No rating of its own on either side: nothing to quote "at its own rated power" (#1697).
+  assert.equal(simDelta(T, { ...T, pe_w: undefined }, sealed, {}, 30).maxSplAt, null);
+  assert.equal(simDelta({ ...T, pe_w: undefined }, { ...T }, sealed, {}, 30).maxSplAt, null);
+  assert.equal(simDelta({ ...T, pe_w: undefined }, { ...T, pe_w: undefined }, sealed, {}, 30).maxSplAt, null);
   const same = simDelta(T, { ...T }, vented, {}, 30);
   assert.equal(same.maxSplAt!.freq, 30);
   assert.equal(same.maxSplAt!.candidate, same.maxSplAt!.target);

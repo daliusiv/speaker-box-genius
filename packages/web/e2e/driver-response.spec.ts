@@ -74,10 +74,12 @@ test("a 2-way: each way's Driver card has System's Response row, and its sheet i
   await expect(sheet.locator(".way-source-file").first()).toContainText("tweeter.frd");
   await sheet.getByRole("button", { name: "Use this" }).click();
   await expect(sheet).toBeHidden();
-  await expect(responseValue(responseRow(card))).toHaveText("Simulated + datasheet");
+  // The closed field shows the short name; its tooltip and the window have the full one (#1725 item 27).
+  await expect(responseValue(responseRow(card))).toHaveText("Sim + data");
+  await expect(responseRow(card).getByRole("button", { name: /^Response:/ })).toHaveAttribute("title", "Simulated + datasheet");
 
   const after = await systemChips(page);
-  expect(after).toEqual([before[0], "Simulated + datasheet"]);
+  expect(after).toEqual([before[0], "Sim + data"]);
 });
 
 test("a one-way project: no Response row in the Driver card", async ({ page }) => {

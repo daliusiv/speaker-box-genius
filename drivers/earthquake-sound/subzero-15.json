@@ -1,0 +1,44 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "Subzero 15",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "ts": {
+    "fs": 24.46,
+    "qms": 12.6551,
+    "qes": 0.3095,
+    "qts": 0.3021,
+    "vas_l": 129.65,
+    "re": 7.8,
+    "le_mh": 12.409,
+    "bl": 37.8262,
+    "mms_g": 369.439,
+    "sd_cm2": 890,
+    "xmax_mm": 31.75,
+    "pe_w": 1250
+  },
+  "physical": {
+    "cutout_mm": 369,
+    "depth_mm": 240,
+    "vc_mm": 76.2
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/subzero-15",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/Subzero15_Manual.pdf",
+      "retrieved": "2026-12-17",
+      "note": "Installation manual (PDF), electro-mechanical parameters table."
+    }
+  ],
+  "status": "community",
+  "notes": "Two 4 Ω voice coils; the published values are for both in series (Re 7.8 Ω, nominal 8 Ω). Measured broken in."
+}

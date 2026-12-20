@@ -36,7 +36,9 @@ export function speakerFileCurve(s0: AppState): (id: string) => Curve | null {
 
 /** Every way's files and the system's, or why they can't be written. */
 export function speakerFrdFiles(state: AppState, shareUrl: string): OutFile[] | string {
-  const r = simulateSpeaker(state, { file: speakerFileCurve(state) });
+  // The files are at 2.83 V: a coil heated by the project's own drive (#1662) isn't in them, as before.
+  const heated = state.settings.coilMode === "heated";
+  const r = simulateSpeaker(heated ? { ...state, settings: { ...state.settings, coilMode: "cold" } } : state, { file: speakerFileCurve(state) });
   if (!r.sum || !r.zin) return "No way can be simulated yet: give each way a driver or a response file.";
   const at = `at the listening point (${r.listening.distance_m} m, scaled to 1 m), 2.83 V`;
   const head = (what: string) => [`Speaker Box Genius: ${what}`, `Link: ${shareUrl}`];

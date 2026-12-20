@@ -48,7 +48,7 @@ It's listed in the official [MCP Registry](https://registry.modelcontextprotocol
 
 | Tool | What it does |
 | --- | --- |
-| `search_drivers` | Searches about 2,210 drivers by name, size, Fs, Qts and Xmax |
+| `search_drivers` | Searches about 2,270 drivers by name, size, Fs, Qts and Xmax |
 | `get_driver` | A driver's full T/S values, where they came from and the data's licence |
 | `simulate` | Up to eight boxes of any type: F3, tuning, cone and PR excursion, port air speed, max SPL and what limits it, with a share link |
 | `suggest_boxes` | Sizes sealed, ported and passive radiator boxes as the app's **Size all boxes** does, and picks a passive radiator |

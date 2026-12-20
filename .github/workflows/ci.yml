@@ -71,8 +71,9 @@ jobs:
         id: background
         run: |
           # `set +e` in each subshell: run steps use `bash -e`, which would end the subshell before it writes the exit file.
-          (set +e; pnpm typecheck > "$RUNNER_TEMP/typecheck.log" 2>&1; echo $? > "$RUNNER_TEMP/typecheck.exit") &
-          (set +e; pnpm lint > "$RUNNER_TEMP/lint.log" 2>&1; echo $? > "$RUNNER_TEMP/lint.exit") &
+          # The code is written to another file and moved into place, so a waiting step never reads an empty one.
+          (set +e; pnpm typecheck > "$RUNNER_TEMP/typecheck.log" 2>&1; echo $? > "$RUNNER_TEMP/typecheck.exit.part"; mv "$RUNNER_TEMP/typecheck.exit.part" "$RUNNER_TEMP/typecheck.exit") &
+          (set +e; pnpm lint > "$RUNNER_TEMP/lint.log" 2>&1; echo $? > "$RUNNER_TEMP/lint.exit.part"; mv "$RUNNER_TEMP/lint.exit.part" "$RUNNER_TEMP/lint.exit") &
 
       - name: Tests
         # Node's default is one file fewer than the cores; the files are independent, use them all.
@@ -147,6 +148,8 @@ jobs:
        startsWith(github.event.pull_request.title, '[follow-up]'))
     runs-on: [self-hosted, linux]
     timeout-minutes: 30
+    # The whole job: a failed checkout or install, or the timeout, doesn't turn the run red either.
+    continue-on-error: true
     permissions:
       contents: read
       pull-requests: write

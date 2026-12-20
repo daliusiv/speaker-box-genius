@@ -14,22 +14,35 @@ export function qrSvg(text: string, sizePx = 160): string {
 }
 
 /**
- * Draw a QR code on a canvas at (x, y), `size` px square including a white quiet zone.
- * Modules snap to whole device pixels so phone cameras read it reliably.
+ * The share picture's QR code: a white card with the code, `size` px square at (x, y) with its quiet
+ * zone, and "Scan: live design" under it. Modules snap to whole device pixels so phone cameras read
+ * them reliably. Draws nothing when the link is too long for a code.
  */
-export function drawQr(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, scale = 1) {
-  const m = encodeQr(text, "M");
+export function drawQrCard(g: CanvasRenderingContext2D, url: string, x: number, y: number, size: number, scale: number, font: string) {
+  let m: boolean[][];
+  try {
+    m = encodeQr(url, "M");
+  } catch {
+    return;
+  }
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.roundRect(x - 8, y - 4, size + 16, size + 36, 12);
+  g.fill();
   const n = m.length + 8;
   const unit = Math.max(1, Math.floor((size * scale) / n)) / scale;
   const total = unit * n;
   const ox = x + (size - total) / 2;
   const oy = y + (size - total) / 2;
-  g.fillStyle = "#fff";
-  g.fillRect(x, y, size, size);
   g.fillStyle = "#000";
   m.forEach((row, r) =>
     row.forEach((dark, c) => {
       if (dark) g.fillRect(ox + (c + 4) * unit, oy + (r + 4) * unit, unit, unit);
     }),
   );
+  g.fillStyle = "#090a0f";
+  g.font = `600 15px ${font}`;
+  g.textAlign = "center";
+  g.fillText("Scan: live design", x + size / 2, y + size + 22);
+  g.textAlign = "left";
 }

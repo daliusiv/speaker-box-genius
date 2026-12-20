@@ -235,6 +235,16 @@
   margin-top: var(--space-3);
 }
 
+/* The Crossover card's two buttons: side by side at their own widths, or one under the other at one width. */
+.xo-start {
+  width: fit-content;
+  margin-bottom: var(--space-3);
+}
+
+.xo-start > * {
+  flex: 1 0 auto;
+}
+
 .xo-way .ui-card {
   border-left: var(--space-1) solid var(--way);
 }
@@ -326,7 +336,9 @@
   gap: var(--space-section);
 }
 
+/* They keep their height when the sheet is full (it scrolls): a notice shrank to one line under its text (#1823). */
 .way-source .ui-sheet-body > :where(:not(dialog)) {
+  flex-shrink: 0;
   margin: 0;
 }
 
@@ -376,10 +388,6 @@
 }
 
 /* ---- System → Layout (LayoutTab.tsx) ---- */
-
-.system-tabs {
-  margin-bottom: var(--space-3);
-}
 
 .layout-baffle {
   display: block;
@@ -1043,7 +1051,6 @@
   align-items: center;
   min-height: var(--size-row);
   margin: 0;
-  padding-inline: var(--space-1);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
 }
@@ -1122,6 +1129,11 @@
     top: calc(var(--speaker-bar-h, 0px) + var(--space-2));
   }
 
+  /* Where the bar takes room (scrollbars.ts), that room is kept on a short page too, so the cards are one width on every screen. */
+  html[data-classic-scrollbars] .layout .panel {
+    scrollbar-gutter: stable;
+  }
+
   .layout .drive-bar {
     top: var(--speaker-bar-h, 0px);
   }
@@ -1198,6 +1210,11 @@
 .summary-details > td {
   padding-bottom: var(--space-2);
   white-space: normal;
+}
+
+/* A way card ends at its last fold row, as the other cards do (#1725 item 6). */
+.xo-way .ui-card-body:has(> .ui-section:last-child) {
+  padding-bottom: 0;
 }
 
 /* A way card's fold rows (Crossover, Alignment) and Parts' way folds run edge to edge, as in a flush card (#1345 items 7, 23, 58). */

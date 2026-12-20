@@ -1,0 +1,36 @@
+{
+  "brand": "Lii Song",
+  "model": "Silver-10 EVO",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 10,
+  "ts": {
+    "fs": 28.3,
+    "qms": 11.173,
+    "qes": 0.321,
+    "vas_l": 333.434,
+    "re": 7.2,
+    "sd_cm2": 346.36,
+    "qts": 0.312,
+    "bl": 8.032,
+    "mms_g": 16.159,
+    "pe_w": 25
+  },
+  "physical": {
+    "depth_mm": 119,
+    "frame_od_mm": 272,
+    "bolt_circle_mm": 260,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 6.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/silver-10evo/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The product page gives the Silver-10's test sheet (30 Nov 2020) as the EVO's values. Power 25 W is the lower end of the published 25–50 W."
+}

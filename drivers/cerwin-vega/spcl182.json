@@ -1,0 +1,33 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "SPCL182",
+  "type": "car-audio",
+  "nominal_ohms": 2,
+  "size_in": 18,
+  "ts": {
+    "fs": 40.5,
+    "qms": 19,
+    "qes": 0.39,
+    "vas_l": 117,
+    "re": 1.68,
+    "sd_cm2": 1225,
+    "qts": 0.38,
+    "bl": 17.6,
+    "mms_g": 281,
+    "xmax_mm": 24,
+    "pe_w": 1600
+  },
+  "physical": {
+    "cutout_mm": 420.5,
+    "depth_mm": 239
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/spcl182-stroker-pro-classic-subwoofer-spcl182-18-3600w",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

@@ -1,0 +1,36 @@
+{
+  "brand": "Lii Song",
+  "model": "Silver-8",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 8,
+  "ts": {
+    "fs": 38.678,
+    "qms": 12.328,
+    "qes": 0.262,
+    "vas_l": 97.411,
+    "re": 7.2,
+    "sd_cm2": 201.06,
+    "qts": 0.256,
+    "bl": 8.167,
+    "mms_g": 9.978,
+    "pe_w": 25
+  },
+  "physical": {
+    "depth_mm": 120,
+    "frame_od_mm": 224,
+    "bolt_circle_mm": 210,
+    "bolt_holes": 6,
+    "bolt_hole_mm": 5.5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/one-pair-new-8-fullrange-drivers-premium-level-sound-silver-8/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Power 25 W is the lower end of the published 25–50 W."
+}

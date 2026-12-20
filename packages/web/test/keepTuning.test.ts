@@ -5,7 +5,7 @@ import { DEFAULT_END_CORRECTION, prFb, prGroupsFb, STANDARD_AIR, ventedFb } from
 import { DEFAULT_STATE, type PortFields, type PrDesign } from "../src/state.ts";
 import { portOf } from "../src/sim.ts";
 import { prTuning } from "../src/presets.ts";
-import { burstHold, keepChamberPrsFb, keepPortFb, keepPrFb, keptNoteText, keptText, MIN_PORT_CM } from "../src/keepTuning.ts";
+import { burstHold, keepChamberPrsFb, keepPortFb, keepPrFb, keptNoteText, keptText, MIN_PORT_CM, settleNote, type KeptNote } from "../src/keepTuning.ts";
 
 const ec = DEFAULT_END_CORRECTION;
 const air = STANDARD_AIR;
@@ -208,4 +208,20 @@ test("#1254 T-029: the re-cut note under Fb goes away when an undo brings the ol
   assert.equal(keptNoteText(note, before), "", "after Ctrl+Z the box is 140 L with its old port again: no note");
   assert.equal(keptNoteText(note, { ...after, length_cm: after.length_cm + 1 }), "", "a port length changed elsewhere: no note");
   assert.equal(keptNoteText(null, after), "");
+});
+
+test("#1720: the line under Fb names the tuning shown, and goes when something else moves it (stuffing)", () => {
+  const applied = { vb_l: 55, length_cm: 27.8 };
+  const now = { ...applied };
+  const k = { kept: true as const, patch: applied, fb: 28.0, from: 19.4, to: 27.8, what: "length" as const };
+  const written: KeptNote = { text: (fb) => keptText(k, cm, fb), applied };
+  assert.equal(settleNote(written, { vb_l: 40, length_cm: 19.4 }, 28.0), written, "the box doesn't have the edit yet");
+  assert.equal(keptNoteText(written, now, 27.93), "");
+  // Sized from its dimensions, the box's net volume moves with its port, so the tuning isn't the one held.
+  assert.equal(settleNote(written, now, 28.9)?.text, "Port re-cut 19.4 cm → 27.8 cm to keep 28.9 Hz.");
+  const note = settleNote(written, now, 27.93)!;
+  assert.equal(note.text, "Port re-cut 19.4 cm → 27.8 cm to keep 27.9 Hz.", "Fb reads 27.9, the length being rounded");
+  assert.equal(settleNote(note, now, 26.5), note, "written once");
+  assert.equal(keptNoteText(note, now, 27.93), note.text);
+  assert.equal(keptNoteText(note, now, 26.5), "", "the box filled with fibre: Fb is 26.5 Hz now");
 });

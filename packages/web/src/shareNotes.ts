@@ -49,7 +49,7 @@ export function imageSubtitle(state: AppState, designs: Design[]): string {
 export interface SpeakerShare {
   result: SpeakerResult;
   /** Each way's cone excursion through its network, as System's Excursion chart (speakerSim.ts wayExcursions). */
-  excursion: { id: string; f: Float64Array; pctXmax: Float64Array | null }[];
+  excursion: { id: string; f: Float64Array; pctXmax: Float64Array | null; /** Where the limits are checked from (Hz): the peak is taken from here up, as the app's is. */ peakFrom?: number }[];
   /** System's excursion scale for its level (1 at the drive). */
   xScale: number;
 }
@@ -80,9 +80,19 @@ export function speakerTable(state0: AppState, sp: SpeakerShare): ShareTable {
     let peak = -1;
     let at = 0;
     if (e?.pctXmax) {
+      const from = e.peakFrom ?? 0;
       for (let k = 0; k < e.pctXmax.length; k++) {
-        const p = e.pctXmax[k]! * sp.xScale;
-        if (p > peak) [peak, at] = [p, e.f[k]!];
+        let hz = e.f[k]!;
+        let pct = e.pctXmax[k]!;
+        if (hz < from) {
+          // The floor between two points: the value there counts too, as on System's Cone excursion chart.
+          const next = e.f[k + 1];
+          if (next === undefined || next <= from) continue;
+          pct += (Math.log(from / hz) / Math.log(next / hz)) * (e.pctXmax[k + 1]! - pct);
+          hz = from;
+        }
+        const p = pct * sp.xScale;
+        if (p > peak) [peak, at] = [p, hz];
       }
     }
     return {

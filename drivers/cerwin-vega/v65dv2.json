@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "V65DV2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 6.5,
+  "ts": {
+    "fs": 71,
+    "qms": 8.45,
+    "qes": 0.71,
+    "vas_l": 1.28,
+    "re": 3.71,
+    "sd_cm2": 116.9,
+    "qts": 0.66,
+    "bl": 12.98,
+    "mms_g": 72.19,
+    "xmax_mm": 6.5,
+    "pe_w": 500
+  },
+  "physical": {
+    "cutout_mm": 146,
+    "depth_mm": 118
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vega-2024-edition-subwoofer-6-52%CF%89-dvc-subwoofer-v65dv2-1",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Re 3.71 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

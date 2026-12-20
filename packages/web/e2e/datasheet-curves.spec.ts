@@ -60,6 +60,12 @@ test("a tweeter picked from the database plays its traced datasheet curves", asy
   await expect(sheet.getByText(/^Traced from the SB26ST-C000-5 datasheet/)).toBeVisible();
   await expect(sheet.getByText("Traced from the same datasheet")).toBeVisible();
   await expect(sheet.getByRole("link", { name: "Datasheet" })).toBeVisible();
+  // The note under the curves is as tall as its text (#1823): it shrank in a full sheet.
+  const note = sheet.locator(".ui-notice", { hasText: "Traced from the datasheet" });
+  expect(await note.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  const on = sheet.getByRole("button", { name: /^Measured on/ }).or(sheet.getByRole("combobox", { name: /^Measured on/ })).first();
+  const measuredOn = (await on.textContent())!;
+  expect(measuredOn).not.toContain("This speaker");
   // Measured starts empty (#1253 item 3): the traced curves stay with Datasheet.
   await sheet.getByRole("radio", { name: /Measured/ }).check();
   await expect(sheet.getByText(/^Traced from/)).toHaveCount(0);
@@ -67,6 +73,8 @@ test("a tweeter picked from the database plays its traced datasheet curves", asy
   await expect(sheet.getByRole("button", { name: "Use this" })).toBeDisabled();
   await sheet.getByRole("radio", { name: /Datasheet/ }).check();
   await expect(sheet.getByText(/^Traced from the SB26ST-C000-5 datasheet/)).toBeVisible();
+  // With what they were measured on (#1660): it stayed at "This speaker".
+  await expect(on).toHaveText(measuredOn);
 });
 
 test("a link names the curves by reference and fetches them on open", async ({ page, browser }) => {

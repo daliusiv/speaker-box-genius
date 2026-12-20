@@ -22,6 +22,7 @@ const KEYWORDS = [
   "1fr",
   // calc() is fine when it is built from tokens (checked by the var() inside).
   "/^calc\\(.*var\\(--/",
+  "/^calc-size\\(.*var\\(--/",
   "/^min\\(.*var\\(--/",
   "/^max\\(.*var\\(--/",
   // 100vh/100dvh for full-screen sheets.

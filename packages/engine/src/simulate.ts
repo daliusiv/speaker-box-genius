@@ -213,6 +213,12 @@ export interface SimulationOptions {
    * driver's power compression. Default 20 (the datasheet's cold values, like WinISD).
    */
   coilTemp_C?: number;
+  /**
+   * Watts stand for the amplifier voltage they give a cold coil, whatever coilTemp_C is: a coil the
+   * drive itself has heated plays at the volts set before it warmed up (#1694). Only the WinISD
+   * drive model differs: "circuit" always does this.
+   */
+  coldWatts?: boolean;
   /** Air properties. Default: 20 °C. Use WINISD_AIR to match WinISD exactly. */
   air?: Air;
   /** Amplifier output + cable resistance (Ω), shared by the whole driver bank. Default 0. */
@@ -481,13 +487,13 @@ export function bankResistance(driverIn: DriverInput, opts: Pick<SimulationOptio
  * With the WinISD drive model the watts go into the coil and Rg together (hot coil, one driver's
  * Re for an isobaric pair); with the circuit model they set the volts from the cold Re.
  */
-export function voltsPerRootWatt(driverIn: DriverInput, opts: Pick<SimulationOptions, "isobaric" | "drivers" | "wiring" | "rg" | "coilTemp_C" | "driveModel" | "passive" | "network"> = {}): number {
+export function voltsPerRootWatt(driverIn: DriverInput, opts: Pick<SimulationOptions, "isobaric" | "drivers" | "wiring" | "rg" | "coilTemp_C" | "coldWatts" | "driveModel" | "passive" | "network"> = {}): number {
   const base = driverModel(driverIn);
   const cold = opts.isobaric ? isobaricPair(base, opts.isobaric.coils) : base;
   const n = opts.drivers ?? 1;
   const bank = (re: number) => ((opts.wiring ?? "parallel") === "parallel" ? re / n : re * n);
   if (opts.driveModel !== "winisd") return Math.sqrt(bank(cold.re));
-  const heat = coilHeatFactor(opts.coilTemp_C);
+  const heat = opts.coldWatts ? 1 : coilHeatFactor(opts.coilTemp_C);
   const reVolts = bank((opts.isobaric?.coils === "series" ? base.re : cold.re) * heat);
   const rg = passiveActive(opts.passive) || opts.network ? 0 : (opts.rg ?? 0);
   const hotBank = bank(cold.re * heat);
@@ -528,10 +534,17 @@ export function simulate(driverIn: DriverInput, boxIn: EnclosureInput, opts: Sim
   const reVoltsTotal = wiring === "parallel" ? reVolts / n : reVolts * n;
   const nominalTotal =
     opts.nominalOhms !== undefined ? (wiring === "parallel" ? opts.nominalOhms / n : opts.nominalOhms * n) : reTotal;
-  const volts =
+  let volts =
     opts.convention === "volts"
       ? power
       : Math.sqrt(power * (opts.convention === "nominal" ? nominalTotal : reVoltsTotal));
+  // A coil the drive heated (coldWatts): the amplifier stays at the cold coil's volts. `volts` is across
+  // the coil with Rg folded in (below), so it is those volts less the share the hot coil leaves to Rg.
+  if (winisd && opts.coldWatts && heat !== 1 && (opts.convention ?? "re") === "re") {
+    const rg = passiveActive(opts.passive) || opts.network ? 0 : (opts.rg ?? 0);
+    const reHotTotal = reTotal * heat;
+    volts = Math.sqrt(power) * voltsPerRootWatt(driverIn, { ...opts, coilTemp_C: undefined }) * Math.sqrt(reHotTotal / (reHotTotal + rg));
+  }
   const vDriver = wiring === "parallel" ? volts : volts / n;
   // Power the limits are scaled from, in watts as the thermal limit counts them. In "volts"
   // mode the input is a voltage, so take the power it puts into the coils (V²/Re); every limit

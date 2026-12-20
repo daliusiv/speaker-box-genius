@@ -319,7 +319,7 @@ test("M3: desktop layout from 768 px with a 320 px panel", async ({ page }, info
   test.skip(info.project.name === "phone", "viewport set here");
   await page.setViewportSize({ width: 768, height: 1024 });
   await open(page, THREE_WAY);
-  await expect(page.locator("aside.panel")).toBeVisible();
+  await expect(page.locator(".layout > .panel")).toBeVisible();
   await expect(page.locator(".phone-tabs")).toBeHidden();
   expect(await page.locator(".layout").evaluate((l) => getComputedStyle(l).gridTemplateColumns.split(" ")[0])).toBe("320px");
   await page.setViewportSize({ width: 767, height: 1024 });
@@ -387,6 +387,9 @@ test("M7 / #1345 item 50: the port's notes are one stack of notices at the foot 
   expect(prev).toBeTruthy();
   await note.getByRole("button", { name: /Pipe resonance/ }).click();
   await expect(note).toContainText("The port is also a pipe open at both ends");
+  // 4 px between the line and its explanation, the paragraph's own margin left out (#1775).
+  const gap = await note.evaluate((n) => n.querySelector(".ui-notice-fold-more p")!.getBoundingClientRect().top - n.querySelector(".ui-notice-fold-head")!.getBoundingClientRect().bottom);
+  expect(gap).toBeCloseTo(4, 0);
 });
 
 test("Every window is the kit Sheet (no legacy dialog.sheet left)", async ({ page }) => {

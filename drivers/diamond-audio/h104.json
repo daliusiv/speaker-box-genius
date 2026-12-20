@@ -1,0 +1,35 @@
+{
+  "brand": "Diamond Audio",
+  "model": "H104",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 10,
+  "ts": {
+    "fs": 36,
+    "qms": 3.6,
+    "qes": 0.56,
+    "vas_l": 16,
+    "re": 7.6,
+    "sd_cm2": 320,
+    "qts": 0.49,
+    "bl": 23.8,
+    "mms_g": 183,
+    "xmax_mm": 18.3,
+    "pe_w": 500
+  },
+  "physical": {
+    "cutout_mm": 228,
+    "depth_mm": 178
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://diamondaudio.com/products/500w-rms-1000w-max-4o-impedance-10-inch-250mm-subwoofer-h104",
+      "retrieved": "2026-12-11",
+      "note": "Values from Diamond Audio's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Diamond Audio's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Diamond Audio's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

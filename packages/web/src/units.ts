@@ -43,11 +43,19 @@ export function fmtQ(value: number, q: Quantity, system: UnitSystem, digits?: nu
   return `${(value * u.k).toFixed(digits ?? u.digits)} ${u.unit}`;
 }
 
+/** A box's volume as fmtQ writes it, except a very small one: "0.04 L", not "0.0 L", and "0.0035 ft³", not "0.00 ft³" (#1799, #1809). */
+export function fmtVb(vb_l: number, system: UnitSystem, digits?: number): string {
+  const text = fmtQ(vb_l, "vol", system, digits);
+  const { unit, k } = TABLE[system].vol;
+  return vb_l > 0 && (vb_l < 0.1 || (vb_l < 0.15 && parseFloat(text) === 0)) ? `${Number((vb_l * k).toPrecision(2))} ${unit}` : text;
+}
+
 export function useUnits() {
   const system = useContext(UnitsContext);
   return {
     system,
     unit: (q: Quantity) => TABLE[system][q],
     fmt: (value: number, q: Quantity, digits?: number) => fmtQ(value, q, system, digits),
+    fmtVb: (vb_l: number, digits?: number) => fmtVb(vb_l, system, digits),
   };
 }

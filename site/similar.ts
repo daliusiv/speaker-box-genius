@@ -9,7 +9,7 @@ import { doubtsXmax } from "../packages/db-tools/src/plausibility.ts";
 import { variantFamilies } from "../packages/db-tools/src/variants.ts";
 import { actingFactor, builtVbOf, driverInputOf, enclosureOf, enclosureOptsOf, lossesFor, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
 import type { DesignState } from "../packages/web/src/state.ts";
-import type { DriverPage } from "./drivers.ts";
+import type { DriverPage } from "./driverPage.ts";
 
 export interface Substitute extends SimilarResult {
   label: string;

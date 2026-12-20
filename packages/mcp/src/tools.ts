@@ -10,6 +10,7 @@ import {
   didYouMean,
   driverRecord,
   fromState,
+  lowPassNote,
   prCandidates,
   RequestError,
   searchDrivers,
@@ -346,8 +347,12 @@ const readShareLinkTool: Tool = {
     // These tools simulate one driver's boxes: a multi-way speaker is read as its lowest way.
     const ways = s.speaker.ways.length;
     if (ways > 1) notes.unshift(`This link is a ${ways}-way speaker. Only its lowest way (way 1) and that way's box are simulated here: the other ways, the crossover's sum and the speaker's own response aren't. The share_link opens the whole speaker in the app.`);
+    // The note `simulate` gives for the returned request (#1727); a low-pass the request leaves out needs none.
+    const request = fromState(s);
+    const unusedLowPass = request.lowPass ? lowPassNote(s, request.role) : null;
+    if (unusedLowPass) notes.push(unusedLowPass);
     const result = await simulateState(shown, isObj(args.output) ? args.output : undefined, notes, ctx.site, ctx.ref);
-    return { request: fromState(s), result };
+    return { request, result };
   },
 };
 

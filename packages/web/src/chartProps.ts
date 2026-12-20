@@ -4,7 +4,7 @@
  * site build (src/ssr/guideCharts.tsx). The app adds its controls (actions, handles, editor).
  */
 import type { LogChartProps, Series } from "./LogChart.tsx";
-import { airOf, baffleDbFor, checkFromHz, coilLabel, DEEP_ALLOW, DEEP_FLOOR_HZ, deepSplitOf, driveLabel, lowEdge, minus3Points, portLimitOf, prAreas, prGroupLabels, prLimits, type Design } from "./sim.ts";
+import { airOf, baffleDbFor, checkFromHz, coilLabel, DEEP_ALLOW, DEEP_FLOOR_HZ, deepSplitOf, driveLabel, lowEdge, minus3Points, peakFloorOf, portLimitOf, prAreas, prGroupLabels, prLimits, type Design } from "./sim.ts";
 import type { AppState } from "./state.ts";
 import type { SimulationResult } from "@sbg/engine";
 import { unitOf, type UnitSystem } from "./units.ts";
@@ -341,7 +341,9 @@ export function responseChart(c: ChartInput, mode: "relative" | "absolute"): Cha
       const rel = d.result.spl.map((v) => v - ref);
       // With room or cabin gain, the dot is the F3 in that space (the summary's second
       // F3), where the curve as drawn crosses −3 dB. Otherwise it's the box's own F3, as
-      // in the summary: without the baffle step (not a box property), drawn on the curve.
+      // in the summary. With the baffle step in the curve the box's F3 isn't where the curve
+      // crosses −3 dB, so there is no dot: the number stays in the summary. (The F3 with the
+      // gain leaves the baffle step out too, so with both on its dot sits off the −3 dB line.)
       const step = d.design.kind === "ob" ? null : baffleDbFor(state, d.result.freq, c.sd_cm2);
       if (d.f3Room !== undefined) {
         return (d.f3Room === null ? [] : [d.f3Room]).map((f) => ({
@@ -352,15 +354,13 @@ export function responseChart(c: ChartInput, mode: "relative" | "absolute"): Cha
           of: d.label,
         }));
       }
-      const own = step ? rel.map((v, i) => v - step[i]!) : rel;
-      const pts = d.design.kind === "line" ? lowEdge(d.result.freq, own) : minus3Points(d.result.freq, own, d.design.kind === "bandpass");
+      if (step) return [];
+      const pts = d.design.kind === "line" ? lowEdge(d.result.freq, rel) : minus3Points(d.result.freq, rel, d.design.kind === "bandpass");
       return pts.map((f) => ({
         f,
-        y: step ? valueAt(d.result.freq, rel, f) : -3,
+        y: -3,
         color: d.color,
-        // With the baffle step the dot sits on the curve away from −3 dB: say whose F3 it is.
-        // "Box" only when there is one (#1050): a tweeter on the front with no box is just F3.
-        label: `${step && d.design.kind !== "ib" ? "Box F3" : "F3"} ${f < 100 ? f.toFixed(1) : f.toFixed(0)}`,
+        label: `F3 ${f < 100 ? f.toFixed(1) : f.toFixed(0)}`,
         of: d.label,
       }));
     }),
@@ -393,6 +393,7 @@ export function excursionChart(c: ChartInput, view: XView = "x"): ChartDraw {
         color: d.color,
         dash: d.dash,
         y: d.result.excursionMm,
+        peakFrom: peakFloorOf(d.result, state.highPass.on),
         // Xmax 0 = not known: no redline or glow.
         ...(xmax > 0 ? { over: xmax } : {}),
         // No glow below where the limits are checked (the same floor for every box).
@@ -569,12 +570,15 @@ export function prChart(c: ChartInput, view: XView = "x"): ChartDraw {
     // Groups after the first are dashed and named after their PR.
     series: prDesigns.flatMap((d) => {
       const names = prGroupLabels(d.design);
+      const split = deepSplitOf(d.result, state.highPass.on);
       return (d.result.prGroups ?? []).map((g, k) => ({
         label: d.design.kind === "pr" && k === 0 ? d.label : `${d.label}: ${names[k] ?? `group ${k + 1}`}`,
         color: d.color,
         dash: d.dash ?? (k === 0 ? undefined : k === 1 ? "6 3" : "2 3"),
         y: g.excursionMm,
+        peakFrom: peakFloorOf(d.result, state.highPass.on),
         over: g.xmax_mm ?? undefined,
+        ...(split && g.xmax_mm ? { peakDeep: { over: DEEP_ALLOW * g.xmax_mm, floor: DEEP_FLOOR_HZ } } : {}),
         deepFloor: checkFromHz(state.highPass.on, d.result.summary.f3),
       }));
     }),
@@ -611,8 +615,8 @@ export function portChart(c: ChartInput): ChartDraw {
     unit: "m/s",
     freq: freqOf(designs),
     series: [
-      ...designs.map((d) => ({ label: `${d.design.kind === "bandpass" ? `${d.label} (front port)` : d.label}${d.result.summary.portVelocityAt === "ends" ? " (at the flares)" : ""}`, color: d.color, dash: d.dash, y: d.result.portVelocity, over: limit, deepFloor: floor(d) })),
-      ...designs.map((d) => ({ label: `${d.label} (rear port)`, color: d.color, dash: "5 3", y: d.result.rearPortVelocity, over: limit, deepFloor: floor(d) })),
+      ...designs.map((d) => ({ label: `${d.design.kind === "bandpass" ? `${d.label} (front port)` : d.label}${d.result.summary.portVelocityAt === "ends" ? " (at the flares)" : ""}`, color: d.color, dash: d.dash, y: d.result.portVelocity, over: limit, deepFloor: floor(d), peakFrom: floor(d) })),
+      ...designs.map((d) => ({ label: `${d.label} (rear port)`, color: d.color, dash: "5 3", y: d.result.rearPortVelocity, over: limit, deepFloor: floor(d), peakFrom: floor(d) })),
     ].filter((s) => s.y),
     limits: [{ value: limit, label: `Chuffing risk ${limit} m/s`, color: LIMIT.xmax }],
     yMin: 0,

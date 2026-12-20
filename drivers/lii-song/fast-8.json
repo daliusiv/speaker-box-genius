@@ -1,0 +1,40 @@
+{
+  "brand": "Lii Song",
+  "model": "Fast-8",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 8,
+  "ts": {
+    "fs": 47,
+    "qms": 7.1,
+    "qes": 0.69,
+    "vas_l": 69.7,
+    "re": 6.33,
+    "sd_cm2": 213.82,
+    "qts": 0.62,
+    "bl": 5.15,
+    "mms_g": 10.28
+  },
+  "physical": {
+    "cutout_mm": 186,
+    "depth_mm": 102.5,
+    "depth_overall_mm": 108,
+    "frame_od_mm": 225,
+    "flange_mm": 5.5,
+    "magnet_od_mm": 117,
+    "magnet_h_mm": 50,
+    "bolt_circle_mm": 211,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 5
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/one-pair-new-8-fullrange-drivers-fine-and-clear-sound-fast-8/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Le isn't entered: the sheet gives a two-part inductance (0.10 mH, plus 0.68 mH in parallel with 3.73 Ω). The cutout is from Lii Song's cabinet plan for this driver."
+}

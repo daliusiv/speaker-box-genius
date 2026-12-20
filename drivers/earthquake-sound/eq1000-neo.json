@@ -1,0 +1,48 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "EQ1000 NEO",
+  "type": "midbass",
+  "nominal_ohms": 8,
+  "size_in": 10,
+  "ts": {
+    "fs": 69,
+    "qms": 3.738,
+    "qes": 0.389,
+    "qts": 0.352,
+    "vas_l": 39.685,
+    "re": 5.8,
+    "bl": 12.793,
+    "mms_g": 25.003,
+    "sd_cm2": 366.43,
+    "pe_w": 350
+  },
+  "physical": {
+    "cutout_mm": 235,
+    "depth_mm": 112,
+    "depth_overall_mm": 120,
+    "frame_od_mm": 260,
+    "bolt_holes": 6,
+    "vc_mm": 63,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/eq1000-neo-cloth-speaker",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/EQ-NEO-Series-Manual.pdf",
+      "retrieved": "2026-12-17",
+      "note": "EQ NEO series manual (PDF), pages 3 to 5."
+    }
+  ],
+  "status": "community",
+  "notes": "Xmax isn't published. Also sold in pairs as the PR-EQ1000 NEO."
+}

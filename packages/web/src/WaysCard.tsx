@@ -75,8 +75,8 @@ export function waysTopDown(project: AppState): number[] {
 export function WaysCard(props: { project: AppState; open: number | null; onOpen: (i: number | null) => void; api: WaysApi; places?: boolean }) {
   const s = canonical(props.project);
   const plan = cabinetPlan(s);
-  const { fmt } = useUnits();
-  const vol = (l: number) => fmt(l, "vol", 1);
+  const { fmtVb } = useUnits();
+  const vol = (l: number) => fmtVb(l, 1);
   const order = waysTopDown(s);
   const boxes = plan ? plan.spaces.length : 0;
   const off = plan ? plan.spaces.filter((sp) => sp.least_l !== null).length + (plan.spaces[0] && mainSpaceOff(plan.spaces[0]) ? 1 : 0) : 0;
@@ -84,9 +84,9 @@ export function WaysCard(props: { project: AppState; open: number | null; onOpen
     <Card title="Ways" flush>
       {plan && (
         <div className="bd-body">
-          <FieldRow label="In the cabinet" help="Every way with a box gets a space of its own in the one cabinet, sized for its box's Vb; the worked-out side (Box › Outside size) closes it. A way with no box (a dome tweeter) opens into the space behind it.">
-            {() => <span className="ui-value-row-value">{`${boxes} ${boxes === 1 ? "box" : "boxes"} · ${off ? `${off} to check` : "at volume"}`}</span>}
-          </FieldRow>
+          <ValueRow label="In the cabinet" help="Every way with a box gets a space of its own in the one cabinet, sized for its box's Vb; the worked-out side (Box › Outside size) closes it. A way with no box (a dome tweeter) opens into the space behind it.">
+            {`${boxes} ${boxes === 1 ? "box" : "boxes"} · ${off ? `${off} to check` : "at volume"}`}
+          </ValueRow>
         </div>
       )}
       {order.map((i) => (

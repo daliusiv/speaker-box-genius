@@ -9,8 +9,8 @@
  *   ![caption](chart:car-example/excursion?at=34)   with a fixed cursor at 34 Hz
  *   ![caption](chart:iron-law:1,3/spl)                 only designs 1 and 3 (numbered as {{num:…}} numbers them)
  *   ![caption](chart:coil-20+coil-120/spl)             several examples on one chart, coloured as one project
- *   ![caption](chart:iron-law:1,3/spl|iron-law:2,4/spl "PA box|Home box")  two (or three) charts side by
- *       side, stacked on phones; the title (optional) labels each chart, so the caption needn't say left or right
+ *   ![caption](chart:iron-law:1,3/spl|iron-law:2,4/spl "PA box|Home box")  two (or three) charts,
+ *       one full-width row each; the title (optional) labels each chart
  *   ![caption](figure:subs-difference)   a figure worked out from the engine but not an app chart (site/figures.ts)
  *
  * The drawing is packages/web/src/ssr/guideCharts.tsx (the app's own LogChart and chart builders),
@@ -31,7 +31,7 @@ const KINDS = ["response", "spl", "excursion", "maxspl", "maxvolts", "maxamps", 
 type Kind = (typeof KINDS)[number];
 
 type Run = { state: AppState; pick?: number[] };
-type Renderer = (runs: Run[], kind: Kind, o: { at?: number; layout?: "both" | "narrow" }) => string;
+type Renderer = (runs: Run[], kind: Kind, o: { at?: number }) => string;
 /** One chart of a figure: its examples (and designs), its kind, an optional cursor. */
 export interface ChartPanel {
   runs: { example: string; pick?: number[] }[];
@@ -51,14 +51,14 @@ export interface ChartData {
   limits: { label: string; value: number }[];
 }
 type RawData = { title: string; unit: string; freq: number[]; series: { label: string; y: number[] | null; over?: number; f3: number | null; f6: number | null }[]; limits: { label: string; value: number }[] };
-type Loaded = { chart: Renderer; plot: (p: FigurePlot, layout: "both" | "narrow") => string; data: (runs: Run[], kind: Kind) => RawData };
+type Loaded = { chart: Renderer; plot: (p: FigurePlot) => string; data: (runs: Run[], kind: Kind) => RawData };
 let renderer: Promise<Loaded> | null = null;
 
 /** Builds the chart bundle (about a second) and loads it, once per process. */
 function load(): Promise<Loaded> {
   renderer ??= (async () => {
     execSync("pnpm --filter @sbg/web build:ssr", { cwd: ROOT, stdio: "pipe" });
-    const m = (await import(pathToFileURL(join(ROOT, "packages", "web", "ssr-dist", "guideCharts.mjs")).href)) as { renderGuideChart: Renderer; renderGuidePlot: (p: FigurePlot, layout: "both" | "narrow") => string; guideChartData: (runs: Run[], kind: Kind) => RawData };
+    const m = (await import(pathToFileURL(join(ROOT, "packages", "web", "ssr-dist", "guideCharts.mjs")).href)) as { renderGuideChart: Renderer; renderGuidePlot: (p: FigurePlot) => string; guideChartData: (runs: Run[], kind: Kind) => RawData };
     return { chart: m.renderGuideChart, plot: m.renderGuidePlot, data: m.guideChartData };
   })();
   return renderer;
@@ -68,7 +68,7 @@ function load(): Promise<Loaded> {
 export function parseChartSrc(src: string, file = "page"): ChartPanel[] {
   if (!src.startsWith("chart:")) throw new Error(`${file}: "${src}" isn't chart:example/kind`);
   const parts = src.slice(6).split("|");
-  if (parts.length > MAX_PANELS) throw new Error(`${file}: "${src}": at most ${MAX_PANELS} charts side by side`);
+  if (parts.length > MAX_PANELS) throw new Error(`${file}: "${src}": at most ${MAX_PANELS} charts in one figure, one full-width row each`);
   return parts.map((part) => {
     const m = /^([\w:,+-]+)\/(\w+)(?:\?at=([\d.]+))?$/.exec(part);
     if (!m) throw new Error(`${file}: "${src}" isn't chart:example/kind (kinds: ${KINDS.join(", ")})`);
@@ -84,13 +84,13 @@ export function parseChartSrc(src: string, file = "page"): ChartPanel[] {
   });
 }
 
-/** Draws one panel (both layouts; the page shows one by width). */
-function drawPanel(render: Renderer, p: ChartPanel, layout: "both" | "narrow", src: string, file: string): string {
+/** Draws one panel (in both layouts: the page shows one by width). */
+function drawPanel(render: Renderer, p: ChartPanel, src: string, file: string): string {
   try {
     return render(
       p.runs.map((r) => ({ state: EXAMPLES[r.example]!(), ...(r.pick ? { pick: r.pick } : {}) })),
       p.kind,
-      { ...(p.at === undefined ? {} : { at: p.at }), layout },
+      p.at === undefined ? {} : { at: p.at },
     );
   } catch (e) {
     throw new Error(`${file}: "${src}": ${(e as Error).message}`);
@@ -122,7 +122,7 @@ export async function guideCharts(body: string, file = "page"): Promise<{ count:
         } catch (e) {
           throw new Error(`${file}: "${src}": ${(e as Error).message}`);
         }
-        const html = f.panels.map((p) => ("plot" in p ? r.plot(p.plot, "both") : "xy" in p ? renderXY(p.xy) : drawPanel(r.chart, parseChartSrc(`chart:${p.chart}`, file)[0]!, "both", src, file)));
+        const html = f.panels.map((p) => ("plot" in p ? r.plot(p.plot) : "xy" in p ? renderXY(p.xy) : drawPanel(r.chart, parseChartSrc(`chart:${p.chart}`, file)[0]!, src, file)));
         labelled.set(src, f.panels.map((p) => p.label ?? ""));
         drawn.set(src, f.panels.length === 1 ? html[0]! : html);
         numbers.set(
@@ -138,7 +138,7 @@ export async function guideCharts(body: string, file = "page"): Promise<{ count:
       }
       const panels = parseChartSrc(src, file);
       // Drawn first: a bad panel's error names the file and the chart.
-      const html = panels.map((p) => drawPanel(r.chart, p, "both", src, file));
+      const html = panels.map((p) => drawPanel(r.chart, p, src, file));
       drawn.set(src, panels.length === 1 ? html[0]! : html);
       numbers.set(src, panels.map((p) => panelData(r, p)));
     }
@@ -196,7 +196,7 @@ function legendOf(html: string): { color: string; label: string }[] {
 export async function guideCardHtml(title: string, src: string, file = "page"): Promise<string> {
   // A figure of several charts: its first one.
   const r = await load();
-  const both = drawPanel(r.chart, parseChartSrc(src, file)[0]!, "both", src, file);
+  const both = drawPanel(r.chart, parseChartSrc(src, file)[0]!, src, file);
   const wide = both.slice(0, both.indexOf('<div class="gc-narrow">'));
   const names = legendOf(wide).slice(0, 4);
   return `<!doctype html><html><head><meta charset="utf-8"><style>

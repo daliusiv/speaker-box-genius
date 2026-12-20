@@ -101,9 +101,9 @@ export function Hint(props: {
  * Label left, value right on the field-row grid, so its right edge lines up with the controls
  * above and below. The value may be text, a link, a chip and a button.
  */
-export function ValueRow(props: { label: ReactNode; children: ReactNode; tone?: "over" | "warn" }) {
+export function ValueRow(props: { label: ReactNode; children: ReactNode; tone?: "over" | "warn"; /** A remark in words, not a worked-out value: regular weight. */ remark?: boolean; /** What the value is: listed in the card's Help under the label. */ help?: string }) {
   return (
-    <div className="ui-field ui-value-row" data-wide data-tone={props.tone}>
+    <div className="ui-field ui-value-row" data-wide data-tone={props.tone} data-remark={props.remark || undefined} data-help={props.help} data-help-title={props.help && typeof props.label === "string" ? props.label : undefined}>
       <span className="ui-field-label">{props.label}</span>
       <span className="ui-value-row-value">{props.children}</span>
     </div>

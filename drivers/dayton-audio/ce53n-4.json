@@ -1,0 +1,56 @@
+{
+  "brand": "Dayton Audio",
+  "model": "CE53N-4",
+  "type": "full-range",
+  "nominal_ohms": 4,
+  "size_in": 2,
+  "ts": {
+    "fs": 132,
+    "qms": 5.22,
+    "qes": 0.43,
+    "vas_l": 0.15,
+    "re": 3.5,
+    "sd_cm2": 11.3,
+    "qts": 0.4,
+    "le_mh": 0.13,
+    "bl": 3.44,
+    "mms_g": 1.8,
+    "xmax_mm": 2,
+    "pe_w": 10
+  },
+  "physical": {
+    "cutout_mm": 47,
+    "depth_overall_mm": 33.1,
+    "frame_od_mm": 67.4,
+    "vc_mm": 19,
+    "weight_kg": 0.091,
+    "bolt_holes": 4,
+    "materials": {
+      "cone": "aluminium",
+      "surround": "rubber",
+      "frame": "stamped"
+    }
+  },
+  "files": [
+    {
+      "kind": "zip",
+      "url": "https://www.daytonaudio.com/images/resources/data-files/CE53N-4_data.zip",
+      "note": "Dayton Audio data files (FRD and ZMA)."
+    }
+  ],
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.daytonaudio.com/product/1928/ce53n-4-2-dual-neo-full-range-speaker-driver-10w-4-ohm",
+      "retrieved": "2026-12-20",
+      "note": "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026)."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.daytonaudio.com/images/resources/285-171--dayton-audio-ce53n-4-spec-sheet.pdf",
+      "retrieved": "2026-12-20",
+      "note": "Dayton Audio specification sheet (PDF)."
+    }
+  ],
+  "status": "community"
+}

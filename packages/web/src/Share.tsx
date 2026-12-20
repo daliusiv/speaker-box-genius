@@ -19,12 +19,12 @@ import "./share.css";
 import { foldShapes } from "./foldShapes.ts";
 import { cachedMechanics, foldDriverOf } from "./driverMechanics.ts";
 import { JobProgress, REPO } from "./components.tsx";
-import { fmtQ } from "./units.ts";
+import { fmtQ, fmtVb } from "./units.ts";
 import { withExportWidth } from "./chartSize.ts";
 import { excursionText } from "./chartProps.ts";
 import { encodeStateShort, type AppState } from "./state.ts";
 import { openBuildWarnings } from "./buildWarnings.ts";
-import { drawQr } from "./qrDraw.ts";
+import { drawQrCard } from "./qrDraw.ts";
 import { DIRECTIVITY_CHARTS, SPIN } from "./DirectivityCard.tsx";
 import { journeyShared } from "./journey.ts";
 import { track } from "./telemetry.ts";
@@ -60,11 +60,11 @@ function summaryRows(state: AppState, designs: Design[]): Row[] {
       const { x, xpr, vp } = lim;
       const vol =
         d.kind === "bandpass"
-          ? `${fmtQ(vb_l, "vol", state.settings.units)} + ${fmtQ(d.frontVb_l, "vol", state.settings.units)}`
+          ? `${fmtVb(vb_l, state.settings.units)} + ${fmtQ(d.frontVb_l, "vol", state.settings.units)}`
           : acting_l !== undefined
             ? // Stuffed: the net volume as built → the volume it acts as.
-              `${fmtQ(vb_l, "vol", state.settings.units).split(" ")[0]} → ${fmtQ(acting_l, "vol", state.settings.units)}`
-            : fmtQ(vb_l, "vol", state.settings.units);
+              `${fmtVb(vb_l, state.settings.units).split(" ")[0]} → ${fmtVb(acting_l, state.settings.units)}`
+            : fmtVb(vb_l, state.settings.units);
       return {
         name: label,
         color,
@@ -401,22 +401,8 @@ export async function renderForumImage(
 
   // Header, with a QR code to the live design in the top-right corner.
   const qr = 170;
-  if (url) {
-    try {
-      g.fillStyle = "#fff";
-      g.beginPath();
-      g.roundRect(W - pad - qr - 8, 16, qr + 16, qr + 36, 12);
-      g.fill();
-      drawQr(g, url, W - pad - qr, 20, qr, scale);
-      g.fillStyle = "#090a0f";
-      g.font = `600 15px ${font}`;
-      g.textAlign = "center";
-      g.fillText("Scan: live design", W - pad - qr / 2, 20 + qr + 22);
-      g.textAlign = "left";
-    } catch {
-      // Too long for a QR code: the link in the post still works.
-    }
-  }
+  // Too long for a QR code: no card; the link in the post still works.
+  if (url) drawQrCard(g, url, W - pad - qr, 20, qr, scale, font);
   g.fillStyle = fg;
   g.font = `700 34px ${font}`;
   const textW = W - 2 * pad - (url ? qr + 40 : 0);

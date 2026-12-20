@@ -119,12 +119,32 @@ function Symbol(props: { p: Part; ref_: string; x1: number; y1: number; x2: numb
   );
 }
 
+/**
+ * Extra room before each part: a part in line with three values writes its third beside the values of
+ * a part across just before it, so the drawing widens there by what would overlap (#1719 item 2).
+ */
+function roomBefore(parts: readonly Part[], g: Geometry): number[] {
+  const mid = (TOP + g.bot) / 2;
+  return parts.map((p, k) => {
+    const before = parts[k - 1];
+    if (p.pos !== "series" || before?.pos !== "shunt") return 0;
+    let room = 0;
+    valueLines(p).forEach((a, i) =>
+      valueLines(before).forEach((b, j) => {
+        // Lines less than a type size apart: the first from the shunt part's right, the other centred on its own step.
+        if (Math.abs(TOP + 18 + i * 9 - (mid + 9 + j * 9)) < 9) room = Math.max(room, 10 + textW(b) + 4 - (g.step - textW(a) / 2));
+      }),
+    );
+    return Math.ceil(room);
+  });
+}
+
 /** Where the driver is drawn: after the parts, with room for a last shunt part's values. */
 function driverX(parts: readonly Part[], g: Geometry): number {
   const last = parts[parts.length - 1];
   // A shunt part's values are written to its right: leave room for them before the driver.
   const room = last?.pos === "shunt" ? Math.max(0, ...valueLines(last).map(textW)) + 10 - g.step / 2 : 0;
-  return g.lead + parts.length * g.step + g.after + Math.max(0, room);
+  return g.lead + roomBefore(parts, g).reduce((a, b) => a + b, 0) + parts.length * g.step + g.after + Math.max(0, room);
 }
 
 /** The drawing's on-screen width: 4/3 of its viewBox, so its 9 px type is the 12 px floor. */
@@ -148,11 +168,19 @@ export function Schematic(props: { parts: Part[]; role: WayXo["role"]; name: str
   const step = g.step;
   const bot = g.bot;
   const mid = (TOP + bot) / 2;
+  const room = roomBefore(props.parts, g);
   let x = g.lead;
   const items = props.parts.map((p, k) => {
     const common = { p, ref_: refs[k]!, step: step, active: props.active === k, label: `${props.name} ${refs[k]}: ${partValue(p)}`, onPick: on ? (field: ReturnType<typeof valueLineField>) => on(k, field) : undefined };
     if (p.pos === "series") {
-      const el = <Symbol key={k} {...common} x1={x} y1={TOP} x2={x + step} y2={TOP} />;
+      const from = x;
+      x += room[k]!;
+      const el = (
+        <g key={k}>
+          {room[k]! > 0 && <line x1={from} y1={TOP} x2={x} y2={TOP} className="xo-sch-wire" />}
+          <Symbol {...common} x1={x} y1={TOP} x2={x + step} y2={TOP} />
+        </g>
+      );
       x += step;
       return el;
     }

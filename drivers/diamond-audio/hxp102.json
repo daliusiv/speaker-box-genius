@@ -1,0 +1,34 @@
+{
+  "brand": "Diamond Audio",
+  "model": "HXP102",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 10,
+  "ts": {
+    "fs": 26.1,
+    "qms": 4,
+    "qes": 0.54,
+    "vas_l": 20,
+    "re": 3.85,
+    "sd_cm2": 332,
+    "qts": 0.48,
+    "bl": 18.5,
+    "xmax_mm": 16.7,
+    "pe_w": 700
+  },
+  "physical": {
+    "cutout_mm": 239,
+    "depth_mm": 191
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://diamondaudio.com/products/1400w-max-2-ohm-impedance-10-inch-subwoofer-hxp102",
+      "retrieved": "2026-12-11",
+      "note": "Values from Diamond Audio's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Diamond Audio's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Diamond Audio's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

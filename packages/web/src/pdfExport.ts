@@ -138,13 +138,13 @@ function collect(doc: Document, root: HTMLElement): { items: PdfItem[]; flow: Pd
     if (cs.breakBefore === "page" || cs.pageBreakBefore === "always") flow.breaks.push(y);
     if (e.tagName === "TR" || cs.breakInside === "avoid" || e.tagName === "IMG" || e.tagName === "CANVAS") flow.keep.push({ top: y, bottom: y + r.height });
     // No backgrounds, as the print dialog's default (dark card heads would come out as black bars).
-    const side = (w: string, style: string, color: string, x1: number, y1: number, x2: number, y2: number) => {
+    const side = (w: string, style: string, color: string, x1: number, y1: number, x2: number, y2: number, end = false) => {
       const width = parseFloat(w);
       const c = rgb(color);
-      if (width > 0 && style !== "none" && style !== "hidden" && c) items.push({ kind: "line", x1, y1, x2, y2, width, color: c });
+      if (width > 0 && style !== "none" && style !== "hidden" && c) items.push({ kind: "line", x1, y1, x2, y2, width, color: c, ...(end ? { end } : {}) });
     };
     side(cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor, x, y, x + r.width, y);
-    side(cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor, x, y + r.height, x + r.width, y + r.height);
+    side(cs.borderBottomWidth, cs.borderBottomStyle, cs.borderBottomColor, x, y + r.height, x + r.width, y + r.height, true);
     side(cs.borderLeftWidth, cs.borderLeftStyle, cs.borderLeftColor, x, y, x, y + r.height);
     side(cs.borderRightWidth, cs.borderRightStyle, cs.borderRightColor, x + r.width, y, x + r.width, y + r.height);
     if (e.tagName === "CANVAS") {
@@ -176,12 +176,12 @@ function collect(doc: Document, root: HTMLElement): { items: PdfItem[]; flow: Pd
     const color = ink(rgb(cs.color) ?? [0, 0, 0]);
     const tf = cs.textTransform;
     const text = n.textContent;
-    let seg: { x: number; top: number; bottom: number; text: string } | null = null;
+    let seg: { x: number; right: number; top: number; bottom: number; text: string } | null = null;
     const flush = () => {
       if (seg && seg.text.trim()) {
         const t = tf === "uppercase" ? seg.text.toUpperCase() : tf === "lowercase" ? seg.text.toLowerCase() : seg.text;
         // Baseline: the line box's bottom less Inter's descent (0.242 em).
-        items.push({ kind: "text", x: seg.x, y: seg.bottom - 0.242 * size, top: seg.top, bottom: seg.bottom, text: t.replace(/\s+/g, " ").trim(), size, bold, color });
+        items.push({ kind: "text", x: seg.x, y: seg.bottom - 0.242 * size, top: seg.top, bottom: seg.bottom, text: t.replace(/\s+/g, " "), size, bold, color, w: seg.right - seg.x });
         flow.keep.push({ top: seg.top, bottom: seg.bottom });
       }
       seg = null;
@@ -195,10 +195,11 @@ function collect(doc: Document, root: HTMLElement): { items: PdfItem[]; flow: Pd
       const top = Y(r.top);
       if (!seg || Math.abs(top - seg.top) > size * 0.5) {
         flush();
-        if (/\s/.test(ch)) continue;
-        seg = { x: X(r.left), top, bottom: Y(r.bottom), text: "" };
+        // A space that starts a run has its own width when the text goes on from the run before ("1.15 m²" + " of panels"); at a line's start it has none.
+        seg = { x: X(r.left), top, right: X(r.right), bottom: Y(r.bottom), text: "" };
       }
       seg.text += ch;
+      seg.right = X(r.right);
     }
     flush();
   }

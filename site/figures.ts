@@ -6,7 +6,7 @@
  *   ![caption](figure:subs-difference)
  *   {{fig:subs-difference/crossSealed}}   one of the figure's values, for its caption and text
  *
- * A figure is one chart or several side by side (each labelled); a panel can also be an app chart
+ * A figure is one chart or several, one full-width row each (each labelled); a panel can also be an app chart
  * (`chart:` form, see guideCharts.ts). Colours come from the app's palette (palette.ts).
  */
 import { BREAK_IN, EXAMPLES } from "./examples.ts";

@@ -8,7 +8,7 @@ import { bentLegs } from "../src/bentPort.ts";
 import type { LoadedDriver } from "../src/library.ts";
 import { needsSpace } from "../src/ports.ts";
 import { PORT_LIMIT, lineFoldOf, limitsOf, volumeFor, portLimitOf, portRoom_cm, runDesigns, solveDriver } from "../src/sim.ts";
-import { GD_CYCLES, carCabinOf, cyclesText, mountsFit, dividerFor, portDisplacement_l, decodeShared, decodeSharedAny, driverFits, encodeShared, encodeSharedShort, insideOf, prShortlist, spaceGross_l, LINE_FOLD_MAX, LINE_MAX_CM, LINE_MIN_AREA, bandpassShortlist, evaluateDriver, goalFor, lineShortlist, portCandidates, loadOptions, openResults, prefilter, rankResults, type AssistantGoal, type AssistantResult, type IndexRow } from "../src/assistant.ts";
+import { firstPassGoal, GD_CYCLES, carCabinOf, cyclesText, mountsFit, dividerFor, portDisplacement_l, decodeShared, decodeSharedAny, driverFits, encodeShared, encodeSharedShort, insideOf, prShortlist, spaceGross_l, LINE_FOLD_MAX, LINE_MAX_CM, LINE_MIN_AREA, bandpassShortlist, evaluateDriver, goalFor, lineShortlist, portCandidates, loadOptions, openResults, prefilter, rankResults, type AssistantGoal, type AssistantResult, type IndexRow } from "../src/assistant.ts";
 
 // The database as the app loads it: index rows, and full records by id.
 const db = loadDatabase();
@@ -313,6 +313,22 @@ test("passive radiator boxes: the ported box's size and tuning with the database
   const goal = goalFor("home", "balanced");
   const row = prShortlist(runAll(goal).results, prefilter(rows, goal), 1)[0]!;
   assert.deepEqual(evaluateDriver(DEFAULT_STATE, row, loaded(row.id), goal, "pr", []), []);
+});
+
+test("passive radiators without Ported: the same PR boxes as with it (#1704)", async () => {
+  const { prCandidate } = await import("../../../site/drivers.ts");
+  const prs = db.passiveRadiators.map(prCandidate);
+  const both = { ...goalFor("home", "balanced"), boxes: ["vented", "pr"] as AssistantGoal["boxes"] };
+  const cands = prefilter(rows, both);
+  const prBoxes = (goal: AssistantGoal) => {
+    const first = runAll(firstPassGoal(goal)).results;
+    return prShortlist(first, cands, 6).flatMap((r) => evaluateDriver(DEFAULT_STATE, r, loaded(r.id), goal, "pr", prs)).map((r) => [r.key, r.vb_l, r.fb, r.f3]);
+  };
+  const alone = prBoxes({ ...both, boxes: ["pr"] });
+  assert.ok(alone.length >= 3, `${alone.length} PR boxes`);
+  assert.deepEqual(alone, prBoxes(both));
+  // Any other choice runs as it is.
+  for (const boxes of [["sealed"], ["sealed", "vented"], ["vented", "pr"]] as AssistantGoal["boxes"][]) assert.deepEqual(firstPassGoal({ ...both, boxes }).boxes, boxes);
 });
 
 test("fit my space: each result gets what the space holds with its own driver and ports, and opens with the calculator set to it", async () => {

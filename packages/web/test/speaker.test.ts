@@ -10,7 +10,7 @@ import {
   setRole,
   setWayDesign,
   SHARED_KEYS,
-  sourceLabel,
+  sourceLabel, sourceShort,
   viewOf,
   WAY_KEYS,
   wayCount,
@@ -176,6 +176,8 @@ test("the MCP / headless request is the woofer's and ignores the other ways", ()
 test("sourceLabel: the Response chip's text, shared by System's way card and the Driver card (#1126)", () => {
   assert.equal(sourceLabel(DEFAULT_SOURCE), "Simulated");
   assert.equal(sourceLabel({ ...DEFAULT_SOURCE, frd: "f1" }), "Simulated + datasheet");
+  assert.equal(sourceShort({ ...DEFAULT_SOURCE, frd: "f1" }), "Sim + data");
+  assert.equal(sourceShort(DEFAULT_SOURCE), sourceLabel(DEFAULT_SOURCE));
   assert.equal(sourceLabel({ ...DEFAULT_SOURCE, kind: "datasheet", frd: "f1" }), "Datasheet");
   assert.equal(sourceLabel({ ...DEFAULT_SOURCE, kind: "measured", frd: "f1" }), "Measured");
 });

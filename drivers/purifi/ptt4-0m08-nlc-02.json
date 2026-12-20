@@ -1,0 +1,38 @@
+{
+  "brand": "Purifi",
+  "model": "PTT4.0M08-NLC-02",
+  "type": "midrange",
+  "nominal_ohms": 8,
+  "size_in": 4,
+  "ts": {
+    "fs": 49,
+    "qms": 4.8,
+    "qes": 0.34,
+    "vas_l": 5,
+    "re": 5.7,
+    "sd_cm2": 56.7,
+    "qts": 0.32,
+    "le_mh": 0.37,
+    "bl": 7.1,
+    "mms_g": 9.7,
+    "xmax_mm": 2.9
+  },
+  "physical": {
+    "cutout_mm": 101,
+    "depth_mm": 73.5,
+    "frame_od_mm": 125,
+    "bolt_circle_mm": 115,
+    "bolt_hole_mm": 4.2,
+    "weight_kg": 1.25
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://purifi-audio.com/oem-transducers",
+      "retrieved": "2026-12-20",
+      "note": "T/S from Purifi's product page and datasheet on purifi-audio.com, used with Purifi's permission (5 Nov 2026); the link is the Purifi product page. See docs/data-permissions.md."
+    }
+  ],
+  "status": "community",
+  "notes": "Purifi's datasheet gives Fs as 49 Hz on its front and 48 Hz in its table; 49 Hz is used, as Purifi's OEM page gives it and as its Mms and Cms (1.10 mm/N) work out."
+}

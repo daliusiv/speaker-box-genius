@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "VMAXS104",
+  "type": "car-audio",
+  "nominal_ohms": 8,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 10,
+  "ts": {
+    "fs": 37.5,
+    "qms": 6.27,
+    "qes": 0.75,
+    "vas_l": 22.4,
+    "re": 6.42,
+    "sd_cm2": 363.1,
+    "qts": 0.67,
+    "bl": 17.3,
+    "mms_g": 148.4,
+    "xmax_mm": 7,
+    "pe_w": 300
+  },
+  "physical": {
+    "cutout_mm": 240.5,
+    "depth_mm": 79
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vmaxs104-10-dual-4-ohm-shallow-series-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker doesn't say how the coils were wired; the published Qes, Bl and Mms give 6.42 Ω, so series. Re 6.42 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

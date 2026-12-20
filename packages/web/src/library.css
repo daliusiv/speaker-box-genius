@@ -5,8 +5,16 @@
   gap: var(--space-1);
 }
 
-.lib-inner header h2 {
-  margin-right: auto;
+/* The driver database and Start a new project: the kit Sheet's header across the window, its
+   content 16 px below (#1725 item 25). */
+.lib-framed > .lib-inner {
+  padding-top: 0;
+}
+
+.lib-framed > .lib-inner > .ui-sheet-head {
+  flex: none;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4)) var(--space-2);
 }
 
 /* Search and the Filters button share one row, at the control height. */

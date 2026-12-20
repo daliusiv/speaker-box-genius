@@ -160,6 +160,9 @@ test("data-only changes from public merge themselves; anything else waits for a 
   assert.ok(wf.includes("github.event.repository.private == true"), "dev repo only");
   assert.ok(wf.includes("github.event.workflow_run.head_branch == 'sync/from-public'"), "only the sync's branch");
   assert.ok(wf.includes(`grep -Ev '^(drivers|passive-radiators)/'`), "data-only rule");
+  const limits = wf.indexOf('scripts/public-data.ts "$number" "$sha"');
+  assert.ok(limits > 0 && limits < wf.indexOf("-X PUT"), "deleted files and moved T/S values are looked for before merging");
+  assert.match(wf, /checkout@v7\n\s+with:\n\s+ref: main\n/, "main's own copy of the check");
   assert.ok(wf.includes("-f sha=\"$sha\""), "merges the head that was checked, nothing newer");
   assert.match(wf, /\^check\|completed\|success\$/, "CI must have passed");
   assert.doesNotMatch(wf, /daliusiv|speaker-box-genius|workers\.dev/);
@@ -233,7 +236,7 @@ test("ci.yml: the proof job runs after check on [bug] / [build] / [follow-up] PR
   for (const t of ["[bug]", "[build]", "[follow-up]"]) assert.ok(job.includes(`startsWith(github.event.pull_request.title, '${t}')`), t);
   assert.match(job, /github\.event\.repository\.private/, "dev repo only");
   assert.match(job, /!contains\(github\.event\.pull_request\.labels\.\*\.name, 'wip'\)/, "not while wip");
-  assert.match(job, /continue-on-error: true/);
+  assert.match(job, /\n    continue-on-error: true\n/, "the whole job, not only its last step");
   assert.match(job, /pnpm --silent proof --base HEAD\^1 --head HEAD/);
   assert.match(job, /<!-- pnpm-proof -->/, "one comment, found again by its marker");
   assert.match(job, /pull-requests: write/);

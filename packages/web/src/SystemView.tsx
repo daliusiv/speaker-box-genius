@@ -6,18 +6,17 @@ import { useNotify } from "./notify.ts";
 import { WaySourceSheet, type LoadedFile } from "./WaySourceSheet.tsx";
 import { BoxInSpeakerField } from "./InSpeakerCard.tsx";
 import { IssueLine, IssueMark } from "./Checks.tsx";
-import { hardLoadOf, hardWayOf, kHz, levelSigOf, levelsStale, seenInSystem, setMatchedSig, setWishedParts, speakerKeyOf, systemIssues, wishedPartsOf } from "./checksSystem.ts";
+import { hardLoadOf, hardWayOf, kHz, levelSigOf, levelsStale, madeStepsOf, rememberStep, seenInSystem, setMatchedSig, settleWishedParts, setWishedParts, speakerKeyOf, systemIssues, wishedPartsOf } from "./checksSystem.ts";
 import type { CheckAction, Issue } from "./checks.ts";
 import { track } from "./telemetry.ts";
 import { WayBadge } from "./AddWaySheet.tsx";
-import { matchedLevels, wayBand } from "./wayLevel.ts";
-import { bscWay, filterLine, isBsc, isStartingPoint, MAX_POINT_HZ, MIN_POINT_HZ, PAD_FROM_DB, PRESETS, padLevel, partRefs, roundNetwork, halfWays, wayEdges, estimatedDcr, highPass, lowPass, typedPoints, withLevel, withPart, withTypedPoint, type PresetId } from "./crossoverPreset.ts";
+import { bscWay, filterLine, isBsc, isStartingPoint, MAX_POINT_HZ, MIN_POINT_HZ, PAD_FROM_DB, PRESETS, padAt, padLevel, partRefs, roundNetwork, halfWays, wayEdges, estimatedDcr, highPass, lowPass, typedPoints, withLevel, withPart, withTypedPoint, type PresetId } from "./crossoverPreset.ts";
 import { roomGainOf } from "./sim.ts";
 import { ChartPick, ChartTitleMenu, ChartTitleText, LogChart, type Marker, type Series, type Span } from "./LogChart.tsx";
 import type { DirectivityView } from "./DirectivityCard.tsx";
 import { availableSystemCharts, defaultSystemSlots, parseSystemSlots, pickSlot, resolveSlots, SYSTEM_GROUPS, SYSTEM_KEYS, SYSTEM_SLOT_COUNT, systemSlotPlace, type SystemChartKey } from "./chartSlots.ts";
-import { allWays, LEVEL_DB_RANGE, sourceLabel, type WaySource, type WayXo } from "./speaker.ts";
-import { baffleStepHzOf, heldParts, holdsParts, ohmsAtOf, passOhmsOf, startNetworks, startPatches, type Start } from "./startingPoint.ts";
+import { allWays, LEVEL_DB_RANGE, sourceLabel, sourceShort, type WaySource, type WayXo } from "./speaker.ts";
+import { baffleStepHzOf, heldParts, holdsParts, levelPatches, ohmsAtOf, passOhmsOf, startNetworks, startPatches, type Start } from "./startingPoint.ts";
 import { gapPoint, usableRanges, type SpeakerResult, type wayExcursions } from "./speakerSim.ts";
 import type { AppState } from "./state.ts";
 import { ActionRow, Button, Card, Chip, FieldButton, FieldRow, Hint, Menu, Notice, MenuSelect, NumberField, Section, Segmented, Stack, Switch, ToggleGroup, useFoldMemory, ValueRow, type MenuItem, HelpText } from "./ui/index.ts";
@@ -34,6 +33,10 @@ type XoPatch = Partial<Omit<WayXo, "id" | "role">>;
 
 /** The starting points each speaker's parts were made for, by its ways' ids, newest last (#1124): this session only. */
 const madeFor = new Map<string, (Start & { nets: Part[][] })[]>();
+
+/** The line for switches that wait for Apply starting point: none, one or both parts `done` then. */
+const waitingLine = (zobels: boolean, bsc: boolean, done: "added" | "removed"): string[] =>
+  zobels || bsc ? [`${zobels && bsc ? "Zobels and the baffle step are" : zobels ? "Zobels are" : "The baffle step is"} ${done} when you apply the starting point.`] : [];
 
 /** A chart foot: the findings' lines first, then the chart's own note. */
 const withLines = (lines: ReactNode[], note: ReactNode) =>
@@ -197,9 +200,7 @@ export function SystemPanel(props: {
   // was switched to something the networks don't hold yet.
   const speakerKey = speakerKeyOf(project);
   const [, redraw] = useState(0);
-  const wish = wishedPartsOf(project, holdsParts(xo.map((w) => w.network)));
-  const held = heldParts(project, result, wish.stepDb ?? 4);
-  const { zobels, bsc, bscDb } = { ...held, ...wish };
+  let wish = wishedPartsOf(project, holdsParts(xo.map((w) => w.network)));
   const setWish = (w: typeof wish) => {
     setWishedParts(project, w);
     redraw((n) => n + 1);
@@ -211,11 +212,31 @@ export function SystemPanel(props: {
   const bscOwner = (result.ways[bscOwnerAt]?.name ?? "woofer").toLowerCase();
   // In line with the way whose band holds the step: the woofer's coil can't reach a step above its band.
   const bscAt = bscWay(stepHz, points);
-  // A 2.5-way's second woofer stops below the first (#1301 item 2).
-  const half = halfWays(xo.map((w) => w.role));
   /** Each way's starting network for `s`, with its optional parts. */
   const netsFor = (s: Start) => startNetworks(project, result, s);
-  const now: Start = { preset, points, zobels, bsc, bscDb };
+  // Live while untouched (#1124): while the ways' parts are still a starting point (the current
+  // settings', or one applied this session), a changed setting makes them again at once.
+  const nowNets = xo.map((w) => w.network);
+  const stateOf = (w: typeof wish) => {
+    const held = heldParts(project, result, w.stepDb ?? 4, madeStepsOf(project));
+    const { zobels, bsc, bscDb } = { ...held, ...w };
+    const now: Start = { preset, points, zobels, bsc, bscDb };
+    const made = isStartingPoint(nowNets, netsFor(now)) ? now : [...(madeFor.get(speakerKey) ?? [])].reverse().find((m) => isStartingPoint(nowNets, m.nets));
+    return { held, now, made };
+  };
+  let state = stateOf(wish);
+  // Edits by hand undone: what waited because of them is dropped, so the card shows the parts that are there (#1732).
+  if (state.made && wish.byHand) {
+    wish = settleWishedParts(project);
+    state = stateOf(wish);
+  }
+  const { held, now, made } = state;
+  const { zobels, bsc, bscDb } = now;
+  /** A switch or the Step asked for; on parts changed by hand it waits for Apply. */
+  const ask = (w: Partial<typeof wish>) => {
+    const { byHand: _, ...rest } = wish;
+    setWish({ ...rest, ...w, ...(made ? {} : { byHand: true }) });
+  };
   /** Apply starting point `s`; with `crossover`, the card's settings change in the same undo step. */
   const apply = (s: Start = now, crossover?: Record<string, unknown>) => {
     const nets = netsFor(s);
@@ -227,6 +248,7 @@ export function SystemPanel(props: {
     madeFor.set(speakerKey, [...made.slice(-19), { ...s, nets }]);
     // In the networks now: nothing left to wait for (a way with no inductance gets no Zobel: that one stays asked for).
     const has = holdsParts(nets);
+    rememberStep(project, nets, s.bscDb);
     setWish({ ...(has.zobels === s.zobels ? {} : { zobels: s.zobels }), ...(has.bsc === s.bsc ? {} : { bsc: s.bsc }), stepDb: s.bscDb });
     setLevelSig(sig);
     if (patches.some((p, i) => xo[i] && p.invert !== xo[i]!.invert)) {
@@ -234,14 +256,12 @@ export function SystemPanel(props: {
       notify(`Polarity set for ${PRESETS.find((x) => x.id === s.preset)?.label ?? s.preset}: ${inv.length ? `${inv.join(" and ")} inverted` : "every way normal"}.`);
     }
   };
-  // The band a way plays in (for its level, and the impedance an L-pad is sized for).
-  const bandOf = (i: number): [number, number] => wayBand(i, points, result.ways[i]!.fs, half);
   /** The way's bank impedance in its passband (median magnitude): what an L-pad sees. */
   const zPass = (i: number): number => passOhmsOf(project, result, i);
   const matchAll = () => {
     // Each way as it plays, through its network with its own L-pad taken out (#1131).
-    const patches = matchedLevels(result.f, result.ways, xo, bandOf, zPass);
-    if (!patches) return;
+    const patches = levelPatches(project, result, props.simulate);
+    if (!patches.some((p) => p)) return;
     // Each way's change as its Level field shows it (L-pad + trim), said in a toast with Undo (#1133).
     const changes = patches.flatMap((p, i) => {
       if (!p || !xo[i]) return [];
@@ -279,10 +299,6 @@ export function SystemPanel(props: {
   // Points out of order (#1050): typed point 1 above point 2 would make a backwards band-pass.
   const orderBad = points.some((p, k) => k > 0 && !(p > points[k - 1]!));
   const pointsBad = badPoints.some((k) => k < points.length) || orderBad;
-  // Live while untouched (#1124): while the ways' parts are still a starting point (the current
-  // settings', or one applied this session), a changed setting makes them again at once.
-  const nowNets = xo.map((w) => w.network);
-  const made = isStartingPoint(nowNets, netsFor(now)) ? now : [...(madeFor.get(speakerKey) ?? [])].reverse().find((m) => isStartingPoint(nowNets, m.nets));
   if (made === now && !one) {
     // Remembered, so an edit by hand later can still say what the parts were for.
     const list = madeFor.get(speakerKey) ?? [];
@@ -311,9 +327,14 @@ export function SystemPanel(props: {
   // Hand-edited: what the parts were last made for, when the settings now ask for something else.
   const was = made ? undefined : madeFor.get(speakerKey)?.at(-1);
   const wasOther = !!was && (was.preset !== preset || was.points.length !== points.length || was.points.some((p, k) => Math.round(p) !== Math.round(points[k]!)));
-  // Asked for and not in the networks: said to wait for Apply.
-  const addZobels = zobels && !held.zobels;
-  const addBsc = bsc && !held.bsc;
+  // Asked for and not in the networks yet, or still in them: said to wait for Apply (#1735).
+  const waiting = made
+    ? []
+    : [
+        ...waitingLine(zobels && !held.zobels, bsc && !held.bsc, "added"),
+        ...waitingLine(!zobels && held.zobels, !bsc && held.bsc, "removed"),
+        ...(bsc && held.bsc && bscDb !== held.bscDb ? ["The new Step is used when you apply the starting point."] : []),
+      ];
   const presetLabel = (id: PresetId) => PRESETS.find((p) => p.id === id)?.label ?? id;
   return (
     <div className="system-panel">
@@ -375,7 +396,7 @@ export function SystemPanel(props: {
           </Hint>
         )}
         {orderBad && <Hint>Each crossover point must be above the one before it: {points.map((p) => kHz(p)).join(", ")}.</Hint>}
-        <div className="xo-actions">
+        <div className="xo-actions xo-start">
           <Button variant="primary" onClick={() => apply()} disabled={pointsBad} title={orderBad ? "Put the crossover points in order first" : pointsBad ? `Type a crossover point from ${MIN_POINT_HZ} Hz to ${MAX_POINT_HZ / 1000} kHz first` : undefined}>
             Apply starting point
           </Button>
@@ -388,7 +409,7 @@ export function SystemPanel(props: {
               id={id}
               checked={zobels}
               onChange={(v) => {
-                setWish({ ...wish, zobels: v });
+                ask({ zobels: v });
                 change({ zobels: v });
               }}
             />}
@@ -398,7 +419,11 @@ export function SystemPanel(props: {
               id={id}
               checked={bsc}
               onChange={(v) => {
-                setWish({ ...wish, bsc: v });
+                // Back to what the parts hold: only the switch stops waiting; a Step typed stays for Apply (#1733).
+                if (v && held.bsc) {
+                  const { bsc: _, ...rest } = wish;
+                  setWish(rest);
+                } else ask({ bsc: v });
                 change({ bsc: v });
               }}
             />}
@@ -407,13 +432,13 @@ export function SystemPanel(props: {
           <FieldRow label="Step" help="How much the way comes down above the baffle step: 6 dB in free space, 3–4 dB near a wall.">
             {(id) => <NumberField id={id} value={bscDb} unit="dB" positive onChange={(v) => {
                   if (!v) return;
-                  setWish({ ...wish, bscDb: Math.min(6, v) });
+                  ask({ bscDb: Math.min(6, v) });
                   change({ bscDb: Math.min(6, v) });
                 }}
               />}
           </FieldRow>
         )}
-        {(addZobels || addBsc) && !made && <Hint>{addZobels && addBsc ? "Zobels and the baffle step are" : addZobels ? "Zobels are" : "The baffle step is"} added when you apply the starting point.</Hint>}
+        {waiting.length > 0 && <Hint>{waiting.join(" ")}</Hint>}
         {hasBscPart && <Hint>The {bscOwner} already has a baffle step coil, and Listening › Baffle step › Compensate adds a shelf too: use one or the other.</Hint>}
         {levelsStale(project) && (
           <IssueLine id="levels">
@@ -449,7 +474,6 @@ export function SystemPanel(props: {
           // Not a part, but a file for the way's crossover work: here rather than a loose button on the card (#935 D6).
           ...(props.onBaffleFrd ? [{ kind: "separator" as const }, { label: "Baffle FRD…", onSelect: () => props.onBaffleFrd!(i) }] : []),
         ];
-        const src = sourceLabel(x.source);
         const level = Math.round((padLevel(x.network, zPass(i)) + x.level_db) * 10) / 10;
         return (
           <section key={x.id} className="xo-way" style={{ ["--way" as string]: WAY_COLOR[x.role] }} aria-label={w.name}>
@@ -506,7 +530,7 @@ export function SystemPanel(props: {
                   </>
                 }
               >
-                {(id) => <FieldButton select id={id} value={src} aria-label={`Response: ${src}`} onClick={() => openSource(i, false)} />}
+                {(id) => <FieldButton select id={id} value={sourceShort(x.source)} title={sourceLabel(x.source)} aria-label={`Response: ${sourceShort(x.source)}`} onClick={() => openSource(i, false)} />}
               </FieldRow>
               {w.problem && <IssueLine id={`xo_problem:${x.id}`} />}
               <WayFold id={`system.${x.role}.crossover`} icon="circuit" title="Crossover" value={x.network.length ? `${x.network.length} part${x.network.length > 1 ? "s" : ""}` : "No parts"} defaultOpen>
@@ -546,7 +570,7 @@ export function SystemPanel(props: {
                   </FieldRow>
                   {Math.abs(x.level_db) >= 0.5 && (
                     <Hint className="xo-ideal">
-                      {x.level_db > 0 ? `+${x.level_db} dB` : `${x.level_db} dB`} is an ideal trim, not in the parts{x.level_db > 0 ? ": resistors can't add level, so lower the other ways instead." : "."}{" "}
+                      {x.level_db > 0 ? `+${x.level_db} dB` : `${x.level_db} dB`} is an ideal trim, not in the parts{x.level_db > 0 ? `: resistors can't add level, so ${padAt(x.network) >= 0 ? "make this way's L-pad smaller" : "lower the other ways"} instead.` : "."}{" "}
                       {x.level_db <= PAD_FROM_DB && (
                         <Button variant="ghost" size="sm" onClick={() => props.onWay(i, withLevel(x.network, padLevel(x.network, zPass(i)) + x.level_db, zPass(i)))}>
                           Make it real
@@ -1107,6 +1131,7 @@ export function SystemCharts(props: {
             />
           }
           rowHeading="Way"
+          noPeak
           chartId="system-spl"
         />
       </ChartCell>
@@ -1159,7 +1184,7 @@ export function SystemCharts(props: {
                 shown.map((e) => {
                   const w = result.ways.find((r) => r.id === e.id)!;
                   const y = one ? e.pctXmax!.map((v) => (v / 100) * e.xmax_mm * mm * k) : k === 1 ? e.pctXmax! : e.pctXmax!.map((v) => v * k);
-                  return { label: w.name, color: WAY_COLOR[w.role], y };
+                  return { label: w.name, color: WAY_COLOR[w.role], y, peakFrom: e.peakFrom };
                 }),
                 bandOn(shown[0]!.f),
               )}

@@ -260,3 +260,22 @@ test("Start with a driver: Back keeps the choices, and it reopens on step 1 (#14
   await expect(sheet.getByRole("button", { name: "Next" })).toBeVisible();
   await expect(boxes).toHaveCount(0);
 });
+
+test("Start with a driver: Not sure's list is titled Drivers (#1705)", async ({ page }) => {
+  const index = { generated: "2026-01-01T00:00:00.000Z", brands: { t: { name: "Test" } }, drivers: [{ id: "t/w1", brand: "Test", model: "W1", type: "woofer", ohms: 8, size_in: 8, fs: 35, qts: 0.4, xmax_mm: 6, sd_cm2: 210, status: "community", source: "datasheet" }], passiveRadiators: [] };
+  await page.route("**/db/index.json*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(index) }));
+  await page.goto("/app/");
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/app/");
+  await page.getByRole("dialog", { name: "Start a new project" }).getByRole("button", { name: /^Start with a driver/ }).click();
+  const sheet = named(page, "Start with a driver");
+  for (const [role, title] of [["Not sure", "Drivers"], ["Woofer", "Woofer drivers"]] as const) {
+    await sheet.getByRole("radio", { name: new RegExp(`^${role}`) }).check();
+    await sheet.getByRole("button", { name: "Next" }).click();
+    await sheet.getByRole("button", { name: /^Choose a/ }).click();
+    const list = page.getByRole("dialog", { name: title, exact: true });
+    await expect(list.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await list.getByRole("button", { name: "Close" }).click();
+    await sheet.getByRole("button", { name: "Back" }).click();
+  }
+});

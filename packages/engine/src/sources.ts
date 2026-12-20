@@ -67,6 +67,11 @@ export interface SpliceInput {
   spliceHz: number;
   /** Crossfade width (octaves), centred on the splice. Default ⅓. */
   fadeOct?: number;
+  /**
+   * False: the phase below the splice is the joined curve's minimum phase too, not the simulation's own
+   * (a horn, whose path delay would otherwise move the sum with the next way). Default true.
+   */
+  simPhase?: boolean;
 }
 
 export interface Spliced extends Response {
@@ -81,7 +86,12 @@ export interface Spliced extends Response {
  * 1. level: the datasheet curve is moved to the simulation's level over the ⅔ octave below the splice;
  * 2. magnitude: crossfaded in dB over `fadeOct` around the splice;
  * 3. phase: minimum phase of the whole joined magnitude, unless the datasheet has its own phase,
- *    which is then kept above the splice (with its time of flight taken out) and faded in.
+ *    which is then kept above the splice (with its time of flight taken out) and faded in. Below the
+ *    splice it follows the simulation's own phase (unless `simPhase` is false).
+ *
+ * The minimum phase alone can't give the bottom: it depends on the level below the grid's first point
+ * (5 Hz), which it has to guess, and was several ms of group delay off (#1718). The simulation's own
+ * magnitude gets the same guess, so its exact phase less its minimum phase is what's missing.
  */
 export function spliceSource(p: SpliceInput): Spliced {
   const { sim, sheet, spliceHz } = p;
@@ -103,15 +113,24 @@ export function spliceSource(p: SpliceInput): Spliced {
     const w = fade(f, lo, hi);
     return (1 - w) * sim.db[i]! + w * (sheetDb[i]! + shift);
   });
-  const mp = Array.from(minimumPhase(sim.f, db, sim.f), deg);
+  const joined = Array.from(minimumPhase(sim.f, db, sim.f), deg);
+  // What the simulation's phase has on top of its own minimum phase, with the whole turns and the
+  // delay it has at the splice taken out (the model places its cone a few cm back), so it meets
+  // the joined curve's phase there.
+  const own = p.simPhase ?? true;
+  const simMp = own ? minimumPhase(sim.f, sim.db, sim.f) : null;
+  const extra = Array.from(unwrap(sim.phaseDeg.map((d, i) => (simMp ? rad(d) - simMp[i]! : 0))), deg);
+  const k = sim.f.findIndex((f) => f >= spliceHz);
+  const at = k < 0 ? sim.f.length - 1 : k;
+  const turns = Math.round(extra[at]! / 360) * 360;
+  const lag = (extra[at]! - turns) / sim.f[at]!;
+  const mp = sim.f.map((f, i) => joined[i]! + (1 - fade(f, lo, hi)) * (extra[i]! - turns - lag * f));
   if (!sheet.phaseDeg) return { f: sim.f, db, phaseDeg: mp.map(wrapDeg), levelShiftDb: shift, phaseFrom: "joined" };
   // The file's phase, its time of flight removed, lined up with the joined minimum phase at the splice.
   const delay = excessDelayMs(sheet.f, sheet.db, sheet.phaseDeg, [Math.max(sheet.f[0]! * 2, spliceHz / 2), Math.min(sheet.f[sheet.f.length - 1]! / 1.5, spliceHz * 8)]) ?? 0;
   const raw = unwrap(sheet.phaseDeg.map((d, i) => rad(d) + 2 * Math.PI * sheet.f[i]! * (delay / 1000)));
   const sheetPh = Array.from(interpLog(sheet.f, Array.from(raw, deg), sim.f));
   const mpU = Array.from(unwrap(mp.map(rad)), deg);
-  const k = sim.f.findIndex((f) => f >= spliceHz);
-  const at = k < 0 ? sim.f.length - 1 : k;
   const offset = Math.round((mpU[at]! - sheetPh[at]!) / 360) * 360;
   const phaseDeg = sim.f.map((f, i) => {
     const w = fade(f, lo, hi);

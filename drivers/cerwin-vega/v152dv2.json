@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "V152DV2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 15,
+  "ts": {
+    "fs": 19.6,
+    "qms": 7.3,
+    "qes": 0.58,
+    "vas_l": 244.9,
+    "re": 4,
+    "sd_cm2": 800,
+    "qts": 0.542,
+    "bl": 15.1,
+    "mms_g": 246.7,
+    "xmax_mm": 24,
+    "pe_w": 550
+  },
+  "physical": {
+    "cutout_mm": 346,
+    "depth_mm": 185
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/v152dv2-15-inch-dual-2-ohm-high-performance-550w",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Published Re 2 Ω is one coil; the two in series are 4 Ω, the closest to the published Qes, Bl and Mms (they give 4.35 Ω)."
+}

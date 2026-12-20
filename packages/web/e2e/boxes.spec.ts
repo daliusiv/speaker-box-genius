@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { choose } from "./nav.ts";
+import { choose, start } from "./nav.ts";
 
 /** Open the app on the Boxes tab (the start dialog closed), fonts loaded. */
 async function boxes(page: Page) {
@@ -313,7 +313,7 @@ test("Boxes: the ported card's Position is a dropdown; a typed Fb cuts the port,
   const ported = card(page, "vented").first();
   const port = ported.getByRole("button", { name: /^Position: / });
   if (!(await port.isVisible())) await ported.getByText(/^Port$/).first().click();
-  await expect(port).toHaveAccessibleName("Position: Beside driver");
+  await expect(port).toHaveAccessibleName("Position: Beside");
   await port.click();
   await page.getByRole("menuitemradio", { name: /Further away by/ }).click();
   await expect(ported.getByLabel("Distance").first()).toBeVisible();
@@ -406,4 +406,160 @@ test("At 8 boxes, + Box greys out and a line under it says that is the most (#12
   await expect(page.locator("#panel-boxes .bx-card")).toHaveCount(8);
   await expect(add).toBeDisabled();
   await expect(page.locator("#panel-boxes").getByText("8 boxes is the most", { exact: true })).toBeVisible();
+});
+
+test("Boxes: a preset on a very small driver gives its real box, not 0 L (#1799)", async ({ page }) => {
+  // Dayton CE4249N-4 (Vas 0.04 L) in a 5 L sealed box.
+  await start(page, "/app/#z=XVG7TsMwFP2V6syXQBK3EG9AWWFgYEBVZGq3tYjj1HaTVlH-HdnQgth87nnch0f04Iwgne6VexZGgWMpTsG2s_uD1Hb2-MQKVj1fMZxVD0608p_sQr44vdUtOGRir0Rkr9cqhrQpJHjwERsPnt8xwt548EW2uCXslQe_yeYlYR_Sk1WEXvi6ieCmrAhOgZdZSfCyXpsiWQnG-HoLnmcF4aMBL7KKTYRG1WYXrXlJOBpxrI2JqgWhU_UAPid0dlAOPCf0tjnE_UcMWoZdvTbgd1lF2Cm93YVfLFX3Q8-znCC1MCoolyqLOFuw3dslgiW8vHhYdns-1lL7Lu12Ljwegj2ENGVRTrGT19vWg7-P0PHmMgfhU6f7eyUaJUFov7_t9Yz7jxg6n1YE3ynxGfcbMYjTn6AhBjnbRONg7UY5TKtp-gI");
+  await page.getByRole("tab", { name: /Boxes/ }).first().click();
+  const picker = card(page, "sealed").getByRole("button", { name: /^Preset: / });
+  await picker.click();
+  const option = page.getByRole("menuitemradio", { name: /^Qtc 0\.707/ });
+  await expect(option).toContainText("0.04 L");
+  await option.click();
+  await expect(picker).toHaveAccessibleName(/Qtc 0\.707/);
+  await expect(card(page, "sealed").getByRole("textbox", { name: /^Vb/ }).first()).toHaveValue("0.04");
+});
+
+test("The line under Fb goes when stuffing moves the tuning, and names the Fb shown (#1720)", async ({ page }) => {
+  await boxes(page);
+  const ported = card(page, "vented");
+  const vb = ported.getByLabel("Vb", { exact: true }).first();
+  await vb.fill("55");
+  await vb.press("Enter");
+  const note = ported.locator(".bx-body p.hint");
+  const fb = Number(await ported.getByLabel("Fb", { exact: true }).first().inputValue());
+  await expect(note).toHaveText(new RegExp(`^Port re-cut .* to keep ${fb.toFixed(1)} Hz\\.$`));
+  await ported.locator("summary", { hasText: "Stuffing" }).first().click();
+  await choose(ported, "Stuffing", "Filled");
+  await expect(note).toHaveCount(0);
+});
+
+test("An open box card's head is as tall with a preset beside its name as without; folded, the summary keeps its own line (#1725 item 13)", async ({ page }) => {
+  await boxes(page);
+  const sealed = card(page, "sealed");
+  const head = sealed.locator(".ui-card-head");
+  const tall = async () => Math.round((await head.boundingBox())!.height);
+  await expect(head.locator(".ui-card-sub")).toHaveCount(0);
+  const plain = await tall();
+  await choose(sealed, "Preset", "Qtc 0.707");
+  await expect(head.locator(".ui-card-sub")).toHaveText("Qtc 0.707");
+  expect(await tall()).toBe(plain);
+  const name = (await head.locator("input").boundingBox())!;
+  const sub = (await head.locator(".ui-card-sub").boundingBox())!;
+  expect(sub.x).toBeGreaterThanOrEqual(name.x + name.width);
+  await sealed.getByRole("button", { name: /^Fold / }).click();
+  expect((await head.locator(".ui-card-sub").boundingBox())!.y).toBeGreaterThan((await head.locator("input").boundingBox())!.y + 8);
+});
+
+test("A fold row whose title wraps keeps room above and below it (#1725 item 4)", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "wraps in the side panel only");
+  await boxes(page);
+  const sealed = card(page, "sealed");
+  await sealed.locator("summary", { hasText: "Stuffing" }).first().click();
+  const row = sealed.locator(".ui-disclosure > summary", { hasText: "Fit to a measured impedance sweep" });
+  const text = (await row.locator(".ui-disclosure-title").boundingBox())!;
+  const box = (await row.boundingBox())!;
+  expect(text.y - box.y).toBeGreaterThanOrEqual(4);
+  expect(box.y + box.height - text.y - text.height).toBeGreaterThanOrEqual(4);
+});
+
+test("The line under Fb shows for a port edit in a box sized from its dimensions, with the Fb shown (#1720)", async ({ page }) => {
+  await boxes(page);
+  const ported = card(page, "vented");
+  await ported.getByRole("button", { name: /^More/ }).first().click();
+  await page.getByRole("menuitem", { name: /Size from dimensions/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(ported.getByRole("textbox", { name: "Vb", exact: true })).toHaveCount(0);
+  await ported.locator("summary", { hasText: "Port" }).first().click();
+  const dia = ported.getByLabel("Port Ø", { exact: true });
+  await dia.fill("12");
+  await dia.press("Enter");
+  const fb = Number(await ported.getByLabel("Fb", { exact: true }).first().inputValue());
+  await expect(ported.locator(".bx-body p.hint", { hasText: /^Port re-cut/ })).toHaveText(new RegExp(`^Port re-cut .* to keep ${fb.toFixed(1)} Hz\\.$`));
+});
+
+test("A long box name beside a preset is cut to the card, and a cleared one is still a click away (#1725 item 13)", async ({ page }) => {
+  await boxes(page);
+  const sealed = card(page, "sealed");
+  const width = (await sealed.boundingBox())!.width;
+  await choose(sealed, "Preset", "Qtc 0.707");
+  const name = sealed.locator(".ui-card-head input");
+  await name.fill("Sealed for the living room, second try");
+  expect((await sealed.boundingBox())!.width).toBeCloseTo(width, 0);
+  await name.fill("");
+  await name.blur();
+  const line = (await sealed.locator(".ui-card-head-text").boundingBox())!;
+  await page.mouse.click(line.x + 60, line.y + line.height / 2);
+  await expect(name).toBeFocused();
+});
+
+test("Bandpass: a chamber's line under Fb names the Fb shown, and goes when a new volume moves the tuning (#1826)", async ({ page }) => {
+  await boxes(page);
+  await page.locator("#panel-boxes .bx-top").getByRole("button", { name: "Add a box" }).click();
+  await page.getByRole("menuitem", { name: "Bandpass", exact: true }).click();
+  const bp = card(page, "bandpass").last();
+  await bp.locator("summary", { hasText: "Front chamber" }).first().click();
+  const fb = async () => Number(await bp.getByLabel("Fb", { exact: true }).first().inputValue()).toFixed(1);
+  const dia = bp.getByLabel("Port Ø", { exact: true }).first();
+  await dia.fill("9");
+  await dia.press("Enter");
+  const line = bp.locator("p.hint", { hasText: /^Port re-cut/ });
+  await expect(line).toHaveText(new RegExp(`to keep ${await fb()} Hz\\.$`));
+  // A chamber so big that its port would have to be shorter than it can be: the port stays, the tuning moves.
+  const vb = bp.getByLabel("Front Vb", { exact: true });
+  await vb.fill("400");
+  await vb.press("Enter");
+  await expect(line).toHaveCount(0);
+  await expect(bp.locator("p.hint", { hasText: /^Front chamber: Couldn't keep/ })).toHaveText(new RegExp(`The tuning is now ${await fb()} Hz\\.$`));
+});
+
+test("Size all's open menu leaves a phone's page as wide as the screen (#1819)", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a phone's menu");
+  await boxes(page);
+  const size = () => page.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
+  expect(await size()).toEqual([390, 390]);
+  await page.locator("#panel-boxes .bx-top").getByRole("button", { name: /Size all/ }).click();
+  const menu = page.getByRole("menu", { name: "Size all" });
+  await expect(menu).toBeVisible();
+  expect(await size()).toEqual([390, 390]);
+  const b = (await menu.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(8);
+  expect(b.x + b.width).toBeLessThanOrEqual(382);
+  // The bottom bar and the open list are both on top where they are drawn.
+  const onTop = (sel: string) =>
+    page.locator(sel).filter({ visible: true }).first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+  expect(await onTop("[data-bottom-bar]")).toBe(true);
+  expect(await onTop(".bx-top .ui-menu-list")).toBe(true);
+});
+
+test("A phone's open card shows its preset beside the name only with room for it (#1825)", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a touch layout");
+  const { DEFAULT_STATE, encodeState, newDesign } = await import("../src/state.ts");
+  const { addWay, viewOf } = await import("../src/speaker.ts");
+  const open = async (name: string) => {
+    const d = { ...newDesign("pr", []), id: "b", name, preset: "SC4" };
+    const added = addWay({ ...DEFAULT_STATE, designs: [d, { ...newDesign("sealed", []), id: "c" }] } as typeof DEFAULT_STATE, "tweeter");
+    if (typeof added === "string") throw new Error(added);
+    const s = added.state;
+    const at = { ...s, speaker: { ...s.speaker, ways: s.speaker.ways.map((w, i) => (i === 0 ? { ...w, inSpeaker: "b" } : w)) } };
+    await page.goto("about:blank");
+    await start(page, "/app/#" + encodeState(viewOf(at as typeof DEFAULT_STATE, 0)));
+    await page.getByRole("tab", { name: /Boxes/ }).first().click();
+    const head = card(page, "pr").locator(".ui-card-head");
+    await expect(head.getByText("In the speaker")).toBeVisible();
+    await expect(head.locator(".ui-card-sub")).toHaveText(/SC4$/);
+    const text = (await head.locator(".ui-card-head-text").boundingBox())!;
+    const sub = (await head.locator(".ui-card-sub").boundingBox())!;
+    return { shown: sub.y + 1 < text.y + text.height, height: Math.round((await head.boundingBox())!.height), room: sub.width };
+  };
+  const full = await open("Passive radiators");
+  expect(full.shown).toBe(false);
+  const short = await open("PR");
+  expect(short.shown).toBe(true);
+  expect(short.room).toBeGreaterThan(24);
+  expect(full.height).toBe(short.height);
 });

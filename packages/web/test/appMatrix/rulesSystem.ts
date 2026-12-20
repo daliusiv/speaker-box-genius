@@ -131,7 +131,7 @@ export function levels(r: Ran): SystemBroken {
   const at = matched.map((p, i) => {
     const w = played.ways[i]!;
     if (!p || !w.h || !w.filter) return null;
-    if (viewOf(m.project, i).drivers === 1) return wayLevel(m.applied.f, m.applied.ways[i]!, p.network, ...wayBand(i, points, m.applied.ways[i]!.fs, half)) + p.level_db;
+    if (viewOf(m.project, i).drivers === 1) return wayLevel(played.f, w, p.network, ...wayBand(i, points, m.applied.ways[i]!.fs, half)) + p.level_db;
     const alone = throughNetwork(played.f, played.f.map(() => ({ re: 1, im: 0 })), w.zBank, p.network);
     const g = 10 ** (p.level_db / 20);
     const h = w.h.map((z, k) => ({ re: (z.re * mag(alone[k]!) * g) / Math.max(1e-30, mag(w.filter![k]!)), im: (z.im * mag(alone[k]!) * g) / Math.max(1e-30, mag(w.filter![k]!)) }));
@@ -139,7 +139,7 @@ export function levels(r: Ran): SystemBroken {
   });
   const set = at.filter((x): x is number => x !== null);
   if (Math.max(...set) - Math.min(...set) > 0.15) out.push(["levels", `Match levels leaves the ways at ${at.map((x) => (x === null ? "–" : fmt(x))).join(" / ")} dB`]);
-  const again = levelPatches(setWaysXo(m.project, matched), m.applied);
+  const again = levelPatches(setWaysXo(m.project, matched), played, (x) => sim(x));
   matched.forEach((p, i) => {
     const q = again[i];
     if (p && JSON.stringify([q?.network, q?.level_db]) !== JSON.stringify([p.network, p.level_db])) out.push(["levels", `${m.applied.ways[i]!.name}: Match levels pressed again moves it`]);

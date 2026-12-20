@@ -13,6 +13,8 @@ export interface History<S> {
   open: boolean;
   /** The field edit the last change came from (one focus of one box), if any. */
   group?: number;
+  /** Whether the last change was an undo or a redo, not an edit. */
+  stepped?: boolean;
 }
 
 export type HistoryAction<S> =
@@ -53,7 +55,7 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
     case "set": {
       const next = a.update(h.present);
       if (Object.is(next, h.present)) return h;
-      if (a.amend) return { ...h, present: next };
+      if (a.amend) return { ...h, present: next, stepped: false };
       // `step` forces a step of its own (deleting a design right after typing must stay separately undoable).
       // Typed in a box (`group`): one step per focus of that box, even where the screen marks each
       // change a step (a crossover part's value), and never merged with another box's changes.
@@ -66,6 +68,7 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
         lastAt: a.now,
         open: grouped || !a.step,
         group: a.group,
+        stepped: false,
       };
     }
     case "undo": {
@@ -77,6 +80,7 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
         lastAt: 0,
         open: false,
         group: undefined,
+        stepped: true,
       };
     }
     case "redo": {
@@ -88,6 +92,7 @@ export function historyReducer<S>(h: History<S>, a: HistoryAction<S>): History<S
         lastAt: 0,
         open: false,
         group: undefined,
+        stepped: true,
       };
     }
   }

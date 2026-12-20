@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "V102DV2",
+  "type": "car-audio",
+  "nominal_ohms": 1,
+  "voice_coils": 2,
+  "ts_wiring": "parallel",
+  "size_in": 10,
+  "ts": {
+    "fs": 29.1,
+    "qms": 6.9,
+    "qes": 0.5,
+    "vas_l": 39.6,
+    "re": 1,
+    "sd_cm2": 330,
+    "qts": 0.469,
+    "bl": 6.4,
+    "mms_g": 116.8,
+    "xmax_mm": 17,
+    "pe_w": 400
+  },
+  "physical": {
+    "cutout_mm": 224,
+    "depth_mm": 138
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/v102dv2-10-dual-2-ohm-1100w-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Published Re 2 Ω is one coil; the two in parallel are 1 Ω, which fits the published Qes, Bl and Mms."
+}

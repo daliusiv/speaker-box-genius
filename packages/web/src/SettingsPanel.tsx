@@ -262,7 +262,7 @@ export function SettingsPanel(props: {
                         ? "Re unknown"
                         : s.coilMode === "fixed"
                           ? `Re ${w.re.toFixed(2)} → ${(w.re * heat).toFixed(2)} Ω hot`
-                          : `Re ${w.re.toFixed(2)} Ω cold: heated by its share of the drive (its own charts)`}
+                          : `Re ${w.re.toFixed(2)} Ω cold: heated by its share of the drive`}
                     </td>
                   </tr>
                 ))}
@@ -326,7 +326,7 @@ export function SettingsPanel(props: {
         <Section icon="box" title="Box" value={`Ql ${qText(losses.ql)} · Qa ${qText(losses.qa)} · Qp ${qText(losses.qp)}`}>
           <Choose<Settings["alignments"]>
             helpOptions={false}
-            help="How the presets size the box. Like WinISD: the boxes WinISD's new-project wizard gives. Its ported and passive radiator alignments (QB3, BB4/SBB4, C4/SC4) allow for a box that leaks a little; its sealed ones (Qtc 0.5, 0.577, 0.707) for the box's damping; both for its 0.1 Ω amplifier resistance. Textbook: Thiele's and Small's lossless equations (QB3 up to B4, Keele's alignment above it, and SQB3; Vb = Vas / ((Qtc/Qts)² − 1) sealed); their boxes come out a few per cent smaller (up to about 10 % ported, C4 much more at high Qts)."
+            help="How the presets size the box. Like WinISD: the boxes WinISD's new-project wizard gives. Its ported and passive radiator alignments (QB3, BB4/SBB4, C4/SC4) allow for a box that leaks a little; its sealed ones (Qtc 0.5, 0.577, 0.707) for the box's damping; both for the Amp + cable resistance (0.1 Ω by default). Textbook: Thiele's and Small's lossless equations (QB3 up to B4, Keele's alignment above it, and SQB3; Vb = Vas / ((Qtc/Qts)² − 1) sealed); their boxes come out a few per cent smaller (up to about 10 % ported, C4 much more at high Qts)."
             label="Box presets"
             value={s.alignments}
             options={[

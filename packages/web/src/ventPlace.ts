@@ -13,7 +13,9 @@
 import { cabinetSpotsOf, type CabinetSpot } from "./preview3d.ts";
 import { cabinetPlan } from "./sections.ts";
 import { backDepthOf, linkedDesign, useVentPlacement } from "./sim.ts";
-import { canonical, speakerDesign, viewOf } from "./speaker.ts";
+import { prGroupsOf } from "./prMounting.ts";
+import { canonical, speakerDesign, viewOf, wayName } from "./speaker.ts";
+import { WAY_LETTER } from "./wayStyle.ts";
 import { VENT_WALLS, type AppState, type DesignState, type VentPlace, type VentWall } from "./state.ts";
 
 /** A hole in the cabinet's frame (mm): x from the outside left seen from the front, y from the top, z from the front. */
@@ -256,6 +258,32 @@ export function shownPlaceOf(s: AppState, d: DesignState, g: number): { wall: Ve
   if (wall === "back") return { wall, x_cm: m((x) => W - x.x), y_cm: m((x) => x.y) };
   if (wall === "top" || wall === "bottom") return { wall, x_cm: m((x) => x.x), y_cm: m((x) => x.z) };
   return { wall, x_cm: m((x) => x.z), y_cm: m((x) => x.y) };
+}
+
+/**
+ * Build › Views' lines under the drawing: every way's port row or PR groups as cut (#1752). The lowest
+ * way's is plain ("Port") while it's the only way with holes; else each starts with its way's letter in
+ * the drivers' table above ("SW port", "W2 port"), so the line fits beside its place.
+ */
+export function holePlacesOf(project: AppState): { way: number; group: number; name: string; at: { wall: VentWall; x_cm: number; y_cm: number } }[] {
+  const s = canonical(project);
+  if (s.volume.shape !== "box") return [];
+  const rows = s.speaker.ways.flatMap((x, way) => {
+    const view = viewOf(s, way);
+    const d = way === 0 ? linkedDesign(s) : speakerDesign(view, x.inSpeaker);
+    if (!d || (d.kind !== "vented" && d.kind !== "pr")) return [];
+    const groups = d.kind === "pr" ? prGroupsOf(d).map((g, k) => ({ name: d.extra.length ? `PR ${k + 1}` : "Passive radiators", count: g.count })) : [{ name: d.count > 1 ? `Ports × ${d.count}` : "Port", count: d.count }];
+    return groups.flatMap((g, group) => {
+      const at = g.count > 0 ? shownPlaceOf(view, d, group) : null;
+      return at ? [{ way, group, name: g.name, at }] : [];
+    });
+  });
+  if (rows.every((r) => r.way === 0)) return rows;
+  return rows.map((r) => {
+    const nth = /\d+$/.exec(wayName(s, r.way))?.[0] ?? "";
+    const name = r.name === "Passive radiators" ? "PRs" : r.name.startsWith("PR") ? r.name : r.name.toLowerCase();
+    return { ...r, name: `${WAY_LETTER[s.speaker.ways[r.way]!.role]}${nth} ${name}` };
+  });
 }
 
 /** The way the sound goes from a hole to a listener in front, in words ("Round the right side."); "" on the front. */

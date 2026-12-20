@@ -40,7 +40,7 @@ export { Sheet } from "./Sheet.tsx";
 export { Slider } from "./Slider.tsx";
 export { StatBoxes } from "./StatBox.tsx";
 export { Stats } from "./Stats.tsx";
-export { InlineFields, InlineSep, Split, SPLIT_AT, useWiderThan } from "./Split.tsx";
+export { InlineFields, InlineSep, Split, SPLIT_ASIDE_PX, SPLIT_AT, useWiderThan } from "./Split.tsx";
 export { Stepper } from "./Stepper.tsx";
 export { Switch } from "./Switch.tsx";
 export { TextArea, TextField } from "./TextField.tsx";

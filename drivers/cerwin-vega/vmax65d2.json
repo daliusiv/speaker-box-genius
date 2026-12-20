@@ -1,0 +1,36 @@
+{
+  "brand": "Cerwin-Vega",
+  "model": "VMAX65D2",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 6.5,
+  "ts": {
+    "fs": 51.3,
+    "qms": 5.07,
+    "qes": 0.44,
+    "vas_l": 4.7,
+    "re": 3.63,
+    "sd_cm2": 140,
+    "qts": 0.4,
+    "bl": 12.5,
+    "mms_g": 58.7,
+    "xmax_mm": 10,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 142,
+    "depth_mm": 108
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://cerwinvega.com/products/vmax65d2-6-5-2-ohm-400w-subwoofer",
+      "retrieved": "2026-12-11",
+      "note": "Values from Cerwin-Vega's own T/S spreadsheet (11 Dec 2026), which lists its published product page values, used with Cerwin-Vega's permission (1 Dec 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Cerwin-Vega's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "The maker doesn't say how the coils were wired; the published Qes, Bl and Mms give 3.63 Ω, so series. Re 3.63 Ω calculated from the published Qes, Bl and Mms (not listed by the maker)."
+}

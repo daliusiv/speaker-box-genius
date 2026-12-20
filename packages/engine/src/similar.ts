@@ -212,7 +212,7 @@ export interface SimDelta {
   worseLimits: ("port" | "pr-xmax")[];
   /** The candidate has no power rating: it was given the target's. */
   peFromTarget: boolean;
-  /** Max SPL of each at the frequency asked for (`at`), log-interpolated; null when not asked or without both Xmax. */
+  /** Max SPL of each at the frequency asked for (`at`), log-interpolated; null when not asked, or without both Xmax and both power ratings. */
   maxSplAt: { freq: number; target: number; candidate: number } | null;
 }
 
@@ -265,7 +265,8 @@ export const simDeltaTarget = (target: DriverInput, box: EnclosureInput, opts: S
  * there that the target doesn't. `opts` are the target design's simulation options; the drive is
  * set to 2.83 V and the sweep to SIM_DELTA_POINTS points. A missing Xmax leaves Δmax SPL out (an
  * unlimited cone would look better than it is). `at` (Hz) also reads both max SPL curves there,
- * for a table that quotes them at one frequency.
+ * for a table that quotes them at one frequency: only when both power ratings are published too,
+ * since the table says each plays at its own.
  */
 export function simDelta(target: DriverInput, candidate: DriverInput, box: EnclosureInput, opts: SimulationOptions = {}, at?: number, targetRun?: SimulationResult): SimDelta {
   const peFromTarget = !pos(candidate.pe_w) && pos(target.pe_w);
@@ -288,7 +289,7 @@ export function simDelta(target: DriverInput, candidate: DriverInput, box: Enclo
     for (const k of ["port", "pr-xmax"] as const) if (kc.has(k) && !kt.has(k)) worseLimits.push(k);
   }
   let maxSplAt: SimDelta["maxSplAt"] = null;
-  if (at !== undefined && hasXmax) {
+  if (at !== undefined && hasXmax && pos(target.pe_w) && !peFromTarget) {
     const t = valueAt(rt.freq, rt.maxSpl, at);
     const cv = valueAt(rc.freq, rc.maxSpl, at);
     if (Number.isFinite(t) && Number.isFinite(cv)) maxSplAt = { freq: at, target: t, candidate: cv };

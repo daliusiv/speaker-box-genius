@@ -20,8 +20,6 @@ export type GuideChartKind = (typeof GUIDE_CHART_KINDS)[number];
 export interface GuideChartOptions {
   /** A fixed cursor (Hz): its line, dots and values in the legend. */
   at?: number;
-  /** Both layouts (the page shows one by width), or only the phone one (a panel beside another). */
-  layout?: "both" | "narrow";
 }
 
 /** An example's state, and which of its designs to draw (numbered from 1; all when left out). */
@@ -90,9 +88,8 @@ export function guideChartData(runs: GuideChartRun[], kind: GuideChartKind): Gui
 }
 
 /**
- * One chart, drawn twice (phone and desktop layouts; the page's CSS shows one), or once at phone
- * width for a panel. `runs` are examples from site/examples.ts: several share one chart (see
- * combineRuns in guideRuns.ts).
+ * One chart, drawn twice (phone and desktop layouts; the page's CSS shows one). `runs` are examples
+ * from site/examples.ts: several share one chart (see combineRuns in guideRuns.ts).
  */
 export function renderGuideChart(runs: GuideChartRun[], kind: GuideChartKind, o: GuideChartOptions = {}): string {
   const { state, designs, solved, input, draws } = prepare(runs, kind);
@@ -129,7 +126,6 @@ export function renderGuideChart(runs: GuideChartRun[], kind: GuideChartKind, o:
       <ChartEmphasis.Provider value={faded}>{chart({ width: GUIDE_CHART_WIDTHS[layout], at: o.at })}</ChartEmphasis.Provider>,
       { identifierPrefix: `gc${next++}-` },
     );
-  if (o.layout === "narrow") return one("narrow");
   return `<div class="gc-wide">${one("wide")}</div><div class="gc-narrow">${one("narrow")}</div>`;
 }
 
@@ -146,8 +142,8 @@ export interface GuidePlot {
   noPeak?: boolean;
 }
 
-/** One figure chart, in both layouts or the phone one (beside another panel), like renderGuideChart. */
-export function renderGuidePlot(p: GuidePlot, layout: "both" | "narrow" = "both"): string {
+/** One figure chart, in both layouts, like renderGuideChart. */
+export function renderGuidePlot(p: GuidePlot): string {
   const props = {
     title: p.title,
     unit: p.unit,
@@ -160,6 +156,5 @@ export function renderGuidePlot(p: GuidePlot, layout: "both" | "narrow" = "both"
     ...(p.noPeak ? { noPeak: true } : {}),
   };
   const one = (l: keyof typeof GUIDE_CHART_WIDTHS) => renderToStaticMarkup(<LogChart {...props} still={{ width: GUIDE_CHART_WIDTHS[l] }} />, { identifierPrefix: `gp${next++}-` });
-  if (layout === "narrow") return one("narrow");
   return `<div class="gc-wide">${one("wide")}</div><div class="gc-narrow">${one("narrow")}</div>`;
 }

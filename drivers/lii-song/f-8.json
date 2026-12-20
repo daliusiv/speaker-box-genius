@@ -1,0 +1,36 @@
+{
+  "brand": "Lii Song",
+  "model": "F-8",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 8,
+  "ts": {
+    "fs": 118.753,
+    "qms": 9.203,
+    "qes": 1.554,
+    "vas_l": 17.517,
+    "re": 7.23,
+    "sd_cm2": 232.35,
+    "qts": 1.329,
+    "le_mh": 0.058487,
+    "bl": 5.003,
+    "mms_g": 7.861,
+    "pe_w": 30
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.lii-song.com/product/one-pair-8-inch-full-range-speakers-economic-ob-solution-f-8/",
+      "retrieved": "2026-12-17",
+      "note": "Values from Lii Song's own test sheet and drawing on the product page (lii-song.com), used with Lii Song's permission (30 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Lii Song's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "physical": {
+    "depth_overall_mm": 95,
+    "frame_od_mm": 209,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 5.5
+  },
+  "notes": "Power 30 W is the lower end of the published 30–60 W. Its drawing prints the bolt circle as 117 mm, which can't fit a 209 mm frame with a 184 mm basket, so it's left out."
+}

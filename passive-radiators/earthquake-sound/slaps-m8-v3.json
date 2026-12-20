@@ -1,0 +1,37 @@
+{
+  "brand": "Earthquake Sound",
+  "model": "SLAPS-M8 V3",
+  "type": "passive-radiator",
+  "size_in": 8,
+  "params": {
+    "fs": 32.015,
+    "qms": 9.5,
+    "vas_l": 18.755,
+    "mms_g": 75.639,
+    "cms_mm_per_n": 0.326721,
+    "sd_cm2": 206.06,
+    "xmech_mm": 31.75
+  },
+  "physical": {
+    "cutout_mm": 185,
+    "depth_mm": 58,
+    "frame_od_mm": 211,
+    "bolt_circle_mm": 197
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/products/slaps-m8-v2-passive-radiator",
+      "retrieved": "2026-12-17",
+      "note": "Earthquake Sound product page. Values used with Earthquake Sound's permission (16 Dec 2026). Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Earthquake Sound's permission. See LICENSE-DATA."
+    },
+    {
+      "kind": "datasheet",
+      "url": "https://www.earthquakesound.com/cdn/shop/files/slaps-m8v3_tuning_insert.pdf",
+      "retrieved": "2026-12-17",
+      "note": "SLAPS-M8v3 tuning manual (PDF)."
+    }
+  ],
+  "status": "community",
+  "notes": "Values are without the added mass it ships with (about 160 g with hardware). Travel is published as 2.5 in peak to peak, so 31.75 mm each way; whether it is linear isn't stated, so it is stored as the mechanical limit. Frame size without the gasket (227 mm with it)."
+}
