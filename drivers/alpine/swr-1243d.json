@@ -1,0 +1,30 @@
+{
+  "brand": "Alpine",
+  "model": "SWR-1243D",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 12,
+  "ts": {
+    "fs": 31,
+    "qms": 7.9,
+    "qes": 0.57,
+    "vas_l": 38,
+    "re": 7.4,
+    "qts": 0.53,
+    "le_mh": 3.85,
+    "sd_cm2": 480,
+    "xmax_mm": 20,
+    "pe_w": 600
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.alpine.co.uk/fileadmin/user_upload/manuals//car_audio_manuals/SWR-1243D/OM_SWR-1243D_EN.pdf",
+      "retrieved": "2026-12-27",
+      "note": "Submitted on the website form by ZeptTech Acoustic Research."
+    }
+  ],
+  "status": "community",
+  "voice_coils": 2,
+  "ts_wiring": "series"
+}
