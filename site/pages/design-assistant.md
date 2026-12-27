@@ -33,7 +33,7 @@ Not sure which driver to buy, or which box to put it in? The design assistant as
 
 ## A worked run: the home-subwoofer defaults
 
-Leave everything at **Home subwoofer**'s defaults and the assistant tries **1,016** of the database's drivers (the rest are outside the size range, aren't woofers, resonate above 60 Hz, lack the parameters or can't be wired to the amplifier's minimum load) and returns **1,932 boxes**. **556** are within their limits at 300 W, **82** more only pass Xmax in deep bass (amber, below), and **1,294** are over a limit. The top of the list, Balanced:
+Leave everything at **Home subwoofer**'s defaults and the assistant tries **1,017** of the database's drivers (the rest are outside the size range, aren't woofers, resonate above 60 Hz, lack the parameters or can't be wired to the amplifier's minimum load) and returns **1,934 boxes**. **558** are within their limits at 300 W, **82** more only pass Xmax in deep bass (amber, below), and **1,294** are over a limit. The top of the list, Balanced:
 
 ![The home-sub results, best first. The Dayton RSS315HO-44 with two RSS315-PR radiators leads: F3 24.9 Hz, 107 dB at 30 Hz, 43.5 L. Each card gives the F3, the output at your frequency, the box, the grade, and where a subsonic filter is needed.](img/assistant-results.png)
 
@@ -49,13 +49,13 @@ The first result is a **Dayton Audio RSS315HO-44** 12″ (its two 4 Ω coils in 
 | Peak PR travel, 20 Hz up (26 mm) | {{num:assistant-example/1/prx20}} mm | — | — |
 | Port air speed | — | **{{num:assistant-example/2/port}} m/s** | — |
 | Grade | ✓ within limits from 20 Hz up | ⚠ port, safe to about 37 W | ✓ within limits down to 10 Hz |
-| Rank in the list | **1st** | 691st | 8th |
+| Rank in the list | **1st** | 692nd | 8th |
 
 ![The example's response: the ported box ({{color:assistant-example/2}}) reaches {{num:assistant-example/2/f3}} Hz, the PR box ({{color:assistant-example/1}}) {{num:assistant-example/1/f3}} Hz, the sealed box ({{color:assistant-example/3}}) {{num:assistant-example/3/f3}} Hz.](chart:assistant-example/response)
 
 ![Port air speed in the ported box at 300 W: {{num:assistant-example/2/port}} m/s, more than twice the 17 m/s chuffing line.](chart:assistant-example/port)
 
-The ported box goes only {{diff:assistant-example/1/2/f3}} Hz deeper than the PR box, and it can't be built to play at 300 W. A 43.5 L box tuned to 23 Hz needs a long port. The biggest that fits straight inside is **5 cm** across (flared, {{num:assistant-example/2/len}} cm long), and at 300 W its air moves at **{{num:assistant-example/2/port}} m/s**. That box is only quiet up to about **37 W**. The PR box has no port to chuff, which is why it ranks first and the ported box 691st. That's the trade a passive radiator makes: a hertz or so of F3 and the cost of two radiators, against a port you can't fit.
+The ported box goes only {{diff:assistant-example/1/2/f3}} Hz deeper than the PR box, and it can't be built to play at 300 W. A 43.5 L box tuned to 23 Hz needs a long port. The biggest that fits straight inside is **5 cm** across (flared, {{num:assistant-example/2/len}} cm long), and at 300 W its air moves at **{{num:assistant-example/2/port}} m/s**. That box is only quiet up to about **37 W**. The PR box has no port to chuff, which is why it ranks first and the ported box 692nd. That's the trade a passive radiator makes: a hertz or so of F3 and the cost of two radiators, against a port you can't fit.
 
 ## How results are graded
 
@@ -79,7 +79,7 @@ On a box tuned higher, the deep-bass zone is shaded on the excursion chart, with
 ## How results are ranked
 
 - **Within its limits first**, always: over-limit results sort after every one that's within.
-- **Balanced** adds up each result's place in the list on three measures: F3, output at your frequency, and box size (counted at 0.6). It adds a small penalty for a response hump over 1.5 dB and a nudge down for a deep-bass grade. It doesn't use your target F3. So an 18″ ported box with an F3 of 46 Hz ranks 12th in this home-sub list, ahead of sealed boxes reaching 31 Hz, because it's loud and compact. If depth is what you're after, switch to **Deepest**.
+- **Balanced** adds up each result's place in the list on three measures: F3, output at your frequency, and box size (counted at 0.6). It adds a small penalty for a response hump over 1.5 dB and a nudge down for a deep-bass grade. It doesn't use your target F3. So an 18″ ported box with an F3 of 46 Hz ranks 13th in this home-sub list, ahead of sealed boxes reaching 31 Hz, because it's loud and compact. If depth is what you're after, switch to **Deepest**.
 - **Deepest**, **Loudest** and **Smallest** sort on that one measure (Smallest only among results that reach your target F3).
 - Badges mark the deepest, loudest and smallest of the top 50 that are within their limits.
 
@@ -129,7 +129,7 @@ When filling the space reaches at least 3 % lower F3 than the flat alignment, a 
 
 **"Within its limits means I don't need a subsonic filter."** The grade stops at 20 Hz. Below that the example's PR box reaches {{num:assistant-example/1/x@15}} mm at 15 Hz, past its 14 mm Xmax, and its card says so. *Proof: the card's "from 20 Hz up" line, the excursion chart, then System → Input → High-pass filter.*
 
-**"Bigger power, louder results."** Only until a limit: at the default 300 W, 1,294 of the 1,932 home-sub boxes are over one. The card always says what sets its output (the amplifier, the cone, the port) and the power that keeps it within. *Proof: each card's limit line; Max SPL once opened.*
+**"Bigger power, louder results."** Only until a limit: at the default 300 W, 1,294 of the 1,934 home-sub boxes are over one. The card always says what sets its output (the amplifier, the cone, the port) and the power that keeps it within. *Proof: each card's limit line; Max SPL once opened.*
 
 ## Good to know
 
