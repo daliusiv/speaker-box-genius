@@ -50,11 +50,22 @@ export function fmtVb(vb_l: number, system: UnitSystem, digits?: number): string
   return vb_l > 0 && (vb_l < 0.1 || (vb_l < 0.15 && parseFloat(text) === 0)) ? `${Number((vb_l * k).toPrecision(2))} ${unit}` : text;
 }
 
+/** A length (cm) as a number box shows it in the chosen units, and back: `NumberField`'s value, its unit and what a typed number means. */
+export function lengthBox(system: UnitSystem) {
+  const { unit, k, digits } = TABLE[system].len;
+  return {
+    unit,
+    of: (cm: number) => (k === 1 ? cm : Number((cm * k).toFixed(digits))),
+    cm: (typed: number) => (k === 1 ? typed : Number((typed / k).toFixed(3))),
+  };
+}
+
 export function useUnits() {
   const system = useContext(UnitsContext);
   return {
     system,
     unit: (q: Quantity) => TABLE[system][q],
+    box: lengthBox(system),
     fmt: (value: number, q: Quantity, digits?: number) => fmtQ(value, q, system, digits),
     fmtVb: (vb_l: number, digits?: number) => fmtVb(vb_l, system, digits),
   };

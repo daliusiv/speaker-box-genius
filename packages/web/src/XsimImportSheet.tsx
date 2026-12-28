@@ -113,7 +113,7 @@ export function XsimImportSheet(props: { pending: XsimPending | null; onClose: (
                       w.frd.name || "no response file",
                       w.drivers > 1 ? `${w.drivers} in ${w.wiring}` : null,
                       w.invert ? "polarity inverted" : "polarity normal",
-                      w.levelDb ? `level ${w.levelDb > 0 ? "+" : "−"}${Math.abs(w.levelDb).toFixed(1)} dB` : null,
+                      w.levelDb ? `gain ${w.levelDb > 0 ? "+" : "−"}${Math.abs(w.levelDb).toFixed(1)} dB` : null,
                       Math.abs(w.delayMm) >= 0.5 ? `delay ${(w.delayMm / 10).toFixed(1)} cm` : null,
                     ]
                       .filter(Boolean)

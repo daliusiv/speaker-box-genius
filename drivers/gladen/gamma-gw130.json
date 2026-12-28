@@ -5,23 +5,34 @@
   "nominal_ohms": 3,
   "size_in": 5.25,
   "ts": {
-    "fs": 81,
-    "qms": 2.51,
-    "qes": 0.59,
-    "vas_l": 6,
-    "re": 2.61,
-    "sd_cm2": 95,
-    "qts": 0.48,
-    "mms_g": 8.1,
+    "fs": 74.5,
+    "qms": 3.26,
+    "qes": 0.55,
+    "vas_l": 4.7,
+    "re": 2.62,
+    "sd_cm2": 92,
+    "qts": 0.47,
+    "bl": 5.02,
+    "mms_g": 11.3,
+    "xmax_mm": 2.5,
     "pe_w": 90
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-gamma-lautsprecher/gladen-gamma-gw130",
-      "retrieved": "2026-11-30",
+      "retrieved": "2026-12-24",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "physical": {
+    "cutout_mm": 113,
+    "depth_mm": 56,
+    "frame_od_mm": 129,
+    "vc_mm": 25.5,
+    "materials": {
+      "cone": "aramid"
+    }
+  }
 }

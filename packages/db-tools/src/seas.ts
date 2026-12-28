@@ -19,8 +19,7 @@
  * out; the series pages without a type (Orbit, Lotus, Vintage) get one from the data.
  */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import https from "node:https";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateDriver, validatePassiveRadiator, type Driver, type PassiveRadiator } from "../../schema/src/index.ts";
@@ -29,6 +28,9 @@ import { C, RHO } from "../../engine/src/constants.ts";
 import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
 import { dropImplausible, firstNumber, fixPhysical, keepExisting, reconcile, slugOf } from "./dayton.ts";
 import { weightKg } from "./mechanical.ts";
+import { plainGetBytes } from "./http.ts";
+import { failIfNoneRead } from "./none-read.ts";
+import { writeReport } from "./report.ts";
 
 export const SITE = "https://www.seas.no";
 export const PERMISSION_NOTE =
@@ -461,29 +463,11 @@ export function disallowed(robots: string): string[] {
   return (ours ?? groups.find((g) => g.agents.includes("*")))?.rules ?? [];
 }
 
-function get(url: string): Promise<{ status: number; body: Buffer; location?: string }> {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { "User-Agent": UA, Accept: "text/html,application/pdf;q=0.9,*/*;q=0.8" }, timeout: 60000 }, (res) => {
-      const chunks: Buffer[] = [];
-      res.on("data", (c: Buffer) => chunks.push(c));
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks), ...(res.headers.location ? { location: res.headers.location } : {}) }));
-    });
-    req.on("timeout", () => req.destroy(new Error(`timeout ${url}`)));
-    req.on("error", reject);
-  });
-}
-
 let blocked: string[] = [];
 async function fetchBuf(url: string): Promise<Buffer> {
   const path = new URL(url).pathname + new URL(url).search;
   if (blocked.some((p) => path.startsWith(p))) throw new Error(`robots.txt disallows ${path}`);
-  for (let attempt = 1; ; attempt++) {
-    let r = await get(url);
-    for (let hops = 0; r.status >= 300 && r.status < 400 && r.location && hops < 5; hops++) r = await get(new URL(r.location, url).toString());
-    if (r.status >= 200 && r.status < 300) return r.body;
-    if (attempt >= 3 || r.status === 404 || r.status === 403) throw new Error(`${r.status} ${url}`);
-    await sleep(5000 * attempt);
-  }
+  return plainGetBytes(url, { headers: { "User-Agent": UA, Accept: "text/html,application/pdf;q=0.9,*/*;q=0.8" }, timeoutMs: 60_000 });
 }
 
 /**
@@ -635,9 +619,9 @@ async function main() {
     ...(skipped.length ? skipped.map((x) => `- ${x}`) : ["- none"]),
     "",
   ].join("\n");
-  writeFileSync(join(REPO_ROOT, "seas-import-report.md"), report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  writeReport("seas", report);
   console.log(report);
+  failIfNoneRead("SEAS", written.length);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

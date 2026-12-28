@@ -5,6 +5,7 @@
  * Ids: `<kind>:<way id>` (or `<kind>:<way id>:<design id>` for a box, `:<n>` for one of several).
  */
 import type { Issue, IssueGroup } from "./checks.ts";
+import { titleOf } from "./checks.ts";
 import { networkWarnings } from "./partsList.ts";
 import { solveDriver } from "./sim.ts";
 import { allWays, canonical, pistonOnly, PISTON_ABOVE_HZ, unusualDomeLe, wayName } from "./speaker.ts";
@@ -103,7 +104,7 @@ export function dataIssues(project: AppState, curvesOf?: (driverId: string) => C
           kind: "network",
           tone: "warn",
           group: { kind: "crossover", id: x.id, label: `${name} · Crossover` },
-          title: w.split(/[:.]/)[0]!.slice(0, 80),
+          title: titleOf(w),
           detail: w,
           actions: [{ id: "show_system", label: "Show its parts" }],
         }),

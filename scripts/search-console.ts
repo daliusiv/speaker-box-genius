@@ -3,8 +3,9 @@
  * .github/workflows/search-console.yml (dev repo only).
  *
  * Reads the Search Console API with a Google service account (read-only scope) and writes a
- * Markdown report: totals for the last 28 days against the 28 before, top queries and pages,
- * devices, countries, sitemaps, and "near misses" (queries shown often on page 1–2 but rarely
+ * Markdown report: totals for the last 28 days against the 28 before, the last 8 single weeks
+ * (so a drop can be dated), top queries and pages, whether the main pages are in Google's index,
+ * devices, countries, sitemaps, and "near misses" (queries shown on page 1–2 but rarely
  * clicked). The workflow posts the report as a comment on a private dev-repo issue.
  *
  * Env:
@@ -20,8 +21,12 @@ import { createSign } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
 const API = "https://searchconsole.googleapis.com/webmasters/v3";
+const INSPECT = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
 const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
 export const DAYS = 28;
+export const WEEKS = 8;
+/** Pages whose index status is always read, next to the ones shown most. */
+const MAIN_PAGES = ["/", "/winisd-alternative/", "/hornresp-alternative/", "/guides/", "/drivers/", "/calculators/", "/validation/"];
 
 export interface Row { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number }
 export interface Window { start: string; end: string }
@@ -29,12 +34,17 @@ export interface Sitemap {
   path: string; lastDownloaded?: string; errors?: string | number; warnings?: string | number;
   isPending?: boolean; contents?: { type: string; submitted?: string | number; indexed?: string | number }[];
 }
+/** What Google's URL Inspection says about a page, or why it couldn't be read. */
+export interface IndexStatus { url: string; verdict?: string; coverageState?: string; lastCrawlTime?: string; googleCanonical?: string; error?: string }
 export interface ReportData {
   site: string; current: Window; previous: Window;
   totals: { current?: Row; previous?: Row };
   /** Top queries shown in the table; allQueries (up to 500) feeds the near misses. */
   queries: Row[]; allQueries?: Row[]; previousQueries: Row[]; pages: Row[]; devices: Row[]; countries: Row[];
   sitemaps: Sitemap[];
+  /** One row per day (keys: [date]) for the last WEEKS weeks. */
+  days?: Row[];
+  index?: IndexStatus[];
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -50,6 +60,26 @@ export function windows(end: string): { current: Window; previous: Window } {
   return { current: { start, end }, previous: { start: addDays(start, -DAYS), end: addDays(start, -1) } };
 }
 
+/**
+ * Single weeks of 7 days, newest first, the first one ending on `end`. Search Console sends no row
+ * for a day without impressions. A week's position is weighted by impressions, as Google's own is.
+ */
+export function weekly(days: Row[], end: string, n = WEEKS): (Window & { clicks: number; impressions: number; position: number })[] {
+  return Array.from({ length: n }, (_, i) => {
+    const w = { start: addDays(end, -7 * i - 6), end: addDays(end, -7 * i) };
+    const rows = days.filter((r) => (r.keys?.[0] ?? "") >= w.start && (r.keys?.[0] ?? "") <= w.end);
+    const sum = (f: (r: Row) => number) => rows.reduce((a, r) => a + f(r), 0);
+    const impressions = sum((r) => r.impressions);
+    return { ...w, clicks: sum((r) => r.clicks), impressions, position: impressions ? sum((r) => r.position * r.impressions) / impressions : 0 };
+  });
+}
+
+/** The pages to look up in the index: the 20 shown most, then the main ones not among them. */
+export function pagesToInspect(pages: Row[], limit = 20): string[] {
+  const shown = [...pages].sort((a, b) => b.impressions - a.impressions).slice(0, limit).map((r) => r.keys?.[0] ?? "").filter(Boolean);
+  return [...new Set([...shown, ...MAIN_PAGES.map((p) => `https://speakerboxgenius.com${p}`)])];
+}
+
 export function defaultEnd(now = new Date()): string {
   return addDays(iso(now), -3);
 }
@@ -61,10 +91,10 @@ export function change(now: number, before: number): string {
   return p > 0 ? `+${p} %` : p < 0 ? `−${-p} %` : "0 %";
 }
 
-/** Shown often near the top but rarely clicked: impressions ≥ 50, position 4–20, CTR < 2 %. */
+/** Shown near the top but rarely clicked: impressions ≥ 10, position 4–20, CTR < 5 %. */
 export function nearMisses(rows: Row[], limit = 10): Row[] {
   return rows
-    .filter((r) => r.impressions >= 50 && r.position >= 4 && r.position <= 20 && r.ctr < 0.02)
+    .filter((r) => r.impressions >= 10 && r.position >= 4 && r.position <= 20 && r.ctr < 0.05)
     .sort((a, b) => b.impressions - a.impressions)
     .slice(0, limit);
 }
@@ -90,6 +120,12 @@ export function formatReport(d: ReportData): string {
   out.push(`| CTR | ${pct(c.ctr)} | ${pct(p.ctr)} | |`);
   out.push(`| Avg position | ${pos(c.position)} | ${pos(p.position)} | |`, "");
 
+  if (d.days) {
+    out.push("### Single weeks", "", "| Week | Clicks | Impr. | Pos. |", "|---|---:|---:|---:|");
+    for (const w of weekly(d.days, d.current.end)) out.push(`| ${w.start} → ${w.end} | ${w.clicks} | ${w.impressions} | ${w.impressions ? pos(w.position) : "–"} |`);
+    out.push("");
+  }
+
   const before = new Map(d.previousQueries.map((r) => [r.keys?.[0] ?? "", r]));
   out.push("### Top queries", "", "| Query | Clicks | Impr. | CTR | Pos. | Clicks change |", "|---|---:|---:|---:|---:|---:|");
   for (const r of d.queries) {
@@ -103,6 +139,22 @@ export function formatReport(d: ReportData): string {
   for (const r of d.pages) out.push(`| ${cell(path(r.keys?.[0] ?? ""))} | ${r.clicks} | ${r.impressions} | ${pct(r.ctr)} | ${pos(r.position)} |`);
   if (!d.pages.length) out.push("| (none) | | | | |");
   out.push("");
+
+  if (d.index) {
+    out.push("### In Google's index", "");
+    const read = d.index.filter((x) => !x.error);
+    if (read.length) {
+      out.push("| Page | Status | Last crawl | Google's canonical |", "|---|---|---|---|");
+      for (const x of read) {
+        const canonical = !x.googleCanonical ? "–" : x.googleCanonical === x.url ? "same" : cell(x.googleCanonical);
+        out.push(`| ${cell(path(x.url))} | ${x.verdict === "PASS" ? "" : "⚠ "}${cell(x.coverageState ?? x.verdict ?? "unknown")} | ${(x.lastCrawlTime ?? "–").slice(0, 10)} | ${canonical} |`);
+      }
+      out.push("");
+    }
+    // One reason once: a refused scope fails every page the same way.
+    const failed = d.index.filter((x) => x.error);
+    if (failed.length) out.push(`Not read for ${failed.length} of ${d.index.length} pages: ${[...new Set(failed.map((x) => cell(x.error!)))].join("; ")}`, "");
+  }
 
   const misses = nearMisses(d.allQueries ?? d.queries);
   out.push("### Near misses (shown on page 1–2, rarely clicked)", "");
@@ -133,6 +185,46 @@ export function formatReport(d: ReportData): string {
 }
 
 // ---- API ----
+
+/**
+ * Look the pages up one after another. The lookup is extra, so nothing it does may cost the report:
+ * an error or an answer that takes longer than `each` is noted for that page, and after `all` the
+ * pages left are listed as not asked. Times in ms.
+ */
+export async function inspectAll(urls: string[], inspect: (url: string, signal: AbortSignal) => Promise<IndexStatus>, limits = { each: 20_000, all: 180_000 }): Promise<IndexStatus[]> {
+  const until = Date.now() + limits.all;
+  const out: IndexStatus[] = [];
+  // Set when `all` itself cut a lookup off: a timer can fire a moment before Date.now() reaches `until`.
+  let over = false;
+  for (const url of urls) {
+    const left = until - Date.now();
+    if (over || left <= 0) {
+      out.push({ url, error: "no time left" });
+      continue;
+    }
+    const stop = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Not only the signal: a lookup that ignores it must not hold the report either.
+    const late = new Promise<IndexStatus>((resolve) => {
+      timer = setTimeout(() => {
+        over = left <= limits.each;
+        resolve({ url, error: "no answer in time" });
+        stop.abort();
+      }, Math.min(limits.each, left));
+    });
+    const answer = inspect(url, stop.signal).catch((e): IndexStatus => ({ url, error: e instanceof Error ? e.message : String(e) }));
+    out.push(await Promise.race([answer, late]));
+    clearTimeout(timer);
+  }
+  return out;
+}
+
+/** What the lookup's answer says; an answer without a result is a page not read, not one with a problem. */
+export function indexStatus(url: string, body: { inspectionResult?: { indexStatusResult?: Omit<IndexStatus, "url" | "error"> } }): IndexStatus {
+  const r = body.inspectionResult?.indexStatusResult;
+  if (!r?.verdict && !r?.coverageState) return { url, error: "no result in the answer" };
+  return { url, verdict: r.verdict, coverageState: r.coverageState, lastCrawlTime: r.lastCrawlTime, googleCanonical: r.googleCanonical };
+}
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
@@ -168,17 +260,32 @@ async function main() {
     return ((await res.json()) as { rows?: Row[] }).rows ?? [];
   }
 
-  const [tc, tp, allQueries, previousQueries, pages, devices, countries] = await Promise.all([
+  async function inspect(url: string, signal: AbortSignal): Promise<IndexStatus> {
+    const res = await fetch(INSPECT, {
+      signal,
+      method: "POST",
+      headers: { authorization: auth, "content-type": "application/json" },
+      body: JSON.stringify({ inspectionUrl: url, siteUrl: site }),
+    });
+    const body = (await res.json().catch(() => ({}))) as Parameters<typeof indexStatus>[1] & { error?: { message?: string } };
+    if (!res.ok) return { url, error: `${res.status} ${body.error?.message ?? ""}`.trim() };
+    return indexStatus(url, body);
+  }
+
+  const [tc, tp, allQueries, previousQueries, allPages, devices, countries, days] = await Promise.all([
     query(current, [], 1), query(previous, [], 1),
     query(current, ["query"], 500), query(previous, ["query"], 500),
-    query(current, ["page"], 25), query(current, ["device"], 10), query(current, ["country"], 10),
+    query(current, ["page"], 500), query(current, ["device"], 10), query(current, ["country"], 10),
+    query({ start: addDays(current.end, -7 * WEEKS + 1), end: current.end }, ["date"], 7 * WEEKS),
   ]);
   const sm = await fetch(`${base}/sitemaps`, { headers: { authorization: auth } });
   const sitemaps = sm.ok ? (((await sm.json()) as { sitemap?: Sitemap[] }).sitemap ?? []) : [];
 
+  const index = await inspectAll(pagesToInspect(allPages), inspect);
+
   const md = formatReport({
     site, current, previous, totals: { current: tc[0], previous: tp[0] },
-    queries: allQueries.slice(0, 25), allQueries, previousQueries, pages, devices, countries, sitemaps,
+    queries: allQueries.slice(0, 25), allQueries, previousQueries, pages: allPages.slice(0, 25), devices, countries, sitemaps, days, index,
   });
   writeFileSync(process.env.OUT || "search-console-report.md", md);
   console.log(md);

@@ -10,7 +10,7 @@ import { driverLevelDb, OB_PASSIVE_DB, OB_PASSIVE_HZ } from "../boxType.ts";
 import { boardForPeak, obProblem, qtsOf, type ObAspect, type ObForm, type ObResult } from "./obCalcMath.ts";
 import { obNumbers, obRead } from "./obCalcRun.ts";
 import { driverInput, driverQuery, HAND_KEYS } from "./driverInput.ts";
-import { $, applyValues, pageQuery, val, wireCopyLink } from "./common.ts";
+import { $, afterPause, applyValues, convertField, imperialFromLink, pageQuery, showForm, val, wireCopyLink, wireUnits } from "./common.ts";
 import { wireCombos } from "./combo.ts";
 import type { QuerySpec } from "./query.ts";
 
@@ -190,11 +190,7 @@ async function update() {
   save();
 }
 
-let timer = 0;
-const schedule = () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => void update(), 150);
-};
+const schedule = afterPause(() => void update(), 150);
 
 /** Shows what the mode and frame choose: the board fields or the peak fields, and the frame depth. */
 function syncChoices() {
@@ -217,16 +213,7 @@ function chipsFromFields() {
 }
 
 function convertUnits(toImperial: boolean) {
-  for (const id of LEN_IDS) {
-    const el = $<HTMLInputElement>(id);
-    if (!el || el.value === "") continue;
-    // Switching back without editing restores the exact value typed, not a rounded round trip.
-    const back = el.dataset.conv === el.value ? el.dataset.prev : undefined;
-    const next = back ?? String(Number((Number(el.value) * (toImperial ? 1 / CM_PER_IN : CM_PER_IN)).toFixed(2)));
-    el.dataset.prev = el.value;
-    el.dataset.conv = next;
-    el.value = next;
-  }
+  for (const id of LEN_IDS) convertField(id, toImperial ? 1 / CM_PER_IN : CM_PER_IN);
   document.querySelectorAll<HTMLElement>('#ob-form [data-unit="len"]').forEach((u) => (u.textContent = toImperial ? "in" : "cm"));
 }
 
@@ -237,11 +224,7 @@ export async function start() {
   input = driverInput("ob", schedule);
   // The link's values: units first (they convert the defaults), then the fields, then the driver.
   const { u, d, ...fields } = query.start();
-  if (u) {
-    const imp = $<HTMLInputElement>("ob-imperial");
-    if (imp) imp.checked = true;
-    convertUnits(true);
-  }
+  if (u) imperialFromLink("ob", convertUnits);
   applyValues(OB_QUERY, fields);
   chipsFromFields();
   syncChoices();
@@ -264,18 +247,10 @@ export async function start() {
         schedule();
       }),
     );
-  $<HTMLInputElement>("ob-imperial")?.addEventListener("change", (e) => {
-    convertUnits((e.target as HTMLInputElement).checked);
-    schedule();
-  });
-  $<HTMLInputElement>("ob-metric")?.addEventListener("change", () => {
-    convertUnits(false);
-    schedule();
-  });
+  wireUnits("ob", convertUnits, schedule);
   wireCopyLink("ob-copy");
   wireCombos();
-  form.hidden = false;
-  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
+  showForm(form);
   await input.start({ ...(d ? { d } : {}), ...fields });
   void update();
 }

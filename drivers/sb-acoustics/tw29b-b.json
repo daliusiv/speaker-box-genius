@@ -31,14 +31,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/satori-tw29b-b/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/tw29b-b",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2020/05/SATORI-TW29B-B.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/SATORI%20TW29B-B-1.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

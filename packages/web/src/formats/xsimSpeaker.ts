@@ -1,7 +1,7 @@
 /**
  * An XSim design (formats/xsim.ts) as a new multi-way speaker: one way per driver bank, its
  * parts as the way's network, the driver's FRD/ZMA as its source (measured on this speaker),
- * polarity, level and XSim's delay carried over. Files the design names but doesn't hold come
+ * polarity and XSim's delay carried over, a driver's gain put into its response (#1893). Files the design names but doesn't hold come
  * from the files the user picks, matched by name.
  */
 import { parseCurve, type Curve, type Part } from "@sbg/engine";
@@ -78,6 +78,16 @@ export function withDelay(text: string, seconds: number): string {
     .join("\n");
 }
 
+const inRange = (db: number) => Math.max(LEVEL_DB_RANGE[0], Math.min(LEVEL_DB_RANGE[1], db));
+
+/**
+ * A driver's gain in XSim corrects its measurement (files taken at other distances or drives), so it is part of
+ * the driver's response, not a level: it goes into the file, and Match levels and Build crossover match with it.
+ */
+export function withGain(c: Curve, db: number): string {
+  return c.f.map((f, i) => [f, Number((c.v[i]! + db).toFixed(4)), ...(c.phase ? [c.phase[i]!] : [])].join("\t")).join("\n");
+}
+
 /**
  * The speaker. `picked` are files the user loaded for names the design only refers to
  * (matched by file name, case and folder ignored).
@@ -89,7 +99,7 @@ export async function xsimSpeaker(d: Dxo, r: XsimResult, picked: { name: string;
   const missing = new Set<string>();
 
   type Got = { id: string | null; curve: Curve | null; state: XsimWayReport["frd"]["state"]; name: string };
-  const load = async (name: string, inside: string | null, kind: "frd" | "zma", delayS: number): Promise<Got> => {
+  const load = async (name: string, inside: string | null, kind: "frd" | "zma", delayS: number, gainDb = 0): Promise<Got> => {
     let text = inside;
     let state: Got["state"] = "inside";
     if (text === null && name) {
@@ -107,6 +117,10 @@ export async function xsimSpeaker(d: Dxo, r: XsimResult, picked: { name: string;
     } catch {
       return { id: null, curve: null, state: "unreadable", name };
     }
+    if (gainDb) {
+      text = withGain(curve, gainDb);
+      curve = parseCurve(text, "spl", 10, { phase: true });
+    }
     const id = await fileId(text);
     texts[id] = text;
     return { id, curve, state, name };
@@ -120,7 +134,7 @@ export async function xsimSpeaker(d: Dxo, r: XsimResult, picked: { name: string;
       const delayS = x.delay;
       // A derived (Hilbert) phase is the app's minimum phase; the delay then becomes the driver
       // sitting further back. A file's own phase is used as is, with the delay put into it.
-      const frd = await load(x.frdName, x.frd, "frd", x.hilbert ? 0 : delayS);
+      const frd = await load(x.frdName, x.frd, "frd", x.hilbert ? 0 : delayS, inRange(w.levelDb));
       const zma = await load(x.zmaName, x.zma, "zma", 0);
       return { w, x, frd, zma, delayS };
     }),
@@ -140,8 +154,10 @@ export async function xsimSpeaker(d: Dxo, r: XsimResult, picked: { name: string;
     const xo = newWayXo(`w${k + 1}`, roles[k]!);
     xo.network = w.network;
     xo.invert = w.invert;
-    xo.level_db = Math.max(LEVEL_DB_RANGE[0], Math.min(LEVEL_DB_RANGE[1], w.levelDb));
-    if (xo.level_db !== w.levelDb) notes.push(`${label(x)}: level ${w.levelDb.toFixed(1)} dB held to ${xo.level_db} dB (the app's range).`);
+    // With no response to put the gain into, it stays the way's level.
+    const gain = inRange(w.levelDb);
+    if (!frd.id) xo.level_db = gain;
+    if (gain !== w.levelDb) notes.push(`${label(x)}: level ${w.levelDb.toFixed(1)} dB held to ${gain} dB (the app's range).`);
     const delayMm = x.hilbert ? delayS * C_SOUND * 1000 : 0;
     // XSim has no baffle geometry: the drivers sum as written, so no estimated acoustic centres.
     xo.offset_mm = Math.max(-100, Math.min(300, delayMm));

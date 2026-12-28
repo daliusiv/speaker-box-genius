@@ -1,0 +1,39 @@
+{
+  "brand": "GLADEN",
+  "model": "BETA 165-X",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 6.5,
+  "ts": {
+    "fs": 68.5,
+    "qms": 4.09,
+    "qes": 0.9,
+    "vas_l": 12.7,
+    "re": 2.66,
+    "sd_cm2": 138.9,
+    "qts": 0.74,
+    "bl": 3.83,
+    "mms_g": 11.47,
+    "pe_w": 60
+  },
+  "physical": {
+    "cutout_mm": 143.5,
+    "depth_mm": 58,
+    "frame_od_mm": 166,
+    "vc_mm": 25,
+    "materials": {
+      "cone": "other",
+      "surround": "rubber",
+      "frame": "other"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-beta-lautsprecher/gladen-beta-165-x",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

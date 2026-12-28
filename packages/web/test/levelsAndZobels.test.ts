@@ -1,5 +1,5 @@
 // #1713: Match levels counts every driver of a way. #1719 item 1: the Crossover card's Zobels and
-// Baffle step switches read what the networks hold, so Apply starting point keeps them after a reload.
+// Baffle step switches read what the networks hold, so Build crossover keeps them after a reload.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { driverFromRecord } from "../src/library.ts";
 import { newWayFields } from "../src/newWayFields.ts";
 import { addWay, canonical, setWaysXo } from "../src/speaker.ts";
 import { simulateSpeaker } from "../src/speakerSim.ts";
-import { crossoverPoints, halfWaysOf, heldParts, levelPatches, plainStart, startNetworks, startPatches } from "../src/startingPoint.ts";
+import { crossoverPoints, halfWaysOf, heldParts, levelPatches, plainStart, levelChanges, shownLevel, startNetworks, startPatches } from "../src/startingPoint.ts";
 import { decodeStateAny, DEFAULT_STATE, encodeStateShort, type AppState } from "../src/state.ts";
 import { wayBand, wayLevel } from "../src/wayLevel.ts";
 
@@ -61,7 +61,25 @@ test("#1866: with coils heated by the drive Match levels leaves the ways level a
   assert.deepEqual(levelPatches(t, sim(t), sim), matched);
 });
 
-test("after a link or a reload the switches still show the Zobels and the baffle step, and Apply keeps them", async () => {
+test("#1875: the Match levels toast says how far each Level field moves, also with a coil that cools as it is turned down", () => {
+  const mid = drv("redcatt/121find-8ohm");
+  const base: AppState = { ...DEFAULT_STATE, ...newWayFields(DEFAULT_STATE, mid, "sealed", 2), drive: "watts", power: 400, settings: { ...DEFAULT_STATE.settings, rg: 0, coilMode: "heated" } };
+  const added = addWay(base, "tweeter", newWayFields(base, drv("sb-acoustics/sb26stcn-c000-4"), "none", 1));
+  if (typeof added === "string") throw new Error(added);
+  const s = setWaysXo(added.state, startPatches(added.state, sim(added.state), plainStart(added.state, sim(added.state))));
+  const patches = levelPatches(s, sim(s), sim);
+  const t = setWaysXo(s, patches);
+  const fields = (x: AppState) => canonical(x).speaker.ways.map((_, i) => shownLevel(x, sim(x), i));
+  const [before, after] = [fields(s), fields(t)];
+  const want = after.map((v, i) => Math.round((v - before[i]!) * 10) / 10);
+  assert.deepEqual(levelChanges(s, sim(s), patches, sim), want);
+  // Read with the impedance from before the match it says something else (what this fixes).
+  assert.notDeepEqual(levelChanges(s, sim(s), patches), want);
+  // Matched: nothing left to say.
+  assert.deepEqual(levelChanges(t, sim(t), levelPatches(t, sim(t), sim), sim), [0, 0]);
+});
+
+test("after a link or a reload the switches still show the Zobels and the baffle step, and Build crossover keeps them", async () => {
   let s = twoWay(1);
   const start = { ...plainStart(s, sim(s)), zobels: true, bsc: true, bscDb: 3 };
   s = setWaysXo(s, startPatches(s, sim(s), start));
@@ -95,7 +113,7 @@ test("a part switched off isn't held; a baffle step's dB comes back from its res
     }
 });
 
-test("a switch waits for Apply only until the networks agree with it, and never in another project", () => {
+test("a switch waits for Build crossover only until the networks agree with it, and never in another project", () => {
   const s = twoWay(1);
   forgetWishedParts();
   // Zobels off on a network that has them: waits. Taken out by hand: done, so Undo shows them again.
@@ -109,7 +127,7 @@ test("a switch waits for Apply only until the networks agree with it, and never 
   assert.deepEqual(wishedPartsOf(s, { zobels: false, bsc: true }), { stepDb: 4 });
   setWishedParts(s, { bsc: false, bscDb: 3, stepDb: 4 });
   assert.deepEqual(wishedPartsOf(s, { zobels: false, bsc: false }), { stepDb: 3 });
-  // A step typed for a part that is there waits for Apply.
+  // A step typed for a part that is there waits for Build crossover.
   setWishedParts(s, { bscDb: 3, stepDb: 4 });
   assert.deepEqual(wishedPartsOf(s, { zobels: false, bsc: true }), { bscDb: 3, stepDb: 4 });
   // Another project whose ways have the same ids.
@@ -118,7 +136,7 @@ test("a switch waits for Apply only until the networks agree with it, and never 
   assert.deepEqual(wishedPartsOf(twoWay(2), { zobels: true, bsc: false }), {});
 });
 
-test("#1734: the Step stays as typed when the woofer's impedance changes, and Apply makes the part for it again", () => {
+test("#1734: the Step stays as typed when the woofer's impedance changes, and Build crossover makes the part for it again", () => {
   forgetWishedParts();
   let s = twoWay(1);
   const start = { ...plainStart(s, sim(s)), bsc: true, bscDb: 5 };
@@ -132,7 +150,7 @@ test("#1734: the Step stays as typed when the woofer's impedance changes, and Ap
   const held = heldParts(two, r, 5, madeStepsOf(two));
   assert.equal(held.bscDb, 5);
   const part = (n: ReturnType<typeof startNetworks>) => n.flat().find(isBsc)!;
-  assert.ok(part(startNetworks(two, r, { ...start, ...held })).R! < part(nets).R!, "Apply: a smaller resistor for the lower impedance");
+  assert.ok(part(startNetworks(two, r, { ...start, ...held })).R! < part(nets).R!, "Build crossover: a smaller resistor for the lower impedance");
   // A part made for another step shows its own (an Undo), and another project's parts don't count.
   const at2 = setWaysXo(s, startPatches(s, sim(s), { ...start, bscDb: 2 }));
   assert.equal(heldParts(at2, sim(at2), 5, madeStepsOf(at2)).bscDb, 2);

@@ -128,3 +128,9 @@ export function withExportWidth<T>(w: number, read: () => T): T {
     flushSync(() => setExportWidth(null));
   }
 }
+
+/** `text` cut to about `chars` characters with an ellipsis (a long note on a narrow chart). */
+export const fitText = (text: string, chars: number) => (text.length <= chars ? text : `${text.slice(0, Math.max(1, Math.floor(chars) - 1)).trimEnd()}…`);
+
+/** `text` where it fits in `chars` characters, else its shorter form, cut only if that doesn't fit either. */
+export const fitOrShort = (text: string, short: string | undefined, chars: number) => (text.length <= chars || !short ? fitText(text, chars) : fitText(short, chars));

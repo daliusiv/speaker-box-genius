@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build, designOf } from "./cabinetCases.ts";
+import { framesBack } from "./frames.ts";
 import { cabinetStep, joinCabinet } from "../src/cabinet.ts";
 import { canonical } from "../src/speaker.ts";
 import { decodeState, decodeStateAny, encodeState, encodeStateShort, type AppState } from "../src/state.ts";
@@ -10,16 +11,17 @@ import { decodeState, decodeStateAny, encodeState, encodeStateShort, type AppSta
 const threeWay = (builtAs: "box" | "section") =>
   build({ name: "3-way", ways: [{ role: "midbass", box: "ported" }, { role: "mid", box: "sealed", builtAs }, { role: "tweeter", box: "none" }], cabinet: { solve: "depth" } });
 
-const open = (hash: string | null): AppState => {
+// Then the drivers' frame sizes arrive from the database (#1975), as an amended edit.
+const open = (hash: string | null, of: AppState): AppState => {
   assert.ok(hash);
   const s = decodeState(hash);
   assert.ok(s, "the link opens");
-  return cabinetStep(s);
+  return cabinetStep(framesBack(cabinetStep(s), of));
 };
-const openShort = async (hash: string): Promise<AppState> => {
+const openShort = async (hash: string, of: AppState): Promise<AppState> => {
   const s = await decodeStateAny(hash);
   assert.ok(s, "the short link opens");
-  return cabinetStep(s);
+  return cabinetStep(framesBack(cabinetStep(s), of));
 };
 const same = (a: AppState, b: AppState, what: string) => {
   assert.deepEqual(canonical(b), canonical(a), what);
@@ -29,18 +31,18 @@ const same = (a: AppState, b: AppState, what: string) => {
 for (const builtAs of ["box", "section"] as const) {
   test(`round trip (${builtAs} inside the cabinet): save → load → load gives the same project`, () => {
     const s = threeWay(builtAs);
-    const once = open(encodeState(s));
+    const once = open(encodeState(s), s);
     same(s, once, "first load");
-    same(s, open(encodeState(once)), "second load");
+    same(s, open(encodeState(once), s), "second load");
   });
 
   test(`round trip (${builtAs} inside the cabinet): the short link (share link, the page's own) opens the same project, every time`, async () => {
     const s = threeWay(builtAs);
-    const once = await openShort(await encodeStateShort(s));
+    const once = await openShort(await encodeStateShort(s), s);
     same(s, once, "share link → open");
-    const twice = await openShort(await encodeStateShort(once));
+    const twice = await openShort(await encodeStateShort(once), s);
     same(s, twice, "open → link again → open");
-    same(s, await openShort(await encodeStateShort(twice)), "a third time");
+    same(s, await openShort(await encodeStateShort(twice), s), "a third time");
   });
 }
 

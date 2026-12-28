@@ -1,0 +1,40 @@
+{
+  "brand": "GLADEN",
+  "model": "BETA 165.2",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 6.5,
+  "ts": {
+    "fs": 71.9,
+    "qms": 3.88,
+    "qes": 1.07,
+    "vas_l": 10.8,
+    "re": 2.62,
+    "sd_cm2": 138.9,
+    "qts": 0.84,
+    "bl": 3.69,
+    "mms_g": 12.33,
+    "xmax_mm": 1.2,
+    "pe_w": 65
+  },
+  "physical": {
+    "cutout_mm": 143.5,
+    "depth_mm": 58,
+    "frame_od_mm": 166.2,
+    "vc_mm": 25,
+    "materials": {
+      "cone": "other",
+      "surround": "rubber",
+      "frame": "stamped"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-beta-lautsprecher/gladen-beta-165-2",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

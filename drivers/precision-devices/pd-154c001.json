@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.154C001",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 45,
+    "qms": 4.29,
+    "qes": 0.335,
+    "vas_l": 128,
+    "re": 6.1,
+    "sd_cm2": 897.5,
+    "qts": 0.311,
+    "le_mh": 1.8,
+    "bl": 25.5,
+    "mms_g": 119,
+    "xmax_mm": 8.2,
+    "pe_w": 900
+  },
+  "physical": {
+    "depth_mm": 154.1,
+    "frame_od_mm": 408.3,
+    "flange_mm": 11,
+    "magnet_od_mm": 220,
+    "bolt_circle_mm": 395,
+    "bolt_holes": 6,
+    "vc_mm": 101.6,
+    "weight_kg": 13.1,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/15-inch-drivers/pd-154c001/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

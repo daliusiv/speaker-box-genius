@@ -10,12 +10,11 @@ import { withDriver } from "../assistant.ts";
 import { loadDriver, loadIndex, type DbIndex, type LoadedDriver } from "../library.ts";
 import { portSpeedFor } from "../ports.ts";
 import { portCalc, type PortCalcInput, type PortCalcResult, type PortEnds } from "./portMath.ts";
-import { $, applyValues, esc, pageQuery, val, wireCopyLink } from "./common.ts";
+import { $, afterPause, applyValues, bothVolumes, convertField, esc, imperialFromLink, L_PER_FT3, pageQuery, showForm, val, wireCopyLink, wireUnits } from "./common.ts";
 import { wireCombos } from "./combo.ts";
 import { dropdowns } from "./calcSelect.ts";
 import type { QuerySpec } from "./query.ts";
 
-const L_PER_FT3 = 28.3168;
 const CM_PER_IN = 2.54;
 const AIR = airOf(DEFAULT_STATE);
 
@@ -23,7 +22,7 @@ const imperial = () => $<HTMLInputElement>("pc-imperial")?.checked === true;
 
 /** Lengths in the user's unit: "21.4 cm (8.4″)" or "8.4″ (21.4 cm)". */
 const len = (cm: number) => (imperial() ? `${(cm / CM_PER_IN).toFixed(2)}″ (${cm.toFixed(1)} cm)` : `${cm.toFixed(1)} cm (${(cm / CM_PER_IN).toFixed(2)}″)`);
-const vol = (l: number) => (imperial() ? `${(l / L_PER_FT3).toFixed(2)} ft³ (${l.toFixed(1)} L)` : `${l.toFixed(1)} L (${(l / L_PER_FT3).toFixed(2)} ft³)`);
+const vol = (l: number) => bothVolumes(l, imperial());
 const area = (cm2: number) => (imperial() ? `${(cm2 / CM_PER_IN ** 2).toFixed(1)} in² (${cm2.toFixed(0)} cm²)` : `${cm2.toFixed(0)} cm² (${(cm2 / CM_PER_IN ** 2).toFixed(1)} in²)`);
 
 /** The inputs kept in the page address (see query.ts); `d` is the picked driver's database id. */
@@ -208,28 +207,14 @@ async function update() {
   query.save({ d: driver?.id ?? "" });
 }
 
-let timer = 0;
-const schedule = () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => void update(), 120);
-};
+const schedule = afterPause(() => void update());
 
 function convertUnits(toImperial: boolean) {
   const k = toImperial ? 1 / CM_PER_IN : CM_PER_IN;
   const kv = toImperial ? 1 / L_PER_FT3 : L_PER_FT3;
-  // Switching back without editing restores the exact value typed, not a rounded round trip.
-  const set = (id: string, f: number, dp: number) => {
-    const el = $<HTMLInputElement>(id);
-    if (!el || el.value === "") return;
-    const back = el.dataset.conv === el.value ? el.dataset.prev : undefined;
-    const next = back ?? String(Number((Number(el.value) * f).toFixed(dp)));
-    el.dataset.prev = el.value;
-    el.dataset.conv = next;
-    el.value = next;
-  };
-  set("pc-vb", kv, 2);
-  for (const id of ["pc-d", "pc-w", "pc-h", "pc-flare", "pc-inside"]) set(id, k, 2);
-  set("pc-wall", toImperial ? 1 / 25.4 : 25.4, 2);
+  convertField("pc-vb", kv);
+  for (const id of ["pc-d", "pc-w", "pc-h", "pc-flare", "pc-inside"]) convertField(id, k);
+  convertField("pc-wall", toImperial ? 1 / 25.4 : 25.4);
   document.querySelectorAll<HTMLElement>("[data-unit]").forEach((el) => {
     const u = el.dataset.unit!;
     el.textContent = toImperial ? (u === "vol" ? "ft³" : u === "thin" ? "in" : "in") : u === "vol" ? "L" : u === "thin" ? "mm" : "cm";
@@ -270,11 +255,7 @@ export async function start() {
   if (!form) return;
   // The link's values: units first (they convert the defaults), then the fields, then the driver.
   const { u, d, p, ...fields } = query.start();
-  if (u) {
-    const imp = $<HTMLInputElement>("pc-imperial");
-    if (imp) imp.checked = true;
-    convertUnits(true);
-  }
+  if (u) imperialFromLink("pc", convertUnits);
   applyValues(PORT_QUERY, fields);
   if (p !== undefined) applyValues(PORT_QUERY, { p });
   dropdowns(form);
@@ -283,14 +264,7 @@ export async function start() {
     if (t.id === "pc-driver") return;
     schedule();
   });
-  $<HTMLInputElement>("pc-imperial")?.addEventListener("change", (e) => {
-    convertUnits((e.target as HTMLInputElement).checked);
-    schedule();
-  });
-  $<HTMLInputElement>("pc-metric")?.addEventListener("change", () => {
-    convertUnits(false);
-    schedule();
-  });
+  wireUnits("pc", convertUnits, schedule);
   const pick = $<HTMLInputElement>("pc-driver");
   pick?.addEventListener("change", () => void pickDriver(pick.value));
   pick?.addEventListener(
@@ -313,8 +287,7 @@ export async function start() {
   );
   wireCopyLink("pc-copy");
   wireCombos();
-  form.hidden = false;
-  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
+  showForm(form);
   if (d) await setDriver(d, p === undefined);
   void update();
 }

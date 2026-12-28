@@ -43,11 +43,7 @@ const RULES = [
 type Rule = (typeof RULES)[number];
 
 /** Rules broken today, with how many of the default matrix's cases break them (#1190 lists each with its fix). */
-const KNOWN: Partial<Record<Rule, number>> = {
-  // #1231: a subwoofer forced to a box in a 12 mm cabinet, its box 65 cm over the woofer's (Checks says that overlap);
-  // the neck the two leave together has no row of its own. Main breaks it too with the cabinet 1.1 cm taller, as #1693 makes it.
-  "air-neck": 1,
-};
+const KNOWN: Partial<Record<Rule, number>> = {};
 
 interface Run {
   cases: number;
@@ -98,11 +94,12 @@ const some = (list: string[]) => `${list.length} case(s), such as:\n  ${list.sli
 
 for (const rule of RULES) {
   const known = KNOWN[rule];
-  test(`one cabinet, the matrix: ${rule}${known ? " (known broken, #1190: may not get worse)" : ""}`, () => {
+  test(`one cabinet, the matrix: ${rule}${known ? " (known broken, #1190: may not get worse)" : ""}`, (t) => {
     const r = run();
     const list = r.broken.get(rule) ?? [];
     if (known === undefined) return assert.equal(list.length, 0, some(list));
-    if (SAMPLE !== DEFAULT_SAMPLE) return;
+    // The counts are the default matrix's: a wider run says how many it found (#1231: it passed them without a word).
+    if (SAMPLE !== DEFAULT_SAMPLE) return t.diagnostic(`known broken: ${some(list)}`);
     assert.ok(list.length <= known, `${rule} got worse: ${known} cases before, now ${some(list)}`);
     assert.ok(list.length > 0, `${rule} holds for every case now: take it off KNOWN`);
   });

@@ -33,14 +33,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/4in-sb12pfc25-4-coax-paper/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/sb12pfc25-4-coax",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2020/11/4in-SB12PFC25-4-COAX-OEM-only.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/4%20inch%20SB12PFC25-4-COAX%20OEM%20only.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

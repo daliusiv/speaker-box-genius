@@ -69,8 +69,14 @@ jobs:
             exit 0
           fi
 
-          # Nothing lost and no T/S value moved far: the same limits as for our own data PRs.
+          # Nothing lost and no T/S value moved far: as for our own data PRs, but a new brand's folder is let through.
+          # The script's last line is `ok` when it looked at every file: no output, or half of it, is never read as safe.
           odd=$(node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/public-data.ts "$number" "$sha")
+          if [ "$(tail -n 1 <<< "$odd")" != ok ]; then
+            say "#$number: the check of its files didn't finish, so it waits for a person."
+            exit 1
+          fi
+          odd=$(sed '$d' <<< "$odd")
           if [ -n "$odd" ]; then
             say "#$number deletes or renames a file, or moves a T/S value by more than 15 %, so it waits for a person:"
             echo "$odd" | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"

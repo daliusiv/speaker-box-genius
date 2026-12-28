@@ -5,7 +5,7 @@
  * request carries real changes only (and none at all when nothing changed). New files stay.
  *
  * Run from the repo root after an importer: node --experimental-strip-types
- * packages/db-tools/src/dropDateOnly.ts [folders…] (default: drivers passive-radiators).
+ * packages/db-tools/src/dropDateOnly.ts [folders…] (default: DEFAULT_FOLDERS below).
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -30,6 +30,9 @@ export function onlyDatesChanged(before: string, after: string): boolean {
   }
 }
 
+/** Every folder an import or the datasheet-curves run stamps with dates: the entries and the trace recipes. */
+export const DEFAULT_FOLDERS = ["drivers", "passive-radiators", "packages/db-tools/traces"];
+
 function git(args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
@@ -53,6 +56,6 @@ export function dropDateOnly(folders: string[]): { restored: number; kept: numbe
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const folders = process.argv.slice(2);
-  const { restored, kept } = dropDateOnly(folders.length ? folders : ["drivers", "passive-radiators"]);
+  const { restored, kept } = dropDateOnly(folders.length ? folders : DEFAULT_FOLDERS);
   console.log(`Date-only changes put back: ${restored} file(s); real changes kept: ${kept} file(s).`);
 }

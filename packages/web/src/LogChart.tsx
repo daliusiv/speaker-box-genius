@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { pointLabelLeft, pointLabelY } from "./chartLabels.ts";
 
 /**
  * Shared crosshair: hovering any chart shows the cursor and the values at that
@@ -101,7 +102,7 @@ import { OVER_RED, curveOpacity } from "./palette.ts";
 import { InfoPopover } from "./components.tsx";
 import { Menu, type MenuItem } from "./ui/index.ts";
 import { ChartLegend, type LegendRow } from "./ChartLegend.tsx";
-import { BASE_H, BASE_W, drawWidth, freqTicks, plotHeight, useExportWidth, useViewHeight } from "./chartSize.ts";
+import { BASE_H, BASE_W, drawWidth, fitOrShort, fitText, freqTicks, plotHeight, useExportWidth, useViewHeight } from "./chartSize.ts";
 
 /** A labelled dot on the plot (e.g. each design's F3). */
 export interface Point {
@@ -129,6 +130,8 @@ export interface Limit {
    * ω·Xmax): drawn as a curve in place of a level line, and `value` is not used.
    */
   curve?: Float64Array;
+  /** On a phone, lift the label clear of the curves, at the end where it stays nearer its line (up to two lines of text; past that it stays on its line): for a line they settle on (the efficiency chart's η0). */
+  labelClear?: boolean;
 }
 
 /** A shaded horizontal band between two values across the whole chart (a caution zone under a limit). */
@@ -136,6 +139,8 @@ export interface Band {
   from: number;
   to: number;
   label: string;
+  /** A shorter label for a plot the full one doesn't fit (it shows on hover). */
+  short?: string;
   color: string;
   /** Edges that change with frequency (one value per point of `freq`), in place of `from` and `to`. */
   fromCurve?: Float64Array;
@@ -204,6 +209,8 @@ interface Props {
   shortTitle?: string;
   /** What the curves are drawn at (drive, distance, peak or RMS …): a muted note in the plot's top margin. */
   detail?: string;
+  /** A shorter `detail` for a plot the full one doesn't fit (it shows on hover). */
+  detailShort?: string;
   /** Hidden charts stay rendered (the forum image can still use them). */
   hidden?: boolean;
   /** Names the chart for jumping to it (figure[data-chart]). */
@@ -297,6 +304,9 @@ export const minus = (t: string) => t.replace(/^-/, "−");
 /** A tick label's width in em (Inter's figures are up to 0.63 em, a point or comma ≈ 0.3). */
 const labelEm = (t: string) => [...t].reduce((w, c) => w + (c === "." || c === "," ? 0.3 : 0.63), 0);
 
+/** The same for a long unit (semibold); 0.6 em for the rest. */
+const UNIT_EM: Record<string, number> = { "%": 0.87, X: 0.7, m: 0.9, " ": 0.28, "/": 0.38 };
+
 export const tickLabel = (v: number, tall: boolean) =>
   minus(tall && Math.abs(v) >= 1000 ? `${Number((v / 1000).toFixed(2))}k` : String(Number(v.toFixed(6))));
 
@@ -320,10 +330,6 @@ export function ChartPick(props: { label: string; items: MenuItem[] }) {
 
 /** A chart's plain title, for a chart not in a slot. */
 export const ChartTitleText = (props: { name: string }) => <span className="chart-title">{props.name}</span>;
-
-
-/** `text` cut to about `chars` characters with an ellipsis (a long note on a narrow chart). */
-export const fitText = (text: string, chars: number) => (text.length <= chars ? text : `${text.slice(0, Math.max(1, Math.floor(chars) - 1)).trimEnd()}…`);
 
 import { shortName } from "./shortName.ts";
 export { shortName };
@@ -353,6 +359,7 @@ export function LogChart({
   best,
   shortTitle,
   detail,
+  detailShort,
   hidden,
   chartId,
   forum,
@@ -458,6 +465,9 @@ export function LogChart({
   // Phones' lean left margin fits about three digits: a wider label ("0.25") widens it to fit (#1508).
   const PAD = tall ? { ...PAD1, l: Math.max(PAD1.l, 6 + Math.max(0, ...yTicks.slice(1).map((v) => labelEm(tickLabel(v, tall)))) * 12 * k) } : PAD1;
   const PW = W - PAD.l - PAD.r;
+  // A long unit ("% Xmax"; "× ρc/S" on a phone) that is wider than the margin starts at the chart's edge instead, whole (#1997).
+  const unitW = unit && unit.length > 5 ? [...unit].reduce((w, c) => w + (UNIT_EM[c] ?? 0.6), 0) * 12 * k : 0;
+  const unitWide = unitW > PAD.l - 6;
 
   const fMin = freq[0] ?? 10;
   const fMax = freq[freq.length - 1] ?? 500;
@@ -591,6 +601,59 @@ export function LogChart({
     }
     return d;
   };
+
+  /** The highest the curves reach (the least y) between two x positions. */
+  const curveTopIn = (x1: number, x2: number) => {
+    let top = Infinity;
+    for (const s of visible)
+      s.y!.forEach((v, i) => {
+        const x = xOf(freq[i]!);
+        if (x >= x1 && x <= x2 && Number.isFinite(v)) top = Math.min(top, yOf(v));
+      });
+    return top;
+  };
+  /** A zone's label: a curved limit's sits at the top, under the first line (where other curved limits put theirs). */
+  const zoneLabel = (z: Zone) => (
+    <text className="limit-label" x={PAD.l + 4} y={z.curve ? PAD.t + 28 * k : yOf(z.value) - 4} textAnchor="start" fill={z.color} {...fs(12)}>
+      {z.label}
+    </text>
+  );
+  /** Phones only: a wide plot's curves leave the label room. */
+  const clearOf = (l: Limit) => tall && !still && l.labelClear;
+  /** A level limit's label, on its line. */
+  const levelLabel = (l: Limit, li: number) => {
+    // Guides alternate ends so labels of nearby levels (−3 / −6 dB) don't overlap.
+    let left = limitStyle === "guide" && li % 2 === 0 && !editing;
+    let y = yOf(l.value) - 4;
+    let size: { style: CSSProperties } = fs(12);
+    if (clearOf(l)) {
+      const w = l.label.length * 6.2 * k + 4;
+      const near = y;
+      const [atLeft, atRight] = [PAD.l, W - PAD.r - w].map((x) => Math.max(PAD.t + 12 * k, Math.min(y, curveTopIn(x, x + w) - 6 * k)));
+      left = atLeft! > atRight!;
+      y = left ? atLeft! : atRight!;
+      // No room within two lines of its line at either end: on the line, over the curves, its halo as wide
+      // for the phone's text as elsewhere so they don't show between the letters (#1872).
+      if (near - y > 24 * k) {
+        y = near;
+        size = { ...size, style: { ...size.style, strokeWidth: 5 * k } };
+      }
+    }
+    return (
+      <text
+        className={limitStyle === "guide" ? "limit-label guide-label" : "limit-label"}
+        x={left ? PAD.l + 4 : W - PAD.r - 4}
+        y={y}
+        textAnchor={left ? "start" : "end"}
+        fill={l.color}
+        {...size}
+      >
+        {l.label}
+      </text>
+    );
+  };
+  const bandText = (b: Band) => (still || !b.short ? b.label : fitOrShort(b.label, b.short, (PW - 8) / (6.2 * k)));
+  const detailText = detail ? fitOrShort(detail, detailShort, (PW - 10 - (unitWide ? Math.max(0, unitW + 6 * k - PAD.l) : 0)) / (6.2 * k)) : "";
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     if (editing) return;
@@ -963,7 +1026,7 @@ export function LogChart({
         ))}
         {/* Units at the plot's outer corners: the value's above the y labels, Hz beside the first frequency. */}
         {unit && (
-          <text className="tick unit-label" x={PAD.l - 6} y={PAD.t - 12 * k} textAnchor="end" {...fs(12)}>
+          <text className="tick unit-label" x={unitWide ? 0 : PAD.l - 6} y={PAD.t - 12 * k} textAnchor={unitWide ? "start" : "end"} {...fs(12)}>
             {unit}
           </text>
         )}
@@ -980,8 +1043,8 @@ export function LogChart({
             opacity={hover !== null && xOf(freq[hover]!) > W - PAD.r - (detail.length * 6.2 + 50) * k ? 0.2 : undefined}
             {...fs(12)}
           >
-            {fitText(detail, (W - PAD.r - PAD.l - 10) / (6.2 * k))}
-            {fitText(detail, (W - PAD.r - PAD.l - 10) / (6.2 * k)) !== detail && <title>{detail}</title>}
+            {detailText}
+            {detailText !== detail && <title>{detail}</title>}
           </text>
         )}
 
@@ -1016,7 +1079,8 @@ export function LogChart({
               )}
               {b.label && (
                 <text className="limit-label" x={PAD.l + 4} y={b.fromCurve ? PAD.t + 28 * k : yOf(b.from) - 4} textAnchor="start" fill={b.color} {...fs(12)}>
-                  {b.label}
+                  {bandText(b)}
+                  {bandText(b) !== b.label && <title>{b.label}</title>}
                 </text>
               )}
             </g>
@@ -1032,10 +1096,7 @@ export function LogChart({
                 ) : (
                   <line className="limit" x1={PAD.l} x2={x2} y1={yOf(z.value)} y2={yOf(z.value)} stroke={z.color} {...sw(1.5)} />
                 )}
-                {/* A curved limit's label sits at the top, under the first line (where other curved limits put theirs). */}
-                <text className="limit-label" x={PAD.l + 4} y={z.curve ? PAD.t + 28 * k : yOf(z.value) - 4} textAnchor="start" fill={z.color} {...fs(12)}>
-                  {z.label}
-                </text>
+                {still && zoneLabel(z)}
               </g>
             );
           })}
@@ -1076,17 +1137,7 @@ export function LogChart({
                 stroke={l.color}
                 {...sw(limitStyle === "guide" ? 1 : 1.5)}
               />
-              <text
-                className={limitStyle === "guide" ? "limit-label guide-label" : "limit-label"}
-                // Guides alternate ends so labels of nearby levels (−3 / −6 dB) don't overlap.
-                x={limitStyle === "guide" && li % 2 === 0 && !editing ? PAD.l + 4 : W - PAD.r - 4}
-                y={yOf(l.value) - 4}
-                textAnchor={limitStyle === "guide" && li % 2 === 0 && !editing ? "start" : "end"}
-                fill={l.color}
-                {...fs(12)}
-              >
-                {l.label}
-              </text>
+              {!clearOf(l) && levelLabel(l, li)}
             </g>
           ))}
           {markers
@@ -1131,24 +1182,33 @@ export function LogChart({
               />
             );
           })}
+          {/* Over the curves, on the labels' own halo: a curve can't cross the text out (#1720, #1755). */}
+          {!still && zones.map((z, zi) => (xOf(z.below) > PAD.l ? <g key={`zone-label-${zi}`}>{zoneLabel(z)}</g> : null))}
+          {limits.filter((l) => !l.curve).map((l, li) => (clearOf(l) ? <g key={`label-${l.label}-${li}`}>{levelLabel(l, li)}</g> : null))}
           {points
             .filter((pt) => pt.f >= fMin && pt.f <= fMax && Number.isFinite(pt.y))
-            .map((pt, i) => (
-              <g key={`${pt.label}-${i}`} className="chart-point" opacity={pt.of && faded.length > 0 && fadedBy(faded, pt.of) ? 0.3 : undefined}>
-                <circle cx={xOf(pt.f)} cy={yOf(pt.y)} r={4 * k} fill={pt.color} stroke="var(--card)" {...sw(1.5)} />
-                {(pointLabels || exportW !== null) && (
-                  <text
-                    className="point-label"
-                    x={xOf(pt.f) + 6 * k}
-                    y={yOf(pt.y) + 14 * k + i * 13 * k}
-                    fill={pt.color}
-                    {...fs(12)}
-                  >
-                    {pt.label}
-                  </text>
-                )}
-              </g>
-            ))}
+            .map((pt, i) => {
+              const x = xOf(pt.f);
+              const w = (6 + labelEm(pt.label) * 12) * k;
+              const left = pointLabelLeft(x, w, PAD.l + PW);
+              return (
+                <g key={`${pt.label}-${i}`} className="chart-point" opacity={pt.of && faded.length > 0 && fadedBy(faded, pt.of) ? 0.3 : undefined}>
+                  <circle cx={x} cy={yOf(pt.y)} r={4 * k} fill={pt.color} stroke="var(--card)" {...sw(1.5)} />
+                  {(pointLabels || exportW !== null) && (
+                    <text
+                      className="point-label"
+                      x={x + (left ? -6 : 6) * k}
+                      y={pointLabelY(yOf(pt.y), i, k, PAD.t + PH, left ? curveTopIn(x - w, x) : curveTopIn(x, x + w))}
+                      textAnchor={left ? "end" : "start"}
+                      fill={pt.color}
+                      {...fs(12)}
+                    >
+                      {pt.label}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
           {worst && worst.f >= fMin && worst.f <= fMax && Number.isFinite(worst.y) && (
             <g className="chart-worst" data-tone={worst.tone}>
               <circle cx={xOf(worst.f)} cy={yOf(worst.y)} r={5 * k} fill="none" {...sw(1.5)} />

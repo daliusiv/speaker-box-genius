@@ -522,6 +522,14 @@ export interface AppState {
     other_l: number;
     /** Build sheet: driver and PR cutouts (0 = unknown), stock sheet size and saw kerf (mm). */
     driverCutout_mm: number;
+    /**
+     * The driver's frame from its datasheet (mm, its largest side), while the project is open (#1975): filled from
+     * the database (driverFrames.ts), never saved or put in a link. Absent: not known, estimated from the cutout.
+     * 0: known, but estimated all the same, so a saved cabinet keeps its size (`framesOnOpen`).
+     */
+    driverFrame_mm?: number;
+    /** Way 0: which opening of a project this is, while it is open, so an undo step is filled in as its own project (#1975). Never saved. */
+    openedAs?: number;
     /** Build: the driver goes in from behind the front (its rear-mount cutout), and/or sits in a recess so its frame is flush (#837). Absent: front mounted, on the surface. */
     driverMount?: "rear";
     driverFlush?: true;
@@ -818,8 +826,11 @@ function measuredFrom(raw: unknown): MeasuredCurve[] {
     }));
 }
 
+/** For JSON.stringify: leaves out what is only kept while a project is open (`driverFrame_mm`, read from the database again on open, and `openedAs`). */
+export const savedOnly = (key: string, value: unknown): unknown => (key === "driverFrame_mm" || key === "openedAs" ? undefined : value);
+
 export function encodeState(s: AppState): string {
-  return "s=" + toBase64Url(JSON.stringify(canonical(s)));
+  return "s=" + toBase64Url(JSON.stringify(canonical(s), savedOnly));
 }
 
 // Short links: values equal to their defaults are left out, then the JSON is deflated.
@@ -934,7 +945,7 @@ export function compactState(s0: AppState): Raw {
     });
     const l = speaker.listening;
     const listening = l.distance_m === 2 && l.x_cm === null && l.y_cm === null ? {} : { listening: l };
-    out.speaker = { ways: speaker.ways.map(compactWayXo), ...(others.length ? { others } : {}), ...(Object.keys(speaker.crossover).length ? { crossover: speaker.crossover } : {}), ...listening, ...(speaker.cabinet?.below_cm || speaker.cabinet?.solve ? { cabinet: speaker.cabinet } : {}), ...(speaker.accepted?.length ? { accepted: speaker.accepted } : {}), ...(Object.keys(usedFiles(speaker)).length ? { files: linkFiles(usedFiles(speaker)) } : {}) };
+    out.speaker = { ways: speaker.ways.map(compactWayXo), ...(others.length ? { others } : {}), ...(Object.keys(speaker.crossover).length ? { crossover: speaker.crossover } : {}), ...listening, ...(speaker.cabinet?.below_cm || speaker.cabinet?.solve ? { cabinet: speaker.cabinet } : {}), ...(speaker.accepted?.length ? { accepted: speaker.accepted } : {}), ...(speaker.variants ? { variants: speaker.variants } : {}), ...(Object.keys(usedFiles(speaker)).length ? { files: linkFiles(usedFiles(speaker)) } : {}) };
   }
   return out;
 }
@@ -1011,7 +1022,7 @@ export async function inflateFromB64Url(s: string): Promise<string> {
 /** Short form for links: "z=" + deflated JSON without defaults. Falls back to the long form without compression support. */
 export async function encodeStateShort(s: AppState): Promise<string> {
   if (!canCompress()) return encodeState(s);
-  return "z=" + bytesToB64Url(await deflate(JSON.stringify(compactState(s))));
+  return "z=" + bytesToB64Url(await deflate(JSON.stringify(compactState(s), savedOnly)));
 }
 
 /** Reads either link form (short "z=" or long "s="). */
@@ -1372,6 +1383,8 @@ const sizeIn = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 
 /** A link's volume calculator: what it gives over the defaults (older links lack the wedge's fields), with the choices checked. */
 function volumeFrom(raw: Raw, d: AppState["volume"]): AppState["volume"] {
   const v = { ...d, ...raw };
+  delete v.driverFrame_mm;
+  delete v.openedAs;
   // Outside sizes 1 cm – MAX_SIZE_CM, walls up to MAX_WALL_MM (the fields' own limit), the sheet 10 cm – 10 m (#1320).
   for (const k of ["width_cm", "height_cm", "depth_cm", "diameter_cm"] as const) v[k] = sizeIn(v[k], 1, MAX_SIZE_CM, d[k]);
   // A frustum's or wedge's top may be 0 (a point, like a pyramid): its fields allow it.
@@ -1411,6 +1424,21 @@ export type CoilMode = "cold" | "fixed" | "heated";
 
 const clampNum = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
+/**
+ * A high- or low-pass from a link or file (#1878): an order the filter can't have (Butterworth 1–4,
+ * Linkwitz-Riley 2 or 4) becomes the nearest one it can (an odd Linkwitz-Riley one goes up, as the
+ * Filter switch does); a missing type, or a frequency that isn't a positive number, the default's.
+ * What the app writes is left as it is.
+ */
+export function passFrom(v: unknown, d: AppState["highPass"]): AppState["highPass"] {
+  const r = (v && typeof v === "object" ? v : {}) as Raw;
+  // Kept as it came, even one the app never writes (a hand-edited link): the filters read any type but Butterworth as Linkwitz-Riley.
+  const type = (typeof r.type === "string" ? r.type : d.type) as HighPassType;
+  const o = typeof r.order === "number" && Number.isFinite(r.order) ? r.order : d.order;
+  const order = type === "butterworth" ? Math.min(4, Math.max(1, Math.round(o))) : o < 3 ? 2 : 4;
+  const freq = typeof r.freq === "number" && Number.isFinite(r.freq) && r.freq > 0 ? r.freq : d.freq;
+  return { ...d, ...r, on: typeof r.on === "boolean" ? r.on : d.on, type, order, freq };
+}
 /** A coil's thermal resistance from a link or file: 0 (from Pe) unless 0.05–50 K/W. */
 export const rthFrom = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(50, Math.max(0.05, v)) : 0);
 /** Highest coil temperature: 100–350 °C, default 200. */
@@ -1583,8 +1611,8 @@ function stateFromRaw(raw: Raw): AppState | null {
         ...roomCurveFields(raw.roomGain),
         slope: raw.roomGain?.slope === 6 ? 6 : 12,
       }))(raw.roomGain ?? {}),
-      highPass: { ...d.highPass, ...raw.highPass },
-      lowPass: { ...d.lowPass, ...raw.lowPass },
+      highPass: passFrom(raw.highPass, d.highPass),
+      lowPass: passFrom(raw.lowPass, d.lowPass),
       baffle: (({ depth_cm, ...rest }) => ({ ...d.baffle, ...rest, ...(typeof depth_cm === "number" && Number.isFinite(depth_cm) && depth_cm >= 1 && depth_cm <= 300 ? { depth_cm } : {}) }))((raw.baffle ?? {}) as Raw),
       settings: {
         ...d.settings,

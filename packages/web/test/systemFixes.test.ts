@@ -4,8 +4,12 @@ import assert from "node:assert/strict";
 import { bscPart, filterLine, isBsc, MAX_POINT_HZ, partRefs, typedPoints, zobel } from "../src/crossoverPreset.ts";
 import { networkWarnings, partValue, PART_LIMITS } from "../src/partsList.ts";
 import { gapPoint } from "../src/speakerSim.ts";
-import { DEFAULT_STATE } from "../src/state.ts";
+import { DEFAULT_STATE, newDesign } from "../src/state.ts";
 import { boxSummary } from "../src/wayStyle.ts";
+import { shareSubtitle } from "../src/formats/csv.ts";
+import { roundVb_l } from "../src/presets.ts";
+import { lineVolume, shownVbOf } from "../src/sim.ts";
+import { addWay, newWay } from "../src/speaker.ts";
 
 test("a gap's Cross at button never goes below where the upper way is safe", () => {
   // Woofer data to 533 Hz, a tweeter safe from 1.5 kHz (2.5 × Fs 600 Hz): cross at 1.5 kHz, not 533 Hz.
@@ -41,4 +45,19 @@ test("a part far outside a crossover part's range is flagged (one way too)", () 
 test("the Speaker bar's box text follows the units", () => {
   assert.match(boxSummary(DEFAULT_STATE), / L$/);
   assert.match(boxSummary(DEFAULT_STATE, undefined, undefined, false, "imperial"), / ft³$/);
+});
+
+test("#1970 item 6: an open baffle's box text has no volume", () => {
+  const baffle = { ...newDesign("ob", []), id: "ob" };
+  assert.equal(boxSummary({ ...DEFAULT_STATE, designs: [baffle] }, "ob"), "Open baffle");
+  assert.equal(boxSummary({ ...DEFAULT_STATE, designs: [baffle] }, "ob", undefined, false, "imperial"), "Open baffle");
+});
+
+test("a line's volume in a share's ways and the spreadsheet is less its drivers, as in the Boxes table (#1706)", () => {
+  const line = { ...newDesign("line", []), id: "tl" };
+  const s = { ...DEFAULT_STATE, designs: [line] };
+  assert.notEqual(roundVb_l(shownVbOf(s, line)), roundVb_l(lineVolume(line as Extract<typeof line, { kind: "line" }>)));
+  const two = addWay({ ...s, speaker: { ...s.speaker, ways: s.speaker.ways.map((w) => ({ ...w, inSpeaker: "tl" })) } }, "tweeter", newWay({ designs: [] }));
+  assert.ok(typeof two !== "string");
+  assert.match(shareSubtitle(two.state), new RegExp(`Transmission line ${roundVb_l(shownVbOf(s, line))} L`));
 });

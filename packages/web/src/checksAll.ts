@@ -103,6 +103,7 @@ export function checkIssuesOf(p: CheckInput): CheckedIssue[] {
           inside_cm: ctx.inside_cm,
           portWall: ctx.portWall,
           bentStart_cm: ctx.bentStart_cm,
+          legs: ctx.legs,
           own: !!ctx.own_cm,
           folds: !!ctx.fold,
           canRefit: () => refitPort(w.view, d) !== null,
@@ -120,5 +121,13 @@ export function checkIssuesOf(p: CheckInput): CheckedIssue[] {
     ...p.systemFindings,
     ...(p.reported ?? []),
   ];
-  return applyAccepted(scopeIssues(all, new Map(p.ways.map((w) => [w.id, w.scope] as [string, Scope]))), stored.speaker.accepted);
+  const scoped = scopeIssues(all, new Map(p.ways.map((w) => [w.id, w.scope] as [string, Scope])));
+  // One id is one row: a line's fold warning, which the cut list gives too (#1970). The one that counts stays, in the
+  // line's words: its row knows the driver's depth (#1983).
+  const once = scoped.flatMap((i, n) => {
+    const same = scoped.filter((x) => x.id === i.id);
+    if (same.length < 2) return [i];
+    return scoped.indexOf(same.find((x) => !x.alt) ?? same[0]!) === n ? [{ ...i, title: same[0]!.title, detail: same[0]!.detail }] : [];
+  });
+  return applyAccepted(once, stored.speaker.accepted);
 }

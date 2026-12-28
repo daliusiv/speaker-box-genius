@@ -12,30 +12,31 @@
     "qes": 0.53,
     "vas_l": 28.4,
     "re": 3.6,
-    "sd_cm2": 531,
+    "sd_cm2": 530.9,
     "qts": 0.5,
     "bl": 21.2,
-    "xmax_mm": 15
+    "xmax_mm": 15,
+    "pe_w": 800
   },
   "physical": {
     "cutout_mm": 283,
     "depth_mm": 172,
     "frame_od_mm": 330,
-    "vc_mm": 65,
     "materials": {
       "cone": "other",
       "surround": "foam",
       "frame": "other"
-    }
+    },
+    "vc_mm": 65
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-sigma-subwoofer/gladen-sigma-sswx12",
-      "retrieved": "2026-11-30",
+      "retrieved": "2026-12-24",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],
   "status": "community",
-  "notes": "Published Mms 295 g disagrees with Fs, Vas and Sd, so it's left out (the app derives it)."
+  "notes": "Published Mms 294.9 g disagrees with Fs, Vas and Sd, so it's left out (the app derives it)."
 }

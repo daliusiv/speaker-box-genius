@@ -1,6 +1,8 @@
-import { after, before, test } from "node:test";
+import { after, before, test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { getText } from "../src/http.ts";
+import { EventEmitter } from "node:events";
+import https from "node:https";
+import { getText, plainGetText } from "../src/http.ts";
 
 /** A fetch that answers from a script, one entry per call; counts the calls. */
 function scripted(steps: ("drop" | "hang" | number)[]) {
@@ -44,4 +46,65 @@ test("importers' GET: 403 and 404 are final at once; anything else after the las
   const down = scripted([502]);
   await assert.rejects(getText("https://example.com/down", { ...quick, fetch: down.f }), /502 https:\/\/example\.com\/down/);
   assert.equal(down.calls(), 3);
+});
+
+// SB Acoustics, SEAS and Sica: node:https with plain headers. `answers`: status, body and redirect, in order.
+async function plain(t: TestContext, answers: [number, string, string?][]): Promise<{ got: string; asked: string[] }> {
+  const asked: string[] = [];
+  t.mock.method(https, "get", ((url: string, opts: { headers: Record<string, string> }, cb: (res: unknown) => void) => {
+    assert.deepEqual(opts.headers, { "User-Agent": "ours" });
+    asked.push(url);
+    const [statusCode, body, location] = answers.shift()!;
+    const res = Object.assign(new EventEmitter(), { statusCode, headers: location ? { location } : {} });
+    queueMicrotask(() => {
+      cb(res);
+      res.emit("data", Buffer.from(body));
+      res.emit("end");
+    });
+    return new EventEmitter();
+  }) as unknown as typeof https.get);
+  const got = await plainGetText("https://a.test/x", { headers: { "User-Agent": "ours" }, backoffMs: () => 0 }).catch((e: Error) => `error: ${e.message}`);
+  return { got, asked };
+}
+
+test("plain GET: redirects are followed, a 5xx is tried again, 403 and 404 are final", async (t) => {
+  assert.deepEqual(await plain(t, [[301, "", "/y"], [200, "page"]]), { got: "page", asked: ["https://a.test/x", "https://a.test/y"] });
+  assert.deepEqual(await plain(t, [[503, ""], [200, "page"]]), { got: "page", asked: ["https://a.test/x", "https://a.test/x"] });
+  assert.equal((await plain(t, [[500, ""], [500, ""], [500, ""]])).got, "error: 500 https://a.test/x");
+  for (const s of [403, 404]) assert.deepEqual(await plain(t, [[s, ""]]), { got: `error: ${s} https://a.test/x`, asked: ["https://a.test/x"] });
+});
+
+// With a time limit: a request that nothing ends would leave it waiting.
+test("plain GET: a network error or a timeout isn't tried again", { timeout: 5000 }, async (t) => {
+  let asked = 0;
+  let sent: { timeout?: number } = {};
+  // Like node's own: "timeout" only says so, and the caller's destroy(error) is what ends the request.
+  const failing = (fail: (req: EventEmitter) => void) => {
+    t.mock.method(https, "get", ((_url: string, opts: { timeout?: number }) => {
+      asked++;
+      sent = opts;
+      const req = Object.assign(new EventEmitter(), { destroy: (e: Error) => req.emit("error", e) });
+      queueMicrotask(() => fail(req));
+      return req;
+    }) as unknown as typeof https.get);
+    asked = 0;
+  };
+  const opts = { headers: {}, backoffMs: () => 0 };
+  failing((req) => req.emit("error", new Error("socket hang up")));
+  await assert.rejects(plainGetText("https://a.test/x", opts), /^Error: socket hang up$/);
+  assert.equal(asked, 1);
+  assert.equal(sent.timeout, 40_000);
+  failing((req) => req.emit("timeout"));
+  await assert.rejects(plainGetText("https://a.test/x", { ...opts, timeoutMs: 1234 }), /^Error: timeout https:\/\/a\.test\/x$/);
+  assert.equal(asked, 1);
+  assert.equal(sent.timeout, 1234);
+});
+
+test("plain GET: 5 redirects are followed, a sixth isn't", async (t) => {
+  const hops = (n: number): [number, string, string?][] => Array.from({ length: n }, (_, i) => [302, "", `/${i + 1}`]);
+  assert.equal((await plain(t, [...hops(5), [200, "page"]])).got, "page");
+  const r = await plain(t, [...hops(6), ...hops(6), ...hops(6)]);
+  assert.equal(r.got, "error: 302 https://a.test/x");
+  // Each of the 3 tries: the page and 5 redirects.
+  assert.equal(r.asked.length, 18);
 });

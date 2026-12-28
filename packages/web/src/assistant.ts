@@ -26,6 +26,7 @@ import {
   type PrCandidate,
   type SimulationResult,
 } from "@sbg/engine";
+import { roleOfType, type WayRole } from "./speaker.ts";
 import { doubtsXmax, type DbIndex, type LoadedDriver } from "./library.ts";
 import { driverExtras } from "./importReport.ts";
 import { ventedAlignmentFor } from "./presets.ts";
@@ -387,6 +388,7 @@ export function withDriver(s: AppState, d: LoadedDriver): AppState {
       ...(d.displacement_l !== undefined ? { driverDisp_l: d.displacement_l } : {}),
       driverCutout_mm: d.cutout_mm ?? 0,
       driverDepth_mm: d.depth_mm ?? 0,
+      driverFrame_mm: d.frame_mm,
     },
     // DVC drivers start wired the way their published values were measured.
     dvc: d.dvcWiring ? { on: true, entered: d.dvcWiring, wired: d.dvcWiring } : { ...s.dvc, on: false },
@@ -1140,6 +1142,9 @@ export function rankResults(results: AssistantResult[], goal: AssistantGoal): As
   tag(best((r) => r.vb_l), "Smallest");
   return list;
 }
+
+/** What the driver's way is called: the two subwoofer goals make a subwoofer of any driver (#1970), the others go by its type. */
+export const assistantRole = (use: AssistantUse, type: string | undefined): WayRole => (use === "car" || use === "home" ? "subwoofer" : roleOfType(type));
 
 /**
  * Starting a project from results (one, or the same driver's sealed and ported boxes): its

@@ -159,11 +159,18 @@ test("a second woofer makes it a 2.5-way (#1253 item 4, T-077): the crossover's 
   const { wayCountLabel } = await import("../src/speaker.ts");
   const r = addWay(DEFAULT_STATE, "woofer", newWayFields(DEFAULT_STATE, mid, "sealed", 1));
   assert.ok(typeof r !== "string");
-  assert.equal(wayCountLabel(r.state), "1.5");
+  assert.equal(wayCountLabel(r.state), "2", "two woofers alone are two ways (#1659)");
   const t = addWay(r.state, "tweeter", newWayFields(DEFAULT_STATE, tweeter, "none", 1));
   assert.ok(typeof t !== "string");
   assert.equal(wayCountLabel(t.state), "2.5");
   const plain = addWay(DEFAULT_STATE, "tweeter", newWayFields(DEFAULT_STATE, tweeter, "none", 1));
   assert.ok(typeof plain !== "string");
   assert.equal(wayCountLabel(plain.state), "2");
+  // The draft's name and a share's title count the ways as the crossover does (#1659).
+  const { draftName } = await import("../src/drafts.ts");
+  const { shareTitle } = await import("../src/formats/csv.ts");
+  for (const [s, n] of [[r.state, "2"], [t.state, "2.5"], [plain.state, "2"]] as const) {
+    assert.ok(draftName(s).endsWith(` ${n}-way`), draftName(s));
+    assert.ok(shareTitle(s).startsWith(`${n}-way: `), shareTitle(s));
+  }
 });

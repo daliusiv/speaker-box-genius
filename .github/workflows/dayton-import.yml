@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   import:
+    # Private dev repo only: the public mirror has this file too, and its schedule would run there.
+    if: ${{ github.event.repository.private == true }}
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:

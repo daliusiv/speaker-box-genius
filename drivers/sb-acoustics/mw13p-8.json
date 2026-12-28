@@ -35,14 +35,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/5in-satori-mw13p-8/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/mw13p-8",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2021/01/5in-SATORI-MW13P-8.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/5%20inch%20SATORI%20MW13P-8.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

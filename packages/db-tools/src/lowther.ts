@@ -220,7 +220,7 @@ async function main() {
   const out = "tmp-import";
   const report = "lowther-import-report.md";
   if (!rows.length) console.error("No T/S sheets found: check the pages saved under tmp-import/lowther/ (the site may have moved its links).");
-  const status = importRows(rows, ["--brand", "Lowther", "--note", NOTE, "--website", SITE, "--country", "GB", "--licence", LICENCE], { out, slug: "lowther", args: [...args, "--report", report] });
+  const status = importRows(rows, ["--brand", "Lowther", "--note", NOTE, "--website", SITE, "--country", "GB", "--licence", LICENCE], { out, slug: "lowther", args: [...args, "--report", report], skipped });
   const index = join(out, "lowther", "index.json");
   const missed = args.includes("--pages") || !existsSync(index) ? [] : misses(JSON.parse(readFileSync(index, "utf8")));
   appendReport(report, "Not read from the website", [...skipped, ...missed]);

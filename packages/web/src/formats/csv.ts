@@ -3,7 +3,7 @@ import type { AppState } from "../state.ts";
 import { oneLine, type Motion } from "@sbg/engine";
 import { excursionFactor } from "../chartProps.ts";
 import { safeName, type ExportFormat } from "./types.ts";
-import { allWays, canonical, wayCount, wayName } from "../speaker.ts";
+import { allWays, canonical, wayCount, wayCountLabel, wayName } from "../speaker.ts";
 import { boxSummary } from "../wayStyle.ts";
 import { projectName } from "./project.ts";
 import { csvCell } from "./csvCell.ts";
@@ -24,9 +24,8 @@ export function subtitle(state: AppState): string {
 
 /** A share's title: the driver, or with 2+ ways "3-way: woofer · mid · tweeter" by their drivers. */
 export function shareTitle(state: AppState): string {
-  const n = wayCount(state);
-  if (n < 2) return state.driverName;
-  return `${n}-way: ${allWays(state)
+  if (wayCount(state) < 2) return state.driverName;
+  return `${wayCountLabel(state)}-way: ${allWays(state)
     .map((v) => v.driverName.trim() || "unnamed driver")
     .join(" · ")}`;
 }

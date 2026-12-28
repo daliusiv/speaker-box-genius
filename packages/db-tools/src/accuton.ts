@@ -16,7 +16,7 @@
  * numbers are taken, and every entry links to its product page. Tweeters are left out,
  * and so are the passive radiators for now (no PR importer here yet).
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateDriver, type Driver } from "../../schema/src/index.ts";
 import { checkConsistency } from "../../engine/src/ts.ts";
@@ -25,6 +25,8 @@ import { dropImplausible, keepExisting, reconcile, slugOf } from "./dayton.ts";
 import { coneMaterial } from "./mechanical.ts";
 import { disallowed } from "./seas.ts";
 import { getText } from "./http.ts";
+import { failIfNoneRead } from "./none-read.ts";
+import { writeReport } from "./report.ts";
 
 export const SITE = "https://accuton.com";
 export const PERMISSION_NOTE =
@@ -377,9 +379,9 @@ async function main() {
     ...(notImported.size ? [...notImported].map(([why, n]) => `- ${why}: ${n}`) : ["- none"]),
     "",
   ].join("\n");
-  writeFileSync(join(REPO_ROOT, "accuton-import-report.md"), report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  writeReport("accuton", report);
   console.log(report);
+  failIfNoneRead("Accuton", written.length);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

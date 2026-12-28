@@ -98,7 +98,7 @@ test("Links: the \"You opened a design from a link\" note closes by itself on th
   await expect(note).toBeVisible();
   // Before: it stayed until Close, so adding a tweeter took it onto the tweeter's charts.
   await openSystem(page);
-  await page.getByRole("button", { name: /Apply starting point/ }).click();
+  await page.getByRole("button", { name: /Build crossover/ }).click();
   await pickView(page, 0);
   await expect(page.locator(".bx-list")).toBeVisible();
   await expect(note).toHaveCount(0);

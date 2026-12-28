@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openSystem, start } from "./nav.ts";
+import { openAddWaySheet, openSystem, start } from "./nav.ts";
 
 // Small fixes on the summary table and the charts (#1509, #1508, #905, #1256 T-040 / T-091).
 
@@ -36,6 +36,26 @@ test("summary: the deep-bass note's marker sits beside its text, not over the va
   const mark = page.locator(".summary .deep-note .ck-mark").first();
   await expect(mark).toBeVisible();
   expect(await mark.evaluate((m) => getComputedStyle(m).position)).not.toBe("absolute");
+});
+
+test("summary: a marker scrolled out of the table doesn't widen the page, so Add a way fits an unfolded phone", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "touch: a wider page zooms out and takes the window with it");
+  await page.setViewportSize({ width: 783, height: 567 });
+  const { DEFAULT_STATE, encodeState } = await import("../src/state.ts");
+  const designs = [{ ...DEFAULT_STATE.designs[0]!, name: "Sealed box with a long name" }];
+  await start(page, "/app/#" + encodeState({ ...DEFAULT_STATE, power: 50000, designs } as typeof DEFAULT_STATE));
+  const table = page.locator(".summary-scroll");
+  await expect(table.locator("td > .ck-mark").first()).toBeAttached();
+  // The table itself is wider than its card: the case that let the marker out.
+  expect(await table.evaluate((t) => t.scrollWidth - t.clientWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(783);
+  await openAddWaySheet(page);
+  const box = (await page.locator("dialog.add-way").boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(783);
+  expect(box.y + box.height).toBeLessThanOrEqual(567);
+  const body = page.locator("dialog.add-way .ui-sheet-body");
+  await body.evaluate((b) => b.scrollTo(0, b.scrollHeight));
+  await expect(body.getByRole("radio", { name: /^Super-tweeter/ })).toBeInViewport();
 });
 
 test("phone charts: every y label of Air distortion is inside the chart (#1508)", async ({ page }, info) => {

@@ -21,7 +21,7 @@
  * month without changes opens no pull request.
  */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { validateDriver, type Driver } from "../../schema/src/index.ts";
@@ -32,6 +32,8 @@ import { materialsOf } from "./mechanical.ts";
 import { sdFitsSize } from "./driverbase.ts";
 import { disallowed } from "./seas.ts";
 import { getBytes } from "./http.ts";
+import { failIfNoneRead } from "./none-read.ts";
+import { writeReport } from "./report.ts";
 
 export const SITE = "https://www.bishopsound.com";
 export const NOTE =
@@ -361,9 +363,9 @@ async function main() {
     ...list(updated),
     "",
   ].join("\n");
-  writeFileSync(join(REPO_ROOT, "bishopsound-import-report.md"), report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  writeReport("bishopsound", report);
   console.log(report);
+  failIfNoneRead("BishopSound", seen.size);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

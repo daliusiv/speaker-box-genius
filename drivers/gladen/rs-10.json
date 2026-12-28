@@ -1,0 +1,40 @@
+{
+  "brand": "GLADEN",
+  "model": "RS 10",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 10,
+  "ts": {
+    "fs": 31.2,
+    "qms": 5.64,
+    "qes": 0.35,
+    "vas_l": 51,
+    "re": 3.5,
+    "sd_cm2": 366,
+    "qts": 0.33,
+    "bl": 14.1,
+    "mms_g": 96.4,
+    "pe_w": 250
+  },
+  "physical": {
+    "cutout_mm": 236,
+    "depth_mm": 152,
+    "frame_od_mm": 260,
+    "vc_mm": 50,
+    "materials": {
+      "cone": "other",
+      "surround": "rubber",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-rs-rs-x-subwoofer/gladen-rs-10",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Nominal impedance 4 Ω estimated from Re 3.5 Ω (not on the page)."
+}

@@ -3,13 +3,18 @@
  * than its flares, a chamber that can't be built as the mid needs, a driver cutout off the front.
  * Ids: `<kind>:<way id>:<design id>` for a box, `<kind>:<way id>` for a way's place in the cabinet.
  */
-import { bentLegs, insideOf, type PortWall } from "./bentPort.ts";
+import { reachBehindBaffle } from "@sbg/engine";
+import { bentLegs, insideOf, type BentLegs, type PortWall } from "./bentPort.ts";
 import type { Issue, IssueGroup } from "./checks.ts";
+import { titleOf } from "./checks.ts";
 import { chambersOf, lowestOnFront_cm } from "./chamber.ts";
+import { litresText } from "./presets.ts";
+import { bandpassBuildOf } from "./bandpassBuild.ts";
+import { cachedMechanics, mountOf, shapeOfWay } from "./driverMechanics.ts";
 import { cabinetPlan, mainSpaceOff } from "./sections.ts";
 import { asBuilt, lineFoldOf, linkedDesign, portRoom_cm, solveDriver, volumeFor } from "./sim.ts";
 import { allWays, belowCm, boxVolumeOf, canonical, viewOf, wayName } from "./speaker.ts";
-import type { AppState, DesignState } from "./state.ts";
+import type { AppState, DesignState, LineDesign } from "./state.ts";
 import type { Clearance, FrameClash } from "./frames.ts";
 
 const cm = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} cm`;
@@ -27,6 +32,8 @@ export interface PortRoom {
   inside_cm?: { w: number; h: number; d: number } | null;
   portWall?: PortWall;
   bentStart_cm?: { width?: number; height?: number };
+  /** One of several ways: the bent port's legs as the cut list gives them (#1853). */
+  legs?: BentLegs | null;
 }
 
 /** How much longer than the straight room a port folded along two walls can be. */
@@ -42,7 +49,7 @@ export function portIssues(way: { id: string; label: string }, d: DesignState, c
   const clearance = d.shape === "round" ? d.diameter_cm : d.slotHeight_cm;
   const fits = portRoom_cm(vb_l, clearance, room.internalMax_cm);
   // Bent once (#1113): it fits when its two legs do.
-  const bent = d.shape === "round" && d.bend === 1 && bentLegs(room.inside_cm ?? insideOf(null, vb_l), room.portWall ?? "front", d.diameter_cm, d.length_cm, room.bentStart_cm) !== null;
+  const bent = d.shape === "round" && d.bend === 1 && (room.legs ?? bentLegs(room.inside_cm ?? insideOf(null, vb_l), room.portWall ?? "front", d.diameter_cm, d.length_cm, room.bentStart_cm)) !== null;
   if (d.length_cm > fits && !room.folds && !bent) {
     // Folded along two walls it gets about FOLD_ROOM × the straight line; past that no folding saves it.
     const folded = Math.max(0, fits) * FOLD_ROOM;
@@ -229,35 +236,74 @@ export function buildIssues(project: AppState, off: readonly OffFront[] = [], fr
   return out;
 }
 
-/**
- * A way's lines that can't be folded as set (LineBody's "Fold it into a box"), from the project (#900):
- * counted whether or not the line's card is open. The cutout is LineBody's: about 1.12 × the cone diameter.
- */
-export function lineFoldIssues(way: { id: string }, view: AppState, designs: readonly DesignState[]): Issue[] {
-  const lines = designs.filter((d) => d.kind === "line");
-  if (!lines.length) return [];
+/** What folding a line as set runs into, as its card works it out. The cutout is the driver's own, else about 1.12 × the cone diameter. */
+function foldOf(view: AppState, d: LineDesign): (ReturnType<typeof lineFoldOf> & { cutout?: number }) | null {
   const solved = solveDriver(view);
   const sd = solved.missing.length ? undefined : solved.values.sd_cm2;
-  const cutout = sd ? Math.round(1.12 * 2 * Math.sqrt(sd / Math.PI) * 10) : undefined;
-  return lines.flatMap((d) => {
-    if (d.kind !== "line") return [];
-    let warnings: string[] = [];
-    try {
-      warnings = lineFoldOf(d, view.volume.wall_mm, cutout).warnings;
-    } catch {
-      warnings = [];
-    }
-    return warnings.map((w, n): Issue => ({
-      id: `line_fold:${way.id}:${d.id}:${n}`,
+  const cutout = view.volume.driverCutout_mm > 0 ? view.volume.driverCutout_mm : sd ? Math.round(1.12 * 2 * Math.sqrt(sd / Math.PI) * 10) : undefined;
+  try {
+    return { ...lineFoldOf(d, view.volume.wall_mm, cutout), cutout };
+  } catch {
+    return null;
+  }
+}
+
+/** The fold's own guess about the magnet, which knows no driver's depth. */
+const SHALLOW_RUN = /^Run 1 is very shallow/;
+
+/**
+ * How far a driver on the front reaches behind it, and the depth of the run it stands in (mm), when it
+ * reaches further (#1983). Only from a depth somebody gave (typed, or the database's): an estimate
+ * isn't enough to say it won't fit. Null for a horn or tapped horn, whose driver isn't on the front.
+ */
+function deeperThanRun(view: AppState, d: LineDesign, fold: NonNullable<ReturnType<typeof foldOf>>): { reach: number; run: number } | null {
+  const first = fold.runs[0];
+  if (!first || d.end === "horn" || d.end === "tapped" || fold.driverFromTop === null) return null;
+  const shape = shapeOfWay(view, cachedMechanics(view.driverOrigin));
+  if (shape.estimated.includes("depth")) return null;
+  const reach = Math.round(reachBehindBaffle(shape, mountOf(view)));
+  const run = Math.round(first.depth);
+  return reach > run ? { reach, run } : null;
+}
+
+/** A way's lines that can't be folded as set (LineBody's "Fold it into a box"), from the project (#900): counted whether or not the line's card is open. */
+export function lineFoldIssues(way: { id: string }, view: AppState, designs: readonly DesignState[]): Issue[] {
+  return designs.flatMap((d) => {
+    const fold = d.kind === "line" ? foldOf(view, d) : null;
+    if (d.kind !== "line" || !fold) return [];
+    const row = (key: string | number, title: string, detail: string): Issue => ({
+      id: `line_fold:${way.id}:${d.id}:${key}`,
       kind: "line_fold",
       tone: "warn",
       group: { kind: "box", id: `${way.id}:${d.id}`, label: d.name },
-      title: w.split(/[:.]/)[0]!.slice(0, 80),
-      detail: w,
+      title,
+      detail,
       actions: [{ id: "show_box", label: "Show the line" }],
       designIds: [d.id],
-    }));
+    });
+    const deep = deeperThanRun(view, d, fold);
+    // A narrower fold has deeper runs (the same area), as far as the cutout leaves room.
+    const width_cm = deep ? Math.floor((d.fold.width_cm * deep.run) / deep.reach) : 0;
+    const fix = width_cm * 10 >= (fold.cutout ?? 0) ? `An Inside width of ${width_cm} cm makes it deep enough.` : "The line needs more area behind the driver.";
+    const deepRow = (key: string | number) =>
+      row(key, "The driver is deeper than the line behind it", `It reaches ${deep!.reach} mm behind the front, and the line's first run is ${deep!.run} mm deep. ${fix}`);
+    // With the depths known, their row takes the place of the fold's guess.
+    const guessed = fold.warnings.some((w) => SHALLOW_RUN.test(w));
+    return [
+      ...fold.warnings.map((w, n) => (deep && SHALLOW_RUN.test(w) ? deepRow(n) : row(n, titleOf(w), w))),
+      ...(deep && !guessed ? [deepRow("depth")] : []),
+    ];
   });
+}
+
+/**
+ * The id of the line's row in Checks that already says a warning of the cut list (#1970 line 9), or
+ * null. The numbers may differ (Build cuts a rear mounted driver's own hole), so they don't count.
+ */
+export function lineFoldIdOf(view: AppState, d: LineDesign, warning: string): string | null {
+  const words = (t: string) => t.replace(/[\d.]+/g, "#");
+  const n = foldOf(view, d)?.warnings.findIndex((w) => words(w) === words(warning)) ?? -1;
+  return n < 0 ? null : `line_fold:${canonical(view).speaker.ways[view.speaker?.viewWay ?? 0]?.id ?? "0"}:${d.id}:${n}`;
 }
 
 /**
@@ -275,7 +321,7 @@ function oneBoxIssues(project: AppState): Issue[] {
   if (!d || !(d.vb_l > 0)) return [];
   const net = volumeFor(built, d).net_l;
   if (!(net > d.vb_l + Math.max(0.3, 0.01 * d.vb_l))) return [];
-  const L = (v: number) => `${v.toFixed(1)} L`;
+  const L = litresText;
   const name = wayName(s, 0).toLowerCase();
   // The text rounds as Build's Net volume does; "Use" rounds up, so the box it sets still carries the driver (#1581).
   const least = Math.ceil(net * 10) / 10;
@@ -297,6 +343,21 @@ function oneBoxIssues(project: AppState): Issue[] {
   ];
 }
 
+/** The lowest way's bandpass box is the whole cabinet: its front, 3D view and cut list have no place for another way's driver (#1976). */
+function bandpassLeavesOut(project: AppState): Issue[] {
+  const s = canonical(project);
+  if (s.speaker.ways.length < 2 || !bandpassBuildOf(viewOf(s, 0))) return [];
+  return s.speaker.ways.slice(1).map((way, n) => ({
+    id: `way_left_out:${way.id}`,
+    kind: "way_left_out",
+    tone: "warn",
+    group: { kind: "build", id: "cabinet", label: "Build · Cabinet" },
+    title: `The ${wayName(s, n + 1).toLowerCase()} isn't in the cabinet`,
+    detail: "A bandpass box has no place for another way's driver: Build leaves it out of the cut list. Build it as its own cabinet by hand.",
+    actions: [{ id: "show_build", label: "Show in Build" }],
+  }));
+}
+
 /**
  * The one cabinet's own rows (#1052): a box that can't be built at its Vb, a cabinet too small or
  * with room no box needs, a front too short for its drivers' boxes, a narrow passage behind a
@@ -304,17 +365,36 @@ function oneBoxIssues(project: AppState): Issue[] {
  */
 export function cabinetIssues(project: AppState): Issue[] {
   const plan = cabinetPlan(project);
-  if (!plan) return oneBoxIssues(project);
+  if (!plan) return [...oneBoxIssues(project), ...bandpassLeavesOut(project)];
   const s = canonical(project);
   const group: IssueGroup = { kind: "build", id: "cabinet", label: "Build · Cabinet" };
   const wayId = (k: number) => s.speaker.ways[k]?.id ?? String(k);
-  const L = (v: number) => `${v.toFixed(1)} L`;
+  const L = litresText;
   const out: Issue[] = [];
   const main = plan.spaces[0]!;
   for (const sp of plan.spaces) {
+    if (sp.noBox) {
+      // Built as says a box inside, and it can't be one here (#1969): the real reason, whatever volume the section gives.
+      const name = wayName(s, sp.way).toLowerCase();
+      const gets = Math.max(0, Math.floor(sp.net_l * 10) / 10);
+      const shown = Math.max(0, Math.round(sp.net_l * 10) / 10);
+      const need = sp.noBox.depth_mm;
+      out.push({
+        id: `section_small:${wayId(sp.way)}`,
+        kind: "section_small",
+        tone: "warn",
+        group,
+        title: `The ${name}'s box inside doesn't fit the cabinet`,
+        detail: `${need === null ? "The other drivers and boxes leave no room for it at any depth" : `It needs the cabinet ${(need / 10).toFixed(1)} cm deep, not ${plan.size.depth_cm.toFixed(1)}`}. Build makes a section across the cabinet instead: ${L(shown)}, where its box is ${L(sp.vb_l)}.`,
+        value: { now: Math.round(Math.abs(sp.net_l - sp.vb_l) * 10) / 10, worse: "up", text: `${L(shown)} of ${L(sp.vb_l)}`, show: (v) => `${v.toFixed(1)} L off` },
+        actions: [...(need !== null ? [{ id: "solve_depth" as const, label: "Work out the depth" }] : gets > 0.5 ? [{ id: "use_vb" as const, label: `Use ${L(gets)}`, data: gets }] : []), { id: "show_build" as const, label: "Show in Build" }],
+      });
+      continue;
+    }
     if (sp.least_l === null) continue;
     const name = wayName(s, sp.way);
-    const forced = sp.shape === "section" && !sp.auto;
+    // A section's extra volume comes from running across the cabinet, picked by the user or by the app (#1969).
+    const forced = sp.shape === "section";
     out.push({
       id: `section_small:${wayId(sp.way)}`,
       kind: "section_small",
@@ -322,7 +402,7 @@ export function cabinetIssues(project: AppState): Issue[] {
       group,
       title: forced ? `The ${name.toLowerCase()}'s section is bigger than its box` : `The ${name.toLowerCase()}'s ${L(sp.vb_l)} can't be built behind its driver`,
       detail: forced
-        ? `A section across the cabinet gives it ${L(sp.least_l)}, where its box is ${L(sp.vb_l)}. The charts use ${L(sp.vb_l)}: use ${L(sp.least_l)} so they match what's built, or build it as Worked out.`
+        ? `A section across the cabinet gives it ${L(sp.least_l)}, where its box is ${L(sp.vb_l)}. The charts use ${L(sp.vb_l)}: use ${L(sp.least_l)} so they match what's built, or build it as ${sp.auto ? "A box inside" : "Worked out"}.`
         : `The least it can be built at is ${L(sp.least_l)} (its driver, or its port, needs the depth). Build makes ${L(sp.least_l)}; the charts still use the ${L(sp.vb_l)} you set.`,
       value: { now: Math.round((sp.least_l - sp.vb_l) * 10) / 10, worse: "up", text: `${L(sp.least_l)} of ${L(sp.vb_l)}`, show: (v) => `+${v.toFixed(1)} L` },
       actions: [
@@ -333,7 +413,7 @@ export function cabinetIssues(project: AppState): Issue[] {
   }
   // A box or section the other drivers and boxes leave too little room for (#1190).
   for (const sp of plan.spaces.slice(1)) {
-    if (sp.least_l !== null || !(sp.net_l < sp.vb_l - Math.max(0.3, 0.01 * sp.vb_l))) continue;
+    if (sp.noBox || sp.least_l !== null || !(sp.net_l < sp.vb_l - Math.max(0.3, 0.01 * sp.vb_l))) continue;
     const name = wayName(s, sp.way).toLowerCase();
     const what = sp.shape === "section" ? "section" : "box";
     const fits = Math.max(0, Math.floor(sp.net_l * 10) / 10);
@@ -398,7 +478,9 @@ export function cabinetIssues(project: AppState): Issue[] {
     });
   }
   for (const sp of plan.spaces) {
-    if (!sp.passage || sp.passage.area_cm2 >= sp.passage.cone_cm2) continue;
+    // Its own passage, or the neck it leaves together with what stands beside it (#1867).
+    const past = sp.passage && sp.passage.area_cm2 < sp.passage.cone_cm2 ? sp.passage : sp.neck;
+    if (!past) continue;
     // The air going past it is its host's: a section's way when it stands in one (#1181).
     const host = plan.spaces.find((x) => x.within?.includes(sp.way));
     const hostName = host ? wayName(s, host.way).toLowerCase() : mainName;
@@ -408,8 +490,8 @@ export function cabinetIssues(project: AppState): Issue[] {
       tone: "warn",
       group,
       title: `A narrow passage ${sp.open.left && sp.open.right ? "behind" : "round"} the ${wayName(s, sp.way).toLowerCase()}'s box`,
-      detail: `Its box ${sp.open.left && sp.open.right ? "runs wall to wall and " : ""}leaves the ${hostName} ${sp.passage.area_cm2} cm² to reach the air beyond, less than its cone (${sp.passage.cone_cm2} cm²). Build it as a section (the air on its side goes to it), or accept it.`,
-      value: { now: sp.passage.area_cm2, worse: "down", text: `${sp.passage.area_cm2} cm²`, show: (v) => `${Math.round(v)} cm²` },
+      detail: `Its box ${sp.open.left && sp.open.right ? "runs wall to wall and " : ""}leaves the ${hostName} ${past.area_cm2} cm² to reach the air beyond, less than its cone (${past.cone_cm2} cm²). Build it as a section (the air on its side goes to it), or accept it.`,
+      value: { now: past.area_cm2, worse: "down", text: `${past.area_cm2} cm²`, show: (v) => `${Math.round(v)} cm²` },
       actions: [
         { id: "make_section", label: "Make it a section" },
         { id: "show_build", label: "Show in Build" },

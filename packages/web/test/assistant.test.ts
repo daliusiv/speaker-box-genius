@@ -8,7 +8,7 @@ import { bentLegs } from "../src/bentPort.ts";
 import type { LoadedDriver } from "../src/library.ts";
 import { needsSpace } from "../src/ports.ts";
 import { PORT_LIMIT, lineFoldOf, limitsOf, volumeFor, portLimitOf, portRoom_cm, runDesigns, solveDriver } from "../src/sim.ts";
-import { firstPassGoal, GD_CYCLES, carCabinOf, cyclesText, mountsFit, dividerFor, portDisplacement_l, decodeShared, decodeSharedAny, driverFits, encodeShared, encodeSharedShort, insideOf, prShortlist, spaceGross_l, LINE_FOLD_MAX, LINE_MAX_CM, LINE_MIN_AREA, bandpassShortlist, evaluateDriver, goalFor, lineShortlist, portCandidates, loadOptions, openResults, prefilter, rankResults, type AssistantGoal, type AssistantResult, type IndexRow } from "../src/assistant.ts";
+import { assistantRole, firstPassGoal, GD_CYCLES, carCabinOf, cyclesText, mountsFit, dividerFor, portDisplacement_l, decodeShared, decodeSharedAny, driverFits, encodeShared, encodeSharedShort, insideOf, prShortlist, spaceGross_l, LINE_FOLD_MAX, LINE_MAX_CM, LINE_MIN_AREA, bandpassShortlist, evaluateDriver, goalFor, lineShortlist, portCandidates, loadOptions, openResults, prefilter, rankResults, type AssistantGoal, type AssistantResult, type IndexRow } from "../src/assistant.ts";
 
 // The database as the app loads it: index rows, and full records by id.
 const db = loadDatabase();
@@ -645,4 +645,11 @@ test("a driver that can't fit in a box of the volume asked for is left out (#125
   // 8″, 185 mm cutout, 146 mm deep: a box around it holds well over 1 L of air.
   assert.deepEqual(evaluateDriver(DEFAULT_STATE, row, loaded(id), home(1)), []);
   assert.ok(evaluateDriver(DEFAULT_STATE, row, loaded(id), home(20)).length > 0);
+});
+
+test("#1970 item 7: the two subwoofer goals call the way Subwoofer, whatever the driver's type", () => {
+  for (const use of ["car", "home"] as const) for (const type of ["car-audio", "woofer", "subwoofer", undefined]) assert.equal(assistantRole(use, type), "subwoofer");
+  assert.equal(assistantRole("hifi", "woofer"), "woofer");
+  assert.equal(assistantRole("other", "car-audio"), "driver");
+  assert.equal(assistantRole("tower", "full-range"), "fullrange");
 });

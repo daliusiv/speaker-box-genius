@@ -4,7 +4,10 @@
  * E-series rounding. Values are a starting point: the drivers' own roll-offs and impedance
  * curves move the result, which is why the System chart shows the real sum.
  */
-import type { Part } from "@sbg/engine";
+import { estimatedDcr, isBsc, isZobel, lPadDb, PAD_FROM_DB, padAt, roundE, snapPart, withLevel, withoutPad, type Part, type Series } from "@sbg/engine";
+
+// The parts' own rules live in the engine (xoParts.ts), which the crossover tuner builds with too.
+export { estimatedDcr, isBsc, isZobel, lPadDb, PAD_FROM_DB, padAt, roundE, withLevel, withoutPad };
 
 export type PresetId = "BW1" | "BW2" | "LR2" | "BES2" | "BW3" | "BES3" | "LR4" | "BW4" | "BES4";
 
@@ -38,9 +41,6 @@ const NORMALISED: Record<PresetId, number[]> = {
 
 /** Even 2nd-order sections need the higher way inverted to sum flat (LR2, BW2, BES2; BW3 is ±90°, either way). */
 export const INVERT_HIGHER: Record<PresetId, boolean> = { BW1: false, BW2: true, LR2: true, BES2: true, BW3: false, BES3: false, LR4: false, BW4: false, BES4: false };
-
-/** A typical air-core coil's DC resistance (Ω) for its inductance (mH): about 18 AWG. */
-export const estimatedDcr = (mH: number) => Number((0.45 * mH ** 0.6).toFixed(2));
 
 const r3 = (x: number) => Number(x.toPrecision(3));
 
@@ -247,26 +247,6 @@ export function bandPass(id: PresetId, f1: number, f2: number, ohms: number): { 
   return { network, gainDb: 20 * Math.log10(synth / textbook) };
 }
 
-const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
-const E24 = [1, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
-
-/** The nearest value in an E series (by ratio). */
-export function roundE(v: number, series: "E12" | "E24"): number {
-  if (!(v > 0)) return v;
-  const list = series === "E12" ? E12 : E24;
-  const dec = 10 ** Math.floor(Math.log10(v));
-  let best = v;
-  let err = Infinity;
-  for (const m of [...list.map((x) => x * dec), 10 * dec]) {
-    const e = Math.abs(Math.log(v / m));
-    if (e < err) {
-      err = e;
-      best = m;
-    }
-  }
-  return Number(best.toPrecision(3));
-}
-
 /**
  * A part with its R, L and C rounded to an E series. A coil's DCR follows its new inductance (#1301
  * item 7: a 7.22 mH coil snapped to 6.8 mH kept its 1.47 Ω): the same wire, as `estimatedDcr`
@@ -281,10 +261,8 @@ export function roundPartE(p: Part, series: "E12" | "E24"): Part {
 /** A network with its parts rounded to an E series (roundPartE). */
 export const roundNetwork = (parts: readonly Part[], series: "E12" | "E24"): Part[] => parts.map((p) => roundPartE(p, series));
 
-/** A Zobel: a resistor and a capacitor in series, across the way. */
-export const isZobel = (p: Part) => p.pos === "shunt" && p.kind === "RC";
-/** A baffle step part (bscPart): a coil with a resistor across it, in line, with no capacitor. */
-export const isBsc = (p: Part) => p.pos === "series" && p.kind === "RLCp" && !(p.C! > 0.001);
+/** A part's name, on its way card and on the schematic. */
+export const PART_NAME: Record<Part["kind"], string> = { R: "Resistor", L: "Coil", C: "Capacitor", RC: "Zobel", RCp: "Shelf", RLC: "Trap", RLCp: "Notch" };
 
 /** Parts' reference names as on a parts list: L1, C1, R1… (a Zobel or trap takes one number for its group). */
 export function partRefs(parts: readonly Part[]): string[] {
@@ -322,28 +300,6 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /* ---- Level as real parts: L-pad, Zobel, baffle step ---- */
 
-/** An L-pad's loss (dB, ≤ 0) into a resistive load z: Rs in line, then Rp across the driver. */
-export function lPadDb(rs: number, rp: number, z: number): number {
-  const zl = rp > 0 ? (rp * z) / (rp + z) : z;
-  return 20 * Math.log10(zl / (rs + zl));
-}
-
-/**
- * Where a way's L-pad starts (its in-line R), or −1: the last in-line R followed by an R across,
- * with no filter coil or capacitor after it (Zobels, notches, traps or shelves after it still let
- * it count: projects saved before #1047 put added parts after the pad).
- */
-export function padAt(network: readonly Part[]): number {
-  const filter = (p: Part) => (p.kind === "L" || p.kind === "C") && !p.off;
-  for (let k = network.length - 2; k >= 0; k--) {
-    const p = network[k]!;
-    const rp = network[k + 1]!;
-    if (filter(p) || filter(rp)) return -1;
-    if (!p.off && !rp.off && p.pos === "series" && p.kind === "R" && rp.pos === "shunt" && rp.kind === "R") return k;
-  }
-  return -1;
-}
-
 /**
  * `network` with `part` added where a builder would put it: a Zobel (R + C across) last, next to the
  * driver; anything else before the L-pad and the Zobels, so the pad stays the last thing before the
@@ -364,33 +320,8 @@ export function withPart(network: readonly Part[], part: Part): Part[] {
 /** The level an existing L-pad gives (dB, ≤ 0; 0 without one), into z. */
 export function padLevel(network: readonly Part[], z: number): number {
   const k = padAt(network);
-  return k < 0 ? 0 : lPadDb(network[k]!.R ?? 0, network[k + 1]!.R ?? 0, z);
-}
-
-/** Below this cut (dB) no L-pad is built: the level stays a trim. */
-export const PAD_FROM_DB = -0.5;
-
-/**
- * A way's network and trim for a total level (dB): a cut becomes an L-pad of E24 resistors before
- * the driver (and its Zobels), sized for the way's impedance z in its passband; what the rounding
- * leaves, or a boost (a resistor can't add level), stays as the way's trim.
- */
-export function withLevel(network: readonly Part[], levelDb: number, z: number): { network: Part[]; level_db: number } {
-  const k = padAt(network);
-  // Without a pad, a new one goes before the trailing Zobels (next to the driver, as `withPart`).
-  let cut = network.length;
-  if (k < 0) while (cut > 0 && network[cut - 1]!.pos === "shunt" && network[cut - 1]!.kind === "RC" && !network[cut - 1]!.off) cut--;
-  const head = k < 0 ? network.slice(0, cut) : network.slice(0, k);
-  const zobels = k < 0 ? network.slice(cut) : network.slice(k + 2);
-  if (!(levelDb <= PAD_FROM_DB) || !(z > 0)) return { network: [...head, ...zobels], level_db: Math.round(levelDb * 10) / 10 };
-  const a = 10 ** (levelDb / 20);
-  const rs = roundE(z * (1 - a), "E24");
-  const rp = roundE((z * a) / (1 - a), "E24");
-  const got = lPadDb(rs, rp, z);
-  return {
-    network: [...head, { pos: "series", kind: "R", R: rs }, { pos: "shunt", kind: "R", R: rp }, ...zobels],
-    level_db: Math.round((levelDb - got) * 10) / 10,
-  };
+  // A way whose impedance isn't known (no driver data yet): its pad can't be read, and counts as none (#1237: it read −∞).
+  return k < 0 || !(z > 0) ? 0 : lPadDb(network[k]!.R ?? 0, network[k + 1]!.R ?? 0, z);
 }
 
 /**
@@ -398,20 +329,14 @@ export function withLevel(network: readonly Part[], levelDb: number, z: number):
  * Level field shows it) carried onto the new network, unless that is within 0.5 dB of what the new
  * network gives by itself (a band-pass's own gain fix, or nothing set): then the new network as it is.
  */
-export function keptLevel(prev: { network: readonly Part[]; level_db: number }, next: readonly Part[], z: number): { network: Part[]; level_db: number } {
+export function keptLevel(prev: { network: readonly Part[]; level_db: number }, next: readonly Part[], z: number, series?: Series): { network: Part[]; level_db: number } {
   // A way with no parts and no trim has no level set: it takes the new network as it is (#1571: a
   // band-pass's own gain fix was taken off on a speaker's first Apply).
   if (prev.network.length === 0 && prev.level_db === 0) return { network: next.slice(), level_db: 0 };
   const was = padLevel(prev.network, z) + prev.level_db;
   const own = padLevel(next, z);
   if (Math.abs(was - own) < 0.5) return { network: next.slice(), level_db: 0 };
-  return withLevel(next, was, z);
-}
-
-/** A network without its L-pad (the level's two resistors): what a starting point is compared by (#1124). */
-export function withoutPad(network: readonly Part[]): Part[] {
-  const k = padAt(network);
-  return k < 0 ? network.slice() : [...network.slice(0, k), ...network.slice(k + 2)];
+  return withLevel(next, was, z, series);
 }
 
 const sameValue = (a: number | undefined, b: number | undefined) => (a ?? 0) === (b ?? 0) || Math.abs((a ?? 0) - (b ?? 0)) <= 1e-6 * Math.max(Math.abs(a ?? 0), Math.abs(b ?? 0));
@@ -453,10 +378,14 @@ export function bscPart(stepHz: number, stepDb: number, z: number): Part | null 
 
 /**
  * The step (dB) a baffle step part was made for, into z ohms: `hint` when it gives this very part, else
- * the roundest value that does (the part's resistor is an E24 one, so several steps share it).
+ * the roundest value that does (the part's resistor is an E24 one, so several steps share it). `series`: the one
+ * the project's values snap to.
  */
-export function bscDbOf(part: Part, z: number, hint: number): number {
-  const same = (db: number) => bscPart(1000, db, z)?.R === part.R;
+export function bscDbOf(part: Part, z: number, hint: number, series?: Series): number {
+  const same = (db: number) => {
+    const made = bscPart(1000, db, z);
+    return !!made && (made.R === part.R || (!!series && snapPart(made, series).R === part.R));
+  };
   if (same(hint)) return hint;
   const exact = Math.min(6, 20 * Math.log10(1 + (part.R ?? 0) / z));
   for (const step of [1, 0.5]) {

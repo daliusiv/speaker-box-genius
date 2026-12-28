@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { designDriver, loadDb, prCandidate, type DriverPage } from "./drivers.ts";
+import { chart } from "./chart.ts";
+import { designDriver, driverContent, loadDb, prCandidate, substitutesSection, type DriverPage } from "./drivers.ts";
 import { boxDeltas, PAGE_SUBSTITUTES, similarInput, substitutesFor } from "./similar.ts";
 import { variantFamilies } from "../packages/db-tools/src/variants.ts";
 
@@ -61,4 +62,19 @@ test("similarInput: published values only (no default Xmax / Pe), DVC coil imped
       assert.equal(wired === "parallel" ? x.coil_ohms! / 2 : x.coil_ohms! * 2, p.rec.nominal_ohms);
     }
   }
+});
+
+test("substitutes: \"at its own rated power\" only where the page's driver has a rating; Lowther's collection link is named so (#1742)", () => {
+  const p = tens.find((x) => x.rec.ts.pe_w && x.designs.length && substitutesFor(x, pages).length)!;
+  const subs = substitutesFor(p, pages);
+  const rows = subs.map((sub) => ({ sub, page: pages.find((x) => x.id === sub.id)!, compare: "#" }));
+  const text = (pe_w: number | undefined) => substitutesSection({ ...p, rec: { ...p.rec, ts: { ...p.rec.ts, pe_w } } }, { rows, hidden: 0 }, 40);
+  assert.match(text(100), /each driver is put in the [^.]* box above[^.]*( \([^)]*\))? at its own rated power, so/);
+  assert.doesNotMatch(text(undefined), /rated power/);
+  assert.match(text(undefined), /Similar parameters, simulated: each driver is put in the .*, so the comparison favours this driver\./);
+  const lowther = db.drivers.filter((e) => e.id.startsWith("lowther/")).flatMap((e) => designDriver(e, prs) ?? []);
+  const credit = (id: string) => /Parameters from the <a [^>]*>([^<]*)<\/a>/.exec(driverContent(lowther.find((x) => x.id === id)!, { all: "#", related: [] }, chart).content)?.[1];
+  const named = lowther.filter((x) => credit(x.id) === "Lowther Concert collection");
+  assert.equal(named.length, 44);
+  assert.ok(lowther.filter((x) => !named.includes(x)).every((x) => credit(x.id) === "Lowther datasheet"));
 });

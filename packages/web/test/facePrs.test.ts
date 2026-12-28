@@ -41,6 +41,15 @@ test("a PR on the sides is left to the side holes", () => {
   assert.equal(faceHolesOf(box("side", 2)).filter((h) => h.kind === "pr").length, 0);
 });
 
+test("#2014: a PR or a port in the top or the bottom isn't drawn on the front or the back", () => {
+  for (const wall of ["top", "bottom"] as const) {
+    const pr = box(undefined, 1, 70);
+    const onWall = { ...pr, designs: pr.designs.map((d) => (d.kind === "pr" ? { ...d, vent: { wall } } : d)) };
+    assert.ok(boxCutSet(onWall).set.panels.find((p) => p.id === wall)?.holes?.some((h) => h.kind === "pr"), `cut in the ${wall}`);
+    assert.deepEqual(faceHolesOf(onWall), []);
+  }
+});
+
 test("a PR is drawn shallow, flange in front of the baffle, basket behind it", () => {
   const p = prShape(230, 18);
   assert.ok(p.frame > 230 && p.depth > 18 && p.depth < 230, JSON.stringify(p));

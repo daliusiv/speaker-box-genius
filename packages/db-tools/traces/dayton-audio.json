@@ -200,7 +200,7 @@
   },
   "ce38m-8": {
    "url": "https://www.daytonaudio.com/images/resources/285-129-dayton-audio-ce38m-8-spec-sheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "page": 1,
    "spl": {
@@ -233,7 +233,7 @@
   },
   "ce38mb-32": {
    "url": "https://www.daytonaudio.com/images/resources/285-131-dayton-audio-ce38mb-32-spec-sheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "page": 1,
    "spl": {
@@ -396,7 +396,7 @@
   },
   "ce4249n-4": {
    "url": "https://www.daytonaudio.com/images/resources/285-159--dayton-audio-ce4249n-4%20-specification-sheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 82,
    "ref": "2.83V/1m",
@@ -522,7 +522,7 @@
   },
   "ce48-4": {
    "url": "https://www.daytonaudio.com/images/resources/285-163--dayton-audio-ce48-4-specification-sheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 79,
    "ref": "2.83V/1m",
@@ -838,7 +838,7 @@
   },
   "ce67pr-4": {
    "url": "https://www.daytonaudio.com/images/resources/285-173--dayton-audio-ce67pr-4-specification-sheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 88,
    "ref": "2.83V/1m",
@@ -5069,7 +5069,7 @@
   },
   "hts545he-4": {
    "url": "https://www.daytonaudio.com/images/resources/295-054-dayton-audio-hts545he-4%20spec-sheet-5vc.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "impedance": {
     "box": [
@@ -5575,7 +5575,7 @@
   },
   "nd25fn-4": {
    "url": "https://www.daytonaudio.com/images/resources/275-053--dayton-audio-ND25FN-4-specifications.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 90,
    "ref": "2.83V/1m",
@@ -5613,7 +5613,7 @@
   },
   "nd25ta-4": {
    "url": "https://www.daytonaudio.com/images/resources/275-057--dayton-audio-nd25ta-4-1-inch-titanium-dome-neodymium-tweeter-4-ohm-specifications.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 91,
    "ref": "2.83V/1m",
@@ -8232,7 +8232,7 @@
   },
   "pss545he-4": {
    "url": "https://www.daytonaudio.com/images/resources/295-052-dayton-audio-pss545he-4%20spec-sheet-5vc.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "impedance": {
     "box": [
@@ -13246,7 +13246,7 @@
   },
   "rss315ho-4": {
    "url": "https://www.daytonaudio.com/images/resources/295-466-dayton-audio-rss315ho-4-specifications-46175.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 90.5,
    "ref": "2.83V/1m",
@@ -14760,7 +14760,7 @@
   },
   "dcs385-4": {
    "url": "https://www.daytonaudio.com/images/resources/295-206-dayton-audio-dcs385-4-specifications-46581.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 91.7,
    "ref": "2.83V/1m",
@@ -14833,7 +14833,7 @@
   },
   "ps95-8": {
    "url": "https://www.daytonaudio.com/images/resources/295-349--dayton-audio-ps95-8-spec-sheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 85.56,
    "ref": "2.83V/1m",
@@ -15264,6 +15264,97 @@
     ],
     "tol": 0.25
    }
+  },
+  "ce53n-4": {
+   "url": "https://www.daytonaudio.com/images/resources/285-171--dayton-audio-ce53n-4-spec-sheet.pdf",
+   "retrieved": "2026-12-21",
+   "dpi": 150,
+   "sensitivity_db": 84,
+   "ref": "2.83V/1m",
+   "impedance": {
+    "box": [
+     694,
+     765,
+     1163,
+     1054
+    ],
+    "x": {
+     "p1": 691,
+     "v1": 5.0856,
+     "p2": 1166,
+     "v2": 20283.6929,
+     "log": true
+    },
+    "y": {
+     "p1": 812.5,
+     "v1": 50.0976,
+     "p2": 1012.5,
+     "v2": 5.0081,
+     "log": true
+    },
+    "rgb": [
+     29,
+     29,
+     255
+    ]
+   },
+   "page": 1,
+   "spl": {
+    "box": [
+     144,
+     1185,
+     1188,
+     1498
+    ],
+    "x": {
+     "p1": 316.5,
+     "v1": 50.0242,
+     "p2": 1190.5,
+     "v2": 19990.3207,
+     "log": true
+    },
+    "y": {
+     "p1": 1208,
+     "v1": 105.0847,
+     "p2": 1475,
+     "v2": 54.9495,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "off": [
+    {
+     "deg": 15,
+     "plane": "hor",
+     "rgb": [
+      255,
+      0,
+      0
+     ]
+    },
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      0,
+      191,
+      127
+     ]
+    },
+    {
+     "deg": 45,
+     "plane": "hor",
+     "rgb": [
+      0,
+      0,
+      255
+     ]
+    }
+   ]
   }
  }
 }

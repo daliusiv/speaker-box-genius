@@ -2,7 +2,7 @@ import { localStore, sessionStore } from "../browserStore.ts";
 import { draftName, removeDraft, tabId } from "../drafts.ts";
 import { knownFiles } from "../fileStore.ts";
 import { canonical, wayCount } from "../speaker.ts";
-import { DESIGN_KINDS, decodeState, encodeState, type AppState } from "../state.ts";
+import { DESIGN_KINDS, decodeState, encodeState, savedOnly, type AppState } from "../state.ts";
 import { safeName, type ExportFormat } from "./types.ts";
 import { PROJECT_EXT, PROJECT_MIME } from "./imports.ts";
 
@@ -156,7 +156,7 @@ export const openSavedState = (x: Saved): AppState | null => decodeState(x.hash)
 export function projectJson(state: AppState, date = new Date(), files: Record<string, string> = knownFiles(fileIds(state))): string {
   const c = canonical(state);
   const own = Object.fromEntries(Object.entries(files).filter(([id]) => c.speaker.files?.[id]));
-  return JSON.stringify({ app: "speaker-box-genius", saved: date.toISOString(), state: c, ...(Object.keys(own).length ? { files: own } : {}) }, null, 2);
+  return JSON.stringify({ app: "speaker-box-genius", saved: date.toISOString(), state: c, ...(Object.keys(own).length ? { files: own } : {}) }, savedOnly, 2);
 }
 
 /** The ids of a project's files. */

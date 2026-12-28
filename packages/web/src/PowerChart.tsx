@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { programEquilibrium, sineEquilibrium } from "@sbg/engine";
-import { LogChart, type Series } from "./LogChart.tsx";
+import { LogChart, type Limit, type Series } from "./LogChart.tsx";
 import { GUIDE, LIMIT } from "./palette.ts";
 import type { Design } from "./sim.ts";
 import { MenuSelect, Segmented } from "./ui/index.ts";
@@ -63,7 +63,7 @@ export function PowerChart(p: {
   }, [view, p.designs, p.heatBand]);
 
   let series: Series[] = [];
-  let limits: { value: number; label: string; color: string }[] = [];
+  let limits: Limit[] = [];
   let unit = "%";
   let title = "";
   let detail = "";
@@ -84,7 +84,7 @@ export function PowerChart(p: {
         notes: Array.from(pw.efficiency, (e, i) => `${fmtW(pw.inW[i]!)} in → ${fmtW(pw.acousticW[i]!)} sound (${minus((10 * Math.log10(e)).toFixed(1))} dB)`),
       };
     });
-    if (p.eta0 !== null && p.eta0 > 0) limits = [{ value: p.eta0 * 100, label: `η0 ${fmtPct(p.eta0 * 100)} (reference)`, color: GUIDE }];
+    if (p.eta0 !== null && p.eta0 > 0) limits = [{ value: p.eta0 * 100, label: `η0 ${fmtPct(p.eta0 * 100)} (reference)`, color: GUIDE, labelClear: true }];
     digits = 2;
   } else if (view === "split") {
     title = `Where the power goes: ${chosen?.label ?? ""}`;

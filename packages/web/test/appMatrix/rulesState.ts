@@ -11,6 +11,7 @@ import { unpackCurve } from "../../src/curveCodec.ts";
 import { projectJson, readProjectFile } from "../../src/formats/project.ts";
 import { fitCabinet } from "../../src/sections.ts";
 import { asBuilt, runDesigns, solveDriver, volumeFor, type Design } from "../../src/sim.ts";
+import { framesBack } from "../frames.ts";
 import { shareLink, stateFromLink } from "../../../headless/src/run.ts";
 import { reshape } from "../../src/cabinetLimits.ts";
 import { WAY_KEYS, canonical, speakerDesign, isHighPassPart, isLowPassPart, removeWay, setWayDesign, viewOf, wayCount } from "../../src/speaker.ts";
@@ -87,7 +88,8 @@ export async function roundTrip(s0: AppState): Promise<StateBroken> {
         break;
       }
       // A link carries a database curve by its name; the app fetches it on open (fillCurves).
-      const opened = cabinetStep(fetched(read));
+      // The drivers' frame sizes aren't saved: the app reads them again too (#1975).
+      const opened = cabinetStep(framesBack(cabinetStep(fetched(read)), s0));
       const d = differs(opened, s);
       if (d) {
         out.push(["round-trip", `${name}: save and open #${n}: ${d}`]);
@@ -253,7 +255,7 @@ async function headlessShown(s: AppState): Promise<StateBroken> {
   // The MCP server's link path: the share link it writes, read back, simulated (simulateState runs these boxes).
   const back = await stateFromLink(await shareLink(s));
   if (!back) return [["headless", "the MCP server can't read its own share link"]];
-  const bv = viewOf(canonical(fetched(back)), 0);
+  const bv = viewOf(canonical(framesBack(fetched(back), s)), 0);
   compare(
     "from its share link",
     runDesigns(bv, solveDriver(bv)).filter((d) => !d.compare),

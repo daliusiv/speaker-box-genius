@@ -4,7 +4,7 @@
  "drivers": {
   "10cx300-fe": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-10CX300Fe.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96.5,
    "ref": "1W/1m",
@@ -439,7 +439,7 @@
   },
   "12ga50": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-full-range-12GA50.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 102,
    "ref": "1W/1m",
@@ -1693,7 +1693,7 @@
   },
   "6nmfw": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-6NMFW.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 87,
    "ref": "1W/1m",
@@ -2520,7 +2520,7 @@
   },
   "6cx200nd-n": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-coaxial-6CX200NdN.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 92,
    "ref": "1W/1m",
@@ -2850,7 +2850,7 @@
   },
   "8nmfw": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-8NMFW.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 90,
    "ref": "1W/1m",
@@ -3215,7 +3215,7 @@
   },
   "18lx60v2-s": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LX60V2S8.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -3448,7 +3448,7 @@
   },
   "10mcb700": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-10MCB700.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -3615,7 +3615,7 @@
   },
   "12lex1000fe": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12LEX1000Fe.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 95,
    "ref": "1W/1m",
@@ -3980,7 +3980,7 @@
   },
   "12wr400": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12WR400.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -4015,7 +4015,7 @@
   },
   "12wrs400": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-12WRS400.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -4380,7 +4380,7 @@
   },
   "15lex1600nd": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15LEX1600Nd.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -4481,7 +4481,7 @@
   },
   "15mc500": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency--15MC500.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -4516,7 +4516,7 @@
   },
   "15mcb700": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15MCB700.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 99,
    "ref": "1W/1m",
@@ -4617,7 +4617,7 @@
   },
   "15qlex1600fe": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-15QLEX1600Fe.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -4784,7 +4784,7 @@
   },
   "18lex1600fe": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1600Fe.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -4819,7 +4819,7 @@
   },
   "18lex1600nd": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-18LEX1600Nd.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -5118,7 +5118,7 @@
   },
   "21lex1600nd": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-low-mid-frequency-21LEX1600Nd.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -5219,7 +5219,7 @@
   },
   "3fr30v2": {
    "url": "https://www.beyma.com/speakers/Fichas_Tecnicas/beyma-speakers-data-sheet-full-range-3FR30V2.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 90.5,
    "ref": "1W/1m",

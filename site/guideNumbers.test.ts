@@ -702,8 +702,8 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   assert.equal(ported.safe_w, 37);
   assert.equal(sealed.vb_l, 23.6);
   assert.equal(ranked.findIndex((r) => r.driverId === "18-sound/18ntlw5000-8ohm" && r.box === "vented") + 1, 13);
-  assert.equal(ranked.indexOf(sealed) + 1, 8);
-  assert.equal(ranked.indexOf(ported) + 1, 692);
+  assert.equal(ranked.indexOf(sealed) + 1, 6);
+  assert.equal(ranked.indexOf(ported) + 1, 736);
   assert.equal(sealed.subsonic, undefined);
   // Re-sorted: Deepest and Loudest on the same results; Smallest sizes the boxes again.
   const deep = rankResults(res, { ...goal, priority: "deep" })[0]!;
@@ -719,7 +719,7 @@ test("design assistant guide: the home-subwoofer defaults still put the example'
   assert.ok(small.notes.some((n) => n.includes("won't all fit")));
   // The counts the guide gives for these defaults.
   const grade = (g: string) => ranked.filter((r) => (g === "over" ? r.over.length > 0 : g === "deep" ? !r.over.length && !!r.deep : !r.over.length && !r.deep)).length;
-  assert.deepEqual([cands.length, ranked.length, grade("ok"), grade("deep"), grade("over")], [1017, 1934, 558, 82, 1294]);
+  assert.deepEqual([cands.length, ranked.length, grade("ok"), grade("deep"), grade("over")], [1068, 2029, 594, 86, 1349]);
   // Opening it with ported too, plus the sealed box, gives the example's designs.
   const opened = openResults(DEFAULT_STATE, loaded(top.driverId) as never, [top, ported, sealed], goal);
   const ex = EXAMPLES["assistant-example"]!();
@@ -1081,4 +1081,79 @@ test("open baffle guide: what the text says about the board, the EQ, the drivers
     assert.ok(v("ob-frames", n, "rise") > v("ob-frames", 1, "rise"), `frame ${n}: a taller peak`);
   }
   near(v("ob-frames", 2, "risef") / v("ob-frames", 2, "obq"), 1, 0.1, "U-frame's peak is its duct resonance");
+});
+
+test("battery speaker guide: the pack's volts, the radiators, the mass, the boost and the claims about them", async () => {
+  const { BATTERY, cleanVolts } = await import("./examples.ts");
+  const { figure } = await import("./figures.ts");
+  const { fillLive } = await import("./liveNumbers.ts");
+  const { loadDatabase } = await import("../packages/db-tools/src/load.ts");
+  const r = (name: string) => run(name)[0]!.result;
+  type R = ReturnType<typeof r>;
+  const peak = (x: R, y: ArrayLike<number>, lo = 10, hi = 200) => Math.max(...Array.from(y).filter((_, i) => x.freq[i]! >= lo && x.freq[i]! <= hi));
+  const max = (x: R, f: number) => at(x.freq, x.maxSpl, f);
+  // The chip: 25 W into 4 Ω at 14.4 V and 10 % THD, ÷ 1.25 unclipped (TI SLOS708G); the 21 V row agrees.
+  near(Math.sqrt((25 / 1.25) * 4), 8.94, 0.01, "clean volts at 14.4 V"); near(8.94 / 14.4, BATTERY.cleanPerVolt, 0.002, "per volt of supply");
+  near(Math.sqrt((50 / 1.25) * 4) / 21, 0.6, 0.005, "the 50 W row");
+  for (const [pack, volts, watts] of [[8.4, 5.2, 6.8], [6.4, 4.0, 4.0], [12.6, 7.8, 15.2]] as const) {
+    assert.equal(cleanVolts(pack), volts); near(volts ** 2 / 4, watts, 0.05, `${pack} V into 4 Ω`);
+  }
+  const v = figure("battery-volts").values as Record<string, number>;
+  assert.ok(v.cone! > v.full! && v.cone! < v.full! * 1.03, "a full pack just uses up the cone");
+  assert.ok(v.coil! < v.three! && v.coil! > v.threeEmpty!, "three full cells pass the coil's rating");
+  // More cells: louder up top, the same where the cone is the limit.
+  const [empty, full, three] = [r("battery-empty"), r("battery-full"), r("battery-3s")];
+  for (const f of [40, 50, 60]) { near(max(empty, f), max(full, f), 0.3, `near empty at ${f} Hz`); near(max(three, f), max(full, f), 0.3, `three cells at ${f} Hz`); }
+  assert.ok(max(three, 100) - max(full, 100) < 0.5 && max(three, 200) - max(full, 200) > 2, "the third cell adds little at 100 Hz");
+  assert.ok(max(three, 120) > max(full, 120) + 1 && max(full, 120) > max(empty, 120) + 2, "spread out from 120 Hz");
+  assert.ok(max(three, 70) - max(full, 70) > 2, "the hump at the tuning");
+  // The four 1 L boxes, tuned within half a hertz.
+  const [sealed, one65, two65, nd90] = take(run("battery-example").map((d) => d.result), 4);
+  const fbs = [one65, two65, nd90].map((x) => x.summary.fb!);
+  assert.ok(Math.max(...fbs) - Math.min(...fbs) <= 0.5, "same tuning");
+  assert.ok(sealed.summary.f3! > one65.summary.f3! && one65.summary.f3! > two65.summary.f3! && two65.summary.f3! > nd90.summary.f3!, "F3 steps down");
+  assert.ok(peak(one65, one65.prExcursionMm!) < 5, "the 1.4× radiator keeps within its travel");
+  assert.ok(peak(sealed, sealed.excursionMm) > 3.5 && peak(nd90, nd90.excursionMm) <= 3.5, "sealed over Xmax, the ND90-PR box within");
+  assert.ok(Math.min(...Array.from(nd90.excursionMm).filter((_, i) => nd90.freq[i]! > 60 && nd90.freq[i]! < 80)) < 2, "under 2 mm at the dip");
+  const lost = one65.summary.f3! - nd90.summary.f3!;
+  assert.ok(one65.summary.f3! - r("battery-pr-qms").summary.f3! > lost / 2, "more than half of the lost F3 is its Qms");
+  // The parts, as the text quotes them.
+  const db = loadDatabase();
+  const pr = (m: string) => db.passiveRadiators.find((p) => p.data.model === m)!.data;
+  const [p65, p90] = [pr("ND65-PR"), pr("ND90-PR")];
+  assert.deepEqual([p65.params.qms, p90.params.qms, p65.params.xmax_mm, p90.params.xmax_mm, p90.params.mms_g], [2.69, 6.15, 5, 9, 8.1]);
+  const vd = (15.6 * 3.5) / 10;
+  near(vd, 5.5, 0.05, "the driver's displacement");
+  for (const [p, n, cm3, times] of [[p65, 1, 7.8, 1.4], [p65, 2, 15.6, 2.9], [p90, 1, 28.1, 5.1]] as const) {
+    const x = (n * p.params.sd_cm2! * p.params.xmax_mm!) / 10;
+    near(x, cm3, 0.05, `${n} × ${p.model}`); near(x / vd, times, 0.06, `${n} × ${p.model} against the driver`);
+  }
+  assert.deepEqual([Math.round(p90.physical!.frame_od_mm!), Math.round(p90.physical!.depth_mm!)], [103, 61]);
+  assert.equal(Math.round(p90.physical!.depth_mm! + db.drivers.find((d) => d.data.model === "ND65-4")!.data.physical!.depth_mm!), 109);
+  // Lying flat with both disks: the static sag.
+  const g = p90.params.mms_g! + 2 * BATTERY.disk_g;
+  near((g / 1000) * 9.81 * p90.params.cms_mm_per_n!, 0.24, 0.005, "sag"); near((2 * BATTERY.disk_g) / p90.params.mms_g!, 1.8, 0.01, "two disks against the cone");
+  // Box sizes at one tuning: the second litre moves nothing but the cone.
+  const [half, litre, two] = take(run("battery-size").map((d) => d.result), 3);
+  for (const [x, vb] of [[half, 0.5], [litre, 1], [two, 2]] as const) near(x.summary.fb!, 69.4, 0.15, `${vb} L tuning`);
+  assert.ok(half.summary.f3! - litre.summary.f3! > 10 && Math.abs(two.summary.f3! - litre.summary.f3!) < 0.5, "1 L is enough");
+  assert.ok(peak(two, two.excursionMm) > 3.5 && peak(litre, litre.excursionMm) <= 3.5, "2 L lets the cone past Xmax");
+  // Mass: lower tuning every time, F3 no better after 4 g and far worse with both disks; filters at 0.85 × the tuning or so.
+  const m = [0, 4, 7, 15].map((x) => r(`battery-mass-${x}`));
+  const [m0, m4, m7, m15] = take(m, 4);
+  assert.ok(m0.summary.fb! > m4.summary.fb! && m4.summary.fb! > m7.summary.fb! && m7.summary.fb! > m15.summary.fb!, "tuning falls");
+  assert.ok(Math.abs(m7.summary.f3! - m4.summary.f3!) < 1 && m15.summary.f3! > m4.summary.f3! + 15, "F3 stalls, then climbs");
+  assert.ok(max(m7, 60) > max(m4, 60) + 5 && max(m4, 80) > max(m7, 80) + 1 && max(m4, 80) > max(m15, 80) + 3, "gains at 60 Hz, pays at 80 Hz");
+  for (const [x, hp] of [[m0, 73], [m4, 60], [m7, 53], [m15, 44]] as const) near(hp / x.summary.fb!, 0.86, 0.015, "filter against tuning");
+  // Boost: over at full volume, within when turned down 6 dB; no filter: far over Xmax.
+  assert.ok(peak(r("battery-eq"), r("battery-eq").excursionMm) > 3.5 && peak(r("battery-eq-down"), r("battery-eq-down").excursionMm) < 3.5);
+  assert.ok(peak(r("battery-nofilter"), r("battery-nofilter").excursionMm) > 1.6 * 3.5, "no filter");
+  near(v.full60!, v.empty60!, 1e-6, "at 60 Hz the cone is the limit on either pack"); assert.ok(v.empty80! < 0 && v.full80! >= -1e-6);
+  // The room is what the simulation has left: the cone at Xmax with that much more drive at 60 Hz.
+  const x60 = at(full.freq, full.excursionMm, 60);
+  assert.ok(v.full60! >= 0 && v.full60! < 0.5, "next to none at full volume");
+  near(x60 * 10 ** (v.full60! / 20), 3.5, 0.03, "cone at 60 Hz with the room used"); near((x60 / 2) * 10 ** (v.full60h! / 20), 3.5, 0.05, "and 6 dB down");
+  // A drive in volts: vout is the drive after the filters and EQ (the watts field's own value isn't used).
+  const eq = Number(fillLive("{{num:battery-eq/1/vout@75:2}}")), plain = Number(fillLive("{{num:battery-full/1/vout@75:2}}"));
+  near(20 * Math.log10(eq / plain), 6, 0.02, "+6 dB at 75 Hz"); assert.ok(plain < 5.2 && plain > 4.5, "just under the drive: the high-pass");
 });

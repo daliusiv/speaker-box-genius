@@ -4,10 +4,11 @@
  * in a worker) times its way's on-axis response, summed in every direction of the CTA-2034 grid
  * (horizontal and vertical, every 10°), and the spinorama from those.
  */
-import { besselJ1, cabinetDirection, fillOffAxis, interpLog, minimumPhase, neighbours, polarGrid, polarKey, spinorama, sumWaysToward, type Complex, type Curve, type Dir3, type Spinorama } from "@sbg/engine";
+import { besselJ1, cabinetDirection, fillOffAxis, interpLog, minimumPhase, neighbours, polarGrid, polarKey, spinorama, sumWaysToward, type Complex, type Curve, type Dir3, type Listening, type Spinorama, type WayInput } from "@sbg/engine";
 import { canonical, type OffAxisSource } from "./speaker.ts";
+import { buildKind, obPlaces } from "./buildKind.ts";
 import { systemCabinet } from "./sim.ts";
-import type { SpeakerResult } from "./speakerSim.ts";
+import type { SpeakerResult, WayResult } from "./speakerSim.ts";
 import type { AppState } from "./state.ts";
 
 /** The 70 directions of the CTA-2034 grid. */
@@ -29,27 +30,88 @@ export interface FieldJob {
   srcs: { x: number; y: number; a: number }[];
   freqs: number[];
   dirs: Dir3[];
+  /**
+   * An open baffle: the highest way's place on its board (cm from the left and top), as `srcs` aren't where the System
+   * chart has them. The listening point isn't kept here: a job outlives a change of it.
+   */
+  board?: { x_cm: number; y_cm: number };
+}
+
+/**
+ * A way's cone area (cm²), as simulated. A driver the project has no T/S for counts there as 50 cm² (an
+ * imported crossover brings files only): as a tweeter that's a 3-inch dome, so a 1-inch one stands in.
+ */
+export const coneOf = (w: WayResult): number => ((w.role === "tweeter" || w.role === "supertweeter") && w.sd_cm2 === 50 ? 7 : w.sd_cm2);
+const radiusOf = (w: WayResult): number => Math.sqrt(coneOf(w) / Math.PI) / 100;
+
+/**
+ * The least depth (cm) an open baffle's board is worked out at, the shallowest the diffraction is checked at. Its edge
+ * nodes sit a sixth of the depth apart, so a real 18 mm board takes minutes.
+ */
+const BOARD_DEPTH_CM = 15;
+
+/**
+ * An open baffle (#1978): the drivers sit where Build has them on its board, not on another box's front. The board
+ * is a closed one here: its back wave isn't in these charts yet (#599).
+ */
+function boardJob(s: AppState, r: SpeakerResult): Pick<FieldJob, "cab" | "srcs" | "board"> | null {
+  const k = buildKind(s);
+  if (k.kind !== "ob") return null;
+  const { ob } = k;
+  const at = obPlaces(s, ob);
+  const srcs = r.inputs.flatMap(({ input, way }) => {
+    const p = r.ways[way]!.placement;
+    const a = radiusOf(r.ways[way]!);
+    return input.drivers.map((d) => ({ x: (at[way]!.x + d.x_cm - p.x_cm) / 100, y: (ob.h_cm - (at[way]!.y + d.y_cm - p.y_cm)) / 100, a }));
+  });
+  const top = at[r.ways.length - 1]!;
+  const board = { x_cm: top.x, y_cm: top.y };
+  return { board, cab: { w: ob.w_cm / 100, h: ob.h_cm / 100, d: Math.max(BOARD_DEPTH_CM, ob.frame === "flat" ? ob.t_cm : ob.depth_cm) / 100 }, srcs };
 }
 
 /** The job for a speaker: its cabinet and every summed driver (cm → m, y from the bottom), 20 Hz–20 kHz. */
 export function fieldJob(s: AppState, r: SpeakerResult): FieldJob | null {
   if (!r.inputs.length) return null;
+  const freqs = r.f.filter((f) => f >= 20 && f <= 20000);
+  const board = boardJob(s, r);
+  if (board) return { ...board, freqs, dirs: DIRS };
   const W = r.baffle.width_cm;
   const H = r.baffle.height_cm;
   const srcs = r.inputs.flatMap(({ input, way }) => {
-    const a = Math.sqrt(r.ways[way]!.sd_cm2 / Math.PI) / 100;
+    const a = radiusOf(r.ways[way]!);
     return input.drivers.map((d) => ({ x: d.x_cm / 100, y: (H - d.y_cm) / 100, a }));
   });
-  return { cab: { w: W / 100, h: H / 100, d: cabinetDepthCm(s) / 100 }, srcs, freqs: r.f.filter((f) => f >= 20 && f <= 20000), dirs: DIRS };
+  return { cab: { w: W / 100, h: H / 100, d: cabinetDepthCm(s) / 100 }, srcs, freqs, dirs: DIRS };
 }
 
-export const jobKey = (j: FieldJob) => JSON.stringify([j.cab, j.srcs, j.freqs.length, j.freqs[0], j.freqs[j.freqs.length - 1]]);
+export const jobKey = (j: FieldJob) => JSON.stringify([j.cab, j.srcs, j.freqs.length, j.freqs[0], j.freqs[j.freqs.length - 1], ...(j.board ? [j.board] : [])]);
 
 export interface DirectivityResult {
   f: number[];
   /** SPL (dB, 2.83 V, scaled to 1 m) per direction, keyed by polarKey ("hor 30", "ver -20"). */
   curves: Record<string, Float64Array>;
   spin: Spinorama;
+}
+
+/** The listening point on the open baffle's board: as far from the highest way, the one it starts on, as in the System chart. */
+function boardListening(r: SpeakerResult, board: { x_cm: number; y_cm: number }): Listening {
+  const was = r.ways[r.ways.length - 1]!.placement;
+  return { ...r.listening, x_cm: r.listening.x_cm + board.x_cm - was.x_cm, y_cm: r.listening.y_cm + board.y_cm - was.y_cm };
+}
+
+/**
+ * Each driver as a way of its own, where an open baffle's board has it. At 0° it arrives as in the System chart, so
+ * the sum there is that chart's; off axis its path changes by the board's distances (`includesTiming`'s rule).
+ */
+function onBoard(ways: readonly WayInput[], job: FieldJob, f: readonly number[], l: Listening): WayInput[] {
+  let q = 0;
+  return ways.flatMap((w) =>
+    w.drivers.map((d) => {
+      const at = job.srcs[q++]!;
+      const h = sumWaysToward(f, [{ ...w, muted: false, drivers: [d] }], l, [0, 0, 1]).sum;
+      return { h, muted: w.muted, includesTiming: true, drivers: [{ x_cm: at.x * 100, y_cm: (job.cab.h - at.y) * 100, offset_mm: d.offset_mm }] };
+    }),
+  );
 }
 
 /**
@@ -74,16 +136,19 @@ export function directivityFrom(r: SpeakerResult, job: FieldJob, given: Complex[
       if (!oa) return;
       const w = r.ways[way]!;
       const fx = w.spliceHz ?? (xo[way]!.source.kind === "sim" ? null : 300);
-      const rel = offAxisFromFiles(f, oa, files.file, Math.sqrt(w.sd_cm2 / Math.PI) / 100);
+      const rel = offAxisFromFiles(f, oa, files.file, radiusOf(w));
       if (!rel) return;
-      for (const src of perDriver[j]!) fields[src] = blendFiles(f, fields[src]!, rel, oa.kind === "polar" && oa.measuredOn === "speaker", Math.sqrt(w.sd_cm2 / Math.PI) / 100, fx ?? 300);
+      for (const src of perDriver[j]!) fields[src] = blendFiles(f, fields[src]!, rel, oa.kind === "polar" && oa.measuredOn === "speaker", radiusOf(w), fx ?? 300);
     });
   }
   const curves: Record<string, Float64Array> = {};
   const raw: Record<string, number[]> = {};
+  const placed = job.board ? onBoard(ways, job, f, r.listening) : ways;
+  const listening = job.board ? boardListening(r, job.board) : r.listening;
+  const legs = job.board ? perDriver.flat().map((s) => [s]) : perDriver;
   DIR_GRID.forEach((g, di) => {
-    const directivity = perDriver.map((idx) => idx.map((s) => fields[s]![di]!));
-    const sum = sumWaysToward(f, ways, r.listening, job.dirs[di]!, directivity).sum;
+    const directivity = legs.map((idx) => idx.map((s) => fields[s]![di]!));
+    const sum = sumWaysToward(f, placed, listening, job.dirs[di]!, directivity).sum;
     const db = sum.map((z) => 20 * Math.log10(Math.hypot(z.re, z.im) + 1e-12));
     raw[polarKey(g.plane, g.deg)] = db;
     curves[polarKey(g.plane, g.deg)] = Float64Array.from(db);
@@ -155,6 +220,25 @@ function offAxisFromFiles(f: number[], oa: OffAxisSource, file: (id: string) => 
     }
   }
   return out;
+}
+
+/**
+ * A way's spread from its files alone, as a factor on its on-axis response per direction and frequency
+ * (`f`): what the crossover tuner sums with. Null without an on-axis reference.
+ */
+export function spreadFromFiles(f: number[], oa: OffAxisSource, file: (id: string) => Curve | null, a: number, dirs: readonly { plane: "hor" | "ver"; deg: number }[]): Complex[][] | null {
+  const rel = offAxisFromFiles(f, oa, file, a);
+  if (!rel) return null;
+  return dirs.map((g) => {
+    // Between two of the grid's 10° steps: halfway between them.
+    const a = rel.get(polarKey(g.plane, Math.floor(g.deg / 10) * 10))!;
+    const b = rel.get(polarKey(g.plane, Math.ceil(g.deg / 10) * 10))!;
+    return f.map((_, k) => {
+      const m = 10 ** ((a.db[k]! + b.db[k]!) / 40);
+      const ph = (a.ph[k]! + b.ph[k]!) / 2;
+      return { re: m * Math.cos(ph), im: m * Math.sin(ph) };
+    });
+  });
 }
 
 /** Phase steps of more than half a turn taken out (radians). */

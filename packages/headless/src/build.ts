@@ -58,7 +58,7 @@ export function withLoadedDriver(s: AppState, d: LoadedDriver): AppState {
     fdd: undefined,
     xmax_mm: d.xmax_mm ?? 0,
     pe_w: d.pe_w ?? 0,
-    volume: { ...s.volume, ...(disp !== undefined ? { driverDisp_l: disp } : {}), driverCutout_mm: d.cutout_mm ?? 0, driverDepth_mm: d.depth_mm ?? 0 },
+    volume: { ...s.volume, ...(disp !== undefined ? { driverDisp_l: disp } : {}), driverCutout_mm: d.cutout_mm ?? 0, driverDepth_mm: d.depth_mm ?? 0, driverFrame_mm: d.frame_mm },
     dvc: d.dvcWiring ? { on: true, entered: d.dvcWiring, wired: d.dvcWiring } : { ...s.dvc, on: false },
   };
 }

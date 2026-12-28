@@ -18,10 +18,11 @@ import {
   winisdBb4Alignment,
   winisdC4Alignment,
   winisdQb3Alignment,
+  type SimulationResult,
 } from "@sbg/engine";
 import { actingFactor, runDesigns, enclosureOptsOf, airLimitOf, airOf, endCorrectionOf, alignmentDriver, driverInputOf, enclosureOf, limitsOf, lossesFor, portLimitOf, portOf, portRoom_cm, prGroupsOf, ratedPowerOf, simOptionsOf, solveDriver } from "./sim.ts";
 import { newDesign, type AppState, type BandpassDesign, type DesignState, type PrDesign, type VentedDesign } from "./state.ts";
-import { sizeBandpass } from "./bandpassSize.ts";
+import { sizeBandpass, sizedBefore, type BandpassSearch } from "./bandpassSize.ts";
 import { choosePortCount, minPortLength, portCandidates, portFieldsOf, portSpeedFor, type AssistantPort } from "./ports.ts";
 import { stuffFactor } from "./stuffing.ts";
 
@@ -66,6 +67,8 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
  * 1.5″ full-range driver's sealed box can be 0.04 L, and a 0 L box has no simulation (#1799, #1809).
  */
 export const roundVb_l = (vb_l: number) => (vb_l > 0 && vb_l < 0.1 ? Number(vb_l.toPrecision(2)) : r1(vb_l));
+/** A box's volume in a sentence, always to 0.1 L ("12.0 L"), but a very small one keeps its real size ("0.04 L", not "0.0 L"; #1849). */
+export const litresText = (v: number) => (v > 0 && v < 0.1 ? `${roundVb_l(v)} L` : `${v.toFixed(1)} L`);
 
 /** Whether these presets follow WinISD's wizard (the default) or the textbook equations. */
 const asWinisd = (a: AlignmentDriver) => a.style !== "textbook";
@@ -257,9 +260,10 @@ export function sizeAllWith(s: AppState, t: SizeTargets, opts: { bandpass?: bool
  * chambers): the lowest band (−3 dB from its own peak) that reaches up to 80 Hz with under
  * 3 dB of ripple, with ports that fit and, where they can, stay under the chuffing line at
  * the current drive (see sizeBandpass). 4th and 6th order (parallel or series) with ports; a
- * reason instead for chambers opened by passive radiators.
+ * reason instead for chambers opened by passive radiators. `otherDriver`: the box is from before the
+ * driver changed (sizedWith.ts), so a 6th order one is sized again even where it could be this one's (#1991).
  */
-export function sizeBandpassDesign(s: AppState, d: BandpassDesign): { design: BandpassDesign; text: string } | string {
+export function sizeBandpassDesign(s: AppState, d: BandpassDesign, otherDriver = false): { design: BandpassDesign; text: string } | string {
   if (d.frontOpening !== "port" || (d.order !== "4" && d.rearOpening !== "port")) return "a chamber opens through passive radiators: size it with ports, then swap them in";
   const solved = solveDriver(s);
   const align = alignmentDriver(solved, s);
@@ -270,24 +274,22 @@ export function sizeBandpassDesign(s: AppState, d: BandpassDesign): { design: Ba
   // The simulation's port speeds are peak; the chuffing line is in the displayed convention.
   const vLimit = portLimitOf(s) * (s.settings.velocity === "rms" ? Math.SQRT2 : 1);
   const losses = lossesFor(s, d);
-  const found = sizeBandpass(
-    d,
-    align,
-    airOf(s),
-    {
-      orders: [d.order],
-      maxVolume_l: total,
-      endCorrection: endCorrectionOf(s),
-      drivers: s.drivers,
-      priority: "low",
-      portLimit: vLimit,
-      wide: true,
-      smaller: true,
-    },
-    // The engine's response, without room or cabin gain (the band is judged as the box makes it).
-    (x) => simulate(drv, enclosureOf(x, x.vb_l, losses, s.volume.wall_mm, undefined, enclosureOptsOf(s)), opts),
-    (r) => limitsOf(r, s.xmax_mm, s.highPass.on, vLimit, airLimitOf(s)),
-  )[d.order];
+  const search: BandpassSearch = {
+    orders: [d.order],
+    maxVolume_l: total,
+    endCorrection: endCorrectionOf(s),
+    drivers: s.drivers,
+    priority: "low",
+    portLimit: vLimit,
+    wide: true,
+    smaller: true,
+  };
+  // The engine's response, without room or cabin gain (the band is judged as the box makes it).
+  const run = (x: BandpassDesign) => simulate(drv, enclosureOf(x, x.vb_l, losses, s.volume.wall_mm, undefined, enclosureOptsOf(s)), opts);
+  const grade = (r: SimulationResult) => limitsOf(r, s.xmax_mm, s.highPass.on, vLimit, airLimitOf(s));
+  // A box this gave before stays as it is: its budget now would be the smaller volume it takes (#1965).
+  const kept = otherDriver && d.order !== "4" ? null : sizedBefore(d, align, airOf(s), search, run, grade);
+  const found = kept ?? sizeBandpass(d, align, airOf(s), search, run, grade)[d.order];
   if (!found) return `no flat band up to 80 Hz fits in ${r1(total)} L with this driver: try a bigger box`;
   const x = found.design;
   const tune = x.order === "4" ? `front ${r1(x.front.targetFb)} Hz` : `${r1(x.rear.targetFb)} / ${r1(x.front.targetFb)} Hz`;

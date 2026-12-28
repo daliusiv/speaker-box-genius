@@ -64,3 +64,13 @@ test("a driver that fits, and every other box, gets the starting values as befor
   const blank = { ...DEFAULT_STATE, ts: {}, volume: { ...DEFAULT_STATE.volume, driverDisp_l: 0 } } as AppState;
   assert.deepEqual(line(blank), newDesign("line", blank.designs));
 });
+
+test("#1964: a driver whose own cutout is wider than the estimate gets a line that can be folded", () => {
+  const s = project("sb-acoustics/sb23nrxs45-8");
+  assert.equal(s.volume.driverCutout_mm, 205);
+  const d = line(s);
+  assert.equal(d.fold.width_cm, 24);
+  const wide = (x: LineDesign) => lineFoldOf(x, 18, s.volume.driverCutout_mm).warnings.some((w) => /wider than the line/.test(w));
+  assert.ok(wide(newDesign("line", []) as LineDesign), "the starting line is too narrow");
+  assert.ok(!wide(d));
+});

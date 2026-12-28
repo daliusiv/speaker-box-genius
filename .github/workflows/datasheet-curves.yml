@@ -112,7 +112,9 @@ jobs:
             cat "$body"
           } > "$r"
 
+      # An upload that fails doesn't stop the run: the curves still get their pull request.
       - name: Keep the whole report with the run
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: datasheet-curves-report

@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.124NR1",
+  "type": "woofer",
+  "nominal_ohms": 8,
+  "size_in": 12,
+  "ts": {
+    "fs": 58,
+    "qms": 8.2,
+    "qes": 0.37,
+    "vas_l": 49,
+    "re": 6.1,
+    "sd_cm2": 540,
+    "qts": 0.35,
+    "le_mh": 2.6,
+    "bl": 19.2,
+    "mms_g": 60,
+    "xmax_mm": 8.5,
+    "pe_w": 1100
+  },
+  "physical": {
+    "depth_mm": 146,
+    "frame_od_mm": 331,
+    "flange_mm": 10,
+    "magnet_od_mm": 138,
+    "bolt_circle_mm": 318,
+    "bolt_holes": 4,
+    "vc_mm": 101.6,
+    "weight_kg": 7.3,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/12-inch-drivers/pd-124nr1/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

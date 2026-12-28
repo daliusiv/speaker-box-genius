@@ -8,7 +8,7 @@
 import { encodeStateShort, type AppState } from "../state.ts";
 import { PORT_LIMIT } from "../sim.ts";
 import { loadIndex, type DbIndex } from "../library.ts";
-import { $, applyValues, esc, pageQuery, wireCopyLink } from "./common.ts";
+import { $, afterPause, applyValues, esc, pageQuery, showForm, wireCopyLink } from "./common.ts";
 import { wireCombos } from "./combo.ts";
 import { drawResponse } from "./calcChart.tsx";
 import { driverInput, HAND_KEYS } from "./driverInput.ts";
@@ -149,11 +149,7 @@ async function update() {
   query.save({ d: input.id() }, input.id() ? HAND_KEYS : []);
 }
 
-let timer = 0;
-const schedule = () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => void update(), 120);
-};
+const schedule = afterPause(() => void update());
 
 export async function start() {
   const form = $("sb-form");
@@ -207,8 +203,7 @@ export async function start() {
   $<HTMLInputElement>("sb-driver")?.addEventListener("focus", () => void loadList());
   wireCopyLink("sb-copy");
   wireCombos();
-  form.hidden = false;
-  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
+  showForm(form);
   void update();
 }
 

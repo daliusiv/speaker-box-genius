@@ -1,5 +1,6 @@
 import { prAddedMassForFb, prFb, type DriverInput, type Losses, type PassiveRadiatorInput } from "./model.ts";
-import { simulate, type SimulationOptions } from "./simulate.ts";
+import { prTravelUse } from "./prfinder.ts";
+import { logFrequencies, simulate, type SimulationOptions } from "./simulate.ts";
 
 /**
  * Best tuning for a chosen passive radiator.
@@ -82,25 +83,31 @@ export function evaluateTuning(
 ): TuningPoint {
   const fMin = o.fMin ?? 15;
   const maxRatio = o.maxMassRatio ?? 3;
+  const box = { kind: "passive-radiator" as const, vb_l, pr: o.pr, prCount: o.count, addedMass_g, ...o.losses };
   const r = simulate(
     driver,
-    { kind: "passive-radiator", vb_l, pr: o.pr, prCount: o.count, addedMass_g, ...o.losses },
+    box,
     { ...o.sim, points: Math.min(o.sim?.points ?? FAST_POINTS, FAST_POINTS) },
   );
   const ref = r.summary.referenceSpl;
   const fbNow = r.summary.fb ?? prFb(vb_l, o.pr, o.count, addedMass_g, o.sim?.air);
   let bump = 0;
-  let driverScale = Infinity;
-  let prPeak = 0;
   for (let i = 0; i < r.freq.length; i++) {
     if (r.freq[i]! <= 2 * fbNow) bump = Math.max(bump, r.spl[i]! - ref);
-    if (r.freq[i]! < fMin) continue;
-    const xd = r.excursionMm[i]!;
-    if (xd > 0 && driver.xmax_mm !== undefined) driverScale = Math.min(driverScale, driver.xmax_mm / xd);
-    prPeak = Math.max(prPeak, r.prExcursionMm?.[i] ?? 0);
   }
+  // Travel changes fast near fMin, where the coarse grid's first point can sit well above it: judged
+  // on the full grid, as the finder does, so both give the same figure (#1966). Only up to where a
+  // peak normally is. A very big driver in a very small box (21″ in 15 L) can still move more above
+  // it, so there the two figures can differ by over half a point. Without a high-pass, pass or fail
+  // came out the same; with one (4th order, 30 Hz) it differs in 48 of 19,584 cases tried.
   const prX = o.pr.xmax_mm;
-  const prUse = Number.isFinite(driverScale) && prX !== undefined && prX > 0 ? (prPeak * driverScale) / prX : NaN;
+  let prUse = NaN;
+  if (driver.xmax_mm !== undefined && prX !== undefined && prX > 0) {
+    const grid = o.sim?.frequencies ?? logFrequencies(o.sim?.fMin ?? 10, o.sim?.fMax ?? 500, o.sim?.points ?? 400);
+    const top = Math.max(120, 4 * fbNow, 4 * driver.fs);
+    const frequencies = Array.from(grid).filter((f) => f >= fMin && f <= top);
+    if (frequencies.length > 1) prUse = prTravelUse(simulate(driver, box, { ...o.sim, frequencies }), fMin, driver.xmax_mm, prX);
+  }
   const massRatio = addedMass_g / o.pr.mms_g;
   return {
     vb_l,

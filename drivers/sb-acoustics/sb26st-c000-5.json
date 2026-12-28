@@ -32,14 +32,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/sb26st-c000-5/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/sb26st-c000-5",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2020/02/SB26ST-C000-5.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/SB26ST-C000-5-1.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

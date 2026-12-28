@@ -1,5 +1,5 @@
 import { simulate, type AlignmentDriver, type DriverInput, type SimulationOptions } from "@sbg/engine";
-import { lineInputOf, lineLength, lineVolume } from "./sim.ts";
+import { limitsOf, lineInputOf, lineLength, lineVolume } from "./sim.ts";
 import { ventedAlignmentFor } from "./presets.ts";
 import type { LineDesign, LineSection } from "./state.ts";
 
@@ -100,16 +100,46 @@ function twoPart(L: number, s1: number, s2: number, stuffedTo: number, fill: num
   return { closedArea_cm2: r1(s1), sections };
 }
 
+/** The starting line's inside width (cm): newDesign's. */
+const START_WIDTH_CM = 20;
+
+/**
+ * Inside width (cm) a line needs for its driver: the cutout plus a margin. The cutout is about
+ * 1.12 × the cone's diameter, or the driver's own (`cutout_mm`, 0 = not known) when that is wider (#1964).
+ */
+export const lineWidthFor = (sd_cm2: number, cutout_mm = 0): number => Math.ceil(Math.max(1.12 * 2 * Math.sqrt(sd_cm2 / Math.PI), cutout_mm / 10) + 3);
+
+/** The width a front horn with this mouth is given: a square mouth's. */
+const hornWidth = (mouth_cm2: number) => Math.round(Math.sqrt(mouth_cm2));
+
+/** The mouth (cm²) of a front horn with flare cutoff `fc`: a normalised circumference of 1 in half space (λ²/8π), at least the cones' area. */
+const hornMouth = (sd_cm2: number, fc: number) => Math.max(sd_cm2, ((C / fc) ** 2 / (8 * Math.PI)) * 1e4);
+
+/** The cutoff the Front horn preset starts at. */
+const hornCutoff = (driver: DriverInput) => Math.max(40, Math.round(driver.fs));
+
+/**
+ * The line's inside width when it was typed by hand, else the starting line's: a preset doesn't
+ * inherit another preset's, nor a horn's own (#1963). A width is the app's when it is one the app
+ * gives this driver: the preset's name can't tell, as it is there after a width was typed too. Only
+ * a horn is given a horn's width, and no line one under the starting line's.
+ */
+const ownWidth = (d: LineDesign, driver: DriverInput, drivers: number, cutout_mm: number): number => {
+  const sd = driver.sd_cm2 * drivers;
+  const lines = [lineWidthFor(driver.sd_cm2), lineWidthFor(driver.sd_cm2, cutout_mm)].filter((w) => w > START_WIDTH_CM);
+  const horns = d.end !== "horn" ? [] : [hornWidth(d.sections.at(-1)!.endArea_cm2), ...[d.targetFb, hornCutoff(driver)].filter((fc) => fc > 0).map((fc) => hornWidth(hornMouth(sd, fc)))];
+  return [...lines, ...horns].includes(d.fold.width_cm) ? START_WIDTH_CM : d.fold.width_cm;
+};
+
 /**
  * A front-loaded exponential horn for this driver with flare cutoff `fc`: throat ½ Sd
  * (compression 2:1), mouth for a normalised circumference of 1 in half space (area λ²/8π),
  * sealed rear chamber ½ Vas, throat chamber for an upper roll-off near 4 × fc.
  */
-export function frontHorn(d: LineDesign, driver: DriverInput, drivers: number, fc: number): LineDesign {
+export function frontHorn(d: LineDesign, driver: DriverInput, drivers: number, fc: number, cutout_mm = 0): LineDesign {
   const sd = driver.sd_cm2 * drivers;
   const s1 = 0.5 * sd;
-  const lambda = C / fc;
-  const s2 = Math.max(s1 * 2, ((lambda * lambda) / (8 * Math.PI)) * 1e4);
+  const s2 = hornMouth(sd, fc);
   const m = (4 * Math.PI * fc) / C;
   const L = (Math.log(s2 / s1) / m) * 100;
   const vtc = ((s1 / 1e4) * C) / (2 * Math.PI * 4 * fc) * 1000;
@@ -120,7 +150,7 @@ export function frontHorn(d: LineDesign, driver: DriverInput, drivers: number, f
     sections: [{ length_cm: r1(L), endArea_cm2: Math.round(s2), taper: "exponential", fill_kgm3: 0 }],
     driverAt_cm: 0,
     // Folded: as wide as a square mouth (the last run is then about as deep as the box is wide).
-    fold: { width_cm: Math.max(d.fold.width_cm, Math.round(Math.sqrt(s2))), folds: 2 },
+    fold: { width_cm: Math.max(ownWidth(d, driver, drivers, cutout_mm), lineWidthFor(driver.sd_cm2, cutout_mm), hornWidth(s2)), folds: 2 },
     rearChamber_l: r1(Math.max(2, (driver.vas_l * drivers) / 2)),
     throatChamber_l: r1(vtc),
     mouth: "front",
@@ -148,12 +178,10 @@ export const LINE_STARTS: Record<"tl" | "tqwt" | "otl" | "mltl", LineStart> = {
 };
 
 /** A preset sized for the driver, before tuning. */
-export function presetFor(id: PresetId, d: LineDesign, driver: DriverInput, align: AlignmentDriver | null, drivers: number): LineDesign | string {
+export function presetFor(id: PresetId, d: LineDesign, driver: DriverInput, align: AlignmentDriver | null, drivers: number, cutout_mm = 0): LineDesign | string {
   const sd = driver.sd_cm2 * drivers;
   const lq = (C / (4 * driver.fs)) * 100; // quarter wave at Fs, cm
-  // Fold width: room for the driver's cutout (about 1.12 × the cone diameter) plus a margin.
-  const width_cm = Math.max(d.fold.width_cm, Math.ceil(1.12 * 2 * Math.sqrt(driver.sd_cm2 / Math.PI) + 3));
-  const base = { ...d, portFlare_cm: 0, fold: { ...d.fold, width_cm } };
+  const base = { ...d, portFlare_cm: 0, fold: { ...d.fold, width_cm: Math.max(ownWidth(d, driver, drivers, cutout_mm), lineWidthFor(driver.sd_cm2, cutout_mm)) } };
   switch (id) {
     case "tl":
       return { ...base, end: "open", ...twoPart(lq, 1.25 * sd, 0.8 * sd, lq * LINE_STARTS.tl.stuffedTo, LINE_STARTS.tl.fill), driverAt_cm: r1(lq * LINE_STARTS.tl.driverAt), targetFb: r1(driver.fs) };
@@ -183,7 +211,7 @@ export function presetFor(id: PresetId, d: LineDesign, driver: DriverInput, alig
       return { ...base, end: "tapped", ...twoPart(lq, sd, 4 * sd, 0, 0), driverAt_cm: r1(rear), tapAt_cm: r1((2 * lq) / 3 - rear), targetFb: r1(driver.fs) };
     }
     case "flh":
-      return frontHorn(base, driver, drivers, Math.max(40, Math.round(driver.fs)));
+      return frontHorn({ ...d, portFlare_cm: 0 }, driver, drivers, hornCutoff(driver), cutout_mm);
   }
 }
 
@@ -385,8 +413,8 @@ export function sizeMltlPort(driver: DriverInput, d: LineDesign, sim: Simulation
 }
 
 /** A preset for this driver, tuned (and, for an MLTL, its port sized for the drive). */
-export function makePreset(id: PresetId, driver: DriverInput, d: LineDesign, sim: SimulationOptions, align: AlignmentDriver | null, drivers: number, wall_mm = 18): LineDesign | string {
-  const base = presetFor(id, d, driver, align, drivers);
+export function makePreset(id: PresetId, driver: DriverInput, d: LineDesign, sim: SimulationOptions, align: AlignmentDriver | null, drivers: number, wall_mm = 18, cutout_mm = 0): LineDesign | string {
+  const base = presetFor(id, d, driver, align, drivers, cutout_mm);
   if (typeof base === "string") return base;
   if (base.end === "horn") return { ...base, vb_l: r1(lineVolume(base)) }; // sized by its cutoff, not tuned
   const tuned = tuneLine(driver, base, base.targetFb, sim, wall_mm);
@@ -408,7 +436,7 @@ export interface LineCompare {
   ripple: number | null;
   length_cm: number;
   volume_l: number;
-  /** Peak cone excursion from 0.7 × F3 up (below that a line unloads like a ported box; use a high-pass). */
+  /** Peak cone excursion, as the summary table counts it (limitsOf). */
   excursion_mm: number | null;
   /** Peak air speed at the mouth or port (m/s). */
   exitVelocity: number | null;
@@ -420,18 +448,18 @@ export interface LineCompare {
  * Make one type for this driver: its preset, tuned to the preset's target, then simulated.
  * Slow (a tuning search, ~30 simulations): the UI runs the types one at a time.
  */
-export function compareOne(id: PresetId, driver: DriverInput, d: LineDesign, sim: SimulationOptions, align: AlignmentDriver | null, drivers: number, wall_mm = 18): LineCompare {
+export function compareOne(id: PresetId, driver: DriverInput, d: LineDesign, sim: SimulationOptions, align: AlignmentDriver | null, drivers: number, wall_mm = 18, cutout_mm = 0): LineCompare {
   const label = PRESETS.find((x) => x.id === id)!.label;
   const empty = { id, label, design: null, fb: null, f3: null, ripple: null, length_cm: 0, volume_l: 0, excursion_mm: null, exitVelocity: null, tags: [] };
-  const made = makePreset(id, driver, d, sim, align, drivers, wall_mm);
+  const made = makePreset(id, driver, d, sim, align, drivers, wall_mm, cutout_mm);
   if (typeof made === "string") return { ...empty, error: made };
   const design = { ...made, vb_l: r1(lineVolume(made)) };
   try {
     const r = simulate(driver, lineInputOf(design, wall_mm), { ...sim, fMin: 10, fMax: 400, points: 200, highPass: null, lowPass: null, eq: [] });
     const score = scoreLine(driver, design, sim, wall_mm);
     const f3 = score?.f3 ?? r.summary.f3 ?? null;
-    let x = 0;
-    for (let i = 0; i < r.freq.length; i++) if (f3 === null || r.freq[i]! >= 0.7 * f3) x = Math.max(x, r.excursionMm[i]!);
+    // The cone's peak as the summary table gives it once the type is applied: with the project's filters and EQ, by the same rule (#1979).
+    const x = limitsOf(simulate(driver, lineInputOf(design, wall_mm), sim), 0, sim.highPass != null).x;
     let v = 0;
     if (r.portVelocity) for (const s of r.portVelocity) v = Math.max(v, s);
     return {

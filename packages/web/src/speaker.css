@@ -102,6 +102,12 @@
 
 /* Under 768 px the Speaker bar is the view switcher: the bottom bar's first slot, a quarter of the bar, set apart from the tabs by a divider. */
 @media (max-width: 767.98px) {
+  /* No row for the screen that isn't there: its gap doubled the space under the header (#1725 item 12). */
+  .layout.phone-panel {
+    grid-template-areas:
+      "top"
+      "panel";
+  }
   .phone-bar {
     flex: 1;
     display: flex;
@@ -119,6 +125,13 @@
   }
   .way-switch .ui-menu-list {
     min-width: calc(var(--size-col-control) * 1.75);
+  }
+  .way-switch .ui-menu-item {
+    gap: var(--space-3);
+  }
+  /* An icon takes a badge's width, so every row's text starts at one edge (#1725 item 23). */
+  .way-switch .ui-menu-item > .icon-svg:first-child {
+    width: var(--space-6);
   }
   /* The trigger's badge only (the list's badges keep their 24 px). */
   .way-switch .ui-menu-bar-lead .way-badge {
@@ -252,6 +265,11 @@
 /* Small buttons look 32 px and take taps across 44 px: wrapped rows need 12 px between them so the
    tap areas don't overlap. */
 @media (pointer: coarse) {
+  /* The Power bar's typed value (styles.css): touch text is bigger, so 5 digits need more room (#1998). */
+  .power .drive-value {
+    width: calc(var(--size-col-control) * 0.8);
+  }
+
   .xo-actions {
     row-gap: var(--space-3);
   }
@@ -294,6 +312,10 @@
 /* A part switched off (an old link's passive filter): faded, as in the Schematic and Parts (#1510). */
 .xo-part[data-off] {
   opacity: 0.5;
+}
+
+.xo-part-buttons {
+  display: flex;
 }
 
 .xo-part-values {
@@ -401,7 +423,8 @@
 }
 
 /* Move drivers on (Build › Views › Front): the drawing takes the touch, and the board is outlined so the unlock is plain. */
-.layout-baffle.editing {
+.layout-baffle.editing,
+.build-side.editing {
   touch-action: none;
 }
 
@@ -549,6 +572,15 @@
 
 .xo-sch-scroll {
   overflow-x: auto;
+}
+
+/* A phone's chart card has a narrow edge for the plot; what isn't a plot starts under the title (#1725 item 23). */
+@media (max-width: 767.98px) {
+  .xo-sch-ways,
+  .xo-sch-foot,
+  .chart .chart-parts-hint {
+    padding-inline-start: calc(var(--space-4) - var(--space-1));
+  }
 }
 
 /* Three classes and the tag: .chart svg (full width, vertical pan only) must not stretch it. */
@@ -949,6 +981,11 @@
 
 .per-way-coil .way-badge {
   margin-right: var(--space-1);
+}
+
+/* Settings › Voice coil, a line per way: it wraps in the panel, which keeps its width (#1862). */
+.per-way-coil td {
+  white-space: normal;
 }
 
 /* ---- A way's In the speaker card (InSpeakerCard.tsx) ---- */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { convert, nameOf, toCsv, type Row } from "../src/audiotec.ts";
+import { convert, importBrands, nameOf, toCsv, type Row } from "../src/audiotec.ts";
 
 // Trimmed from Audiotec Fischer's WinISD files (24 Nov 2026).
 const wdr = (fields: Record<string, string>) =>
@@ -83,4 +83,16 @@ test("website: kits, four-coil models; model keys match the WinISD names", () =>
   assert.match((parseWebPage(quad, URL_W10) as { skip: string }).skip, /4 voice coils/);
   assert.equal(keyOf("MATRIX ML10 SUB"), keyOf("ML 10 SUB"));
   assert.equal(keyOf("IQ W10-DVC2"), keyOf("IQ W10 DVC2"));
+});
+
+test("a brand that fails ends the run, and the brands after it are named", (t) => {
+  const err = t.mock.method(console, "error", () => {});
+  const ran: string[] = [];
+  const run = (bad?: string) => importBrands(["BRAX", "HELIX", "MATCH"], (b) => (ran.push(b), b === bad ? 1 : 0));
+  assert.equal(run("BRAX"), 1);
+  assert.deepEqual(ran.splice(0), ["BRAX"]);
+  assert.match(String(err.mock.calls[0]!.arguments[0]), /HELIX and MATCH not imported either: the run stopped at BRAX/);
+  assert.equal(run("MATCH"), 1);
+  assert.equal(run(), 0);
+  assert.equal(err.mock.callCount(), 1, "nothing to add when no brand was left out");
 });

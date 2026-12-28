@@ -202,7 +202,8 @@ function LineDrawing({ d }: { d: LineDesign }) {
       <line x1={x0} y1={mid - half(d.closedArea_cm2)} x2={x0} y2={mid + half(d.closedArea_cm2)} className="line-closed" />
       {d.end === "port" && <rect x={x0 + span} y={mid - portH} width={30} height={2 * portH} className="line-port" />}
       <rect x={rear.x - 8} y={rear.y - 7} width={16} height={7} className="line-driver" />
-      <text x={Math.max(rear.x, x0 + 28)} y={rear.y - 10} textAnchor="middle" className="line-label">
+      {/* Far enough in for the whole label: a horn's is 2.5 × as long. */}
+      <text x={Math.max(rear.x, d.end === "horn" ? 70 : x0 + 28)} y={rear.y - 10} textAnchor="middle" className="line-label">
         {tap ? "driver rear" : d.end === "horn" ? "driver + chambers" : "driver"}
       </text>
       {tap && (
@@ -310,10 +311,12 @@ export function LineBody(p: {
   /** Displacement of all the drivers (litres), from the volume calculator. */
   driverDisp_l: number;
   wall_mm: number;
+  /** The driver's own cutout (mm); 0 when it isn't known. */
+  driverCutout_mm: number;
   onImportDriver?: (x: ImportedDriver) => void;
 }) {
   const d = p.design;
-  const lineWayId = useContext(ChecksContext)?.wayId ?? "";
+  const checks = useContext(ChecksContext);
   const [msg, setMsg] = useState("");
   // Any edit makes the line Custom: the card shows a preset's name only until a value changes (#1345 item 54).
   const set = (patch: Partial<LineDesign>, fromPreset?: string) => {
@@ -339,10 +342,10 @@ export function LineBody(p: {
   const preset = (id: PresetId) => {
     if (!p.driver) return setMsg("Enter the driver's parameters first.");
     const label = SHOWN_PRESETS.find((x) => x.id === id)?.label;
-    const made = makePreset(id, p.driver, d, p.sim, p.align, p.drivers, p.wall_mm);
+    const made = makePreset(id, p.driver, d, p.sim, p.align, p.drivers, p.wall_mm, p.driverCutout_mm);
     if (typeof made === "string") {
       // Keep the untuned preset so there's something to adjust.
-      const base = presetFor(id, d, p.driver, p.align, p.drivers);
+      const base = presetFor(id, d, p.driver, p.align, p.drivers, p.driverCutout_mm);
       if (typeof base !== "string") set({ ...base, name: d.name }, label);
       return setMsg(made);
     }
@@ -398,7 +401,7 @@ export function LineBody(p: {
 
   // "Which type suits this driver?": every preset made, tuned and simulated, one per tick.
   const [cmp, setCmp] = useState<{ rows: LineCompare[]; done: boolean; tried?: number; total?: number } | null>(null);
-  const cmpKey = JSON.stringify([p.driver, p.drivers, p.sim, p.wall_mm]);
+  const cmpKey = JSON.stringify([p.driver, p.drivers, p.sim, p.wall_mm, p.driverCutout_mm]);
   useEffect(() => {
     stopLine.current?.();
     setCmp(null);
@@ -413,7 +416,7 @@ export function LineBody(p: {
     if (best?.busy) setBest(null);
     stopLine.current?.();
     stopLine.current = startSearch(
-      { kind: "compare", presets: SHOWN_PRESETS.map((x) => x.id), driver, design: d, sim: p.sim, align: p.align, drivers: p.drivers, wall_mm: p.wall_mm },
+      { kind: "compare", presets: SHOWN_PRESETS.map((x) => x.id), driver, design: d, sim: p.sim, align: p.align, drivers: p.drivers, wall_mm: p.wall_mm, cutout_mm: p.driverCutout_mm },
       {
         step: (s) => {
           if (s.kind !== "compare") return;
@@ -525,8 +528,8 @@ export function LineBody(p: {
   }
   if (p.fb === null && p.driver && !horn) notes.push({ warn: false, text: "The tuning isn't in the charts' range (no clear impedance dip)." });
 
-  // Driver cutout for the fold's fit checks: about 1.12 × the cone diameter (Build can override it).
-  const cutout = p.driver ? Math.round(1.12 * 2 * Math.sqrt(p.driver.sd_cm2 / Math.PI) * 10) : undefined;
+  // Driver cutout for the fold's fit checks: its own, as Build takes it, else from its cone area.
+  const cutout = p.driverCutout_mm > 0 ? p.driverCutout_mm : p.driver ? Math.round(1.12 * 2 * Math.sqrt(p.driver.sd_cm2 / Math.PI) * 10) : undefined;
   const fold = (() => {
     try {
       return lineFoldOf(d, p.wall_mm, cutout);
@@ -534,6 +537,10 @@ export function LineBody(p: {
       return null;
     }
   })();
+
+  // The fold's rows in Checks: what each one's id ends in.
+  const lineId = `${checks?.wayId ?? ""}:${d.id}`;
+  const foldRows = (checks?.issues ?? []).flatMap((i) => (i.id.startsWith(`line_fold:${lineId}:`) ? [i.id.split(":").at(-1)!] : []));
 
   const working = cmp !== null && !cmp.done;
   return (
@@ -652,7 +659,7 @@ export function LineBody(p: {
                   size="sm"
                   disabled={!p.driver}
                   title="Redesign the horn for this cutoff: throat ½ cone area, mouth and length for the cutoff, chambers from the driver"
-                  onClick={() => p.driver && set({ ...frontHorn(d, p.driver, p.drivers, d.targetFb), name: d.name })}
+                  onClick={() => p.driver && set({ ...frontHorn(d, p.driver, p.drivers, d.targetFb, p.driverCutout_mm), name: d.name })}
                 >
                   <Sparkle />
                   Size the horn
@@ -746,7 +753,7 @@ export function LineBody(p: {
         title="Fold it into a box"
         value={fold ? `${Math.round(fold.outside.width / 10)} × ${Math.round(fold.outside.height / 10)} × ${Math.round(fold.outside.depth / 10)} cm` : undefined}
         // Checks works these out from the project (checksBuild lineFoldIssues, #900); here their markers (#1345 item 38).
-        markBefore={fold?.warnings.length ? fold.warnings.map((w, n) => <IssueMark key={w} id={`line_fold:${lineWayId}:${d.id}:${n}`} />) : undefined}
+        markBefore={foldRows.length ? foldRows.map((k) => <IssueMark key={k} id={`line_fold:${lineId}:${k}`} />) : undefined}
       >
         <div className="fold-row">
           <FoldDrawing d={d} wall_mm={p.wall_mm} driverCutout={cutout} />

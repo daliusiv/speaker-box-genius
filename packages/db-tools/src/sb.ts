@@ -3,33 +3,35 @@
  *
  * SB Acoustics gave permission (4 Nov 2026) to post their published specs and to
  * gather them with a script. See docs/data-permissions.md. robots.txt allows the
- * product pages and the shop's public product list.
+ * product pages and the sitemap.
  *
  *   node … sb.ts            read sbacoustics.com and write drivers/sb-acoustics/*.json
  *   node … sb.ts --dry-run  read and report only
  *
- * The product list (with categories) comes from the WooCommerce Store API; each
- * product page lists its specs as "Label, Symbol value unit" items. Only numbers are
+ * The product list comes from the site's sitemap (since the site was rebuilt in Dec 2026; it was a
+ * shop API before); each product page links its categories and has its specs in a table, which is
+ * in the page's own data rather than its HTML. Only numbers are
  * taken, and every entry links to its product page and datasheet. Tweeters and ring
  * radiators are read too (SB gives their Mms and Bl but no Vas: the database works Vas out);
  * kits and accessories are left out. Entries this replaces came from
  * driver-base; SB models not on the site any more keep their driver-base entry.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import https from "node:https";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateDriver, validatePassiveRadiator, type Driver, type PassiveRadiator } from "../../schema/src/index.ts";
 import { checkConsistency } from "../../engine/src/ts.ts";
 import { completeTweeterTs, CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
 import { dropImplausible, firstNumber, fixPhysical, keepExisting, reconcile, slugOf } from "./dayton.ts";
 import { weightKg } from "./mechanical.ts";
+import { plainGetText } from "./http.ts";
+import { failIfNoneRead } from "./none-read.ts";
+import { writeReport } from "./report.ts";
 
 export const SITE = "https://sbacoustics.com";
 export const PERMISSION_NOTE = "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026).";
 const BRAND = "SB Acoustics";
 
 export interface StoreProduct {
-  id: number;
   name: string;
   permalink: string;
   categories: { slug: string }[];
@@ -78,7 +80,8 @@ const stripTags = (s: string) => {
 // `&amp;` is decoded last so `&amp;nbsp;` stays the literal text `&nbsp;`.
 const decode = (s: string) =>
   stripTags(s)
-    .replace(/&#8243;|&#8221;|″/g, '"')
+    .replace(/&#8243;|&#8221;|&quot;|″/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
     .replace(/&#215;/g, "×")
     .replace(/&#8211;/g, "–")
     .replace(/&nbsp;/g, " ")
@@ -86,42 +89,68 @@ const decode = (s: string) =>
     .replace(/&amp;/g, "&")
     .trim();
 
-/** Model and nominal size from a product name such as '7½″ SATORI MW19TX-4 / TeXtreme'. */
+/** Model and nominal size from a product name such as 'SATORI 7½" MW19TX-4 / TeXtreme' (an oval's '5x8"' is no size). */
 export function parseName(name: string): { model: string; size_in?: number } {
-  const n = decode(name);
+  const n = decode(name).replace(/^SATORI\s+/i, "");
   const size = n.match(/^(\d+)(½)?"/);
-  const size_in = size && !/^\d+×/.test(n) ? Number(size[1]) + (size[2] ? 0.5 : 0) : undefined;
+  const size_in = size ? Number(size[1]) + (size[2] ? 0.5 : 0) : undefined;
   const model = n
-    .replace(/^[\d½×]+"\s*/, "")
+    .replace(/^[\d½×x]+"\s*/, "")
     .replace(/\s*\/.*$/, "")
     .replace(/^SATORI\s+/i, "")
     .trim();
   return { model, ...(size_in ? { size_in } : {}) };
 }
 
-/** The spec items on a product page: "Label value unit", in order, decoded. */
+/** The page's own data (Next.js sends it as numbered chunks of text in script tags), joined. */
+export function pageData(html: string): string {
+  return [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((m) => JSON.parse(m[1]!) as string).join("");
+}
+
+/**
+ * The spec items on a product page: "Label value unit", in order, from its table. A coaxial's
+ * table has a second column for the tweeter: only the first (the woofer) is read.
+ */
 export function specItems(html: string): string[] {
-  return [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => decode(m[1]!)).filter((t) => t.length < 100);
+  const out: string[] = [];
+  for (const row of pageData(html).split('["$","tr",').slice(1)) {
+    const label = row.match(/"children":\["((?:[^"\\]|\\.)*)"/)?.[1];
+    const value = row.match(/\["\$","td","0",\{[^{}]*?"children":"((?:[^"\\]|\\.)*)"/)?.[1];
+    if (label && value) out.push(decode(`${JSON.parse(`"${label}"`)} ${JSON.parse(`"${value}"`)}`));
+  }
+  return out;
+}
+
+/** The product a page shows: its heading, and the categories it links to (each part of the address is one). */
+export function pageProduct(html: string, permalink: string): StoreProduct {
+  const name = decode(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "");
+  const slugs = [...html.matchAll(/href="\/drivers\/([a-z0-9/-]+)"/g)].flatMap((m) => m[1]!.split("/"));
+  return { name, permalink, categories: [...new Set(slugs)].map((slug) => ({ slug })) };
+}
+
+/** The product pages in the site's sitemap (SB Audience's, under /sbaudience/, are another range). */
+export function productUrls(sitemap: string): string[] {
+  return [...new Set([...sitemap.matchAll(/<loc>\s*(https:\/\/sbacoustics\.com\/products\/[^<\s]+)\s*<\/loc>/g)].map((m) => m[1]!))];
 }
 
 /** Labels to read, each matching the start of a spec item (the value follows). */
 const LABELS: Record<string, RegExp> = {
   nominal: /^Nominal Impedance\b/i,
-  re: /^DC resistance,?\s*Re\b/i,
-  le: /^Voice coil inductance,?\s*Le\b/i,
-  sd: /^Effective (?:piston|diaphragm) area,?\s*Sd\b/i,
+  re: /^Re\b/,
+  le: /^Le\b/,
+  sd: /^Sd\b/,
   travel: /^Linear coil travel \(p-p\)/i,
-  xmax: /^(?:Max(?:imum)? linear excursion|Linear excursion),?\s*Xmax\b/i,
-  xmech: /^Max(?:imum|\.)? mechanical cone excursion,?\s*Xmech\b/i,
-  fs: /^Free air resonance,?\s*Fs\b/i,
-  qms: /^Mechanical Q-factor,?\s*Qms\b/i,
-  qes: /^Electrical Q-factor,?\s*Qes\b/i,
-  qts: /^Total Q-factor,?\s*Qts\b/i,
-  mms: /^Moving mass incl\.? air,?\s*Mms\b/i,
-  bl: /^Force factor,?\s*Bl\b/i,
-  vas: /^Equivalent volume,?\s*Vas\b/i,
-  cms: /^Compliance,?\s*Cms\b/i,
-  rms: /^Mechanical loss,?\s*Rms\b/i,
+  xmax: /^Xmax\b/i,
+  xmech: /^Xmech\b/i,
+  fs: /^Fs\b/,
+  qms: /^Qms\b/,
+  qes: /^Qes\b/,
+  qts: /^Qts\b/,
+  mms: /^Mms\b/,
+  bl: /^Bl\b/,
+  vas: /^Vas\b/,
+  cms: /^Cms\b/,
+  rms: /^Rms\b/,
   pe: /^Rated power handling/i,
   vc: /^Voice coil diameter\b/i,
   weight: /^Net weight\b/i,
@@ -175,12 +204,13 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
 
   const items = specItems(html);
   const s = readSpecs(items);
-  const pdf = html.match(/href="(https:\/\/sbacoustics\.com\/wp-content\/uploads\/[^"]+\.pdf)"/i)?.[1];
+  const pdf = pageData(html).match(/"href":"(\/uploads\/productdatasheet\/[^"]+\.pdf)"/i)?.[1];
   const sources: Driver["sources"] = [{ kind: "datasheet", url: p.permalink, retrieved, note: PERMISSION_NOTE }];
-  if (pdf) sources.push({ kind: "datasheet", url: encodeURI(decodeURI(pdf)), retrieved, note: "SB Acoustics datasheet (PDF)." });
+  if (pdf) sources.push({ kind: "datasheet", url: SITE + encodeURI(decodeURI(pdf)), retrieved, note: "SB Acoustics datasheet (PDF)." });
   const isCoax = p.categories.some((c) => /coaxials/.test(c.slug));
   if (isCoax) notes.push("Coaxial: the woofer's parameters (the tweeter's are left out).");
-  if (p.categories.length > 0 && p.categories.every((c) => /oem|family-product|new-products/.test(c.slug))) notes.push("Listed by SB Acoustics as OEM only.");
+  const kindCats = p.categories.map((c) => c.slug).filter((c) => KINDS.some(([re]) => re.test(c)));
+  if (kindCats.length && kindCats.every((c) => /oem/.test(c))) notes.push("Listed by SB Acoustics as OEM only.");
 
   const fs = firstNumber(s.fs);
   const qms = firstNumber(s.qms);
@@ -192,8 +222,10 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
   const xmaxStated = firstNumber(s.xmax);
 
   if (k.kind === "passive-radiator") {
-    const xmech = firstNumber(s.xmech?.replace(/±/g, ""));
-    if (mms === undefined || sd === undefined || (xmaxStated === undefined && xmech === undefined)) {
+    // The table calls it Xmax; until Dec 2026 the site gave the same figures as "Maximum mechanical
+    // cone excursion, Xmech", so it's the mechanical limit, not a linear one.
+    const xmech = firstNumber((s.xmech ?? s.xmax)?.replace(/±/g, ""));
+    if (mms === undefined || sd === undefined || xmech === undefined) {
       const near = items.filter((t) => /excursion|x\s?m(ax|ech)|travel|stroke/i.test(t) && t.length < 80);
       return {
         kind: "skip",
@@ -201,8 +233,7 @@ export function parseProduct(p: StoreProduct, html: string, retrieved: string): 
         ...base,
       };
     }
-    // No linear Xmax published: keep the mechanical limit as what it is.
-    const params: PassiveRadiator["params"] = { mms_g: mms, sd_cm2: sd, ...(xmaxStated !== undefined ? { xmax_mm: xmaxStated } : { xmech_mm: xmech }) };
+    const params: PassiveRadiator["params"] = { mms_g: mms, sd_cm2: sd, xmech_mm: xmech };
     if (fs !== undefined) params.fs = fs;
     if (qms !== undefined) params.qms = qms;
     if (vas !== undefined) params.vas_l = vas;
@@ -328,66 +359,53 @@ export function reconcileTweeter(ts: Driver["ts"], cms: number | undefined, note
 const UA = "SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with SB Acoustics' permission)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** One GET with plain headers (the site's firewall refuses fetch()'s browser-style ones). */
-function get(url: string): Promise<{ status: number; body: string; location?: string }> {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { "User-Agent": UA, Accept: "text/html,application/json;q=0.9,*/*;q=0.8" }, timeout: 40000 }, (res) => {
-      const chunks: Buffer[] = [];
-      res.on("data", (c: Buffer) => chunks.push(c));
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8"), ...(res.headers.location ? { location: res.headers.location } : {}) }));
-    });
-    req.on("timeout", () => req.destroy(new Error(`timeout ${url}`)));
-    req.on("error", reject);
-  });
-}
-
-async function fetchText(url: string): Promise<string> {
-  for (let attempt = 1; ; attempt++) {
-    let r = await get(url);
-    for (let hops = 0; r.status >= 300 && r.status < 400 && r.location && hops < 5; hops++) r = await get(new URL(r.location, url).toString());
-    if (r.status >= 200 && r.status < 300) return r.body;
-    if (attempt >= 3 || r.status === 404 || r.status === 403) throw new Error(`${r.status} ${url}`);
-    await sleep(5000 * attempt);
-  }
-}
+/** The site's firewall refuses fetch()'s browser-style headers. */
+const fetchText = (url: string) => plainGetText(url, { headers: { "User-Agent": UA, Accept: "text/html,application/json;q=0.9,*/*;q=0.8" } });
 
 /** Notes every entry of a kind gets: kept on the entry, left out of the "check these" list. */
 const ROUTINE = [/half the published linear coil travel/, /OEM only/, /^Coaxial:/, /^Dual voice coil/, /maximum mechanical excursion/];
+
+export interface ReadProducts {
+  products: { page: StoreProduct; parsed: Parsed }[];
+  /** Pages that couldn't be read, with why. */
+  skipped: string[];
+  /** Kits, accessories and the like. */
+  notImported: string[];
+}
+
+/** Read every product page (`page` gets one). One that fails, or breaks the parser, is listed and the rest go on. */
+export async function readProducts(urls: string[], page: (url: string) => Promise<string>, today: string, delay: number): Promise<ReadProducts> {
+  const out: ReadProducts = { products: [], skipped: [], notImported: [] };
+  for (const url of urls) {
+    try {
+      const html = await page(url);
+      const p = pageProduct(html, url);
+      if ("skip" in kindOf(p)) out.notImported.push(p.name || url);
+      else out.products.push({ page: p, parsed: parseProduct(p, html, today) });
+    } catch (e) {
+      out.skipped.push(`${url} — ${(e as Error).message}`);
+    }
+    await sleep(delay);
+  }
+  return out;
+}
 
 async function main() {
   const dry = process.argv.includes("--dry-run");
   const delay = Number(process.env.DELAY_MS ?? 1500);
   const today = new Date().toISOString().slice(0, 10);
 
-  const products: StoreProduct[] = [];
-  for (let page = 1; page <= 10; page++) {
-    const batch = JSON.parse(await fetchText(`${SITE}/wp-json/wc/store/v1/products?per_page=100&page=${page}`)) as StoreProduct[];
-    await sleep(delay);
-    if (batch.length === 0) break;
-    products.push(...batch);
-  }
-  console.log(`${products.length} products`);
+  const urls = productUrls(await fetchText(`${SITE}/sitemap.xml`));
+  await sleep(delay);
+  // An empty list is a site that changed again, not a brand with no products.
+  if (!urls.length) throw new Error(`no product pages in ${SITE}/sitemap.xml`);
+  console.log(`${urls.length} products`);
 
   const written: string[] = [];
   const adjusted: string[] = [];
-  const skipped: string[] = [];
-  const notImported: string[] = [];
+  const { products, skipped, notImported } = await readProducts(urls, fetchText, today, delay);
   const seen = new Set<string>();
-  for (const p of products) {
-    const k = kindOf(p);
-    if ("skip" in k) {
-      notImported.push(decode(p.name));
-      continue;
-    }
-    let r: Parsed;
-    try {
-      r = parseProduct(p, await fetchText(p.permalink), today);
-    } catch (e) {
-      skipped.push(`${p.permalink} — ${(e as Error).message}`);
-      continue;
-    } finally {
-      await sleep(delay);
-    }
+  for (const { page: p, parsed: r } of products) {
     const line = `[${r.model || decode(p.name)}](${p.permalink})`;
     if (r.kind === "skip") {
       skipped.push(`${line} — ${r.reason}`);
@@ -423,7 +441,7 @@ async function main() {
   const report = [
     `## SB Acoustics import (${today})`,
     "",
-    `Products listed: ${products.length}. Written: ${written.length}. Adjusted: ${adjusted.length}. Skipped: ${skipped.length}. Not drivers (kits, accessories…): ${notImported.length}.`,
+    `Products listed: ${urls.length}. Written: ${written.length}. Adjusted: ${adjusted.length}. Skipped: ${skipped.length}. Not drivers (kits, accessories…): ${notImported.length}.`,
     "",
     "Source: product pages on sbacoustics.com, used with SB Acoustics' permission (see docs/data-permissions.md). Entries for the same models from driver-base are replaced.",
     "",
@@ -439,9 +457,9 @@ async function main() {
     kept.length ? kept.join(", ") : "none",
     "",
   ].join("\n");
-  writeFileSync(join(REPO_ROOT, "sb-import-report.md"), report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  writeReport("sb", report);
   console.log(report);
+  failIfNoneRead("SB Acoustics", written.length);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

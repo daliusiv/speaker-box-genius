@@ -238,6 +238,8 @@ export interface LoadedDriver {
   displacement_l?: number;
   /** DVC drivers: the wiring the published T/S values were measured with. */
   dvcWiring?: "series" | "parallel";
+  /** Its frame (mm, the largest side), when the datasheet gives it. */
+  frame_mm?: number;
   /** Baffle cutout (mm), if the database has it. */
   cutout_mm?: number;
   /** Mounting depth (mm), if the database has it. */
@@ -261,6 +263,12 @@ export async function loadDriver(id: string): Promise<LoadedDriver> {
   const rec = (await loadShard(brandOf(id))).drivers[id];
   if (!rec) throw new Error(`Driver ${id} not found`);
   return driverFromRecord(id, rec);
+}
+
+/** A driver's frame from its datasheet (mm, its largest side), or undefined when it gives none. */
+export function frameOfPhysical(p: Physical | undefined): number | undefined {
+  if (p?.frame_w_mm && p.frame_h_mm) return Math.max(p.frame_w_mm, p.frame_h_mm);
+  return p?.frame_od_mm || undefined;
 }
 
 /** A brand file's driver record as the app loads it (also used by the local MCP server). */
@@ -287,6 +295,7 @@ export function driverFromRecord(id: string, rec: DriverRecord): LoadedDriver {
     ...(rec.traced ? { traced: rec.traced } : {}),
     cutout_mm: rec.physical?.cutout_mm,
     depth_mm: rec.physical?.depth_mm ?? rec.physical?.depth_overall_mm,
+    frame_mm: frameOfPhysical(rec.physical),
     source: sourceOf(rec.sources),
   };
 }

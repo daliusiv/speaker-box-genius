@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "FC-123F02",
+  "type": "woofer",
+  "nominal_ohms": 8,
+  "size_in": 12,
+  "ts": {
+    "fs": 51,
+    "qms": 5.1,
+    "qes": 0.365,
+    "vas_l": 76,
+    "re": 5.6,
+    "sd_cm2": 530,
+    "qts": 0.341,
+    "le_mh": 1.17,
+    "bl": 16,
+    "mms_g": 51,
+    "xmax_mm": 8,
+    "pe_w": 550
+  },
+  "physical": {
+    "cutout_mm": 280.16,
+    "depth_mm": 132,
+    "cutout_rear_mm": 257.3,
+    "frame_od_mm": 330.2,
+    "flange_mm": 7.8,
+    "bolt_circle_mm": 317.5,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 5.5,
+    "vc_mm": 76.2,
+    "weight_kg": 7.8,
+    "materials": {
+      "cone": "paper",
+      "surround": "other",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/FC-123F02",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

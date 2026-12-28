@@ -61,6 +61,13 @@ export function collectHelp(root: Element | null, opts: { skipRows?: boolean; on
     } else {
       // A dropdown of choices (MenuSelect) lists its options' lines after its own help, as option cards do.
       const options = el.getAttribute("data-help-options");
+      // In a field row with a help of its own: one entry, the row's text and then the choices.
+      const owner = !el.getAttribute("data-help") && options ? el.parentElement?.closest("[data-help]") : null;
+      const entry = owner && owners.get(owner);
+      if (entry && entry.label === labelOf(el)) {
+        entry.text = `${entry.text} ${options}`;
+        continue;
+      }
       add(labelOf(el), [el.getAttribute("data-help") ?? "", options ?? ""].filter(Boolean).join(" "), el);
     }
   }

@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Colossus 15XB",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 38,
+    "qms": 7.48,
+    "qes": 0.336,
+    "vas_l": 168,
+    "re": 6.2,
+    "sd_cm2": 855.3,
+    "qts": 0.32,
+    "le_mh": 1.5,
+    "bl": 22.08,
+    "mms_g": 108,
+    "xmax_mm": 7.5,
+    "pe_w": 800
+  },
+  "physical": {
+    "cutout_mm": 351.79,
+    "depth_mm": 181,
+    "cutout_rear_mm": 355.6,
+    "frame_od_mm": 406.4,
+    "flange_mm": 7.8,
+    "bolt_circle_mm": 393.7,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 7.1,
+    "vc_mm": 101.6,
+    "weight_kg": 12.4,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/COLOSSUS-15XB",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

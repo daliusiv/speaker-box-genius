@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openBuild, settled, start, pickView, openAddWaySheet, viewCount } from "./nav.ts";
+import { openBuild, openSystem, settled, start, pickView, openAddWaySheet, viewCount } from "./nav.ts";
 
 // The one cabinet's toasts (#1052 D9): an edit outside Build that moves the worked-out side says so.
 
@@ -185,6 +185,29 @@ test("Add a way grows a front too small for the drivers: the toast names the hei
   await expect(outside).toContainText(size(two));
 });
 
+test("Driver › Number of drivers grows a front too small for them, as Add a way does: one Undo takes both back (#1974)", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "same on a phone: desktop only");
+  test.slow();
+  const { encodeState, decodeStateAny } = await import("../src/state.ts");
+  const two = await wooferAndMid();
+  const now = async () => {
+    const s = await decodeStateAny(new URL(page.url()).hash);
+    return s && { drivers: s.drivers, height: s.volume.height_cm };
+  };
+  await start(page, "/app/#" + encodeState(two));
+  await pickView(page, "Woofer");
+  await page.getByRole("tab", { name: /Driver/ }).locator("visible=true").first().click();
+  await page.getByRole("button", { name: "More: Number of drivers" }).locator("visible=true").first().click();
+
+  const toast = page.locator(".toast").filter({ hasText: new RegExp(`^Cabinet height ${two.volume.height_cm} → [\\d.]+ cm`) });
+  await expect(toast).toBeVisible();
+  // The second 8" woofer needs its own height, not a rounding.
+  await expect.poll(async () => { const s = await now(); return s?.drivers === 2 && s.height > two.volume.height_cm + 10; }).toBe(true);
+  await page.waitForTimeout(450);
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(now).toEqual({ drivers: 1, height: two.volume.height_cm });
+});
+
 test("Add a way to a cylinder: built as a box, its toast stays (no cabinet toast over it), one Undo takes the way back (#1493)", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "same on a phone: desktop only");
   test.slow();
@@ -226,3 +249,135 @@ test("Add a way to a cylinder: built as a box, its toast stays (no cabinet toast
   // The same Undo puts the cylinder back, not only the way.
   await expect.poll(shape).toBe("cylinder");
 });
+
+const THREE = ["jensen/c12d-4ohm", "dayton-audio/sd215a-88", "sb-acoustics/tw29rn-8"] as const;
+
+/** A 3-way saved before the datasheets' frames gave the drivers' places, whose depth those places would change; `frames`: saved since, at the depth they give. */
+async function savedThreeWay(frames = false): Promise<State> {
+  const { readFileSync } = await import("node:fs");
+  const { DEFAULT_STATE } = await import("../src/state.ts");
+  const { addWayStep } = await import("../src/addWayStep.ts");
+  const { withDriver } = await import("../src/assistant.ts");
+  const { cabinetStep } = await import("../src/cabinet.ts");
+  const { rememberMechanics } = await import("../src/driverMechanics.ts");
+  const { driverFromRecord } = await import("../src/library.ts");
+  const { newWayFields } = await import("../src/newWayFields.ts");
+  const { setRole } = await import("../src/speaker.ts");
+  const load = (id: string) => {
+    const rec = JSON.parse(readFileSync(new URL(`../../../drivers/${id}.json`, import.meta.url), "utf8"));
+    rememberMechanics(id, { physical: rec.physical });
+    const d = driverFromRecord(id, rec);
+    return frames ? d : { ...d, frame_mm: undefined };
+  };
+  const own = withDriver(DEFAULT_STATE, load(THREE[0]));
+  let s = cabinetStep(setRole({ ...own, ...newWayFields(own, load(THREE[0]), "sealed", 1) }, 0, "subwoofer") as State);
+  for (const [role, id, box] of [["midbass", THREE[1], "sealed"], ["tweeter", THREE[2], "none"]] as const) {
+    const r = addWayStep(s, { role, id, box, drivers: 1 } as Parameters<typeof addWayStep>[1], load(id));
+    if (typeof r === "string") throw new Error(r);
+    s = cabinetStep(r.least?.state ?? r.state);
+  }
+  return s;
+}
+
+/** The same speaker with every side typed: its size stays whatever the places, so its drivers move to their frames' places. */
+async function typedThreeWay(s: State): Promise<State> {
+  const { cabinetStep } = await import("../src/cabinet.ts");
+  return cabinetStep({ ...s, volume: { ...s.volume, width_cm: s.volume.width_cm + 12 }, speaker: { ...s.speaker, cabinet: { ...s.speaker.cabinet!, solve: "none" } } });
+}
+
+/**
+ * The three drivers' brand files, served as the bundle would (no curves): the tests run without the built database.
+ * They wait until the function given back is called; it returns when all three have been read.
+ */
+async function holdBrandFiles(page: Page): Promise<() => Promise<void>> {
+  const { readFileSync } = await import("node:fs");
+  let letGo = () => {};
+  const gate = new Promise<void>((done) => (letGo = done));
+  const served = new Set<string>();
+  for (const id of THREE) {
+    const { traced: _t, files: _f, ...rec } = JSON.parse(readFileSync(new URL(`../../../drivers/${id}.json`, import.meta.url), "utf8"));
+    await page.route(`**/db/${id.split("/")[0]}.json*`, async (route) => {
+      await gate;
+      await route.fulfill({ contentType: "application/json", body: JSON.stringify({ drivers: { [id]: rec }, passiveRadiators: {} }) });
+      served.add(id);
+    });
+  }
+  return async () => {
+    letGo();
+    await expect.poll(() => served.size).toBe(THREE.length);
+  };
+}
+
+test("A saved cabinet keeps its size when its drivers' sizes arrive after an edit, and after that edit's Undo (#1975)", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "same on a phone: desktop only");
+  test.slow();
+  const { encodeState, decodeStateAny } = await import("../src/state.ts");
+  const saved = await savedThreeWay();
+  const now = async () => {
+    const s = await decodeStateAny(new URL(page.url()).hash);
+    return { power: s?.power, depth: s?.volume.depth_cm };
+  };
+  const letGo = await holdBrandFiles(page);
+  await start(page, "/app/#" + encodeState(saved));
+  const drive = page.getByRole("textbox", { name: "Drive (W)" });
+  await drive.fill("7");
+  await drive.press("Enter");
+  await expect.poll(async () => (await now()).power).toBe(7);
+  await letGo();
+  await expect.poll(async () => (await now()).depth).toBe(saved.volume.depth_cm);
+  await page.waitForTimeout(1500);
+  expect(await now()).toEqual({ power: 7, depth: saved.volume.depth_cm });
+  await page.locator(".undo-redo").getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await now()).power).toBe(saved.power);
+  await page.waitForTimeout(1500);
+  expect((await now()).depth).toBe(saved.volume.depth_cm);
+  await page.locator(".undo-redo").getByRole("button", { name: "Redo" }).click();
+  await expect.poll(async () => (await now()).power).toBe(7);
+  await page.waitForTimeout(1000);
+  expect((await now()).depth).toBe(saved.volume.depth_cm);
+});
+
+test("A project opened over another with the same drivers, before their sizes arrive: Undo brings the first back at its own size (#1975)", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "same on a phone: desktop only");
+  test.slow();
+  const { encodeState, decodeStateAny } = await import("../src/state.ts");
+  const first = await savedThreeWay();
+  const second = await typedThreeWay(first);
+  const size = async () => {
+    const v = (await decodeStateAny(new URL(page.url()).hash))?.volume;
+    return [v?.width_cm, v?.depth_cm];
+  };
+  const letGo = await holdBrandFiles(page);
+  await start(page, "/app/#" + encodeState(first));
+  await page.evaluate((h) => (location.hash = h), "#" + encodeState(second));
+  await expect.poll(async () => (await size())[0]).toBe(second.volume.width_cm);
+  await letGo();
+  await expect.poll(size).toEqual([second.volume.width_cm, second.volume.depth_cm]);
+  await page.waitForTimeout(1500);
+  await page.locator(".undo-redo").getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await size())[0]).toBe(first.volume.width_cm);
+  await page.waitForTimeout(1500);
+  expect(await size()).toEqual([first.volume.width_cm, first.volume.depth_cm]);
+});
+
+for (const [what, project] of [
+  ["move the drivers", async () => typedThreeWay(await savedThreeWay())],
+  ["give the cabinet its saved depth back", () => savedThreeWay(true)],
+] as const) {
+  test(`Build crossover pressed before the drivers' sizes arrive still builds when they ${what} (#1975)`, async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "same on a phone: desktop only");
+    test.slow();
+    const { encodeState, decodeStateAny } = await import("../src/state.ts");
+    const now = async () => decodeStateAny(new URL(page.url()).hash);
+    const saved = await project();
+    const letGo = await holdBrandFiles(page);
+    await start(page, "/app/#" + encodeState(saved));
+    await openSystem(page);
+    await page.getByRole("button", { name: "Build crossover" }).click();
+    await expect(page.getByRole("button", { name: /^Stop/ })).toBeVisible();
+    await letGo();
+    await expect(page.locator(".toast")).toContainText("Crossover built", { timeout: 60_000 });
+    await expect.poll(async () => (await now())?.speaker.ways.every((w) => w.network.length > 0)).toBe(true);
+    expect((await now())?.volume.depth_cm).toBe(saved.volume.depth_cm);
+  });
+}

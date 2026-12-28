@@ -2,6 +2,136 @@
 
 What's new in Speaker Box Genius. Each numbered section below is one update of the live site: a new major version (2.0.0) changes saved projects or links, a new minor version (1.1.0) adds features, a new patch (1.0.1) has only changes and fixes. The dated sections are from before 1.0.
 
+## 2.2.0 (2026-12-28)
+
+### Added
+- System › Crossover: **Tune parts** tunes the parts that are there for the goal, an imported crossover's too. A lock beside each part keeps the ones you've bought as they are.
+- System › Crossover: **Target** sets a tilt and the band the response is judged in. Build crossover and Tune parts aim for it, and Targets draws it on Response.
+- System › Crossover: save the crossover as a **variant**, change it and switch back. A tune keeps the parts from before as Before tune, and the charts can **Compare** one of them.
+- Share: the link carries the crossover in use. A switch adds the other variants.
+- System › Parts: **Snap values** (E12, E24 or E48) puts the part values you type, and those Build crossover and Match levels write, on ones parts are sold in. **Snap all** moves the rest.
+- System › Crossover: pick a **Goal** and **Build crossover** tunes the starting point's parts, polarity and levels for it, in seconds. A line shows the response before and after; one Undo takes it back.
+- System › Crossover: five goals, from Balanced to Easy on the amplifier, or Textbook only, as before. New speakers start on Balanced; saved projects don't change.
+- System › Crossover: **Lowest impedance** is the limit the tuning keeps to (3.2 Ω unless typed). With **L-pad** off, levels are trims and no resistors are added, by Match levels too.
+- New guide: [How to design a battery Bluetooth speaker with passive radiators](https://speakerboxgenius.com/guides/battery-bluetooth-speaker/).
+- 25 Precision Devices and 40 Fane PA drivers in the driver database, from the makers' own data with their permission.
+- 23 GLADEN drivers more, and 27 updated from the maker's new product pages (power, Bl and Xmax where they were missing).
+- Traced datasheet curves for the Dayton Audio CE53N-4 and the Sica 15 PFS 4.
+
+### Changed
+- SB Acoustics drivers link to the maker's new product pages and datasheets, and eight have a value updated from them.
+- System › Crossover: "Starting point" is now **Filter type**, and "Apply starting point" is **Build crossover**.
+
+### Fixed
+- Checks: with a bandpass in the lowest way, a row says each other way's driver isn't in the cabinet. Build left the tweeter out without a word.
+- Checks: a transmission line that can't be folded as set has each warning once. It was also listed under Build, Cut list.
+- Checks: a transmission line has a row when its driver is deeper than the line behind it, with both depths and a triangle at **Fold it into a box**.
+- Boxes › Port: with several ways, the lowest way's bent port shows the cut list's lengths. They could run through another way's box.
+- Share, the spreadsheet export and the Box rows of System and Build: a transmission line's volume is less its drivers, as in the Boxes table.
+- Summary table: with a bandpass in the list, its two volumes and its band go on two lines where the window is narrow. Peak port and Air HD2 were cut off.
+- Boxes › Transmission line › Compare types: the tooltip on Cone excursion says what the figure is now.
+- Boxes › Bandpass: **Size this bandpass** sizes a 6th order box again after the driver or the number of drivers changes. It could keep the box made for the driver before.
+- System › Power & DI, the directivity maps and Off-axis curves: an open baffle uses its board's size, not another box's. A line says its back wave isn't in these charts yet.
+- Build › Views: a passive radiator or port in the top or the bottom is no longer drawn on the front as well.
+- Add a way: a subwoofer below an open baffle, a transmission line or an in-wall woofer gets a cabinet sized for it. It kept the one a new project starts with, far too deep for a large box.
+- System › Cone excursion with several ways, and its picture in Share: the unit "% Xmax" shows whole. Its start was cut off.
+- Power bar on a tablet or an unfolded phone: a 5-digit drive shows whole in its field.
+- Driver › **Number of drivers**: more drivers in a way grow a cabinet whose front is too small for them, with Undo, as Add a way does. The second one hung off the front.
+- Build: drivers nobody placed by hand start where their datasheet frames clear each other; estimates let a super-tweeter overlap the tweeter. In saved projects they can move a little; the size stays.
+- Build: a bandpass cabinet nobody sized is wide and deep enough for its driver, and its height gives the volume. A 12″ driver stuck out of the front and the back.
+- Checks: a bandpass box's "doesn't fit" rows show as soon as it is in the speaker, not after the first edit in Build.
+- System › Input › DSP export: a subwoofer's low-pass can be exported by itself, and the line names it. It said there was nothing to export.
+- System › Crossover: the baffle step's **Step** is kept with the project. After Tune parts and a reload it showed another value.
+- System › Schematic: a Zobel's box no longer covers the value of the part before it.
+- Boxes › Transmission line: a preset folds to the same width whichever one was tried before it. After Front horn, every preset made a cabinet 175 cm wide.
+- Boxes › Transmission line: a new line and its presets are wide enough for the driver's own cutout. An 8″ driver with a wide one got a line that can't be folded.
+- Boxes › Bandpass: pressing **Size this bandpass** again keeps the box it gave. The second press could end on one that was safe to half the power.
+- Passive radiators: Best tuning and Find a PR show the same share of the PR's travel for the same tuning. They were up to 8 points apart.
+- Boxes › Transmission line › Compare types: Cone excursion is the summary table's number, high-pass included, so it stays the same after Apply.
+- Build › Ways: **Built as › A box inside** is built as one, the cabinet as deep as it needs. It could stay a section across the cabinet, twice the box's volume, with the field still saying Box inside.
+- Checks: the narrow passage row also shows where two boxes together, or the board they share, leave a way's air less than its cone area.
+- Build: a worked-out height is right the first time where the drivers need most of the front. It shrank at the next edit, in most by 2 cm or less; a few 5-ways now keep a taller one.
+- Build: a board two boxes share no longer shuts off the air behind the lower one where 5 cm more or less allows it. A few cabinets come out deeper, taller or laid out another way.
+- The printed cut list: a section squeezed to nothing between drivers says 0.0 L. It gave a volume below zero.
+- Build › Ways: when the depth is typed too small for a box inside, a marker shows by Built as, and Checks names the depth it needs.
+- Checks: a section bigger than its box says it runs across the cabinet. It blamed the driver's depth.
+- Side panel: an open dropdown shows all its choices. The panel's edge cut the start of each line (Transmission line › Preset) or the last choices (Crossover › Goal).
+- Unfolded phones and tablets: windows such as Add a way fit the screen and scroll when a box is over a limit. Their lower half was off the screen, as a table's marker widened the page.
+- Checks: **Clean up to** stops at the amplifier's limit (System › Settings › Limits › Amplifier), EQ boost included. It could name a drive the amplifier can't give.
+- System › Crossover: a way with an L-pad but no driver data yet keeps a level when the starting point is applied. It was set to −∞ dB.
+- A way's Response in dB SPL: once the way has a crossover, the scale is a window under its loudest level. It ran down to −80 dB, with the band that matters as a flat line at the top.
+- A way's charts: **Deep bass: 2 × Xmax** is drawn over the curves. On a phone, PR excursion's and Port speed's notes fit, Impulse's numbers stay apart, and Efficiency's label is clear of the curves.
+- System › Response data: on a way with no response file, going to Measured and back puts "Measured on" back to what it was, so a maker's file loaded next gets the baffle step.
+- System › Schematic: a notch, trap, shelf and Zobel are named as on the way's card ("Notch"), not by a code ("RLCp").
+- System › Input: the folded High-pass row shows its frequency ("25 Hz · 24 dB/oct"). It was cut off.
+- System › Input: a subwoofer-only speaker's folded Low-pass row shows its frequency first too ("80 Hz · 24 dB/oct"). It was cut off.
+- System › Group delay: a way on a datasheet or measured curve alone is drawn only over the curve's range, and not where it plays more than 40 dB below its loudest. A spike showed at the curve's start.
+- System › Impedance: the "Minimum … Ω" label sits above the curve when there is no room under its dot. The bottom axis cut it in half.
+- System › Crossover: the Baffle step switch matches the ways' levels again in the same step, on and off. The mid and tweeter stayed too loud or too quiet.
+- System › Crossover: while a crossover point isn't a valid one, a line under the switches says to type one first. The Zobels and Baffle step switches did nothing and said nothing.
+- System: with a Fixed hot voice coil, a way on a datasheet's or measured curve plays quieter, as a simulated one does. It got up to 3 dB louder through its crossover.
+- A project's Recent name and a share's title count the ways as the crossover does: a second woofer makes "2.5-way", not "3-way". Two woofers and no tweeter read "2-way", not "1.5-way".
+- MCP server: `read_share_link`'s note counts a shared speaker's ways the same way ("2.5-way", not "3-way").
+- On a phone, the space under the header is the same on every screen. The Schematic, the line under a way's Response and the rows of the view menu start at one edge.
+- A way's summary table shows its last column whole when Peak cone has a second value. Air HD2 was cut.
+- System › Settings: the Watts option and the amplifier note say "a Fixed hot coil", where they said "a hot coil": only a Fixed one works so.
+- System › Settings › Voice coil, Heated by the drive: each way's line wraps in the panel. With two or more ways the panel, and on a phone the page, scrolled sideways.
+- Build › Side section: in a speaker of two or more ways, each way's port is drawn with its own length, shape and bend, as in the cut list. All had the lowest way's.
+- Build › Views: the Back face is there when only a higher way has a port or passive radiators.
+- Build › Front and Side section: the divider that closes off room no box needs is drawn, as the one for a typed Space below is. Only the cut list had it.
+- Build › Views on a phone: a warning that takes two lines keeps its triangle beside the text. It sat alone on the first line.
+- Build › Views: in a speaker of two or more ways, the Side section's table names the passive radiators' wall as the cut list does (the front or the back), and no note says they go on the sides.
+- Build › Views on a phone: the Side section's table fits the screen, without its Magnet column. That column was cut off at the edge.
+- Build › Views: a box changed to an open baffle, a line or an in-wall woofer no longer keeps room for its old Space below. The drivers sat a little too high.
+- Build › Views, Move drivers and ports: a port or passive radiator on the front or back also drags up and down in the Side section. Nothing happened there.
+- Build › Views on a phone: with Back open, removing the last port or passive radiator shows the front, as marked. It showed the 3D view with Front marked.
+- Build › Cabinet: a worked-out depth or height held by the boxes inside the cabinet says so. In rare designs it said every way's box gets its Vb, with one space a little over it.
+- Remove a way: taking out the lower of two ways keeps the cabinet's walls, bracing and sheet. They went back to 18 mm walls and a standard sheet.
+- Build › Cut list: a pair's bent port counts its tubes and elbows for both speakers, and a port of length 0 has no line.
+- Cut list PDF and Workshop pack: the sheet drawing has its part names when exported with Build closed.
+- Build › Cut list: on a tall sheet, part names too wide for their part are drawn smaller. They were left out.
+- Checks: in a speaker of two or more ways, the lowest way's passive radiators aren't said to go one on each side. Build puts them in the front, as its Views and cut list say.
+- Checks › Build · Cabinet and the note after Add a way: a very small box reads its real volume ("0.04 L"), not "0.0 L".
+- Links and saved projects: a hand-edited or damaged link with a high- or low-pass slope the filter can't have opens with the nearest slope it can, and the way's charts draw. They stayed empty.
+- Start a new project: on a wider screen the window sits on whole pixels, as the other windows do. It could sit half a pixel off and look slightly soft.
+- Start a new project: at about 768 px wide the window no longer moves up while the driver database loads.
+- System › Crossover: a new Step for the Baffle step matches the ways' levels again in the same step, as the switch does.
+- Match levels: with coils heated by the drive, the message says how far the Level fields move. It could be 0.1 dB or more off.
+- XSim import: a driver's gain goes into its response, not the way's Level. Match levels and Build crossover took the gain out and padded the woofer down.
+- Directivity, Off-axis and Power & DI: a tweeter with no T/S parameters (an XSim import) counts as a 1-inch dome. It beamed like a 3-inch one.
+- Power › Efficiency on a phone: the η0 label stays on its line when the curves leave no room near it. It could sit far above.
+- Driver pages: the ported line in F3 against box size goes through the suggested box on every page. It passed below the dot on about one page in ten.
+- Driver pages, How it compares: a share stops at 99 %, and a row where not every driver has the value says how many it compares.
+- Driver pages: Substitutes no longer mentions a rated power on a driver without one. Lowther's parameters link says "Lowther Concert collection" where it opens that page.
+- Driver pages: on four pages the note under F3 against box size says the ported line starts a little above the smallest box with a flat tuning. It said it starts there.
+- Home page on a phone: the text of "Open the app" sits in the middle of its button.
+- Home page: the first picture, its video and the Crossover picture show the Crossover card as it is now.
+- Design assistant guide: the numbers of drivers tried with passive radiators, lines and bandpass boxes are for each sort.
+- Calculators: the live chart has the app's sizes. Its title was larger, and the box with the values at the cursor had no padding.
+- Power: a drive of 10,000 W shows whole in its field on a desktop. The last digit was cut.
+- Speaker bar and phone summary: a transmission line's volume is less its drivers, as on its card and in the Boxes table.
+- T/S editor: a tweeter's calculated Vas fits its cell ("0.008 L"). Its last digits were cut.
+- Dropdowns: after opening one with a click, the arrow keys move from the ticked choice. They started from the first or the last.
+- Speaker bar: System and Build open at their top. They opened as far down as the page before was scrolled.
+- Add a way on a phone: the message says to pick a way below, where the switcher is.
+- System › Impedance: a minimum near the chart's right end shows its value. The edge cut the label after "Minimum".
+- Design assistant: only the list of results scrolls. The window had a second scrollbar beside it.
+- Design assistant: a driver picked for a car or home subwoofer opens as Subwoofer, whatever its type.
+- Boxes › Transmission line: a front horn's drawing shows the whole of "driver + chambers".
+- An open baffle in the speaker reads "Open baffle", without "0 L" after it, and a driver whose voice coils were changed says "coils were edited".
+- Settings › Limits › Amplifier: the help of Max volts and Max current says the limit counts in Checks too.
+- Checks, boxes compared: with an amplifier limit set, the high-pass button is left out when it raises no box's figure.
+- Side panel: an open dropdown closes when its field scrolls out of the panel.
+- Design assistant: the Size from and Size to lists show every size. Their first or last ones were cut by the window, as some lists in other windows were.
+- Share: a line under **Include the other variants** says what the switch does.
+- Opening an XSim design: the review window says "gain" for a driver's gain, which is part of its response, not the way's Level.
+- Build: passive radiators on the back are set apart by their frames, one above the other where two don't fit side by side. Their frames overlapped or ran past the edge; the charts follow.
+- Build and Checks: a row says when passive radiators' frames don't fit their wall, and the cut list gives no hole positions outside the panel.
+- Build and Checks: the wall named for passive radiators is the one they're cut in. It could say the front for ones on the back, or both sides for a single one.
+- Build: an infinite baffle's mounting board nobody has sized starts big enough for its drivers. A 12″ driver's hole was wider than the board.
+- Checks: a long warning's title ends at a whole phrase; the details have the rest.
+- Build in inches: a driver's and a hole's From left and From top, the Side section's distances and Inside parts, which read −0.0 ft³.
+
 ## 2.1.0 (2026-12-20)
 
 ### Added

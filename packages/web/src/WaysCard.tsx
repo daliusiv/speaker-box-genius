@@ -14,7 +14,7 @@ import { cabinetPlan, mainSpaceOff, spaceOfWay, type CabinetPlan, type Space } f
 import { canonical, speakerDesign, viewOf, wayName, type WayXo } from "./speaker.ts";
 import type { AppState, DesignState } from "./state.ts";
 import { prGroupsOf } from "./prMounting.ts";
-import { builtVbOf } from "./sim.ts";
+import { shownVbOf } from "./sim.ts";
 import { track } from "./telemetry.ts";
 import { Button, Card, FieldRow, MenuSelect, NumberField, Section, Subheading, ValueRow } from "./ui/index.ts";
 import { useUnits } from "./units.ts";
@@ -48,7 +48,7 @@ export function spaceText(project: AppState, plan: CabinetPlan | null, i: number
     const d = speakerDesign(view, x.inSpeaker);
     if (!d || d.kind === "ib") return "No box";
     // One way (or a cabinet the solver doesn't size): the volume it's built at.
-    return "vb_l" in d ? vol(builtVbOf(view, d)) : "";
+    return "vb_l" in d ? vol(shownVbOf(view, d)) : "";
   }
   if (sp.least_l !== null) return `${sp.shape === "section" ? "Section" : "Least"} ${vol(sp.least_l)} of ${vol(sp.vb_l)}`;
   return `${SHAPE_NAME[sp.shape]} · ${vol(sp.vb_l)}`;
@@ -103,6 +103,7 @@ function WayRow(props: { project: AppState; plan: CabinetPlan | null; i: number;
   const d = speakerDesign(view, x.inSpeaker);
   const name = wayName(s, i);
   const { W, H, ways } = frontOf(s);
+  const { box } = useUnits();
   const w = ways[i]!;
   const sp = plan?.spaces.find((p) => p.way === i) ?? null;
   const boxed = !!d && d.kind !== "ib" && !x.sharesBoxWith;
@@ -117,14 +118,14 @@ function WayRow(props: { project: AppState; plan: CabinetPlan | null; i: number;
       {props.places && (
         <>
           <FieldRow label="From left" help="The driver's centre, from the cabinet's outside left edge.">
-            {(id) => <NumberField id={id} value={x.x_cm ?? undefined} placeholder={String(half(w.placement.x_cm))} unit="cm" min={0} max={W} onChange={(v) => api.onWay(i, { x_cm: v ?? null })} />}
+            {(id) => <NumberField id={id} value={x.x_cm == null ? undefined : box.of(x.x_cm)} placeholder={String(box.of(half(w.placement.x_cm)))} unit={box.unit} min={0} max={box.of(W)} onChange={(v) => api.onWay(i, { x_cm: v === undefined ? null : box.cm(v) })} />}
           </FieldRow>
           <FieldRow label="From top" help="The driver's centre, from the cabinet's outside top edge.">
-            {(id) => <NumberField id={id} value={x.y_cm ?? undefined} placeholder={String(half(w.placement.y_cm))} unit="cm" min={0} max={H} onChange={(v) => api.onWay(i, { y_cm: v ?? null })} />}
+            {(id) => <NumberField id={id} value={x.y_cm == null ? undefined : box.of(x.y_cm)} placeholder={String(box.of(half(w.placement.y_cm)))} unit={box.unit} min={0} max={box.of(H)} onChange={(v) => api.onWay(i, { y_cm: v === undefined ? null : box.cm(v) })} />}
           </FieldRow>
           {view.drivers > 1 && (
             <FieldRow label="Spacing" help="Two drivers (MTM): centre to centre, one either side of the way's position.">
-              {(id) => <NumberField id={id} value={x.spacing_cm ?? undefined} placeholder={String(half(w.placement.spacing_cm))} unit="cm" positive onChange={(v) => api.onWay(i, { spacing_cm: v ?? null })} />}
+              {(id) => <NumberField id={id} value={x.spacing_cm == null ? undefined : box.of(x.spacing_cm)} placeholder={String(box.of(half(w.placement.spacing_cm)))} unit={box.unit} positive onChange={(v) => api.onWay(i, { spacing_cm: v === undefined ? null : box.cm(v) })} />}
             </FieldRow>
           )}
         </>
@@ -175,7 +176,7 @@ function BoxGroup(props: { project: AppState; plan: CabinetPlan | null; sp: Spac
   const auto = sp ? SHAPE_NAME[sp.shape] : "";
   const cur = BUILT_AS.find((b) => b.as === as)!;
   const kind = d.kind === "vented" ? "Ported" : d.kind === "pr" ? "Passive radiators" : d.kind === "sealed" ? "Sealed" : d.name;
-  const vb = "vb_l" in d ? (s.speaker.ways.length < 2 ? builtVbOf(viewOf(s, i), d) : d.vb_l) : 0;
+  const vb = "vb_l" in d ? (s.speaker.ways.length < 2 ? shownVbOf(viewOf(s, i), d) : d.vb_l) : 0;
   // One way: the box volume follows the cabinet (decision 28 Nov), so Vb is read-only here.
   const one = s.speaker.ways.length < 2;
   const len = (cm: number) => fmt(cm, "len", 1);
@@ -200,7 +201,7 @@ function BoxGroup(props: { project: AppState; plan: CabinetPlan | null; sp: Spac
         {(id) => (one ? <span className="ui-value-row-value">{vol(vb)}</span> : <NumberField id={id} value={vb} unit="L" positive onChange={(v) => v !== undefined && api.onVb(i, v)} />)}
       </FieldRow>
       {plan && sp && (
-        <FieldRow label="Built as" help="How the cabinet gives this box its volume. Worked out: the app picks; the others are kept as you set them.">
+        <FieldRow label="Built as" mark={sp.noBox && <IssueMark id={`section_small:${x.id}`} />} help="How the cabinet gives this box its volume. Worked out: the app picks; the others are kept as you set them.">
           {() => (
             <MenuSelect
               label="Built as"

@@ -41,6 +41,8 @@ test("markdown: headings, lists, tables, links, figures and notes", () => {
   // lines still continue the item.
   assert.equal(markdown("- a\n  - b\n  - c\n    wraps\n- d"), "<ul><li>a<ul><li>b</li><li>c wraps</li></ul></li><li>d</li></ul>");
   assert.equal(markdown("1. a\n   more\n   - b\n2. c"), "<ol><li>a more<ul><li>b</li></ul></li><li>c</li></ol>");
+  // A list that goes on after a table keeps its numbers.
+  assert.match(markdown("1. a\n\n| x |\n|---|\n| y |\n\n2. b\n3. c"), /<ol><li>a<\/li><\/ol>[\s\S]*<ol start="2"><li>b<\/li><li>c<\/li><\/ol>/);
   assert.equal(markdown("- a\n  continued"), "<ul><li>a continued</li></ul>");
 });
 
@@ -656,6 +658,8 @@ test("calculator pages: a live chart's tip and cursor are styled (a tap on a pho
     const css = html.replace(/\s*([{}:;,()])\s*/g, "$1");
     for (const rule of [/\.chart-tip\{[^}]*position:absolute/, /@media\(max-width:767.98px\)\{\.chart-tip,\.chart-hint\{display:none/, /\.tip-table\{/, /\.cursor-dot\{/])
       assert.match(css, rule, `${c.path}: ${rule}`);
+    // The app's size tokens, on the live chart itself (#1709).
+    if (css.includes("data-calc-chart")) assert.match(css, /\.calc-chart\{--[\w-]+:/, `${c.path}: size tokens`);
   }
 });
 

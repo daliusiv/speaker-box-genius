@@ -16,7 +16,7 @@ export type VentPatch = { g: number; vent?: VentPlace | undefined; clearTyped?: 
 
 export function VentPlaceFields(props: { project: AppState; d: DesignState; g: number; wayId: string; onVent: (patch: VentPatch) => void }) {
   const { project: s, d, g } = props;
-  const { fmt } = useUnits();
+  const { fmt, box } = useUnits();
   const asked = ventPlaceOf(d, g);
   const shown = shownPlaceOf(s, d, g);
   // Build moved it (it doesn't fit where asked): the fields show where it is (U2), the Checks line says why.
@@ -60,10 +60,10 @@ export function VentPlaceFields(props: { project: AppState; d: DesignState; g: n
       </IssueLine>
       <IssueLine id={`vent_tube:${props.wayId}:${g}`} />
       <FieldRow label={nx} help={`The centre of the ${d.kind === "pr" ? "passive radiators" : "port row"}, ${nx.toLowerCase()} edge of the wall as you look at it${wall === "back" ? " (the back from behind, as you mark it)" : ""}. Empty: placed by Build. Clear it to go back.`}>
-        {(id) => <NumberField id={id} value={typedX} placeholder={shown ? String(shown.x_cm) : "–"} unit="cm" min={0} onChange={(x) => set(place(x, typedY), "vent_xy")} />}
+        {(id) => <NumberField id={id} value={typedX === undefined ? undefined : box.of(typedX)} placeholder={shown ? String(box.of(shown.x_cm)) : "–"} unit={box.unit} min={0} onChange={(x) => set(place(x === undefined ? undefined : box.cm(x), typedY), "vent_xy")} />}
       </FieldRow>
       <FieldRow label={ny} help={`The centre, ${ny.toLowerCase()} edge of the wall as you look at it. Empty: placed by Build.`}>
-        {(id) => <NumberField id={id} value={typedY} placeholder={shown ? String(shown.y_cm) : "–"} unit="cm" min={0} onChange={(y) => set(place(typedX, y), "vent_xy")} />}
+        {(id) => <NumberField id={id} value={typedY === undefined ? undefined : box.of(typedY)} placeholder={shown ? String(box.of(shown.y_cm)) : "–"} unit={box.unit} min={0} onChange={(y) => set(place(typedX, y === undefined ? undefined : box.cm(y)), "vent_xy")} />}
       </FieldRow>
       <IssueLine id={`vent_overlap:${props.wayId}:${g}`} />
       <IssueLine id={`vent_off_wall:${props.wayId}:${g}`} />

@@ -8,25 +8,20 @@
 import { encodeStateShort, type AppState } from "../state.ts";
 import { PORT_LIMIT } from "../sim.ts";
 import { drawResponse } from "./calcChart.tsx";
-import { $, applyValues, esc, pageQuery, val, wireCopyLink } from "./common.ts";
+import { $, afterPause, applyValues, bothVolumes, convertField, esc, imperialFromLink, L_PER_FT3, pageQuery, showForm, val, wireCopyLink, wireUnits } from "./common.ts";
 import { wireCombos } from "./combo.ts";
 import { driverInput, HAND_KEYS, type DriverInput } from "./driverInput.ts";
 import { alignmentChips, fineTuneLink, PORTED_QUERY, portedBox, portWords, type AlignChip, type PortedResult } from "./portedMath.ts";
 
-const L_PER_FT3 = 28.3168;
 const imperial = () => $<HTMLInputElement>("vc-imperial")?.checked === true;
 
-const vol = (l: number) => (imperial() ? `${(l / L_PER_FT3).toFixed(2)} ft³ (${l.toFixed(1)} L)` : `${l.toFixed(1)} L (${(l / L_PER_FT3).toFixed(2)} ft³)`);
+const vol = (l: number) => bothVolumes(l, imperial());
 
 // Made when the page starts (they read the page).
 let query: ReturnType<typeof pageQuery>;
 let input: DriverInput;
 
-let timer = 0;
-const schedule = () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => void update(), 120);
-};
+const schedule = afterPause(() => void update());
 
 // ---- Alignment chips ----
 
@@ -145,15 +140,7 @@ async function update() {
 }
 
 function convertUnits(toImperial: boolean) {
-  const el = $<HTMLInputElement>("vc-vb");
-  if (el && el.value !== "") {
-    // Switching back without editing restores the exact value typed, not a rounded round trip.
-    const back = el.dataset.conv === el.value ? el.dataset.prev : undefined;
-    const next = back ?? String(Number((Number(el.value) * (toImperial ? 1 / L_PER_FT3 : L_PER_FT3)).toFixed(2)));
-    el.dataset.prev = el.value;
-    el.dataset.conv = next;
-    el.value = next;
-  }
+  convertField("vc-vb", toImperial ? 1 / L_PER_FT3 : L_PER_FT3);
   document.querySelectorAll<HTMLElement>("#vc-form [data-unit=vol]").forEach((e) => (e.textContent = toImperial ? "ft³" : "L"));
 }
 
@@ -164,11 +151,7 @@ export async function start() {
   query = pageQuery(PORTED_QUERY, { d: form.dataset.driverId ?? "" });
   // The link's values: units first (they convert the defaults), then the fields, then the driver.
   const { u, d, ...rest } = query.start();
-  if (u) {
-    const imp = $<HTMLInputElement>("vc-imperial");
-    if (imp) imp.checked = true;
-    convertUnits(true);
-  }
+  if (u) imperialFromLink("vc", convertUnits);
   applyValues(PORTED_QUERY, rest);
   form.addEventListener("input", (e) => {
     const t = e.target as HTMLInputElement;
@@ -187,18 +170,10 @@ export async function start() {
     }
     schedule();
   });
-  $<HTMLInputElement>("vc-imperial")?.addEventListener("change", (e) => {
-    convertUnits((e.target as HTMLInputElement).checked);
-    schedule();
-  });
-  $<HTMLInputElement>("vc-metric")?.addEventListener("change", () => {
-    convertUnits(false);
-    schedule();
-  });
+  wireUnits("vc", convertUnits, schedule);
   wireCopyLink("vc-copy");
   wireCombos();
-  form.hidden = false;
-  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
+  showForm(form);
   await input.start({ ...rest, ...(d ? { d } : {}) });
   void update();
 }

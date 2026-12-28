@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { parseCurve } from "@sbg/engine";
 import { parseDxo, xsimWays, type XsimResult } from "../src/formats/xsim.ts";
 import { bandCentre, withDelay, xsimSpeaker } from "../src/formats/xsimSpeaker.ts";
 import { canonical } from "../src/speaker.ts";
@@ -46,7 +47,11 @@ test("an XSim 2-way opens as a speaker: woofer and tweeter in order, files as me
   assert.equal(wf!.network[0]!.kind, "L");
   assert.equal(tw!.network[0]!.kind, "C");
   assert.equal(tw!.invert, true);
-  assert.equal(tw!.level_db, -1.5);
+  // XSim's gain is part of the tweeter's response, not a level (#1893).
+  assert.deepEqual(s.speaker!.ways.map((w) => w.level_db), [0, 0]);
+  const top = (t: string) => Math.max(...t.split("\n").map((l) => Number(l.split("\t")[1])));
+  assert.ok(Math.abs(top(sp.texts[tw!.source.frd!]!) - (top(TWEETER.frdText) - 1.5)) < 1e-6);
+  assert.equal(top(sp.texts[wf!.source.frd!]!), top(WOOFER.frdText));
   assert.equal(wf!.source.kind, "measured");
   assert.equal(wf!.source.measuredOn, "speaker");
   // The tweeter's phase was derived in XSim: here too (no timing in the file's phase).
@@ -161,8 +166,13 @@ test("a real 2-way from an older XSim file: imported as drawn, and its sum follo
   ]);
   assert.equal(tweeter!.invert, true);
   assert.ok(Math.abs(tweeter!.levelDb - 23.25) < 1e-6);
-  // XSim's +23.25 dB comes through whole (the app's range was +20 dB once, which cut 3 dB off the tweeter).
-  assert.ok(Math.abs(canonical(s.state).speaker!.ways.find((w) => w.role === "tweeter")!.level_db - 23.25) < 1e-6);
+  // XSim's +23.25 dB comes through whole, in the tweeter's response (the app's range was +20 dB once, which cut 3 dB off).
+  const tw = canonical(s.state).speaker!.ways.find((w) => w.role === "tweeter")!;
+  assert.equal(tw.level_db, 0);
+  const given = parseCurve(d.drivers.find((x) => Math.abs(x.gainDb - 23.25) < 1e-6)!.frd!, "spl");
+  const kept = parseCurve(s.texts[tw.source.frd!]!, "spl");
+  assert.equal(kept.f.length, given.f.length);
+  assert.ok(kept.v.every((v, k) => Math.abs(v - given.v[k]! - 23.25) < 1e-3));
   assert.equal(woofer!.frd.state, "inside");
 
   const { rms, worst } = await sumVsMeasured(s, join(dir, "gf3-real-2way-sphere-measured.frd"), 1000, 10000);
@@ -270,4 +280,32 @@ test("a real 3-way against XSim's own export: response within 0.2 dB on average,
   // 0.18 dB on average (absolute level, no matching), 1.3 dB worst at 107 Hz; impedance 0.31 % / 0.93 %.
   assert.ok(meanAbs(dSpl) < 0.25 && Math.max(...dSpl.map(Math.abs)) < 1.5, `SPL ${meanAbs(dSpl).toFixed(3)} / ${Math.max(...dSpl.map(Math.abs)).toFixed(2)} dB`);
   assert.ok(meanAbs(dZ) < 0.005 && Math.max(...dZ.map(Math.abs)) < 0.015, `Z ${(100 * meanAbs(dZ)).toFixed(2)} / ${(100 * Math.max(...dZ.map(Math.abs))).toFixed(2)} %`);
+});
+
+test("#1893: Match levels on an imported speaker keeps a tweeter's file gain and pads the tweeter, not the woofer", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { simulateSpeaker } = await import("../src/speakerSim.ts");
+  const { levelPatches } = await import("../src/startingPoint.ts");
+  const d = parseDxo(readFileSync(join(import.meta.dirname, "fixtures", "gf3-real-2way-sphere.dxo"), "latin1"));
+  const r = xsimWays(d);
+  assert.ok("ways" in r);
+  const s = await xsimSpeaker(d, r);
+  const kinds = new Map(s.state.speaker!.ways.flatMap((w) => [[w.source.frd, "spl"], [w.source.zma, "impedance"]] as const));
+  const file = (id: string) => (s.texts[id] ? parseCurve(s.texts[id]!, kinds.get(id)!, 10, { phase: true }) : null);
+  const [woofer, tweeter] = levelPatches(s.state, simulateSpeaker(s.state, { file }));
+  // It put 5.6–6.2 Ω in front of the woofer, 12 dB down, and took the tweeter's +23 dB out.
+  assert.deepEqual(woofer!.network, s.state.speaker!.ways[0]!.network);
+  assert.equal(woofer!.level_db, 0);
+  assert.ok(tweeter!.network.some((p) => p.kind === "R"));
+  assert.ok(Math.abs(tweeter!.level_db) <= 1);
+});
+
+test("#1893: without a response file to put it in, a driver's gain stays the way's level", async () => {
+  const { d, r } = ok(write(twoWay({ data: false })));
+  const s = await xsimSpeaker(d, r);
+  assert.ok(s.state.speaker!.ways.some((w) => w.level_db === -1.5));
+  // Loaded in the import window: into the response, as one in the design itself.
+  const given = await xsimSpeaker(d, r, [{ name: "T25.frd", text: TWEETER.frdText }]);
+  assert.equal(given.state.speaker!.ways.find((w) => w.role === "tweeter")!.level_db, 0);
 });

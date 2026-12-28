@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openSystem, start } from "./nav.ts";
+import { openSystem, start, systemChart } from "./nav.ts";
 import { TWO_WAY } from "./surfaces.ts";
 
 /** A chart's legend headings (its table is in the page at every width, shown on phones). */
@@ -59,4 +59,25 @@ test("System: no Peak on the response; the excursion's leaves out the deep bass 
   const at = await page.locator('figure[data-chart="system-x"] .legend-sub').allTextContents();
   expect(at.length).toBe(2);
   for (const t of at) expect(Number(t.match(/@ ([\d.]+) Hz/)![1]), t).toBeGreaterThanOrEqual(19.9);
+});
+
+test("#1719 item 5: System's impedance chart draws its Minimum label above the bottom axis", async ({ page }) => {
+  // The default woofer with a new tweeter and no crossover yet: its minimum sits just above the axis.
+  const { DEFAULT_STATE, encodeState } = await import("../src/state.ts");
+  const { addWay, newWay } = await import("../src/speaker.ts");
+  const r = addWay(DEFAULT_STATE, "tweeter", newWay());
+  if (typeof r === "string") throw new Error(r);
+  await start(page, "/app/#" + encodeState(r.state));
+  await openSystem(page);
+  await systemChart(page, "Impedance");
+  const chart = page.locator('figure[data-chart="system-z"]');
+  const label = chart.locator(".point-label", { hasText: /^Minimum / });
+  await expect(label).toHaveCount(1);
+  const { bottom, axis } = await label.evaluate((t) => {
+    const svg = (t as SVGTextElement).ownerSVGElement!;
+    const b = (t as SVGTextElement).getBBox();
+    return { bottom: b.y + b.height, axis: Number(svg.querySelector("line.grid")!.getAttribute("y2")) };
+  });
+  // The text's box, descenders and all, ends on or above the axis (the plot's bottom edge).
+  expect(bottom).toBeLessThanOrEqual(axis + 1);
 });

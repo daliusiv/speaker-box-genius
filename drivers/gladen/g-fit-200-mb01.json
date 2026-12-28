@@ -1,0 +1,28 @@
+{
+  "brand": "GLADEN",
+  "model": "G-FIT 200 MB01",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 8,
+  "ts": {
+    "fs": 54.67,
+    "qms": 7.34,
+    "qes": 0.742,
+    "vas_l": 22.88,
+    "re": 2.47,
+    "sd_cm2": 216.4,
+    "qts": 0.674,
+    "bl": 5.28,
+    "mms_g": 24.36,
+    "pe_w": 100
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-g-fit/gladen-g-fit-200-mb01",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

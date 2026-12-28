@@ -117,6 +117,7 @@ export type MenuBaseProps = {
   footer?: ReactNode;
   /**
    * The list pinned to the window under the trigger, as tall as fits (in a scroll box that would clip it), from 768 px.
+   * Without it, a list the scroll box round it would cut is pinned the same way, at its own width.
    * `"content"`: as wide as its items, not the rich list's width. `"always"`: at every width (a trigger in a
    * sideways scroll row on a phone too, #1554), the list's own width, kept inside the window.
    */
@@ -173,6 +174,41 @@ function measured<T>(list: HTMLElement, read: (r: { left: number; right: number;
   }
 }
 
+/** The app's side panel round an element, when it is the one that scrolls (on a phone the page does). */
+function panelOf(el: Element | null | undefined): HTMLElement | null {
+  const panel = el?.closest("dialog") ? null : el?.closest<HTMLElement>(".panel");
+  return panel && /auto|scroll/.test(getComputedStyle(panel).overflowY) ? panel : null;
+}
+
+/** Top and bottom of what shows of a window's content round an element: its scrolling body's, between the window's title and its buttons. Undefined outside a window. */
+function windowBody(el: Element | null | undefined): { top: number; bottom: number } | undefined {
+  const dialog = el?.closest("dialog");
+  if (!dialog) return undefined;
+  const d = dialog.getBoundingClientRect();
+  let { top, bottom } = d;
+  for (let e = el!.parentElement; e && e !== dialog; e = e.parentElement) {
+    if (!/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowY)) continue;
+    const r = e.getBoundingClientRect();
+    top = Math.max(top, r.top);
+    bottom = Math.min(bottom, r.bottom);
+  }
+  return { top, bottom };
+}
+
+/** Would a scroll box round the list (the app's side panel) cut it where it is? Lists in a window (`<dialog>`) stay as they are, and the page itself has its own limits below. */
+function cutByScrollBox(list: HTMLElement): boolean {
+  if (list.closest("dialog")) return false;
+  const r = list.getBoundingClientRect();
+  for (let e = list.parentElement; e && e !== document.body; e = e.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(e).overflowY)) continue;
+    const b = e.getBoundingClientRect();
+    const left = b.left + e.clientLeft;
+    const top = b.top + e.clientTop;
+    if (r.left < left || r.right > left + e.clientWidth || r.top < top || r.bottom > top + e.clientHeight) return true;
+  }
+  return false;
+}
+
 /**
  * The list under a trigger, with every trigger look: what `Menu` and `MenuSelect` (the field and
  * the chart-header pill) draw. Used inside the kit only; screens use `Menu` or `MenuSelect`.
@@ -191,7 +227,11 @@ export function MenuBase(props: MenuBaseProps) {
     else setQuery("");
   }, [open, props.search]);
   useLayoutEffect(() => {
-    if (!open || !props.pinned || (props.pinned !== "always" && !matchMedia("(min-width: 768px)").matches)) {
+    const wide = matchMedia("(min-width: 768px)").matches;
+    const drawn = root.current?.querySelector<HTMLElement>(".ui-menu-list");
+    // Not asked to be pinned, but the side panel would cut the list (#1863): pinned too, at its own width.
+    const cut = open && !props.pinned && !props.bar && wide && !!drawn && cutByScrollBox(drawn);
+    if (!open || (!props.pinned && !cut) || (props.pinned !== "always" && !wide)) {
       setPlace(undefined);
       return;
     }
@@ -199,14 +239,16 @@ export function MenuBase(props: MenuBaseProps) {
       const b = root.current?.querySelector("button")?.getBoundingClientRect();
       if (!b) return;
       const list = root.current?.querySelector<HTMLElement>(".ui-menu-list");
-      const own = props.pinned === "content" || props.pinned === "always";
+      const own = cut || props.pinned === "content" || props.pinned === "always";
       const width = own ? (list?.offsetWidth ?? 0) : Math.min(360, innerWidth - 24);
       const at = props.align === "end" ? Math.max(12, b.right - width) : b.left;
-      const left = props.pinned === "always" ? Math.max(12, Math.min(at, innerWidth - 12 - width)) : at;
+      const left = cut || props.pinned === "always" ? Math.max(12, Math.min(at, innerWidth - 12 - width)) : at;
       // Under the button, or over it when it doesn't fit below and there's more room above.
       const h = list?.scrollHeight ?? 0;
       const below = innerHeight - b.bottom - 6 - 12;
-      const above = b.top - 6 - 12;
+      // A bar that stays at the window's top (`data-top-bar`, the Speaker bar) is drawn over the page: a list opening upward ends under it.
+      const bar = root.current?.closest("dialog") ? undefined : document.querySelector("[data-top-bar]")?.getBoundingClientRect();
+      const above = b.top - 6 - Math.max(0, bar?.bottom ?? 0) - 12;
       const up = h > below && above > below;
       const vert = up ? { top: "auto", bottom: innerHeight - b.top + 6 } : { top: b.bottom + 6 };
       setPlace({ position: "fixed", left, right: "auto", ...vert, width: own ? undefined : width, maxHeight: Math.max(160, up ? above : below), overflowY: "auto" });
@@ -218,7 +260,7 @@ export function MenuBase(props: MenuBaseProps) {
       removeEventListener("scroll", fit, true);
       removeEventListener("resize", fit);
     };
-  }, [open, props.pinned, props.align]);
+  }, [open, props.pinned, props.align, props.bar]);
   // A list that would run off the window's side (its button mid-row on a phone) slides back in.
   const [shift, setShift] = useState(0);
   useLayoutEffect(() => {
@@ -257,10 +299,12 @@ export function MenuBase(props: MenuBaseProps) {
       const margin = 8;
       const gap = r.top - b.bottom;
       const bar = [...document.querySelectorAll<HTMLElement>("[data-bottom-bar]")].map((e) => e.getBoundingClientRect()).find((r) => r.height > 0);
-      // Inside a window (a Sheet's <dialog>, which clips and scrolls) its edges are the limits, not the page's.
-      const box = root.current?.closest("dialog")?.getBoundingClientRect();
-      const floor = Math.min(innerHeight, bar ? bar.top : innerHeight, box ? box.bottom : innerHeight) - margin;
-      const ceil = Math.max(0, box ? box.top : 0) + margin;
+      // Inside a window (a <dialog>, which clips) the edges of the part of it that scrolls are the limits, not the page's (#1939).
+      // The margin is kept to the window's own edge; a list may end right at the scrolling part's.
+      const win = root.current?.closest("dialog")?.getBoundingClientRect();
+      const box = windowBody(root.current);
+      const floor = Math.min(Math.min(innerHeight, bar ? bar.top : innerHeight, win ? win.bottom : innerHeight) - margin, box ? box.bottom : innerHeight);
+      const ceil = Math.max(Math.max(0, win ? win.top : 0) + margin, box ? box.top : 0);
       // Only for a button on screen (one just tapped), not a list shown open off screen (/ui catalogue).
       // A button partly under the window's foot still counts: its list opens upward (Build › Export, T-069).
       if (b.bottom < 0 || b.top > floor + margin) return setVertical(undefined);
@@ -273,6 +317,34 @@ export function MenuBase(props: MenuBaseProps) {
       setVertical({ ...(up ? { top: "auto", bottom: `calc(100% + ${Math.max(gap, 0)}px)` } : {}), ...(h > room ? { maxHeight: room, overflowY: "auto" } : {}) });
     });
   }, [open, place, props.bar]);
+  // A list too tall for its room, pinned or in a window, scrolls: it opens with the ticked choice in view.
+  const placed = !!place || (!!vertical?.maxHeight && !!root.current?.closest("dialog"));
+  useLayoutEffect(() => {
+    const list = placed ? root.current?.querySelector<HTMLElement>(".ui-menu-list") : null;
+    const ticked = list?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!list || !ticked || list.scrollHeight <= list.clientHeight) return;
+    const l = list.getBoundingClientRect();
+    const t = ticked.getBoundingClientRect();
+    if (t.top < l.top || t.bottom > l.bottom) list.scrollTop += t.top - l.top - (l.height - t.height) / 2;
+  }, [placed]);
+  // In the side panel the list closes once its field has scrolled out of the panel (#1942).
+  useEffect(() => {
+    const button = root.current?.querySelector("button");
+    const panel = panelOf(button);
+    if (!open || !button || !panel) return;
+    const onScroll = () => {
+      const b = button.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
+      // Under the panel's tabs, which stay at its top, is out of view too.
+      const top = panel.querySelector(":scope > .panel-tabs")?.getBoundingClientRect().bottom ?? p.top;
+      if (b.bottom > top && b.top < p.bottom) return;
+      // The focus goes back to the field, without scrolling the panel back to it.
+      if (root.current?.contains(document.activeElement)) button.focus({ preventScroll: true });
+      setOpen(false);
+    };
+    panel.addEventListener("scroll", onScroll);
+    return () => panel.removeEventListener("scroll", onScroll);
+  }, [open]);
   const focusTrigger = () => root.current?.querySelector<HTMLButtonElement>("button")?.focus();
 
   useEffect(() => {
@@ -288,6 +360,8 @@ export function MenuBase(props: MenuBaseProps) {
     const list = items();
     const at = list.indexOf(document.activeElement as HTMLElement);
     const go = (i: number) => list[(i + list.length) % list.length]?.focus();
+    // Opened with a click nothing in the list has focus yet: ↑ and ↓ move from the ticked item, as after opening with ↓.
+    const from = at < 0 && !props.search ? list.findIndex((el) => el.getAttribute("aria-checked") === "true") : at;
     // In the search field Home and End move the caret, and Enter picks the first item that fits.
     const typing = e.target instanceof HTMLInputElement;
     if (typing && (e.key === "Home" || e.key === "End")) return;
@@ -310,11 +384,11 @@ export function MenuBase(props: MenuBaseProps) {
           const all = items();
           (all.find((el) => el.getAttribute("aria-checked") === "true") ?? all[0])?.focus();
         });
-      } else go(at + 1);
+      } else go(from + 1);
     } else if (e.key === "ArrowUp" && open) {
       e.preventDefault();
-      // From the search field (nothing focused in the list yet) ArrowUp lands on the last item.
-      go(at < 0 ? list.length - 1 : at - 1);
+      // From the search field, or with nothing ticked, ArrowUp lands on the last item.
+      go(from < 0 ? list.length - 1 : from - 1);
     } else if (e.key === "Home" && open) {
       e.preventDefault();
       go(0);

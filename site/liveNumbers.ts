@@ -39,7 +39,7 @@
  *   {{lead:subs-example/1/3/max@30|15″|10s| dB}}  who's ahead, by how much: "15″ +2.5 dB", "10s +0.5 dB" or "same"
  */
 import { EXAMPLES } from "./examples.ts";
-import { airOf, driverInputOf, runDesigns, simOptionsOf, solveDriver, type Design } from "../packages/web/src/sim.ts";
+import { airOf, driverInputOf, runDesigns, simOptionsOf, solveDriver, switchDrive, type Design } from "../packages/web/src/sim.ts";
 import { scoreLine } from "../packages/web/src/lineopt.ts";
 import { combineRuns, parseRunSpec } from "../packages/web/src/guideRuns.ts";
 import { figure } from "./figures.ts";
@@ -91,6 +91,8 @@ function metric(r: { state: AppState; designs: Design[] }, d: Design, name: stri
   // The driver in this box (the comparison driver for its dashed run), as solved.
   const driver = () => solveDriver(d.compare ? compareView(r.state)! : r.state).values;
   const driverFs = () => driver().fs ?? NaN;
+  // The drive in watts, whichever unit it is set in (a drive in volts left the watts field's own value here).
+  const driveW = r.state.drive === "watts" ? r.state.power : switchDrive(r.state, "watts").power;
   switch (name) {
     case "f3":
       return [summary.f3 ?? NaN, hz(summary.f3 ?? 0)];
@@ -139,7 +141,7 @@ function metric(r: { state: AppState; designs: Design[] }, d: Design, name: stri
     }
     case "w": {
       const f = need();
-      return [r.state.power * 10 ** ((valueAt(freq, maxSpl, f) - valueAt(freq, spl, f)) / 10), 0];
+      return [driveW * 10 ** ((valueAt(freq, maxSpl, f) - valueAt(freq, spl, f)) / 10), 0];
     }
     case "gd":
       return [valueAt(freq, d.result.groupDelayMs, need()), 1];
@@ -219,13 +221,13 @@ function metric(r: { state: AppState; designs: Design[] }, d: Design, name: stri
       return [summary.volts, 1];
     case "vout": {
       const f = need();
-      return [valueAt(freq, d.result.ampAtMax.volts, f) * Math.sqrt(r.state.power / valueAt(freq, d.result.maxPowerW, f)), 0];
+      return [valueAt(freq, d.result.ampAtMax.volts, f) * Math.sqrt(driveW / valueAt(freq, d.result.maxPowerW, f)), 0];
     }
     case "pw":
       return [valueAt(freq, d.result.ampAtMax.watts, need()), 0];
     case "vw":
       // The drive's own V²/Re: the setting in watts over the setting in volts squared.
-      return [(valueAt(freq, d.result.ampAtMax.volts, need()) ** 2 * r.state.power) / summary.volts ** 2, 0];
+      return [(valueAt(freq, d.result.ampAtMax.volts, need()) ** 2 * driveW) / summary.volts ** 2, 0];
     case "boost":
       return [40 * Math.log10((summary.fc ?? NaN) / need()), 1];
     case "boostx":

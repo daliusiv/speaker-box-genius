@@ -27,6 +27,9 @@ export const SPLIT_AT = { even: tokens.container["split-even"], aside: tokens.co
 /** The least width of the side column of an `aside` Split (px). */
 export const SPLIT_ASIDE_PX = tokens.size["split-aside"].default;
 
+/** The tallest a drawing is drawn (px, `--size-drawing-max`). */
+export const DRAWING_MAX_PX = tokens.size["drawing-max"].default;
+
 /**
  * Whether an element is at least `at` px wide, followed as it resizes: for a screen that shows
  * different controls once a Split is side by side (Build's views: "2D | 3D" instead of one view

@@ -113,10 +113,10 @@ export function resetDriver<T extends DriverFields>(s: T, d: LoadedDriver, borro
   return { ...s, ...databaseFields(s, d, borrow), driverName: d.name, driverOrigin: d.id ?? s.driverOrigin };
 }
 
-/** Text for the edited line: "T/S was edited", "T/S and Xmax were edited", "T/S, Xmax and Pe were edited". */
+/** Text for the edited line: "T/S was edited", "coils were edited", "T/S and Xmax were edited", "T/S, Xmax and Pe were edited". */
 export function changedText(changed: string[]): string {
   const list = changed.length > 1 ? `${changed.slice(0, -1).join(", ")} and ${changed[changed.length - 1]}` : (changed[0] ?? "");
-  return `${list} ${changed.length > 1 ? "were" : "was"} edited`;
+  return `${list} ${changed.length > 1 || changed[0] === "coils" ? "were" : "was"} edited`;
 }
 
 /** A PR as the database gives it (loadPrChoice). */

@@ -7,14 +7,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { IssueLine } from "./Checks.tsx";
 import { WayBadge } from "./AddWaySheet.tsx";
-import { chambersOf, EDGE_MM, offCabinetWays } from "./chamber.ts";
+import { cabinetFront, chambersOf, EDGE_MM, offCabinetWays } from "./chamber.ts";
 import { cutoutFromSd, mtmAround } from "./placement.ts";
 import { allWays, belowCm, boxVolumeOf, canonical, speakerDesign, viewOf, wayName, type WayXo } from "./speaker.ts";
 import type { AppState, DesignState, PrMount } from "./state.ts";
 import { linkedDesign } from "./sim.ts";
 import { bentLegs, insideOf } from "./bentPort.ts";
+import { wayPortsOf } from "./buildCut.ts";
 import { mountPatch, prCutoutOf, prGroupsOf, prMountOf } from "./prMounting.ts";
 import { boxCutOf, ventMoveOf } from "./preview3d.ts";
+import { cabinetPlan } from "./sections.ts";
 import { holePlacesOf, positionChoiceOf, positionPatch, type PositionChoice } from "./ventPlace.ts";
 import { VentPlaceFields, type VentPatch } from "./VentPlaceFields.tsx";
 import { useHoleDrag } from "./holeDrag.ts";
@@ -30,6 +32,7 @@ import { mountOf, prShape, shapeOfWay, shapeText, useMechanics, type Mechanics }
 import { bandpassBuildOf } from "./bandpassBuild.ts";
 import type { BandpassBox, DriverShape, ShapeSection } from "@sbg/engine";
 import { Button, Card, FieldRow, Hint, MenuSelect, Notice, NumberField, Segmented, Split, Subheading, Switch, ValueRow, HelpText } from "./ui/index.ts";
+import { NARROW, useMedia } from "./ui/useMedia.ts";
 import { WAY_COLOR } from "./wayStyle.ts";
 import { useUnits } from "./units.ts";
 import { frontOf } from "./frontGeometry.ts";
@@ -130,6 +133,8 @@ export function BuildFront(props: { project: AppState; pick: number; editing?: b
     if (live && !drag.current && placed && Math.abs(placed.x_cm - live.x_cm) < 0.01 && Math.abs(placed.y_cm - live.y_cm) < 0.01) setLive(null);
   }, [live, placed]);
   const divY = below > 0 ? host.height_cm - t / 2 : null;
+  // The divider that closes off room no box needs (#1846), as the cut list has it: under the spaces, above the space below.
+  const spare = spareOf(project);
   // A folded slot opens on the front against the floor, across the middle (#776).
   const fold = sideFold(project);
   const slot = fold ? speakerDesign(canonical(project), canonical(project).speaker.ways[0]?.inSpeaker) : null;
@@ -170,6 +175,13 @@ export function BuildFront(props: { project: AppState; pick: number; editing?: b
         <g className="layout-chamber">
           <line x1={0} x2={W} y1={divY} y2={divY} className="build-divider">
             <title>Divider: the woofer's box is above it, a sealed space below</title>
+          </line>
+        </g>
+      )}
+      {spare && (
+        <g className="layout-chamber">
+          <line x1={0} x2={W} y1={spare.y + t / 2} y2={spare.y + t / 2} className="build-divider">
+            <title>Divider: closes the room no box needs</title>
           </line>
         </g>
       )}
@@ -334,11 +346,13 @@ export function SideDrivers(props: { project: AppState }) {
   const s = canonical(props.project);
   const views = allWays(s);
   const mech = useMechanics(views.map((w) => w.driverOrigin));
+  // A phone's card has room for four columns (#1753): the magnet's is left out there.
+  const magnet = !useMedia(NARROW);
   if (s.volume.shape !== "box") return null;
   const mm = (v: number, est: boolean) => `${est ? "~" : ""}${Math.round(v)} mm`;
   const order = topDown(s);
   const shapes = views.map((view) => shapeOfWay(view, view.driverOrigin ? mech.get(view.driverOrigin) : null));
-  const est = shapes.some((x) => x.estimated.length > 0);
+  const est = shapes.some((x) => x.estimated.some((k) => magnet || k !== "magnet"));
   const color = WAY_COLOR[s.speaker.ways[0]!.role];
   const prs = prRows(s);
   // The Front has a hole's row here, and as many table rows as this one: the two notes share a line. Passive radiators add rows to this table only, an MTM pair to the Front's only.
@@ -353,7 +367,7 @@ export function SideDrivers(props: { project: AppState }) {
               <th scope="col" data-numeric>Frame ⌀</th>
               <th scope="col" data-numeric>Flange</th>
               <th scope="col" data-numeric>Depth</th>
-              <th scope="col" data-numeric>Magnet</th>
+              {magnet && <th scope="col" data-numeric>Magnet</th>}
             </tr>
           </thead>
           <tbody>
@@ -367,7 +381,7 @@ export function SideDrivers(props: { project: AppState }) {
                   <td data-numeric>{mm(frame, e("frame"))}</td>
                   <td data-numeric>{`${e("flange") ? "~" : ""}${Math.round(x.flange * 10) / 10} mm`}</td>
                   <td data-numeric>{mm(x.depth, e("depth"))}</td>
-                  <td data-numeric>{`${e("magnet") ? "~" : ""}⌀ ${Math.round(x.magnet.d)} × ${Math.round(x.magnet.h)}`}</td>
+                  {magnet && <td data-numeric>{`${e("magnet") ? "~" : ""}⌀ ${Math.round(x.magnet.d)} × ${Math.round(x.magnet.h)}`}</td>}
                 </tr>
               );
             })}
@@ -381,7 +395,7 @@ export function SideDrivers(props: { project: AppState }) {
                   <td data-numeric>{mm(pr.frame, true)}</td>
                   <td data-numeric>–</td>
                   <td data-numeric>{mm(pr.depth, true)}</td>
-                  <td data-numeric>none</td>
+                  {magnet && <td data-numeric>none</td>}
                 </tr>
               );
             })}
@@ -393,6 +407,21 @@ export function SideDrivers(props: { project: AppState }) {
   );
 }
 
+/**
+ * The divider that closes off room no box needs (#1846): the top of the divider (cm from the outside
+ * top) and the height of the room it closes off (cm), or null when there is none. Under the spaces,
+ * above the typed space below and its divider, as the cut list and the 3D view put it.
+ */
+function spareOf(project: AppState): { y: number; h: number } | null {
+  const s = canonical(project);
+  if (s.volume.shape !== "box") return null;
+  const spare = cabinetPlan(s)?.spare_cm ?? 0;
+  if (!(spare > 0)) return null;
+  const t = s.volume.wall_mm / 10;
+  const below = belowCm(s);
+  return { y: s.volume.height_cm - t - (below > 0 ? below + t : 0) - spare - t, h: spare };
+}
+
 /** The cabinet from the side, cut through: the woofer's box, the mid's chamber, the port, the space below. */
 export function SideSection(props: { project: AppState; editing?: boolean; onVent?: (patch: VentPatch, way: number, gesture: "start" | "hold") => void }) {
   const s = canonical(props.project);
@@ -400,24 +429,30 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
   // Holes on the sides move by drag here (#1065), in the side's own frame: from the front, from the top.
   const svgRef = useRef<SVGSVGElement>(null);
   const holeDrag = useHoleDrag(svgRef, s, "side", props.editing ? props.onVent : undefined);
+  // The lowest way's on the front or back, seen from the side: up and down only (#1836).
+  const faceDrag = (h: { way: number; group: number }) => (holeDrag.active && h.way === 0 ? { pointerEvents: "all" as const, onPointerDown: holeDrag.down(h.group, "height") } : {});
   const views = allWays(s);
   // Each way's driver as drawn: its sizes from the database (or estimated), front mounted (#836).
   // Every hook runs before the shape check, so a shape change keeps the hook order.
   const mech = useMechanics(views.map((w) => w.driverOrigin));
+  const { fmt } = useUnits();
+  const len = (cm: number) => fmt(cm, "len", 1);
   if (v.shape !== "box") return null;
   const { ways } = frontOf(s);
   const t = v.wall_mm / 10;
   const H = v.height_cm, D = v.depth_cm;
   const box = boxVolumeOf(s);
   const below = belowCm(s);
+  const spare = spareOf(s);
   const chambers = chambersOf(s).filter((c) => c.host === 0 && c.outer.w > 0);
   const host = speakerDesign(s, s.speaker.ways[0]?.inSpeaker);
   const port = host && host.kind === "vented" ? host : null;
   const fold = port ? slotFoldOf(s, port) : null;
   // PRs or ports on the sides (#775): the near side's, drawn where they're cut (the far side's are the same place).
   const sideHoles = sideHolesOf(s);
-  // PRs and ports in the front or back.
+  // PRs and ports in the front or back, and each way's own port (#1793): its length, shape and bend.
   const faces = faceHolesOf(s);
+  const ports = wayPortsOf(s);
   // A bandpass box (#840): the chambers stacked, the driver on the divider.
   const bp = views[0] ? bandpassBuildOf(views[0], views[0].driverOrigin ? mech.get(views[0].driverOrigin) : null) : null;
   if (bp && views[0]) {
@@ -455,6 +490,8 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
       <rect x={t} y={t} width={D - 2 * t} height={box.height_cm - 2 * t} className="build-air" />
       {below > 0 && <rect x={0} y={box.height_cm - t} width={D} height={t} className="build-panel" />}
       {below > 0 && <rect x={t} y={box.height_cm} width={D - 2 * t} height={below} className="build-space" />}
+      {spare && <rect x={0} y={spare.y} width={D} height={t} className="build-panel" />}
+      {spare && <rect x={t} y={spare.y + t} width={D - 2 * t} height={spare.h} className="build-space" />}
       {chambers.map((c) => (
         <rect key={c.way} x={t} y={c.outer.y / 10} width={c.outer.d / 10} height={c.outer.h / 10} className="build-chamber" />
       ))}
@@ -471,47 +508,50 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
           <line x1={0} x2={0} y1={floor - port.slotHeight_cm} y2={floor} className="build-port-open" />
         </g>
       )}
-      {port &&
-        !fold &&
-        faces
-          .filter((h) => h.kind === "port")
-          .map((h, k) => {
-            const len = Math.min(port.length_cm, D - 2 * t);
-            const tall = h.slot ? h.slot.h_cm : h.d_cm;
-            // Bent once (#1113): leg 1 straight in from its wall, the elbow, leg 2 up or down (or across, seen end-on).
-            // Leg 2 starts where the hole is (its centre, inside the walls) and runs to the farther wall.
-            const legs = port.shape === "round" && port.bend === 1 && (h.on === "back" || h.on === "front") ? bentLegs(insideOf(v, port.vb_l), h.on, port.diameter_cm, port.length_cm, { height: h.y_cm - t, width: h.x_cm - t }) : null;
-            if (legs) {
-              const xe = h.on === "back" ? D - t - legs.leg1_cm : t + legs.leg1_cm;
-              const up = h.y_cm - t > box.height_cm - t - h.y_cm;
-              const title = `Port ${port.length_cm} cm, bent once: ${legs.leg1_cm} cm from the ${h.on} to the elbow, then ${legs.leg2_cm} cm along the ${legs.along2}`;
-              // The tube itself (its wall included); only the mouth at the wall is flared (the hole's size).
-              const tw = port.diameter_cm + (2 * v.portWall_mm) / 10;
-              return (
-                <g key={`port-${k}`}>
-                  <title>{title}</title>
-                  <rect x={h.on === "back" ? xe - tw / 2 : 0} y={h.y_cm - tw / 2} width={h.on === "back" ? D - xe + tw / 2 : xe + tw / 2} height={tw} className="build-port" />
-                  {legs.along2 === "height" ? (
-                    <rect x={xe - tw / 2} y={up ? h.y_cm - legs.leg2_cm : h.y_cm - tw / 2} width={tw} height={legs.leg2_cm + tw / 2} className="build-port" />
-                  ) : (
-                    <circle cx={xe} cy={h.y_cm} r={tw / 2} className="build-port" />
-                  )}
-                </g>
-              );
-            }
+      {faces
+        .filter((h) => h.kind === "port" && !(h.way === 0 && fold))
+        .map((h, k) => {
+          const own = ports.get(h.way);
+          if (!own) return null;
+          const port = own.d;
+          const len = Math.min(port.length_cm, D - 2 * t);
+          const tall = h.slot ? h.slot.h_cm : h.d_cm;
+          // Bent once (#1113): leg 1 straight in from its wall, the elbow, leg 2 up or down (or across, seen end-on).
+          // Leg 2 starts where the hole is (its centre, inside the walls) and runs to the farther wall.
+          // Two or more ways: the cut list's legs, in that way's own space.
+          const bent = port.shape === "round" && port.bend === 1;
+          const legs = bent && ways.length > 1 ? own.legs : bent ? bentLegs(insideOf(v, port.vb_l), h.on, port.diameter_cm, port.length_cm, { height: h.y_cm - t, width: h.x_cm - t }) : null;
+          if (legs) {
+            const xe = h.on === "back" ? D - t - legs.leg1_cm : t + legs.leg1_cm;
+            const up = (ways.length > 1 ? own.legs?.up : undefined) ?? h.y_cm - t > box.height_cm - t - h.y_cm;
+            const title = `Port ${port.length_cm} cm, bent once: ${legs.leg1_cm} cm from the ${h.on} to the elbow, then ${legs.leg2_cm} cm along the ${legs.along2}`;
+            // The tube itself (its wall included); only the mouth at the wall is flared (the hole's size).
+            const tw = port.diameter_cm + (2 * v.portWall_mm) / 10;
             return (
-              <rect key={`port-${k}`} x={h.on === "back" ? D - len : 0} y={h.y_cm - tall / 2} width={len} height={tall} className="build-port">
-                <title>{`Port ${port.length_cm} cm, from the ${h.on}`}</title>
-              </rect>
+              <g key={`port-${k}`} {...faceDrag(h)}>
+                <title>{title}</title>
+                <rect x={h.on === "back" ? xe - tw / 2 : 0} y={h.y_cm - tw / 2} width={h.on === "back" ? D - xe + tw / 2 : xe + tw / 2} height={tw} className="build-port" />
+                {legs.along2 === "height" ? (
+                  <rect x={xe - tw / 2} y={up ? h.y_cm - legs.leg2_cm : h.y_cm - tw / 2} width={tw} height={legs.leg2_cm + tw / 2} className="build-port" />
+                ) : (
+                  <circle cx={xe} cy={h.y_cm} r={tw / 2} className="build-port" />
+                )}
+              </g>
             );
-          })}
+          }
+          return (
+            <rect key={`port-${k}`} x={h.on === "back" ? D - len : 0} y={h.y_cm - tall / 2} width={len} height={tall} className="build-port" {...faceDrag(h)}>
+              <title>{`Port ${port.length_cm} cm, from the ${h.on}`}</title>
+            </rect>
+          );
+        })}
       {faces
         .filter((h) => h.kind === "pr")
         .map((h, k) => {
           const pr = prShape(h.d_cm * 10, v.wall_mm);
           const z = (mm: number) => (h.on === "back" ? D - mm / 10 : mm / 10);
           return (
-            <g key={`pr-${k}`} className="build-drv build-pr">
+            <g key={`pr-${k}`} className="build-drv build-pr" {...faceDrag(h)}>
               <title>{`Passive radiator on the ${h.on}: cutout ⌀ ${Math.round(h.d_cm * 10)} mm, frame about ⌀ ${Math.round(pr.frame)} mm, about ${Math.round(pr.depth)} mm deep`}</title>
               {pr.secs.map((x) => (
                 <polygon key={x.part} className="build-drv-part build-drv-est" points={`${z(x.z0)},${h.y_cm - x.r0 / 10} ${z(x.z1)},${h.y_cm - x.r1 / 10} ${z(x.z1)},${h.y_cm + x.r1 / 10} ${z(x.z0)},${h.y_cm + x.r0 / 10}`} />
@@ -549,7 +589,7 @@ export function SideSection(props: { project: AppState; editing?: boolean; onVen
           {d.wall > d.back && (
             <>
               <line className="build-drv-gap" x1={d.back} x2={d.wall} y1={d.y} y2={d.y} />
-              <text className="build-drv-dim build-drv-dim-clear" fontSize={1.5} x={(d.back + d.wall) / 2} y={labelY[k]} textAnchor="middle">{`${(d.wall - d.back).toFixed(1)} cm`}</text>
+              <text className="build-drv-dim build-drv-dim-clear" fontSize={1.5} x={(d.back + d.wall) / 2} y={labelY[k]} textAnchor="middle">{len(d.wall - d.back)}</text>
             </>
           )}
         </g>
@@ -601,6 +641,8 @@ export function BandpassFront(props: { bp: BandpassBox }) {
 /** A bandpass box from the side, cut through (#840): the rear chamber, the divider with the driver firing up, the front chamber and their openings. Front on the left. */
 function BandpassSide(props: { bp: BandpassBox; shape: DriverShape; secs: ShapeSection[]; wall: number; name: string; color: string | undefined }) {
   const { bp, secs } = props;
+  const { fmt } = useUnits();
+  const len = (v: number) => fmt(v, "len", 1);
   const cm = (mm: number) => mm / 10;
   const t = cm(props.wall);
   const D = cm(bp.outside.depth), H = cm(bp.outside.height);
@@ -647,7 +689,7 @@ function BandpassSide(props: { bp: BandpassBox; shape: DriverShape; secs: ShapeS
         {gap > 0 && (
           <>
             <line className="build-drv-gap" x1={x0} x2={x0} y1={yDiv + cm(back)} y2={floor} />
-            <text className="build-drv-dim" fontSize={1.5} x={x0 + 0.8} y={(yDiv + cm(back) + floor) / 2} dominantBaseline="middle">{`${gap.toFixed(1)} cm`}</text>
+            <text className="build-drv-dim" fontSize={1.5} x={x0 + 0.8} y={(yDiv + cm(back) + floor) / 2} dominantBaseline="middle">{len(gap)}</text>
           </>
         )}
       </g>
@@ -836,6 +878,19 @@ export function PrMountFields(props: { project: AppState; mount: MountApi; way?:
  * the layout. Read-only: the Position (and on the front, the drivers' places) decides it.
  */
 function prPlacement(s: AppState): (string | undefined)[] {
+  // A cabinet carrying other ways (#1818): its PRs go in the front or the back, as its drawings and cut list have them, not where the box alone would put them.
+  let shared = false;
+  try {
+    const f = cabinetFront(s);
+    shared = f.holes.length > 0 || f.chambers.length > 0;
+  } catch {
+    // No front to lay out: the box's own cut list says.
+  }
+  if (shared) {
+    const out: (string | undefined)[] = [];
+    for (const h of faceHolesOf(s)) if (h.kind === "pr" && h.way === 0) out[h.group] ??= h.on === "back" ? "Back" : "Front";
+    return out;
+  }
   const c = boxCutOf(s);
   if (!c) return [];
   const { cells } = cutoutCells(c, { len: (x) => String(Math.round(x)), unit: " mm" });
@@ -848,6 +903,8 @@ function prPlacement(s: AppState): (string | undefined)[] {
       out[g] ??= [panel, e.where].filter(Boolean).join(" · ");
     }
   });
+  // A row the front has no room for goes on the back in the drawings and the cut list (#1967): that wall, not the box alone's.
+  for (const h of faceHolesOf(s)) if (h.kind === "pr" && h.on === "back" && out[h.group]?.startsWith("Front")) out[h.group] = "Back";
   return out;
 }
 
@@ -915,7 +972,7 @@ export function MovingNote(props: { onDone: () => void; holes?: boolean }) {
   return (
     <Notice actions={<Button size="sm" variant="secondary" onClick={props.onDone}>Done</Button>}>
       {props.holes
-        ? "Moving drivers and ports: drag a driver, port or passive radiator to move it, in half-cm steps. A hole on the back moves in Back, one on a side in Side; on the top or bottom, type its position. Each drag is one undo step. Tap Done when finished."
+        ? "Moving drivers and ports: drag a driver, port or passive radiator to move it, in half-cm steps. A hole on the back moves in Back, one on a side in Side; one on the front or back also moves up and down in Side; on the top or bottom, type its position. Each drag is one undo step. Tap Done when finished."
         : "Moving drivers: drag a driver on the front to move it, in half-cm steps. Each drag is one undo step. Tap Done when finished."}
     </Notice>
   );

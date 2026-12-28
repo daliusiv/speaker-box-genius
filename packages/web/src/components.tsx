@@ -302,7 +302,7 @@ export function InfoPopover(props: { label: string; children: ReactNode }) {
  * Something the page is waiting for: what it's doing, n / N, a bar and a stop button (keeps what it
  * found so far, where it can). Without a total (a single search, a file loading) the bar just moves.
  */
-export function JobProgress(props: { label: string; done: number; total: number; onStop?: () => void; stopTitle?: string; /** Stop written out beside its icon (the design assistant, #1257 T-054). */ stopText?: boolean; children?: ReactNode }) {
+export function JobProgress(props: { label: string; done: number; total: number; /** After the total ("4 / 10 s"). */ unit?: string; onStop?: () => void; stopTitle?: string; /** Stop written out beside its icon (the design assistant, #1257 T-054). */ stopText?: boolean; children?: ReactNode }) {
   return (
     <div className="finder-progress" role="status">
       <div className="finder-progress-text">
@@ -310,6 +310,7 @@ export function JobProgress(props: { label: string; done: number; total: number;
         {props.total > 0 && (
           <span className="muted">
             {props.done} / {props.total}
+            {props.unit && ` ${props.unit}`}
           </span>
         )}
       </div>

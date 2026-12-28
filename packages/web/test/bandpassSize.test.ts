@@ -91,3 +91,83 @@ test("Sizing a sized bandpass again gives the same box (#1254 T-036)", () => {
     assert.equal(again.text, first.text, `${total} L`);
   }
 });
+
+test("Size this bandpass pressed again gives the same box, over drivers, orders, volumes and drives (#1965)", () => {
+  // It took the volume the first box used for its budget, and ended on another box: the RSS315HF-4's
+  // 45 L went from 14 % of the power within its limits to 7 %.
+  for (const id of ["dayton-audio/rss315hf-4", "dayton-audio/rss315ho-4", "sb-acoustics/sb23nrxs45-8", "bc-speakers/12nw76-4ohm"]) {
+    const s0 = withDriver(DEFAULT_STATE, driverFromRecord(id, JSON.parse(readFileSync(new URL(`../../../drivers/${id}.json`, import.meta.url), "utf8"))));
+    for (const order of ["4", "6p", "6s"] as const) {
+      for (const total of [45, 100]) {
+        for (const power of [50, 400]) {
+          const d: BandpassDesign = { ...bp(order, "a"), vb_l: total / 2, frontVb_l: total / 2 };
+          const s: AppState = { ...s0, drive: "watts", power, designs: [d] };
+          const first = sizeBandpassDesign(s, d);
+          if (typeof first === "string") continue;
+          const again = sizeBandpassDesign({ ...s, designs: [first.design] }, first.design);
+          assert.ok(typeof again !== "string", String(again));
+          assert.deepEqual(again, first, `${id} ${order} ${total} L ${power} W`);
+        }
+      }
+    }
+  }
+});
+
+test("A sized bandpass that was edited, or has another driver, is sized afresh (#1965)", () => {
+  const load = (id: string) => withDriver(DEFAULT_STATE, driverFromRecord(id, JSON.parse(readFileSync(new URL(`../../../drivers/${id}.json`, import.meta.url), "utf8"))));
+  const s = load("dayton-audio/rss315hf-4");
+  const d = bp("4", "a");
+  const first = sizeBandpassDesign({ ...s, designs: [d] }, d);
+  assert.ok(typeof first !== "string");
+  const x = first.design;
+  const fresh = (st: AppState, y: BandpassDesign) => {
+    const r = sizeBandpassDesign({ ...st, designs: [y] }, y);
+    assert.ok(typeof r !== "string", String(r));
+    return r.design;
+  };
+  assert.notDeepEqual(fresh(s, { ...x, vb_l: x.vb_l + 20 }), { ...x, vb_l: x.vb_l + 20 }, "a bigger rear chamber");
+  assert.notDeepEqual(fresh(s, { ...x, front: { ...x.front, diameter_cm: 3, length_cm: 5 } }).front, { ...x.front, diameter_cm: 3, length_cm: 5 }, "a narrower port");
+  const other = load("sb-acoustics/sb23nrxs45-8");
+  assert.notEqual(fresh(other, x).front.targetFb, x.front.targetFb, "another driver");
+});
+
+test("A 6th order box sized for one driver is sized afresh for two, and for another driver with the same Fs (#1965)", () => {
+  // Its sizes are shares of the volume and multiples of Fs, which say nothing else about the driver.
+  const load = (id: string) => withDriver(DEFAULT_STATE, driverFromRecord(id, JSON.parse(readFileSync(new URL(`../../../drivers/${id}.json`, import.meta.url), "utf8"))));
+  const size = (s: AppState, d: BandpassDesign) => {
+    const r = sizeBandpassDesign({ ...s, drive: "watts", power: 400, designs: [d] }, d);
+    assert.ok(typeof r !== "string", String(r));
+    return r.design;
+  };
+  const box = (d: BandpassDesign) => [d.vb_l, d.frontVb_l, d.rear.targetFb, d.front.targetFb];
+  const sb = load("sb-acoustics/sb23nrxs45-8");
+  const one = size(sb, { ...bp("6p", "a"), vb_l: 50, frontVb_l: 50 });
+  assert.deepEqual(box(size(sb, one)), box(one), "the same driver");
+  assert.notDeepEqual(box(size({ ...sb, drivers: 2 }, one)), box(one), "two drivers");
+  const other = load("dayton-audio/rss315hf-4");
+  const sameFs: AppState = { ...other, ts: { ...other.ts, fs: sb.ts.fs } };
+  assert.notDeepEqual(box(size(sameFs, one)), box(one), "another driver with the same Fs");
+});
+
+test("A 6th order box at the edge of a usable band stays on a second press, and goes for a driver whose search never gives it (#1965)", () => {
+  const load = (id: string) => withDriver(DEFAULT_STATE, driverFromRecord(id, JSON.parse(readFileSync(new URL(`../../../drivers/${id}.json`, import.meta.url), "utf8"))));
+  const size = (s: AppState, d: BandpassDesign, power: number) => {
+    const r = sizeBandpassDesign({ ...s, drive: "watts", power, designs: [d] }, d);
+    assert.ok(typeof r !== "string", String(r));
+    return r.design;
+  };
+  const start = (order: "6p" | "6s", total: number): BandpassDesign => ({ ...bp(order, "a"), vb_l: total / 2, frontVb_l: total / 2 });
+  // Its chambers add up to 45.1 L, not the 45 it was sized in: there its band ends just under 80 Hz.
+  for (const [id, order, total, power] of [
+    ["volt/sb220-1", "6p", 45, 100],
+    ["bc-speakers/12fg100-4ohm", "6p", 99.9, 100],
+    ["18-sound/8ntlw2000-16ohm", "6s", 99.9, 1],
+  ] as const) {
+    const first = size(load(id), start(order, total), power);
+    assert.deepEqual(size(load(id), first, power), first, `${id} ${order} ${total} L`);
+  }
+  // At 1 W every box is within its limits: only the driver's own ranking tells whose it is.
+  const box = (d: BandpassDesign) => [d.vb_l, d.frontVb_l, d.rear.targetFb, d.front.targetFb];
+  const one = size(load("sb-acoustics/sb34swnrx-s75-6"), start("6p", 45), 1);
+  assert.notDeepEqual(box(size(load("sb-acoustics/sb34swpl76-4"), one, 1)), box(one), "another driver at 1 W");
+});

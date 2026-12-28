@@ -78,7 +78,7 @@ export function CompareTypesWindow(props: {
                     <ColumnTitle icon="signal">Ripple</ColumnTitle>
                   </th>
                   <th>
-                    <ColumnTitle icon="coil" title="Peak cone excursion from 0.7 × F3 up, at this power">
+                    <ColumnTitle icon="coil" title="Peak cone excursion at this power, as in the summary table">
                       Cone excursion
                     </ColumnTitle>
                   </th>

@@ -1,12 +1,14 @@
-import { useMemo, useState, type ReactNode } from "react";
+import type { Series } from "@sbg/engine";
+import { useMemo, type ReactNode } from "react";
 import { IssueLine } from "./Checks.tsx";
 import { downloadMacro } from "./freecadExport.ts";
-import { AMP_LOAD_OHM, AMP_POWERS, ampWOf, coilCore, driverShares, keepUnits, speakerLimit, partsCsv, partsList, partValue, roundPart, stressText, valueFor, type ListedPart, type Rounding } from "./partsList.ts";
+import { AMP_LOAD_OHM, AMP_POWERS, ampWOf, coilCore, driverShares, keepUnits, speakerLimit, partsCsv, partsList, partValue, roundPart, stressText, valueFor, type ListedPart } from "./partsList.ts";
 import { allWays, type WayRole, type WayXo } from "./speaker.ts";
 import type { SpeakerResult } from "./speakerSim.ts";
+import { snapOf } from "./startingPoint.ts";
 import { ratedPowerOf } from "./sim.ts";
 import { buildQty, type AppState } from "./state.ts";
-import { Button, Card, FieldRow, Notice, type MenuOption, MenuSelect, NumberField, Section, useFoldMemory, HelpText } from "./ui/index.ts";
+import { Button, Card, FieldRow, Hint, Notice, type MenuOption, MenuSelect, NumberField, Section, useFoldMemory, HelpText } from "./ui/index.ts";
 import { WayBadge } from "./AddWaySheet.tsx";
 import { track } from "./telemetry.ts";
 import { WAY_COLOR } from "./wayStyle.ts";
@@ -16,10 +18,11 @@ const fmtW = (w: number) => (w >= 100 ? String(Math.round(w / 5) * 5) : w >= 10 
 
 type XoPatch = Partial<Omit<WayXo, "id" | "role">>;
 
-const ROUNDINGS: MenuOption<Rounding>[] = [
-  { value: "exact", label: "Exact" },
+const SNAPS: MenuOption<"off" | Series>[] = [
+  { value: "off", label: "Off" },
   { value: "E12", label: "E12" },
   { value: "E24", label: "E24" },
+  { value: "E48", label: "E48" },
 ];
 
 /**
@@ -33,14 +36,18 @@ export function PartsTab(props: {
   onWays: (patches: XoPatch[]) => void;
   onWay: (i: number, patch: XoPatch) => void;
   onAmp: (w: number) => void;
+  /** Snap values: the series, or undefined for Off. */
+  onSnap: (series: Series | undefined) => void;
 }) {
   const { project, result } = props;
   const xo = project.speaker.ways;
-  const [rounding, setRounding] = useState<Rounding>("exact");
+  const snap = snapOf(project);
+  const rounding = snap ?? "exact";
   const ampW = ampWOf(project);
   const list = useMemo(() => partsList(result, xo.map((x) => x.network), ampW, rounding), [result, xo, ampW, rounding]);
   const names = result.ways.map((w) => w.name);
-  const anyRounded = list.some((x) => x.rounded);
+  // The rows marked "(exact …)": what Snap all would change in the list.
+  const off = list.filter((r) => r.rounded).length;
   const anyUnder = list.some((x) => x.under);
   // What one amplifier sends each way's drivers (music power), and the speaker's limit from it.
   const shares = useMemo(() => driverShares(result, xo.map((x) => x.network)), [result, xo]);
@@ -69,13 +76,16 @@ export function PartsTab(props: {
           </Button>
         }
       >
-        <FieldRow label="Values" help="E12 and E24 are the values parts are sold in. The charts keep the typed values until you use these.">
-          {(id) => <MenuSelect id={id} label="Values" helpOptions={false} value={rounding} options={ROUNDINGS} onChange={setRounding} />}
+        <FieldRow label="Snap values" help="E12, E24 and E48 are the values parts are sold in. With a series picked, a typed value and the values Build crossover and Tune parts write land on it.">
+          {(id) => <MenuSelect<"off" | Series> id={id} label="Snap values" helpOptions={false} value={snap ?? "off"} options={SNAPS} onChange={(v) => props.onSnap(v === "off" ? undefined : v)} />}
         </FieldRow>
-        {rounding !== "exact" && anyRounded && (
-          <div className="xo-actions">
-            <Button onClick={() => props.onWays(xo.map((x) => ({ network: x.network.map((p) => roundPart(p, rounding)) })))}>Use the {rounding} values</Button>
-          </div>
+        {snap && off > 0 && (
+          <>
+            <Hint>{off === 1 ? `1 value isn't on ${snap} yet.` : `${off} values aren't on ${snap} yet.`}</Hint>
+            <div className="xo-actions">
+              <Button onClick={() => props.onWays(xo.map((x) => ({ network: x.network.map((p) => roundPart(p, snap)) })))}>Snap all to {snap}</Button>
+            </div>
+          </>
         )}
         <FieldRow label="Your amplifier (for part ratings)" help={`The amplifier you'll use: its rated power into ${AMP_LOAD_OHM} Ω, playing music (pink noise, as IEC 60268-1). Only the part ratings use it; the power at the top of the page drives the charts. Peaks assume a full-power sine at the worst frequency.`}>
           {(id) => <MenuSelect<number> id={id} label="Your amplifier (for part ratings)" helpOptions={false} value={ampW} options={AMP_POWERS.map((w) => ({ value: w, label: `${w} W` }))} onChange={props.onAmp} />}

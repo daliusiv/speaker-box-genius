@@ -12,7 +12,7 @@
  * Pure: geometry in mm, volumes in litres. The host's net volume takes `takes_l` off (sim.ts
  * volumeFor); the mid's own simulation keeps its design's Vb (the chamber is sized for it).
  */
-import { boxChamberInside, CHAMBER_CLEARANCE, cutoutFromSd, EDGE_MM, placements, wayCutoutMm } from "./placement.ts";
+import { boxChamberInside, CHAMBER_CLEARANCE, cutoutFromSd, EDGE_MM, frameFromCutoutCm, placements, wayCutoutMm } from "./placement.ts";
 import { boxVolumeOf, canonical, speakerDesign, viewOf, wayHasBox, wayName, type ChamberShape } from "./speaker.ts";
 import type { AppState } from "./state.ts";
 import { linkedSlotFold } from "./slotFold.ts";
@@ -395,6 +395,32 @@ export interface PlacedHole {
 
 /** Space left round holes and between them (mm), as the cut list leaves. */
 const HOLE_MARGIN = 15;
+/** Space between two passive radiators' frames on a wall (mm). */
+const FRAME_GAP = 5;
+
+/** A passive radiator's frame (mm) from its cutout: the estimate the views draw (`prShape`), as no data gives it. */
+export const prFrameMm = (cutout_mm: number) => frameFromCutoutCm(cutout_mm) * 10;
+
+/**
+ * A row (or column) of holes centred on `mid`: each centre, and where its first cutout starts and its
+ * last ends. Cutouts keep HOLE_MARGIN between them; a passive radiator's frame clears its neighbour
+ * too (#1967), unless `framed` is false.
+ */
+function lineOf(list: { kind: "pr" | "port"; diameter: number }[], size: (n: number) => number, mid: number, framed: boolean): { at: number[]; from: number; to: number } {
+  const half = (n: number) => size(n) / 2;
+  const frame = (n: number) => (list[n]!.kind === "pr" ? prFrameMm(list[n]!.diameter) / 2 : half(n));
+  const at: number[] = [];
+  let x = half(0);
+  list.forEach((h, n) => {
+    if (n > 0) {
+      const cut = half(n - 1) + half(n) + HOLE_MARGIN;
+      x += framed && (h.kind === "pr" || list[n - 1]!.kind === "pr") ? Math.max(cut, frame(n - 1) + frame(n) + FRAME_GAP) : cut;
+    }
+    at.push(x);
+  });
+  const start = mid - (x + half(list.length - 1)) / 2;
+  return { at: at.map((v) => start + v), from: start, to: 2 * mid - start };
+}
 
 /**
  * Every hole on the lowest way's cabinet (or one that carries other ways): its own driver(s) and
@@ -402,7 +428,7 @@ const HOLE_MARGIN = 15;
  * the lowest driver or chamber, centred in the room left; on the back when they don't fit there or
  * `on: "back"` asks for it. Null for a box that isn't the speaker's front (the usual line of holes).
  */
-export function frontLayout(view: AppState, ownCutout: number, others: { kind: "pr" | "port"; diameter: number; slot?: { width: number; height: number }; on?: "back" }[]): { holes: PlacedHole[]; notes: string[] } | null {
+export function frontLayout(view: AppState, ownCutout: number, others: { kind: "pr" | "port"; diameter: number; slot?: { width: number; height: number }; on?: "back"; /** The row it is in, whose centre on the back is typed this far from the top (mm). */ row?: number; rowY?: number }[]): { holes: PlacedHole[]; notes: string[] } | null {
   const f = cabinetFront(view);
   if (f.own.length === 0 && f.holes.length === 0 && f.chambers.length === 0) return null;
   const v = view.volume;
@@ -435,29 +461,46 @@ export function frontLayout(view: AppState, ownCutout: number, others: { kind: "
   const top = used + HOLE_MARGIN, bottom = H - T - HOLE_MARGIN;
   const across = (h: (typeof others)[number]) => (h.slot ? h.slot.width : h.diameter);
   const up = (h: (typeof others)[number]) => (h.slot ? h.slot.height : h.diameter);
+  /** A row across: apart by their frames where the wall has the room, else by their cutouts. */
+  const rowIn = (list: typeof others) => {
+    const row = lineOf(list, (n) => across(list[n]!), W / 2, true);
+    const framed = row.from >= T + HOLE_MARGIN;
+    return { ...(framed ? row : lineOf(list, (n) => across(list[n]!), W / 2, false)), framed };
+  };
   const rowOf = (list: typeof others) => list.reduce((s, h) => s + across(h) + HOLE_MARGIN, HOLE_MARGIN);
   // Those asked for (or put by the cut list) on the back go there; the rest below the drivers when they fit.
   const wantFront = others.filter((h) => h.on !== "back");
   const back = others.filter((h) => h.on === "back");
   const row = rowOf(wantFront);
   const tall = Math.max(0, ...wantFront.map(up));
+  // Kept in the order asked for: the callers hand each group its holes by it.
+  const put = new Map<(typeof others)[number], PlacedHole>();
   if (wantFront.length && bottom - top >= tall && row <= W - 2 * T) {
     const y = (top + bottom) / 2;
-    let x = W / 2 - (row - 2 * HOLE_MARGIN) / 2;
-    for (const h of wantFront) {
-      holes.push({ kind: h.kind, diameter: h.diameter, ...(h.slot ? { slot: h.slot } : {}), on: "front", x: x + across(h) / 2, y: yOf(h, y) });
-      x += across(h) + HOLE_MARGIN;
-    }
+    const { at } = rowIn(wantFront);
+    wantFront.forEach((h, n) => put.set(h, { kind: h.kind, diameter: h.diameter, ...(h.slot ? { slot: h.slot } : {}), on: "front", x: at[n]!, y: yOf(h, y) }));
   } else if (wantFront.length) {
     back.unshift(...wantFront);
     const what = wantFront.every((h) => h.kind === "port") ? (wantFront.length > 1 ? "ports" : "port") : "passive radiators";
     notes.push(`No room for the ${what} below the drivers${f.chambers.length ? " and the chamber" : ""}: on the back.`);
   }
-  let x = W / 2 - (rowOf(back) - 2 * HOLE_MARGIN) / 2;
-  for (const h of back) {
-    holes.push({ kind: h.kind, diameter: h.diameter, ...(h.slot ? { slot: h.slot } : {}), on: "back", x: x + across(h) / 2, y: yOf(h, H / 2) });
-    x += across(h) + HOLE_MARGIN;
+  if (back.length) {
+    // Passive radiators too wide for a row across the back go one above the other where that fits (#1967).
+    const wide = rowIn(back);
+    const tallOk = back.some((h) => h.kind === "pr") && back.every((h) => !h.slot && h.diameter + 2 * HOLE_MARGIN <= W - 2 * T);
+    const tallest = [true, false].map((framed) => lineOf(back, (n) => up(back[n]!), H / 2, framed)).find((c) => c.from >= T + HOLE_MARGIN);
+    // A row typed so near the top or bottom that a column would leave the back stays across, where its cutouts fit so.
+    const offTyped = (c: NonNullable<typeof tallest>) =>
+      back.some((h, n) => {
+        if (h.rowY === undefined) return false;
+        const mine = back.flatMap((x, k) => (x.row === h.row ? [c.at[k]!] : []));
+        const y = c.at[n]! + h.rowY - mine.reduce((a, b) => a + b, 0) / mine.length;
+        return y - up(h) / 2 < T || y + up(h) / 2 > H - T;
+      });
+    const column = !wide.framed && tallOk && tallest && !(wide.from >= T + HOLE_MARGIN && offTyped(tallest)) ? tallest : undefined;
+    back.forEach((h, n) => put.set(h, { kind: h.kind, diameter: h.diameter, ...(h.slot ? { slot: h.slot } : {}), on: "back", x: column ? W / 2 : wide.at[n]!, y: column ? column.at[n]! : yOf(h, H / 2) }));
   }
+  for (const h of others) holes.push(put.get(h)!);
   return { holes, notes };
 }
 

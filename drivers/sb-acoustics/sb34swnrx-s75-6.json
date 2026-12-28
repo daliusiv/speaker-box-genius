@@ -15,7 +15,7 @@
     "le_mh": 3,
     "bl": 15.4,
     "mms_g": 154,
-    "xmax_mm": 11,
+    "xmax_mm": 11.25,
     "pe_w": 200
   },
   "physical": {
@@ -34,19 +34,19 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/12in-sb34swnrx-s75-6-norex/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/sb34swnrx-s75-6",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2020/11/12in-SB34SWNRX-S75-6.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/12%20inch%20SB34SWNRX-S75-6.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "Xmax 11 mm is half the published linear coil travel (22 mm peak to peak).",
+  "notes": "Xmax 11.25 mm is half the published linear coil travel (22.5 mm peak to peak).",
   "traced": {
     "url": "https://sbacoustics.com/wp-content/uploads/2020/11/12in-SB34SWNRX-S75-6.pdf",
     "page": 1,

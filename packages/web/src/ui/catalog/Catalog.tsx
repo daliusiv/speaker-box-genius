@@ -4,6 +4,7 @@ import tokens from "../tokens.json";
 import { NumberBox } from "../NumberBox.tsx";
 import { MenuBase } from "../Menu.tsx";
 import { Logo } from "../../Logo.tsx";
+import { WAY_COLOR } from "../../wayStyle.ts";
 import { ActionRow, Button, ColumnTitle, FileButton, Frame, IconCount, Meter, OkMark, Qty, RowCard, StatBoxes, Stats, ButtonLink, InlineFields, InlineSep, Split, Card, CardHead, cardMenu, Chip, ChoiceRail, ChipGroup, collectHelpGroups, CompactField, Dot, FieldButton, FoldRow, TextButton, IssueBadge, IssueLineView, IssueMarker, IssueRowButton, FieldRow, Hint, Brand, LinkGroup, LinkRow, ListRow, Menu, SrOnly, MenuSelect, MiniResponse, Notice, NoticeFold, NumberField, Popover, RadioCards, Readout, ScrollFade, Section, Segmented, useOneOpen, useFoldMemory, Sheet, HelpSheet, type HelpGroup, Slider, Stack, Stepper, Subheading, Switch, TextField, Tile, TileGrid, ToggleGroup, Tooltip, ValueRow } from "../index.ts";
 
 /**
@@ -107,6 +108,7 @@ function Tokens() {
 }
 
 function Buttons() {
+  const [locked, setLocked] = useState(true);
   return (
     <Block title="Buttons" note="One primary per screen. Secondary by default; ghost for quiet actions in a row; icon-only needs a label.">
       <Specimen name="Variants">
@@ -130,6 +132,12 @@ function Buttons() {
           <Button variant="ghost" icon="trash" label="Clear all T/S values" />
           <Button variant="ghost" size="sm" icon="close" label="Close" />
           <Button disabled>Disabled</Button>
+        </div>
+      </Specimen>
+      <Specimen name="Stays on (a part's lock)">
+        <div className="cat-row">
+          <Button variant="ghost" icon={locked ? "lock" : "unlock"} label="Lock C1" toggled={locked} onClick={() => setLocked(!locked)} />
+          <Button variant="ghost" icon="unlock" label="Lock L1" toggled={false} />
         </div>
       </Specimen>
       <Specimen name="Text buttons (in a sentence or a cell)">
@@ -221,6 +229,7 @@ function Choices() {
   const [scale, setScale] = useState<"relative" | "absolute">("relative");
   const [editing, setEditing] = useState(false);
   const [shown, setShown] = useState({ phase: true, nulls: false, targets: false });
+  const [compared, setCompared] = useState<"none" | "before" | "v1">("before");
   const flip = (k: keyof typeof shown) => () => setShown({ ...shown, [k]: !shown[k] });
   return (
     <Block title="Choices" note="Segmented for 2–4 short options; radio cards (a quiet list; boxed cards for big choices) when each option needs a line; switches apply at once; tiles for a few big ways in, each one tap; a choice rail for one of many grouped options.">
@@ -267,6 +276,30 @@ function Choices() {
             { key: "nulls", label: "Reverse nulls", pressed: shown.nulls, onToggle: flip("nulls") },
             { key: "targets", label: "Targets", pressed: shown.targets, onToggle: flip("targets") },
           ]}
+        />
+      </Specimen>
+      <Specimen name="The same with a list as its last segment">
+        <ToggleGroup
+          label="Chart options with a list"
+          items={[
+            { key: "phase", label: "Phase", pressed: shown.phase, onToggle: flip("phase") },
+            { key: "targets", label: "Targets", pressed: shown.targets, onToggle: flip("targets") },
+          ]}
+          menuOn={compared !== "none"}
+          menu={
+            <MenuSelect<"none" | "before" | "v1">
+              look="header"
+              label="Compare"
+              helpOptions={false}
+              value={compared}
+              options={[
+                { value: "none", label: "None", short: "Compare" },
+                { value: "before", label: "Before tune", description: "LR4 at 2.2 kHz · 9 parts" },
+                { value: "v1", label: "Variant 1", description: "LR2 at 2.2 kHz · 6 parts" },
+              ]}
+              onChange={setCompared}
+            />
+          }
         />
       </Specimen>
       <Specimen name="Radio cards">
@@ -337,7 +370,7 @@ function Sections() {
     <Block title="Sections" note="One collapsible row each; the value says what's inside while closed.">
       <Specimen name="One open at a time (useOneOpen), a lead in place of the icon, a Checks mark, subheadings with a divider and an action">
         <div className="cat-flush">
-          <Section lead={<span className="way-badge" style={{ ["--way-color" as string]: "#f97316" }}>T</span>} title="Tweeter" value="No box" {...ways.row("t")}>
+          <Section lead={<span className="way-badge" style={{ ["--way-color" as string]: WAY_COLOR.tweeter }}>T</span>} title="Tweeter" value="No box" {...ways.row("t")}>
             <Subheading>Driver</Subheading>
             <FieldRow label="From top">{(id) => <NumberField id={id} value={8} unit="cm" onChange={() => {}} />}</FieldRow>
           </Section>

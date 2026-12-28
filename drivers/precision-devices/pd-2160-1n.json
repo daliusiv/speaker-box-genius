@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.2160-1N",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 21,
+  "ts": {
+    "fs": 35,
+    "qms": 15.8,
+    "qes": 0.31,
+    "vas_l": 177,
+    "re": 5.3,
+    "sd_cm2": 1698,
+    "qts": 0.3,
+    "le_mh": 2.65,
+    "bl": 43,
+    "mms_g": 477,
+    "xmax_mm": 16,
+    "pe_w": 2000
+  },
+  "physical": {
+    "depth_mm": 223,
+    "frame_od_mm": 550,
+    "flange_mm": 14,
+    "magnet_od_mm": 195,
+    "bolt_circle_mm": 528,
+    "bolt_holes": 6,
+    "vc_mm": 152,
+    "weight_kg": 19.5,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/21-inch-drivers/pd-2160-1n/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

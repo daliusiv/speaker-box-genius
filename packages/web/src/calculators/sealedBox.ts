@@ -9,14 +9,12 @@ import { alignmentDriver, solveDriver } from "../sim.ts";
 import { sealedQtc, SEALED_MAX_VAS } from "../presets.ts";
 import { boxForQtc, PEAK_QTC, qtsOfState, readSealed, roundVb, sealedState, type SealedResult } from "./sealedMath.ts";
 import { driverInput, driverQuery, HAND_KEYS } from "./driverInput.ts";
-import { $, applyValues, pageQuery, val, wireCopyLink } from "./common.ts";
+import { $, afterPause, applyValues, bothVolumes, convertField, imperialFromLink, L_PER_FT3, pageQuery, showForm, val, wireCopyLink, wireUnits } from "./common.ts";
 import { wireCombos } from "./combo.ts";
 import type { QuerySpec } from "./query.ts";
 
-const L_PER_FT3 = 28.3168;
-
 const imperial = () => $<HTMLInputElement>("sc-imperial")?.checked === true;
-const vol = (l: number) => (imperial() ? `${(l / L_PER_FT3).toFixed(2)} ft³ (${l.toFixed(1)} L)` : `${l.toFixed(1)} L (${(l / L_PER_FT3).toFixed(2)} ft³)`);
+const vol = (l: number) => bothVolumes(l, imperial());
 const fixed = (v: number | null, dp: number, unit: string) => (v === null || !Number.isFinite(v) ? "–" : `${v.toFixed(dp)}${unit}`);
 const watts = (w: number) => `${Math.round(w * 10) / 10} W`;
 
@@ -153,11 +151,7 @@ async function update() {
   save();
 }
 
-let timer = 0;
-const schedule = () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => void update(), 120);
-};
+const schedule = afterPause(() => void update());
 
 /** Shows what the mode and the Qtc chip choose: the target chips (and the Other field), or the box volume field. */
 function syncChoices() {
@@ -180,15 +174,7 @@ function chipForQtc() {
 }
 
 function convertUnits(toImperial: boolean) {
-  const el = $<HTMLInputElement>("sc-vb");
-  if (el && el.value !== "") {
-    // Switching back without editing restores the exact value typed, not a rounded round trip.
-    const back = el.dataset.conv === el.value ? el.dataset.prev : undefined;
-    const next = back ?? String(Number((Number(el.value) * (toImperial ? 1 / L_PER_FT3 : L_PER_FT3)).toFixed(2)));
-    el.dataset.prev = el.value;
-    el.dataset.conv = next;
-    el.value = next;
-  }
+  convertField("sc-vb", toImperial ? 1 / L_PER_FT3 : L_PER_FT3);
   document.querySelectorAll<HTMLElement>("[data-unit]").forEach((u) => (u.textContent = toImperial ? "ft³" : "L"));
 }
 
@@ -199,11 +185,7 @@ export async function start() {
   input = driverInput("sc", schedule);
   // The link's values: units first (they convert the defaults), then the fields, then the driver.
   const { u, d, ...fields } = query.start();
-  if (u) {
-    const imp = $<HTMLInputElement>("sc-imperial");
-    if (imp) imp.checked = true;
-    convertUnits(true);
-  }
+  if (u) imperialFromLink("sc", convertUnits);
   applyValues(SEALED_QUERY, fields);
   chipForQtc();
   syncChoices();
@@ -229,18 +211,10 @@ export async function start() {
   );
   // Typing a Qtc that matches a chip ticks it (and a chip's value is what the field shows).
   $<HTMLInputElement>("sc-qtc")?.addEventListener("change", chipForQtc);
-  $<HTMLInputElement>("sc-imperial")?.addEventListener("change", (e) => {
-    convertUnits((e.target as HTMLInputElement).checked);
-    schedule();
-  });
-  $<HTMLInputElement>("sc-metric")?.addEventListener("change", () => {
-    convertUnits(false);
-    schedule();
-  });
+  wireUnits("sc", convertUnits, schedule);
   wireCopyLink("sc-copy");
   wireCombos();
-  form.hidden = false;
-  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
+  showForm(form);
   await input.start({ ...(d ? { d } : {}), ...fields });
   void update();
 }

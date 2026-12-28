@@ -80,7 +80,9 @@ function spread(n: number, size: number, len: number): number[] {
   return Array.from({ length: n }, (_, k) => gap * (k + 1) + size * k + size / 2);
 }
 
-const fitsRow = (n: number, size: number, len: number) => n * size + (n + 1) * MARGIN <= len;
+/** The inside length (mm) n holes of this size in a row take, with room round each. */
+export const dividerRun = (n: number, size: number) => n * size + (n + 1) * MARGIN;
+const fitsRow = (n: number, size: number, len: number) => dividerRun(n, size) <= len;
 const openingSize = (o: BandpassOpening) => (o.slot ? { across: o.slot.width, up: o.slot.height } : { across: o.diameter, up: o.diameter });
 const what = (o: BandpassOpening) => (o.kind === "pr" ? (o.count > 1 ? "passive radiators" : "passive radiator") : o.slot ? (o.count > 1 ? "slot ports" : "slot port") : o.count > 1 ? "ports" : "port");
 const holeName = (o: BandpassOpening) => (o.kind === "pr" ? "Passive radiator cutout" : o.slot ? "Slot port opening" : "Port hole (tube's outside diameter)");

@@ -18,6 +18,7 @@ import {
   simulateRequest,
   simulateState,
   stateFromLink,
+  withDriverFrames,
   validateOutput,
   validateRequest,
   driverSchema,
@@ -27,6 +28,7 @@ import {
   type SimRequest,
 } from "@sbg/headless";
 import { driverInputOf, simOptionsOf, solveDriver, vbOf } from "../../web/src/sim.ts";
+import { wayCountLabel } from "../../web/src/speaker.ts";
 
 export interface ToolContext {
   db: Database;
@@ -338,15 +340,15 @@ const readShareLinkTool: Tool = {
     if (typeof args.url !== "string") throw new ToolError("read_share_link: url is required");
     const outErrors = validateOutput(args.output);
     if (outErrors.length) throw new ToolError(`read_share_link: ${outErrors.join("; ")}`);
-    const s = await stateFromLink(args.url);
-    if (!s) throw new ToolError("That isn't a Speaker Box Genius share link (it should have #z=… or #s=… after the address), or it's damaged.");
+    const read = await stateFromLink(args.url);
+    if (!read) throw new ToolError("That isn't a Speaker Box Genius share link (it should have #z=… or #s=… after the address), or it's damaged.");
+    const s = await withDriverFrames(read, ctx.db);
     // Boxes by place and kind, not by their names: names are text from whoever made the link (#1260).
     const off = s.designs.flatMap((d, i) => (d.on ? [] : [`box ${i + 1} (${d.kind})`]));
     const shown = { ...s, designs: s.designs.map((d) => ({ ...d, on: true })) };
     const notes = off.length ? [`Hidden in the link, shown here: ${off.join(", ")}`] : [];
     // These tools simulate one driver's boxes: a multi-way speaker is read as its lowest way.
-    const ways = s.speaker.ways.length;
-    if (ways > 1) notes.unshift(`This link is a ${ways}-way speaker. Only its lowest way (way 1) and that way's box are simulated here: the other ways, the crossover's sum and the speaker's own response aren't. The share_link opens the whole speaker in the app.`);
+    if (s.speaker.ways.length > 1) notes.unshift(`This link is a ${wayCountLabel(s)}-way speaker. Only its lowest way (way 1) and that way's box are simulated here: the other ways, the crossover's sum and the speaker's own response aren't. The share_link opens the whole speaker in the app.`);
     // The note `simulate` gives for the returned request (#1727); a low-pass the request leaves out needs none.
     const request = fromState(s);
     const unusedLowPass = request.lowPass ? lowPassNote(s, request.role) : null;

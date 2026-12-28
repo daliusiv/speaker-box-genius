@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHEAP_DB, cleanScaleOf, compareClean, fixCardOf, hpLossDb, otherOverCount, pickFixInput, planFix, type FixBox, type FixCardContext, type FixInput } from "../src/checksFix.ts";
 import type { CheckedIssue } from "../src/checks.ts";
-import { runWithHighPass } from "../src/checksRun.ts";
-import { airLimitOf, limitsOf, portLimitOf, runDesigns, solveDriver, subsonicCandidates, subsonicHz, type Limits } from "../src/sim.ts";
+import { runWithHighPass, withHighPass } from "../src/checksRun.ts";
+import { airLimitOf, ampScaleOf, limitsOf, portLimitOf, runDesigns, solveDriver, subsonicCandidates, subsonicHz, type Limits } from "../src/sim.ts";
 import { DEFAULT_STATE, type AppState } from "../src/state.ts";
 
 const limits = (r: Partial<Limits["ratios"]>, below_mm: number | null = null): Limits => ({
@@ -273,4 +273,101 @@ test("#1128: with another red row open the clear card speaks for the drive only"
   const clear = fixCardOf(ctx(input, { otherOver: 0 }))!;
   assert.equal(clear.label, "All clear");
   assert.equal(clear.head, "Nothing over a limit");
+});
+
+test("the amplifier's limit in Settings holds Clean up to: an EQ boost asks for more volts than the drive says", () => {
+  // 5.2 V drive on an amplifier that gives 5.2 V, with +6 dB: it runs out at half the drive.
+  const peak = { id: "e1", on: true, target: "all", type: "peak" as const, freq: 75, gain_db: 6, q: 1 };
+  const base: AppState = { ...DEFAULT_STATE, drive: "volts", volts: 5.2, designs: [DEFAULT_STATE.designs.find((d) => d.kind === "sealed")!] };
+  const result = (s: AppState) => runDesigns(s, solveDriver(s))[0]!.result;
+  const run = (s: AppState) => ampScaleOf(s, result(s), s.designs[0]!.id);
+  const amp = (ampVolts: number) => ({ ...base.settings, ampVolts });
+  assert.equal(run(base), undefined, "no limit set");
+  assert.ok(Math.abs(run({ ...base, settings: amp(5.2) })! - 1) < 1e-6);
+  assert.ok(Math.abs(run({ ...base, settings: amp(5.2), eq: [peak] })! - 1 / 10 ** (6 / 20)) < 1e-3);
+  // Watts drive, the same volts: the same answer whatever the drive's unit.
+  const re = solveDriver(base).values.re!;
+  const watts: AppState = { ...base, drive: "watts", power: 5.2 ** 2 / re, settings: amp(5.2), eq: [peak] };
+  assert.ok(Math.abs(run(watts)! - run({ ...base, settings: amp(5.2), eq: [peak] })!) < 1e-3);
+  // Amps and watts: what the drive puts into the impedance now, where it asks for most.
+  const quiet: AppState = { ...base, settings: { ...base.settings, rg: 0 }, highPass: { ...base.highPass, on: false } };
+  const r = result(quiet);
+  const z = [...r.impedanceOhm].filter((_, i) => r.freq[i]! >= (r.summary.f3 ?? 0));
+  const amps = run({ ...quiet, settings: { ...quiet.settings, ampAmps: 1 } })!;
+  assert.ok(Math.abs(amps / (Math.min(...z) / 5.2) - 1) < 0.01, `amps ${amps}`);
+  const w1 = run({ ...quiet, settings: { ...quiet.settings, ampWatts: 1 } })!, w4 = run({ ...quiet, settings: { ...quiet.settings, ampWatts: 4 } })!;
+  assert.ok(Math.abs(w4 / w1 - 2) < 1e-9 && w1 >= Math.sqrt(Math.min(...z)) / 5.2 - 1e-9, "watts grow with the drive squared");
+});
+
+test("the amplifier's limit is its own: a hot coil's lost output isn't counted, and a high-pass that cuts the boost gives it back", () => {
+  const sealed: AppState = { ...DEFAULT_STATE, drive: "volts", volts: 20, designs: [DEFAULT_STATE.designs.find((d) => d.kind === "sealed")!] };
+  const id = sealed.designs[0]!.id;
+  const run = (s: AppState) => ampScaleOf(s, runDesigns(s, solveDriver(s))[0]!.result, id)!;
+  for (const set of [{ thermalLimit: "nominal" }, { thermalLimit: "real" }, { thermalLimit: "coil" }, { thermalLimit: "coil", coilMode: "heated" }, { coilMode: "heated" }] as const)
+    for (const volts of [5.2, 20, 30]) {
+      const k = run({ ...sealed, volts, settings: { ...sealed.settings, ...set, ampVolts: volts } });
+      assert.ok(Math.abs(k - 1) < 1e-6, `${JSON.stringify(set)} ${volts} V: ${k}`);
+    }
+  const boost: AppState = { ...sealed, settings: { ...sealed.settings, ampVolts: 20 }, eq: [{ id: "e1", on: true, target: "all", type: "peak", freq: 20, gain_db: 8, q: 1 }] };
+  assert.ok(run(boost) < 0.45 && run(withHighPass(boost, 38)) > 0.8, "the filter takes the boost away");
+  // An EQ filter on another box isn't this one's.
+  assert.ok(Math.abs(run({ ...boost, eq: [{ ...boost.eq[0]!, target: "other" }] }) - 1) < 1e-6);
+});
+
+test("the plan compares its options after the amplifier's limit", () => {
+  const over = { ...box("w0:a", limits({ xmax: 1 / 0.766 })), hp: limits({ xmax: 0.9 }), hpLoss_db: 1.2 };
+  const plan = (amp?: number, hpAmp?: number) => planFix({ boxes: [{ ...over, ...(amp ? { amp } : {}), ...(hpAmp ? { hpAmp } : {}) }], hp_hz: 24, ready: true })!;
+  assert.deepEqual(plan().best!.steps, ["highpass"]);
+  // The amplifier holds the filtered drive too: the filter costs more than it gives.
+  assert.deepEqual(plan(0.85, 0.85).best!.steps, ["drive"]);
+  assert.equal(plan(0.85, 0.85).best!.amp, undefined, "the cone sets that drive");
+  assert.deepEqual([plan(0.6, 0.6).best!.steps, plan(0.6, 0.6).best!.scale, plan(0.6, 0.6).best!.amp], [["drive"], 0.6, true]);
+  // The amplifier has room again with the filter on.
+  assert.deepEqual([plan(0.4, 0.95).best!.steps, plan(0.4, 0.95).best!.scale], [["highpass", "drive"], 0.95]);
+});
+
+test("the card: the amplifier runs out before the cone, when something is over and when nothing is", () => {
+  const ctx = (now: number, amp?: number): FixCardContext => ({
+    input: { boxes: [{ ...box("w0:a", limits({ xmax: now })), ...(amp !== undefined ? { amp } : {}) }], hp_hz: null, ready: true },
+    comparing: false, drive: (k) => `${(5.2 * k).toPrecision(2)} V`, driveNow: "5.2 V", hpOn: true, overCount: 1, worst: { title: "Cone past Xmax", fix: "Show the box" }, ways: 1,
+  });
+  const over = fixCardOf(ctx(1.77, 0.5))!;
+  assert.equal(over.label, "The amplifier is the limit");
+  assert.equal(over.head, "This box is clean up to 2.6 V");
+  assert.match(over.lines[0]!, /^That is 6\.0 dB below 5\.2 V\.$/);
+  assert.match(over.note!, /amplifier/);
+  assert.equal(over.actions.find((a) => a.id === "fix_drive")!.option!.scale, 0.5);
+  // The cone runs out first: as before.
+  assert.equal(fixCardOf(ctx(1.77, 0.7))!.label, "The box is the limit");
+  assert.deepEqual(fixCardOf(ctx(1.77, 0.7)), fixCardOf(ctx(1.77)));
+  // A cheap cut that the amplifier makes dear isn't one tap any more.
+  assert.equal(fixCardOf(ctx(1.2))!.kind, "fix");
+  assert.equal(fixCardOf(ctx(1.2, 0.5))!.kind, "limit");
+  // Nothing over: the room the cone has isn't what the amplifier can give.
+  assert.deepEqual(fixCardOf(ctx(0.98, 1))!.lines, ["Clean up to 5.2 V, the amplifier's limit. The cone, port and PRs have room to 5.3 V."]);
+  assert.equal(fixCardOf(ctx(0.98, 1))!.head, "Nothing over a limit");
+  assert.equal(fixCardOf(ctx(0.9, 0.5))!.head, "Past the amplifier's limit");
+  // Boxes compared: each cell stops at the amplifier.
+  const cmp = ctx(1, 1);
+  const card = fixCardOf({ ...cmp, comparing: true, input: { ...cmp.input, boxes: [{ ...box("w0:a", limits({ xmax: 1.1 })), amp: 1 }, { ...box("w0:b", limits({ xmax: 0.98 })), amp: 1 }] } })!;
+  assert.equal(card.head, "Clean at 5.2 V: w0:b"); // as clean as the drive asked for, whatever stops it there
+  assert.deepEqual(card.rows!.map((r) => r.now), ["4.7 V", "5.2 V (amplifier)"]);
+});
+
+test("boxes compared: no high-pass offered when the amplifier stops them at the same drive with it and without it (#1927)", () => {
+  const card = (amp?: number, hpAmp = amp, ratedScale?: number) =>
+    fixCardOf({
+      ...(ratedScale !== undefined ? { ratedScale } : {}),
+      input: { boxes: [{ ...box("w0:a", limits({ xmax: 2 }), limits({ xmax: 1 })), ...(amp !== undefined ? { amp, hpAmp } : {}) }, { ...box("w0:b", limits({ pr: 2 }), limits({ pr: 2 })), ...(amp !== undefined ? { amp, hpAmp } : {}) }], hp_hz: 25, ready: true },
+      comparing: true, drive: (k) => `${(5.2 * k).toPrecision(2)} V`, driveNow: "5.2 V", hpOn: false, overCount: 2, ways: 1,
+    })!;
+  const both = card(0.4);
+  assert.deepEqual(both.rows!.map((r) => [r.now, r.hp]), [["2.1 V (amplifier)", "2.1 V (amplifier)"], ["2.1 V (amplifier)", "2.1 V (amplifier)"]]);
+  assert.deepEqual(both.actions, []);
+  // The driver's rated power, under the amplifier's limit, holds every figure the same way.
+  const rated = card(0.8, 0.8, 0.45);
+  assert.deepEqual(rated.rows!.map((r) => [r.now, r.hp]), Array(2).fill(["2.3 V (rated)", "2.3 V (rated)"]));
+  assert.deepEqual(rated.actions, []);
+  // It raises one box's figure: up to the amplifier's limit, or because the filter gives the amplifier room.
+  for (const c of [card(), card(0.8), card(0.4, 0.5), card(0.51), card(0.8, 0.8, 0.6)]) assert.deepEqual(c.actions.map((a) => a.label), ["Add the 25 Hz high-pass"]);
 });

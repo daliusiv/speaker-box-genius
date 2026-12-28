@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { bestPrTuning, evaluateTuning, BUMP_LIMIT } from "../src/prtuning.ts";
+import { findPassiveRadiators } from "../src/prfinder.ts";
+import { prFb } from "../src/model.ts";
 import { qb3Alignment } from "../src/alignments.ts";
 
 // A 10" subwoofer-like driver and a 10"-class PR with plenty of travel (as in the finder tests).
@@ -61,4 +64,27 @@ test("an impossible target says how far the biggest box gets", () => {
   const r = bestPrTuning(DRV, { goal: "smallest", vb_l: 50, pr: MATCH, count: 2, targetF3: 8 });
   assert.equal(r.best, null);
   assert.match(r.reason!, /deepest this driver gets|can't reach/);
+});
+
+test("PR travel is the same in Best tuning and in the finder, for the same PR and tuning (#1966)", () => {
+  // The RSS315HF-4 with an RSS390-PR: the coarse grid's first point above 20 Hz sat well above it (87 % for 80 %).
+  const drv = JSON.parse(readFileSync(new URL("../../../drivers/dayton-audio/rss315hf-4.json", import.meta.url), "utf8")).ts;
+  const rec = JSON.parse(readFileSync(new URL("../../../passive-radiators/dayton-audio/rss390-pr.json", import.meta.url), "utf8"));
+  const cases = [
+    { driver: drv, pr: rec.params ?? rec.ts ?? rec, boxes: [75, 113.4] },
+    { driver: DRV, pr: MATCH, boxes: [35, 50, 80] },
+  ];
+  for (const { driver, pr, boxes } of cases) {
+    for (const vb_l of boxes) {
+      for (const mass of [100, 180, 271, 347]) {
+        for (const fMin of [15, 20]) {
+          const sim = { power: 100 };
+          const tuned = evaluateTuning(driver, { pr, count: 1, sim, fMin, maxMassRatio: 20 }, vb_l, mass);
+          const [found] = findPassiveRadiators(driver, [{ id: "x", name: "x", pr, counts: [1] }], { vb_l, targetFb: prFb(vb_l, pr, 1, mass), sim, fMin, maxMassRatio: 20 });
+          assert.ok(Math.abs(found!.addedMass_g - mass) < 0.01);
+          assert.ok(Math.abs(tuned.prUse - found!.prUse) < 0.005, `${vb_l} L, ${mass} g, from ${fMin} Hz: ${tuned.prUse} and ${found!.prUse}`);
+        }
+      }
+    }
+  }
 });

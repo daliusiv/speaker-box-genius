@@ -267,6 +267,17 @@ function MergedRow(props: {
 
 const SECTION_TITLE: Record<Section, string> = { cant: "Can't be built", drive: "Over at the drive", build: "Build", check: "Worth checking", missing: "Missing data" };
 
+/** A cell of the compare table: on a tight card "(amplifier)" goes under its figure; every other cell stays on one line. */
+function cleanCell(text: string) {
+  const at = text.indexOf(" (amplifier)");
+  if (at < 0) return text;
+  return (
+    <span className="ck-cmp-amp">
+      <span>{text.slice(0, at)}</span> <span>{text.slice(at + 1)}</span>
+    </span>
+  );
+}
+
 /** One plan for everything the drive causes (checksFix.ts): the top of Checks, scrolling with the list. */
 export function FixCardView(props: { card: FixCard; onAction: (a: FixCardAction) => void }) {
   const { card } = props;
@@ -297,8 +308,8 @@ export function FixCardView(props: { card: FixCard; onAction: (a: FixCardAction)
                     <span className="ck-nm-t">{r.name}</span>
                   </span>
                 </th>
-                <td>{r.now}</td>
-                {card.hpHead && <td>{r.hp ?? "…"}</td>}
+                <td>{cleanCell(r.now)}</td>
+                {card.hpHead && <td>{r.hp === null ? "…" : cleanCell(r.hp)}</td>}
               </tr>
             ))}
           </tbody>

@@ -62,7 +62,7 @@ export function planKey(s: AppState): unknown {
     solved: p.solved,
     floor: p.floor,
     spare: p.spare_cm,
-    spaces: p.spaces.map((sp) => ({ way: role(sp.way), shape: sp.shape, outer: sp.outer, inside: sp.inside, open: sp.open, net: Math.round(sp.net_l * 100) / 100, least: sp.least_l, holds: sp.holds.map(role), within: (sp.within ?? []).map(role), vents: sp.vents, passage: sp.passage, board: sp.board ?? null })),
+    spaces: p.spaces.map((sp) => ({ way: role(sp.way), shape: sp.shape, outer: sp.outer, inside: sp.inside, open: sp.open, net: Math.round(sp.net_l * 100) / 100, least: sp.least_l, holds: sp.holds.map(role), within: (sp.within ?? []).map(role), vents: sp.vents, passage: sp.passage, neck: sp.neck ?? null, board: sp.board ?? null })),
     places: p.places.map((q) => [Math.round(q.x_cm * 100) / 100, Math.round(q.y_cm * 100) / 100]),
     overlaps: p.overlaps.map((o) => ({ ...o, upper: role(o.upper), lower: role(o.lower) })),
     rows: cabinetIssues(s).map((i) => i.kind),
@@ -93,6 +93,9 @@ export function check(s: AppState, opts: { frames?: boolean } = {}): Checked {
   const sections = others.filter((sp) => sp.shape === "section");
   const inOverlap = (i: number) => plan.overlaps.some((o) => o.upper === i || o.lower === i);
   const frontShort = rows.includes("front_short");
+  // A section squeezed to nothing between pinned drivers (#1231) is nowhere: Checks has to say both that it
+  // gets less than its box and that the drivers are too close, and then there is no inside to check.
+  const squeezed = (sp: Space) => sp.shape === "section" && sp.inside.h === 0 && rowFor("section_small", sp.way) && rowFor("box_overlap") && inOverlap(sp.way);
   // The way whose box a board is (panels.ts names a chamber's boards after the way: `<way-name>-top`).
   const slug = (i: number) => wayName(c, i).toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const boardOf = (id: string) => ways.findIndex((_, i) => id.startsWith(`${slug(i)}-`));
@@ -145,7 +148,7 @@ export function check(s: AppState, opts: { frames?: boolean } = {}): Checked {
   for (const sp of others) {
     const o = outerOf(sp), i = sp.inside, n = name(sp.way);
     if (o.x0 < t - EPS || o.x1 > W - t + EPS || o.y0 < top - EPS || o.y1 > bottom + EPS || o.z1 > Di + EPS) bad("bounds", `the ${n}'s ${sp.shape} ${JSON.stringify(sp.outer)} leaves the inside (${Wi} × ${bottom - top} × ${Di} mm)`);
-    if (!(i.w > 0 && i.h > 0 && i.d > 0)) bad("bounds", `the ${n}'s ${sp.shape} has no inside: ${JSON.stringify(i)}`);
+    if (!(i.w > 0 && i.h > 0 && i.d > 0) && !squeezed(sp)) bad("bounds", `the ${n}'s ${sp.shape} has no inside: ${JSON.stringify(i)}`);
     const iw = sp.outer.w - (sp.open.left ? 0 : t) - (sp.open.right ? 0 : t), ih = sp.outer.h - (sp.open.top ? 0 : t) - (sp.open.bottom ? 0 : t), id = sp.outer.d - (sp.open.back ? 0 : t);
     if (Math.abs(iw - i.w) > 1.5 || Math.abs(ih - i.h) > 1.5 || Math.abs(id - i.d) > 1.5) bad("boards", `the ${n}'s ${sp.shape}: inside ${i.w} × ${i.h} × ${i.d} isn't its outside ${sp.outer.w} × ${sp.outer.h} × ${sp.outer.d} less its boards (${iw} × ${ih} × ${id})`);
     // A side said to be the cabinet's wall is at that wall; a side with its own board leaves room for it.
@@ -181,7 +184,7 @@ export function check(s: AppState, opts: { frames?: boolean } = {}): Checked {
       const within = sec.within?.includes(sp.way) ?? false;
       const cut = overlaps(o, outerOf(sp));
       if (within && (sp.outer.y < o.y0 - EPS || sp.outer.y + sp.outer.h > o.y1 + EPS)) bad("apart", `the ${name(sp.way)}'s box stands in the ${name(sec.way)}'s section but reaches out of it`);
-      if (!within && cut) bad("apart", `the ${name(sec.way)}'s section runs through the ${name(sp.way)}'s ${sp.shape}`);
+      if (!within && cut && !squeezed(sec)) bad("apart", `the ${name(sec.way)}'s section runs through the ${name(sp.way)}'s ${sp.shape}`);
     }
   }
 
@@ -209,7 +212,9 @@ export function check(s: AppState, opts: { frames?: boolean } = {}): Checked {
     const view = viewOf(c, sp.way);
     const d = speakerDesign(view, ways[sp.way]!.inSpeaker) ?? undefined;
     const shown = spaceVolume(view, d);
-    if (!shown || Math.abs(shown.net_l - sp.net_l) > Math.max(0.3, 0.002 * sp.net_l)) bad("vb", `Build shows the ${n}'s ${sp.shape} as ${shown ? shown.net_l.toFixed(2) : "?"} L, the plan as ${sp.net_l.toFixed(2)} L`);
+    // Its inside is kept in whole millimetres: half a millimetre on each side is as close as the two can be.
+    const whole = (0.5 * (sp.inside.w * sp.inside.h + sp.inside.h * sp.inside.d + sp.inside.w * sp.inside.d)) / 1e6;
+    if (!shown || Math.abs(shown.net_l - sp.net_l) > Math.max(0.3, 0.002 * sp.net_l, whole)) bad("vb", `Build shows the ${n}'s ${sp.shape} as ${shown ? shown.net_l.toFixed(2) : "?"} L, the plan as ${sp.net_l.toFixed(2)} L`);
   }
 
   // 6. The main space's air, cut into cells at every board: one piece, and no neck narrower than the cone without a Checks row.
@@ -255,8 +260,11 @@ export function check(s: AppState, opts: { frames?: boolean } = {}): Checked {
         }
       }
       let cutOff = 0;
-      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (free[at(i, j, k)] && !seen.has(at(i, j, k))) cutOff += (xs[i + 1]! - xs[i]!) * (ys[j + 1]! - ys[j]!) * (zs[k + 1]! - zs[k]!);
-      if (cutOff > 1e5) bad("air-pocket", `${(cutOff / 1e6).toFixed(1)} L of the ${name(main.way)}'s space is a pocket its driver can't reach`);
+      // A cell no more than EPS thick is where two whole-millimetre sizes don't quite meet, not air.
+      const thick = (i: number, j: number, k: number) => Math.min(xs[i + 1]! - xs[i]!, ys[j + 1]! - ys[j]!, zs[k + 1]! - zs[k]!) > EPS;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (thick(i, j, k) && free[at(i, j, k)] && !seen.has(at(i, j, k))) cutOff += (xs[i + 1]! - xs[i]!) * (ys[j + 1]! - ys[j]!) * (zs[k + 1]! - zs[k]!);
+      // Boxes Checks says overlap can shut air in between them, as they take air the plan can't place (rule 3).
+      if (cutOff > 1e5 && !(plan.overlaps.length && rowFor("box_overlap"))) bad("air-pocket", `${(cutOff / 1e6).toFixed(1)} L of the ${name(main.way)}'s space is a pocket its driver can't reach`);
       // Necks: the free area at each height, where there is air to reach on the far side of the driver.
       const cone = (viewOf(c, main.way).ts.sd_cm2 ?? 0) * viewOf(c, main.way).drivers;
       const areaAt = (j: number) => {
@@ -277,7 +285,7 @@ export function check(s: AppState, opts: { frames?: boolean } = {}): Checked {
     }
     // The air left is what the plan says the main space has (its inside less what stands in it).
     const planned = main.gross_l - others.filter((sp) => !inSection.has(sp.way)).reduce((a, sp) => a + sp.takes_l, 0);
-    if (Math.abs(freeVol / 1e6 - planned) > (sections.length ? 0.6 : 0.3) && !plan.overlaps.length) bad("vb", `the air round the boxes is ${(freeVol / 1e6).toFixed(2)} L by their sizes, ${planned.toFixed(2)} L in the plan`);
+    if (Math.abs(freeVol / 1e6 - planned) > Math.max(sections.length ? 0.6 : 0.3, 0.002 * planned) && !plan.overlaps.length) bad("vb", `the air round the boxes is ${(freeVol / 1e6).toFixed(2)} L by their sizes, ${planned.toFixed(2)} L in the plan`);
   }
 
   // 4, 5. The cut list, the 3D view and the FreeCAD macro build the same thing.

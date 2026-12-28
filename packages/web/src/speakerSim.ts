@@ -247,7 +247,7 @@ export function simulateSpeaker(s0: AppState, opts: SpeakerSimOptions): SpeakerR
   const shares = sharedBoxShares(s);
   // The speaker's front: the woofer box's front when the baffle follows the box (as the Baffle step does), else as typed.
   const g = baffleGeometry(views[0]!);
-  const baffleCm = g ? { width_cm: Math.round(g.width * 1000) / 10, height_cm: Math.round(g.height * 1000) / 10 } : { width_cm: s.baffle.width_cm, height_cm: s.baffle.height_cm };
+  const baffleCm = g ? { width_cm: Math.round(g.width * 1000) / 10, height_cm: Math.round(g.height * 1000) / 10 } : { width_cm: s.baffle.width_cm, height_cm: Math.round(s.baffle.height_cm * 100) / 100 };
   const places = placements(s, sd, baffleCm);
   const top = places.reduce((a, p, i) => (i === 0 || p.y_cm < a.y_cm ? p : a), places[0]!);
   const highest = places[places.length - 1] ?? top;
@@ -292,7 +292,7 @@ export function simulateSpeaker(s0: AppState, opts: SpeakerSimOptions): SpeakerR
     let ph: number[];
     let zBank: Complex[] | null = null;
     let sim: ReturnType<typeof simulatedFrd> | null = null;
-    // The same with the coil heated by the drive (#1662): what the heat changes is added to the way's
+    // The same with the coil heated by the drive, or at a fixed temperature (#1662, #1850): what the heat changes is added to the way's
     // level and impedance, whether they are simulated or from a file (files are measured cold).
     let hot: ReturnType<typeof simulatedFrd> | null = null;
     let horn = false;
@@ -307,9 +307,10 @@ export function simulateSpeaker(s0: AppState, opts: SpeakerSimOptions): SpeakerR
           const drv = driverInputOf(v, solved[i]!);
           const box = shareOf(enclosureOf(d, vb, lossesFor(boxView, d), boxView.volume.wall_mm, boxView.volume, enclosureOptsOf(boxView)), shares[i]!);
           const { eq } = dspFiltersFor(v, speakerDesign(v, x.inSpeaker)?.id ?? "");
-          const simOpts = simOptionsOf(v, true);
+          // A fixed hot coil is treated as a heated one (#1850): the cold way first, then what the heat changes.
+          const { coilTemp_C: fixed_C, ...simOpts } = simOptionsOf(v, true);
           sim = simulatedFrd(drv, box, simOpts, null, "asSet");
-          const heat = heatedCoilOpts(v, drv, box, eq, 10 ** (x.level_db / 20));
+          const heat = fixed_C !== undefined ? { coilTemp_C: fixed_C } : heatedCoilOpts(v, drv, box, eq, 10 ** (x.level_db / 20));
           if (heat.coilTemp_C !== undefined) hot = simulatedFrd(drv, box, { ...simOpts, ...heat }, null, "asSet");
         } catch {
           sim = null;

@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.185C003",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 18,
+  "ts": {
+    "fs": 33,
+    "qms": 10.6,
+    "qes": 0.229,
+    "vas_l": 224,
+    "re": 5.4,
+    "sd_cm2": 1164,
+    "qts": 0.24,
+    "le_mh": 2.8,
+    "bl": 31.5,
+    "mms_g": 197,
+    "xmax_mm": 11,
+    "pe_w": 1500
+  },
+  "physical": {
+    "depth_mm": 194,
+    "frame_od_mm": 474,
+    "flange_mm": 14.5,
+    "magnet_od_mm": 280,
+    "bolt_circle_mm": 456,
+    "bolt_holes": 6,
+    "vc_mm": 127,
+    "weight_kg": 21.9,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/18-inch-drivers/pd-185c003/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

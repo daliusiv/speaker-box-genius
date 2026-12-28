@@ -18,7 +18,7 @@ async function twoWay(page: Page) {
   // A textbook network on each way, so the curves differ.
   const ways = page.locator(".phone-tabs").getByRole("tab", { name: /Ways/ });
   if (await ways.isVisible()) await ways.click();
-  await page.getByRole("button", { name: /Apply starting point/ }).click();
+  await page.getByRole("button", { name: /Build crossover/ }).click();
   await settled(page);
   await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()));
 }

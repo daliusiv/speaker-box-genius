@@ -1,0 +1,39 @@
+{
+  "brand": "GLADEN",
+  "model": "PRO 80",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 3,
+  "ts": {
+    "fs": 91.4,
+    "qms": 2.79,
+    "qes": 0.36,
+    "vas_l": 1.28,
+    "re": 2.6,
+    "sd_cm2": 35,
+    "qts": 0.32,
+    "bl": 4.1,
+    "mms_g": 4.09,
+    "pe_w": 70
+  },
+  "physical": {
+    "cutout_mm": 72,
+    "depth_mm": 34.7,
+    "frame_od_mm": 82,
+    "vc_mm": 25,
+    "materials": {
+      "cone": "other",
+      "surround": "rubber",
+      "frame": "stamped"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-pro-lautsprecher/gladen-pro-80",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

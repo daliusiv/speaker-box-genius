@@ -25,7 +25,7 @@ export const LIMIT_KINDS: Record<string, { label: string; short: string; color: 
 /** The props a chart builder fills in; the rest (controls, handles) are the app's. */
 export type ChartDraw = Pick<
   LogChartProps,
-  "chartId" | "title" | "shortTitle" | "detail" | "unit" | "freq" | "series" | "limits" | "limitStyle" | "yStep" | "yMin" | "yMax" | "points" | "zones" | "bands" | "spans" | "markers" | "ribbons" | "ribbonKinds" | "best" | "noteLabel" | "digits" | "sig" | "summary" | "worst"
+  "chartId" | "title" | "shortTitle" | "detail" | "detailShort" | "unit" | "freq" | "series" | "limits" | "limitStyle" | "yStep" | "yMin" | "yMax" | "points" | "zones" | "bands" | "spans" | "markers" | "ribbons" | "ribbonKinds" | "best" | "noteLabel" | "digits" | "sig" | "summary" | "worst"
 >;
 
 /**
@@ -264,6 +264,25 @@ export function placeOf(state: Pick<AppState, "roomGain" | "baffle">, designs: P
   if (mode === "room") return "in the room";
   if (mode === "curve") return "your room curve";
   return state.baffle.on ? "free-standing" : spaceOf(designs, false);
+}
+
+/**
+ * The dB SPL axis of a way with crossover parts (`crossed`) whose curve falls far below the loudest level: the
+ * window System's Response uses, so the band that matters isn't a flat line at the top (#1720).
+ * Curves within 60 dB of it, and any box with no crossover, keep the axis that fits them all.
+ */
+export function splWindow(series: readonly Pick<Series, "y">[], crossed: boolean): { yMin?: number; yMax?: number; yStep?: number } {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const s of series)
+    for (const v of s.y ?? [])
+      if (Number.isFinite(v)) {
+        lo = Math.min(lo, v);
+        hi = Math.max(hi, v);
+      }
+  if (!crossed || !(hi - lo > 60)) return {};
+  const top = Math.round(hi / 6) * 6;
+  return { yMin: top - 42, yMax: top + 6, yStep: 6 };
 }
 
 export function responseChart(c: ChartInput, mode: "relative" | "absolute"): ChartDraw {
@@ -585,7 +604,7 @@ export function prChart(c: ChartInput, view: XView = "x"): ChartDraw {
     limits,
     bands:
       caution > 0 && caution < 100
-        ? limits.map((l, i) => ({ from: (l.value * caution) / 100, to: l.value, label: i === 0 ? `Over ${caution} % of PR ${l.mech ? "Xmech" : "Xmax"}: suspension stiffens (rule of thumb)` : "", color: LIMIT.port }))
+        ? limits.map((l, i) => ({ from: (l.value * caution) / 100, to: l.value, label: i === 0 ? `Over ${caution} % of PR ${l.mech ? "Xmech" : "Xmax"}: suspension stiffens (rule of thumb)` : "", short: i === 0 ? `Over ${caution} % of PR ${l.mech ? "Xmech" : "Xmax"}: suspension stiffens` : undefined, color: LIMIT.port }))
         : [],
     yMin: 0,
   };
@@ -605,13 +624,16 @@ export function portChart(c: ChartInput): ChartDraw {
   const { state, designs } = c;
   const limit = portLimitOf(state);
   const floor = (d: Design) => checkFromHz(state.highPass.on, d.result.summary.f3);
+  // Mach for the reader who thinks in it (#909): one conversion, in the axis's own convention.
+  const detail = (flares: string) =>
+    `${state.settings.velocity === "rms" ? "RMS" : "peak"}${designs.some((d) => d.result.summary.portVelocityAt === "ends") ? flares : ""} · ${driveLabel(state)} · Mach 0.1 = ${((0.1 * airOf(state).c) / (state.settings.velocity === "rms" ? Math.SQRT2 : 1)).toFixed(0)} m/s`;
   return {
     chartId: "port",
     best: "low",
     shortTitle: "Port speed",
     title: `Port air velocity (${state.settings.velocity === "rms" ? "RMS" : "peak"})`,
-    // Mach for the reader who thinks in it (#909): one conversion, in the axis's own convention.
-    detail: `${state.settings.velocity === "rms" ? "RMS" : "peak"}${designs.some((d) => d.result.summary.portVelocityAt === "ends") ? " · flared ports at their flares" : ""} · ${driveLabel(state)} · Mach 0.1 = ${((0.1 * airOf(state).c) / (state.settings.velocity === "rms" ? Math.SQRT2 : 1)).toFixed(0)} m/s`,
+    detail: detail(" · flared ports at their flares"),
+    detailShort: detail(" · at the flares"),
     unit: "m/s",
     freq: freqOf(designs),
     series: [

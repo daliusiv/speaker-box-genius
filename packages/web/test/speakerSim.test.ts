@@ -476,31 +476,34 @@ test("#1662: with the coil heated by the drive, System hears more drive, less ne
   assert.ok(lost(200, 0, 8) < lost(200) / 2, "a resistor in line keeps the coil cooler");
 });
 
-test("#1662: a way on a file loses the level its heated coil costs, as its simulation does; the network works into the hot coil", () => {
-  const of = (coilMode: "cold" | "heated", kind: "sim" | "datasheet", zma: string | null, network: WayXo["network"] = []): AppState => {
+test("#1662, #1850: a way on a file loses the level its hot coil costs (heated by the drive, or Fixed), as its simulation does; the network works into the hot coil", () => {
+  type Coil = "cold" | "heated" | "fixed";
+  const of = (coilMode: Coil, kind: "sim" | "datasheet", zma: string | null, network: WayXo["network"] = []): AppState => {
     const s: AppState = { ...ideal(noBaffle(DEFAULT_STATE)), drive: "watts", power: 200 };
     const source = kind === "sim" ? s.speaker.ways[0]!.source : ({ kind, splice_hz: null, frd: FLAT, zma, measuredOn: "half", phase: "minimum" } as WayXo["source"]);
-    return setWayXo({ ...s, settings: { ...s.settings, coilMode } }, 0, { source, network });
+    return setWayXo({ ...s, settings: { ...s.settings, coilMode, coilTemp_C: 120 } }, 0, { source, network });
   };
   const run = (...a: Parameters<typeof of>) => simulateSpeaker(of(...a), { file: files });
-  const lost = (hz: number, ...a: ["sim" | "datasheet", string | null, WayXo["network"]?]) => {
-    const c = run("cold", ...a), h = run("heated", ...a);
-    return dB(c.ways[0]!.h![at(c.f, hz)]!) - dB(h.ways[0]!.h![at(h.f, hz)]!);
-  };
-  for (const hz of [60, 200, 1000]) {
-    assert.ok(lost(hz, "sim", null) > 0.1, `${hz} Hz: ${lost(hz, "sim", null)}`);
-    assert.ok(Math.abs(lost(hz, "datasheet", null) - lost(hz, "sim", null)) < 1e-6, `${hz} Hz`);
+  for (const mode of ["heated", "fixed"] as const) {
+    const lost = (hz: number, ...a: ["sim" | "datasheet", string | null, WayXo["network"]?]) => {
+      const c = run("cold", ...a), h = run(mode, ...a);
+      return dB(c.ways[0]!.h![at(c.f, hz)]!) - dB(h.ways[0]!.h![at(h.f, hz)]!);
+    };
+    for (const hz of [60, 200, 1000]) {
+      assert.ok(lost(hz, "sim", null) > 0.1, `${hz} Hz: ${lost(hz, "sim", null)}`);
+      assert.ok(Math.abs(lost(hz, "datasheet", null) - lost(hz, "sim", null)) < 1e-6, `${hz} Hz`);
+    }
+    // Behind a coil in line the hot way is quieter too, not louder into its higher impedance.
+    const choke: WayXo["network"] = [{ pos: "series", kind: "L", L: 1.5, rL: 0 }];
+    for (const zma of [null, OHMS]) for (const hz of [300, 1000, 2000, 8000]) assert.ok(lost(hz, "datasheet", zma, choke) > 0, `${hz} Hz, ${zma ? "ZMA" : "no ZMA"}: ${lost(hz, "datasheet", zma, choke)}`);
+    // A ZMA's 8 Ω rises by the hot coil's extra ohms, as the simulated coil does.
+    const rise = (zma: string | null) => {
+      const c = run("cold", "datasheet", zma), h = run(mode, "datasheet", zma);
+      const k = at(c.f, 1000);
+      return h.ways[0]!.zBank![k]!.re - c.ways[0]!.zBank![k]!.re;
+    };
+    assert.ok(rise(null) > 0.1);
+    assert.ok(Math.abs(rise(OHMS) - rise(null)) < 1e-6);
+    assert.ok(Math.abs(lost(1000, "datasheet", OHMS) - 20 * Math.log10((8 + rise(OHMS)) / 8)) < 1e-3, "8 Ω over the hot coil's ohms");
   }
-  // Behind a coil in line the hot way is quieter too, not louder into its higher impedance.
-  const choke: WayXo["network"] = [{ pos: "series", kind: "L", L: 1.5, rL: 0 }];
-  for (const zma of [null, OHMS]) for (const hz of [300, 1000, 2000, 8000]) assert.ok(lost(hz, "datasheet", zma, choke) > 0, `${hz} Hz, ${zma ? "ZMA" : "no ZMA"}: ${lost(hz, "datasheet", zma, choke)}`);
-  // A ZMA's 8 Ω rises by the hot coil's extra ohms, as the simulated coil does.
-  const rise = (zma: string | null) => {
-    const c = run("cold", "datasheet", zma), h = run("heated", "datasheet", zma);
-    const k = at(c.f, 1000);
-    return h.ways[0]!.zBank![k]!.re - c.ways[0]!.zBank![k]!.re;
-  };
-  assert.ok(rise(null) > 0.1);
-  assert.ok(Math.abs(rise(OHMS) - rise(null)) < 1e-6);
-  assert.ok(Math.abs(lost(1000, "datasheet", OHMS) - 20 * Math.log10((8 + rise(OHMS)) / 8)) < 1e-3, "8 Ω over the hot coil's ohms");
 });

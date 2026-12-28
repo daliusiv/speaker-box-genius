@@ -6,8 +6,10 @@ import { withDriver } from "../src/assistant.ts";
 import { cabinetStep, removeWayAt } from "../src/cabinet.ts";
 import { cabinetIssues } from "../src/checksBuild.ts";
 import { cabinetPlan } from "../src/sections.ts";
-import { canonical, setRole, setSolve, wayCount } from "../src/speaker.ts";
+import { canonical, setRole, setSolve, speakerDesign, wayCount } from "../src/speaker.ts";
 import { DEFAULT_STATE, newDesign, type AppState } from "../src/state.ts";
+import { volumeInputOf } from "../src/volumeInput.ts";
+import { netVolume } from "@sbg/engine";
 import { drv } from "./smokeFiveWay.ts";
 
 const SUB = "dayton-audio/rss315ho-4";
@@ -79,4 +81,19 @@ test("with the height worked out, the width, depth and boards stay", () => {
   const s = cabinetStep(removeWayAt(was, 0));
   for (const k of [...BOARDS, "width_cm", "depth_cm"] as const) assert.equal(s.volume[k], was.volume[k], k);
   assert.ok(s.volume.height_cm < was.volume.height_cm, `${was.volume.height_cm} to ${s.volume.height_cm} cm high`);
+});
+
+test("removing the lower of two ways keeps the boards; the box left is sized for its own volume in them (#1829)", () => {
+  const one = withDriver(DEFAULT_STATE, drv(SUB));
+  const sub = setRole({ ...one, volume: { ...one.volume, wall_mm: 25, bracing_pct: 7, sheetW_mm: 1250, sheetH_mm: 2500, kerf_mm: 4 } }, 0, "subwoofer");
+  if (typeof sub === "string") throw new Error(sub);
+  const was = add(sub, "woofer", "sb-acoustics/sb23nrxs45-8", "sealed");
+  const s = canonical(cabinetStep(removeWayAt(was, 0)));
+  assert.equal(wayCount(s), 1);
+  for (const k of BOARDS) assert.equal(s.volume[k], was.volume[k], k);
+  const d = speakerDesign(s, s.speaker.ways[0]!.inSpeaker)!;
+  assert.ok("vb_l" in d);
+  const net = netVolume(volumeInputOf(s, d)).net_l;
+  assert.ok(Math.abs(net - d.vb_l) < 0.01 * d.vb_l, `${net} L for a ${d.vb_l} L box`);
+  assert.ok(s.volume.width_cm < was.volume.width_cm, "sized for the box left, not the subwoofer's cabinet");
 });

@@ -242,7 +242,7 @@ function offlinePage() {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#11141a;color:#e6e9ef}
 main{max-width:26rem;padding:1.5rem;text-align:center}svg{color:#8b93a3}h1{font-size:1.3rem;margin:.75rem 0 .5rem}p{color:#8b93a3;margin:0 0 1.25rem}
 a,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.1rem;border-radius:10px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
-a{background:#4ed7e9;color:#11141a;border:0}button{background:none;color:inherit;border:1px solid #282d37;margin-left:.5rem}
+a{background:#1e6c78;color:#f1f5f8;border:0;box-shadow:inset 0 0 0 1px #3f97a3}button{background:none;color:inherit;border:1px solid #282d37;margin-left:.5rem}
 @media (prefers-color-scheme:light){body{background:#f6f7f9;color:#1b1e26}p,svg{color:#5b6372}button{border-color:#cfd4dc}}</style></head>
 <body><main><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01 M8.5 16.43a5 5 0 0 1 7 0 M5 12.86a10 10 0 0 1 5.17-2.69 M19 12.86a10 10 0 0 0-2.01-1.59 M2 8.82a15 15 0 0 1 4.18-2.65 M22 8.82a15 15 0 0 0-11.29-3.76 M2 2l20 20"/></svg>
 <h1>You're offline</h1><p>This page isn't saved on this device yet. Pages you've opened before work offline, and so does the app.</p>

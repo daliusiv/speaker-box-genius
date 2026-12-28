@@ -29,11 +29,17 @@ test("box sizes: a third of the smallest suggested box to twice the biggest, wit
 });
 
 test("the lines pass through the suggested boxes, also when a QB3 box peaks more than a flat tuning may", () => {
-  for (const p of [seas, pageOf("dayton-audio/rss315ho-44")]) {
+  // The drivers whose ported line missed its dot most (#1797), and every 60th of the database.
+  const worst = ["redcatt/81find", "redcatt/61fhm-2", "dayton-audio/pa255-8", "helix/ik-s10-svc2", "monacor/spm-205-4ohm", "phl-audio/2001", "faital-pro/5fe125"].map(pageOf);
+  const sample = db.drivers.filter((_, i) => i % 60 === 0).flatMap((e) => designDriver(e, prs) ?? []);
+  assert.ok(sample.length > 20);
+  for (const p of [seas, pageOf("dayton-audio/rss315ho-44"), ...worst, ...sample]) {
     const r = computeSweep(p);
     for (const [line, kind] of [[r.sealed, "sealed"], [r.ported, "vented"]] as const) {
-      const d = box(p, kind);
-      assert.ok(Math.abs(at(line, d.vb_l)! - d.result.summary.f3!) < 0.3, `${p.id} ${kind}: ${at(line, d.vb_l)} against ${d.result.summary.f3}`);
+      const d = p.designs.find((x) => x.design.kind === kind);
+      if (!d || d.result.summary.f3 === null) continue;
+      if (kind === "vented") assert.ok(line.every((q, i) => !i || q[1] <= line[i - 1]![1] * 1.01), `${p.id}: a bigger ported box goes as deep or deeper`);
+      assert.ok(Math.abs(at(line, d.vb_l)! / d.result.summary.f3! - 1) < 0.01, `${p.id} ${kind}: ${at(line, d.vb_l)} against ${d.result.summary.f3}`);
     }
   }
 });
@@ -57,6 +63,19 @@ test("the ported line starts where a flat tuning with a port that fits does, and
   const none = computeSweep({ ...seas, designs: seas.designs.filter((d) => d.design.kind !== "vented") });
   assert.deepEqual(none.ported, []);
   assert.ok(none.sealed.length > 3);
+});
+
+test("a line that leaves its smallest flat size out says it starts above it (#1948)", () => {
+  for (const id of ["edge/eds15d2-e3", "peerless/sds-100f25cp09-04", "dayton-audio/nd105-4", "gladen/gamma-gm80"]) {
+    const p = pageOf(id);
+    const sweep = computeSweep(p);
+    assert.equal(sweep.startsLate, true, id);
+    assert.ok(sweepSizes(p).some((v) => v < sweep.ported[0]![0]), `${id}: a smaller size was tried`);
+    const html = driverContent(p, { all: "#", related: [], sweep }, chart).content;
+    assert.match(html, /The ported line starts a little above the smallest box with a flat tuning\./, id);
+    assert.doesNotMatch(html, /starts where a flat tuning is possible/, id);
+  }
+  assert.equal(computeSweep(seas).startsLate, undefined);
 });
 
 test("the sweep cache: reuses a driver's sweep until its data or the source changes, and forgets drivers no longer asked for", () => {

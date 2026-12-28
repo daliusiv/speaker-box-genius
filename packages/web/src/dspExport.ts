@@ -24,6 +24,16 @@ export function dspFiltersFor(s: AppState, designId: string): { hp: HighPass | n
   return { hp, eq, lp };
 }
 
+/** Is EQ on that this design doesn't get, as it is for another box? */
+export const eqElsewhere = (s: AppState, designId: string): boolean => s.eq.some((e) => e.on && e.target !== "all" && e.target !== designId && s.designs.some((d) => d.id === e.target));
+
+/** What a design's DSP file holds, in words: "the high-pass, the low-pass and 2 EQ stages"; empty with nothing to export. */
+export function dspContents(s: AppState, designId: string): string {
+  const { hp, eq, lp } = dspFiltersFor(s, designId);
+  const parts = [...(hp ? ["the high-pass"] : []), ...(lp ? ["the low-pass"] : []), ...(eq.length ? [`${eq.length} EQ stage${eq.length > 1 ? "s" : ""}`] : [])];
+  return parts.length > 2 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join(" and ");
+}
+
 /** The file for one design, or why there isn't one. */
 export function dspFileFor(s: AppState, designId: string, format: DspFormat, fs: number): { text: string; name: string } | string {
   const d = s.designs.find((x) => x.id === designId);

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Choose } from "./components.tsx";
 import { Button, Card, Section } from "./ui/index.ts";
-import { DSP_FORMATS, DSP_RATES, dspFileFor, dspFiltersFor, type DspFormat } from "./dspExport.ts";
+import { DSP_FORMATS, DSP_RATES, dspContents, dspFileFor, eqElsewhere, type DspFormat } from "./dspExport.ts";
 import type { AppState } from "./state.ts";
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /**
- * Download the high-pass and EQ as biquads for a DSP or PC equaliser. `designId`: System's Input
+ * Download the high-pass, low-pass and EQ as biquads for a DSP or PC equaliser. `designId`: System's Input
  * card (the box in the speaker's filters, no picker), drawn as a section of that card.
  */
 export function DspExportPanel(props: { state: AppState; notify: (msg: string) => void; designId?: string; section?: boolean }) {
@@ -17,7 +17,8 @@ export function DspExportPanel(props: { state: AppState; notify: (msg: string) =
   const designs = state.designs.filter((d) => d.on);
   const [pick, setPick] = useState("");
   const designId = props.designId ?? (designs.some((d) => d.id === pick) ? pick : (designs[0]?.id ?? ""));
-  const { hp, eq } = dspFiltersFor(state, designId);
+  const holds = dspContents(state, designId);
+  const elsewhere = eqElsewhere(state, designId);
   if (designs.length === 0) return null;
 
   const download = () => {
@@ -52,12 +53,14 @@ export function DspExportPanel(props: { state: AppState; notify: (msg: string) =
           onChange={setFs}
         />
       <p className="hint">
-        {hp || eq.length > 0
-          ? `${capital([hp ? "the high-pass" : "", eq.length ? `${eq.length} EQ stage${eq.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and "))} as biquads. ${format === "apo" || format === "camilla" ? "A gain cut in front keeps any boost from clipping. " : ""}Not in it: the passive crossover (that's parts, not DSP), and room gain and baffle step (the room and cabinet do those).`
-          : "Turn on the high-pass or add EQ above to export it."}
+        {holds
+          ? `${capital(holds)} as biquads. ${format === "apo" || format === "camilla" ? "A gain cut in front keeps any boost from clipping. " : ""}Not in it: ${elsewhere ? "the EQ for another box, " : ""}the passive crossover (that's parts, not DSP), and room gain and baffle step (the room and cabinet do those).`
+          : elsewhere
+            ? "The EQ above is for another box, not the one in the speaker."
+            : "Turn on the high-pass or add EQ above to export it."}
       </p>
       <div className="sg-actions">
-        <Button variant={props.section ? "secondary" : "primary"} icon="download" disabled={!hp && eq.length === 0} onClick={download}>
+        <Button variant={props.section ? "secondary" : "primary"} icon="download" disabled={!holds} onClick={download}>
           Download
         </Button>
       </div>
@@ -65,7 +68,7 @@ export function DspExportPanel(props: { state: AppState; notify: (msg: string) =
   );
   if (props.section)
     return (
-      <Section icon="download" title="DSP export" value={hp || eq.length > 0 ? DSP_FORMATS.find((f) => f.value === format)!.text : "Nothing to export"}>
+      <Section icon="download" title="DSP export" value={holds ? DSP_FORMATS.find((f) => f.value === format)!.text : "Nothing to export"}>
         {body}
       </Section>
     );

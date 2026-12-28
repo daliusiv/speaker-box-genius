@@ -27,13 +27,15 @@ export function NoticeFold(props: { tone?: "info" | "warn" | "over"; children: R
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   return (
     <div className="ui-notice ui-notice-fold" data-tone={tone} data-open={open ? "" : undefined}>
-      <span className="ui-notice-icon" aria-hidden="true">
-        <Icon name={tone === "info" ? "info" : "tip"} />
-      </span>
-      <button type="button" className="ui-notice-fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{props.children}</span>
-        <Icon name="chevronDown" />
-      </button>
+      <div className="ui-notice-fold-line">
+        <span className="ui-notice-icon" aria-hidden="true">
+          <Icon name={tone === "info" ? "info" : "tip"} />
+        </span>
+        <button type="button" className="ui-notice-fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span>{props.children}</span>
+          <Icon name="chevronDown" />
+        </button>
+      </div>
       {open && <div className="ui-notice-fold-more">{props.more}</div>}
       {open && props.actions && <div className="ui-notice-actions">{props.actions}</div>}
     </div>

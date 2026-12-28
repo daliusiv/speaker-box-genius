@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.154/2",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 44.94,
+    "qms": 20.44,
+    "qes": 0.27,
+    "vas_l": 114.9,
+    "re": 6.5,
+    "sd_cm2": 907.92,
+    "qts": 0.27,
+    "le_mh": 1.03,
+    "bl": 29.44,
+    "mms_g": 126.62,
+    "xmax_mm": 7.7,
+    "pe_w": 500
+  },
+  "physical": {
+    "depth_mm": 154,
+    "frame_od_mm": 408.3,
+    "flange_mm": 11,
+    "magnet_od_mm": 220,
+    "bolt_circle_mm": 395,
+    "bolt_holes": 6,
+    "vc_mm": 101.6,
+    "weight_kg": 13.1,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/15-inch-drivers/pd-154-2/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

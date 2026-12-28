@@ -481,7 +481,7 @@ footer{max-width:72rem}
 @media (max-width:640px){
 main section{padding:2.2rem 1rem}
 .lp-hero{gap:1.4rem;padding-top:1.4rem}
-.lp-ctas .button{flex:1}
+.lp-ctas .button{flex:1;text-align:center}
 .lp-steps,.lp-tools,.lp-paths,.lp-learn,.lp-start{grid-template-columns:1fr}
 .lp-examples{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:.8rem;margin:0 -1rem;padding:0 1rem .4rem}
 .lp-examples .lp-ex{flex:0 0 82%;scroll-snap-align:start}

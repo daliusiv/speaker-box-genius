@@ -2576,7 +2576,7 @@ label.full.long {
 .power .drive-value {
   display: inline-flex;
   flex: none;
-  width: calc(var(--size-col-control) * 0.7);
+  width: calc(var(--size-col-control) * 0.75);
 }
 
 /* ---- Jumping to a limit ---- */
@@ -2918,11 +2918,6 @@ dialog.library.assistant {
   /* fit-content: a modal dialog is fixed with inset 0, so "auto" would fill the window. */
   dialog.library.assistant {
     height: fit-content;
-    max-height: 86dvh;
-  }
-
-  dialog.assistant .lib-inner {
-    height: auto;
     max-height: 86dvh;
   }
 }

@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Colossus 15SB",
+  "type": "woofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 41,
+    "qms": 6.85,
+    "qes": 0.3,
+    "vas_l": 151,
+    "re": 5.4,
+    "sd_cm2": 866,
+    "qts": 0.29,
+    "le_mh": 2.15,
+    "bl": 22.5,
+    "mms_g": 106,
+    "xmax_mm": 6.5,
+    "pe_w": 800
+  },
+  "physical": {
+    "cutout_mm": 351.79,
+    "depth_mm": 165.1,
+    "cutout_rear_mm": 355.6,
+    "frame_od_mm": 406.4,
+    "flange_mm": 7.8,
+    "bolt_circle_mm": 393.7,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 7.1,
+    "vc_mm": 101.6,
+    "weight_kg": 10.2,
+    "materials": {
+      "cone": "paper",
+      "surround": "other",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/COLOSSUS-15SB",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

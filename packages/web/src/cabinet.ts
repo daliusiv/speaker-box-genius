@@ -4,6 +4,7 @@ import { legacyChambersOf, lowestOnFront_cm } from "./chamber.ts";
 import { frontMinimum, placements, stackHeight } from "./placement.ts";
 import { cabinetPlan, fitCabinet, mainSpaceOff } from "./sections.ts";
 import { retuned } from "./chartEdit.ts";
+import { heldTogether } from "./driverFrames.ts";
 import { roundVb_l } from "./presets.ts";
 import { airOf, dimensionsFor, linkCabinet, endCorrectionOf, linkedDesign, MIN_BUILT_VB_L, portOf, vbOf, volumeFor, volumeInputOf } from "./sim.ts";
 import { canonical, chamberProblem, removeWay, setBelow, setWayXo, speakerDesign, viewOf, wayCount, type ChamberShape, type WayXo } from "./speaker.ts";
@@ -233,7 +234,8 @@ export function setBuiltAs(s0: AppState, i: number, as: BuiltAs): AppState {
  * the height (and the width, if a driver is wider than the front); the depth is worked out as usual.
  * A front that already carries them, a cabinet whose height is worked out, or one with every side
  * typed is left as it is. A main space left bigger than its box grows the height until it isn't (#1301).
- * Only Add a way calls this: projects opened from before aren't resized.
+ * Add a way, removing the lowest one and a change that raises the number of drivers (Driver › Number of drivers, #1974, and
+ * Wiring › Loading from Isobaric to Normal) call this: projects opened from before aren't resized.
  * Returns s itself when nothing grows.
  */
 export function fitFrontForWays(s0: AppState): AppState {
@@ -320,7 +322,8 @@ export function raiseToLeast(s: AppState, i: number): { state: AppState; least_l
  * that leaves one way whose box the cabinet is linked to, the cabinet is sized again for that box's
  * Vb (#1603): the one cabinet was sized for every way's space, and a linked one-way box follows its
  * cabinet, so the box left took the whole cabinet's air (Vb and tuning jumping, with no Checks row).
- * As linkVolume sizes a box when it is first linked.
+ * As linkVolume sizes a box when it is first linked. A box not linked yet is sized again too when it
+ * takes over other walls or bracing than its own (#1829), and stays unlinked.
  */
 export function removeWayAt(s0: AppState, i: number): AppState {
   const next = removeWay(s0, i);
@@ -335,12 +338,14 @@ export function removeWayAt(s0: AppState, i: number): AppState {
   if (wayCount(s0) < 2 || wayCount(next) !== 1) return next;
   const c = canonical(next);
   const d = speakerDesign(c, c.speaker.ways[0]?.inSpeaker);
-  if (!d || !("vb_l" in d) || d.kind === "line" || d.kind === "ib" || d.kind === "ob" || c.volume.link !== d.id) return next;
+  const own = i === 0 ? canonical(s0).speaker.others[0]!.volume : c.volume;
+  const otherBoards = own.wall_mm !== c.volume.wall_mm || own.bracing_pct !== c.volume.bracing_pct;
+  if (!d || !("vb_l" in d) || d.kind === "line" || d.kind === "ib" || d.kind === "ob" || (c.volume.link !== d.id && !otherBoards)) return next;
   const volume = dimensionsFor(c, d, d.vb_l, "keep");
-  return volume ? { ...next, volume: { ...volume, link: d.id } } : next;
+  return volume ? { ...next, volume: { ...volume, link: c.volume.link } } : next;
 }
 
 /** The one cabinet's step after every edit: join an old project, then work out the cabinet's free side. */
 export function cabinetStep(s: AppState): AppState {
-  return fitCabinet(linkCabinet(joinCabinet(s)));
+  return fitCabinet(linkCabinet(joinCabinet(heldTogether(s))));
 }

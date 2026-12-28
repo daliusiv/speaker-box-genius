@@ -1,0 +1,39 @@
+{
+  "brand": "GLADEN",
+  "model": "RS 08",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 8,
+  "ts": {
+    "fs": 39.6,
+    "qms": 5.96,
+    "qes": 0.55,
+    "vas_l": 18.1,
+    "re": 3.5,
+    "sd_cm2": 221,
+    "qts": 0.5,
+    "bl": 9.5,
+    "mms_g": 57.3,
+    "pe_w": 175
+  },
+  "physical": {
+    "cutout_mm": 182,
+    "depth_mm": 104,
+    "frame_od_mm": 213,
+    "vc_mm": 38,
+    "materials": {
+      "cone": "other",
+      "surround": "rubber"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-rs-rs-x-subwoofer/gladen-rs-08",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Nominal impedance 4 Ω estimated from Re 3.5 Ω (not on the page)."
+}

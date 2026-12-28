@@ -135,12 +135,13 @@ async function stills(browser: Browser, ctx: Ctx, s: Record<string, string>) {
 }
 
 async function gif(browser: Browser, ctx: Ctx, s: Record<string, string>) {
-  const t0 = Date.now();
-  const now = () => (Date.now() - t0) / 1000;
   /** The parts of the recording kept: the page loading between them is cut out. */
   const parts: [number, number][] = [];
   const c = await ctx(browser, { viewport: { width: 1280, height: 760 }, colorScheme: "dark", locale: "en-GB", recordVideo: { dir: TMP, size: { width: 1280, height: 760 } } });
   const v = await c.newPage();
+  // The recording starts with the page: counted from before it, a part's end ran into the next page loading (#1876).
+  const t0 = Date.now();
+  const now = () => (Date.now() - t0) / 1000;
   // 1. Three boxes at 1 W; 50 W puts the ported and PR cones past Xmax; Checks' fix adds the high-pass.
   await open(v, s.boxes!);
   let start = now();
@@ -151,7 +152,8 @@ async function gif(browser: Browser, ctx: Ctx, s: Record<string, string>) {
   await v.waitForTimeout(1300);
   await v.getByRole("button", { name: /^Add the .* high-pass$/ }).first().click();
   await v.waitForTimeout(1800);
-  parts.push([start, now()]);
+  // A little short of the clock, which still runs a frame or two ahead of the picture.
+  parts.push([start, now() - 0.25]);
   // 2. + tweeter: the 2-way with the LR4 starting point (a cut to the prepared design), then its parts.
   await open(v, s.twoWay!, "?view=system");
   start = now();

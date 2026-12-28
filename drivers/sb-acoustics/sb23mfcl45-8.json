@@ -15,7 +15,7 @@
     "le_mh": 1.02,
     "bl": 11.3,
     "mms_g": 53,
-    "xmax_mm": 10.5,
+    "xmax_mm": 10.6,
     "pe_w": 150
   },
   "physical": {
@@ -34,19 +34,19 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/8in-sb23mfcl45-8/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/sb23mfcl45-8",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2026/05/8-inch-SB23MFCL45-8.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/8%20inch%20SB23MFCL45-8-1.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],
   "status": "community",
-  "notes": "Xmax 10.5 mm is half the published linear coil travel (21 mm peak to peak).",
+  "notes": "Xmax 10.6 mm is half the published linear coil travel (21.2 mm peak to peak).",
   "traced": {
     "url": "https://sbacoustics.com/wp-content/uploads/2026/05/8-inch-SB23MFCL45-8.pdf",
     "page": 1,

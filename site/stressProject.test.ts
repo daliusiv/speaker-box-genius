@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { runDesigns, solveDriver } from "../packages/web/src/sim.ts";
 import { wayCount } from "../packages/web/src/speaker.ts";
-import { compactState, decodeStateAny, DESIGN_KINDS, MAX_DESIGNS, MAX_MEASURED } from "../packages/web/src/state.ts";
+import { compactState, decodeStateAny, DESIGN_KINDS, MAX_DESIGNS, MAX_MEASURED, savedOnly } from "../packages/web/src/state.ts";
 import { stressPage, stressProject } from "./stressProject.ts";
 
 const s = stressProject();
@@ -36,6 +36,6 @@ test("the page goes straight to the app with the project, out of search and out 
   assert.match(to, /^\/app\/\?internal=1#z=/);
   const opened = await decodeStateAny(to.slice(to.indexOf("#")));
   assert.ok(opened);
-  const plain = (x: typeof s) => JSON.parse(JSON.stringify(compactState(x)));
+  const plain = (x: typeof s) => JSON.parse(JSON.stringify(compactState(x), savedOnly));
   assert.deepEqual(plain(opened), plain(s));
 });

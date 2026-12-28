@@ -10,7 +10,7 @@ import type { Stuffing } from "../packages/web/src/stuffing.ts";
 
 /** A fresh line design, as "+ Transmission line" adds one. */
 const newLine = (s: AppState) => newDesign("line", s.designs);
-import { baffleStepFrequency, estimateDriverDisplacement, keeleAlignment, portLengthForFb, sealedVolumeForAlignment, type PortInput } from "../packages/engine/src/index.ts";
+import { baffleStepFrequency, estimateDriverDisplacement, keeleAlignment, portLengthForFb, prFb, sealedVolumeForAlignment, type PortInput } from "../packages/engine/src/index.ts";
 import { alignmentDriver, baffleOf, dimensionsFor, driverInputOf, lineVolume, runDesigns, simOptionsOf, solveDriver } from "../packages/web/src/sim.ts";
 import { makePreset } from "../packages/web/src/lineopt.ts";
 import { boxForQtc, roundVb, sealedState } from "../packages/web/src/calculators/sealedMath.ts";
@@ -957,7 +957,7 @@ function assistantExample(): AppState {
 /**
  * The crossover guide's two-way: an SB Acoustics SB17NAC35-8 woofer in its sealed box and an
  * SB26ADC-C000-4 tweeter, with the app's LR4 starting point at the suggested crossover and the
- * levels matched (Starting point → Apply, then Match levels), both from their box models, on the
+ * levels matched (Build crossover on Textbook only, then Match levels), both from their box models, on the
  * speaker's baffle (a new way starts with the baffle on).
  */
 export function twoWayExample(): AppState {
@@ -989,6 +989,44 @@ export function threeWayExample(): AppState {
   let s = added.state;
   s = setWaysXo(s, startingPatches(s, simulateSpeaker(s, { file: () => null })));
   return setWaysXo(s, levelPatches(s, simulateSpeaker(s, { file: () => null })));
+}
+
+/**
+ * The battery speaker guide: a Dayton Audio ND65-4 (2.5″) in 1 L behind a 60 Hz 24 dB/oct high-pass,
+ * driven by a TPA3116D2-family amplifier chip on two or three lithium-ion cells. The drive and the
+ * amplifier's limit are both the chip's clean voltage: 0.62 × the pack's voltage (its datasheet's 25 W
+ * into 4 Ω at 14.4 V and 10 % distortion, ÷ 1.25 for unclipped, is 8.9 V RMS).
+ */
+export const BATTERY = { cleanPerVolt: 0.62, full_V: 8.4, empty_V: 6.4, three_V: 12.6, vb: 1, hp: 60, mass_g: 4, disk_g: 7.3 };
+/** The clean volts (RMS) the chip gives from a pack at `pack` volts, to 0.1 V. */
+export const cleanVolts = (pack: number) => Math.round(pack * BATTERY.cleanPerVolt * 10) / 10;
+type PrDesign = Extract<DesignState, { kind: "pr" }>;
+interface BatteryOpts { pack?: number; volts?: number; hp?: number; eq_db?: number; open?: boolean }
+/** Passive radiators for the battery speaker: [name, id, how many, added mass (g), box (L)]. */
+type BatteryBox = [name: string, pr: string, count: number, added: number, vb?: number, qms?: number];
+/** The recommended box: one ND90-PR with 4 g, named for what the example compares. */
+const batteryBox = (name: string): BatteryBox => [name, "nd90-pr", 1, BATTERY.mass_g];
+function batteryExample(boxes: BatteryBox[], o: BatteryOpts = {}, sealed = false) {
+  return (): AppState => {
+    const amp = cleanVolts(o.pack ?? BATTERY.full_V);
+    const s = withDriver(
+      { ...DEFAULT_STATE, drive: "volts", volts: o.volts ?? amp, highPass: { ...highPass(4, o.hp || BATTERY.hp), on: o.hp !== 0 }, settings: { ...DEFAULT_STATE.settings, ampVolts: amp } },
+      "dayton-audio/nd65-4",
+    );
+    const base = byKind(s, "pr") as PrDesign;
+    const designs: DesignState[] = sealed ? [{ ...(byKind(s, "sealed") as Extract<DesignState, { kind: "sealed" }>), name: "Sealed", vb_l: BATTERY.vb }] : [];
+    for (const [name, pr, count, addedMass_g, vb_l = BATTERY.vb, qms] of boxes) {
+      const params = { ...prParams(`dayton-audio/${pr}`), ...(qms ? { qms } : {}) };
+      const targetFb = Math.round(prFb(vb_l, params, count, addedMass_g) * 10) / 10;
+      designs.push({ ...base, name, vb_l, prName: `Dayton Audio ${pr.toUpperCase()}`, prId: `dayton-audio/${pr}`, params, count, addedMass_g, targetFb, extra: [] });
+    }
+    const made: AppState = {
+      ...s,
+      eq: o.eq_db ? [{ id: "e1", on: true, target: "all", type: "peak", freq: 75, gain_db: o.eq_db, q: 1 }] : [],
+      designs: designs.map((d, i) => ({ ...d, id: `d${i + 1}` })),
+    };
+    return o.open ? onFront(made, { on: true, width_cm: 12, height_cm: 18, x_cm: 6, y_cm: 11 }) : made;
+  };
 }
 
 const EXAMPLE_FACTORIES: Record<string, () => AppState> = {
@@ -1045,6 +1083,22 @@ const EXAMPLE_FACTORIES: Record<string, () => AppState> = {
   "compare-own-hf": compareOwnExample("dayton-audio/rss265hf-4"),
   "compare-own-ho": compareOwnExample("dayton-audio/rss265ho-4"),
   "ts-example": tsExample,
+  "battery-example": batteryExample([["One ND65-PR", "nd65-pr", 1, 2.2], ["Two ND65-PR", "nd65-pr", 2, 4.1], batteryBox("One ND90-PR")], {}, true),
+  // The small radiator with the big one's Qms: what its own damping costs.
+  "battery-pr-qms": batteryExample([["One ND65-PR, Qms 6.15", "nd65-pr", 1, 2.2, 1, 6.15]]),
+  "battery-full": batteryExample([batteryBox("Two cells, full")]),
+  "battery-empty": batteryExample([batteryBox("Two cells, near empty")], { pack: BATTERY.empty_V }),
+  "battery-3s": batteryExample([batteryBox("Three cells, full")], { pack: BATTERY.three_V }),
+  "battery-size": batteryExample([["0.5 L", "nd90-pr", 1, 11.3, 0.5], ["1 L", "nd90-pr", 1, BATTERY.mass_g, 1], ["2 L", "nd90-pr", 1, 0.4, 2]]),
+  "battery-mass-0": batteryExample([["No added mass", "nd90-pr", 1, 0]], { hp: 73 }),
+  "battery-mass-4": batteryExample([["4 g", "nd90-pr", 1, BATTERY.mass_g]]),
+  "battery-mass-7": batteryExample([["One disk, 7.3 g", "nd90-pr", 1, BATTERY.disk_g]], { hp: 53 }),
+  "battery-mass-15": batteryExample([["Two disks, 14.6 g", "nd90-pr", 1, 2 * BATTERY.disk_g]], { hp: 44 }),
+  "battery-mass-15-hp60": batteryExample([["Two disks, 14.6 g", "nd90-pr", 1, 2 * BATTERY.disk_g]]),
+  "battery-nofilter": batteryExample([batteryBox("No high-pass")], { hp: 0 }),
+  "battery-eq": batteryExample([batteryBox("+6 dB, full volume")], { eq_db: 6 }),
+  "battery-eq-down": batteryExample([batteryBox("+6 dB, turned down 6 dB")], { eq_db: 6, volts: cleanVolts(BATTERY.full_V) / 2 }),
+  "battery-open": batteryExample([batteryBox("In the open")], { open: true }),
   "pr-example": prExample,
   "winisd-example": winisdExample,
   "port-example": portExample,

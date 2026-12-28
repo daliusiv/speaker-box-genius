@@ -4,10 +4,14 @@
  * a share link that opens the same thing in the app.
  */
 import type { SimulationResult } from "@sbg/engine";
+import { cabinetStep } from "../../web/src/cabinet.ts";
+import { framesOnOpen } from "../../web/src/driverFrames.ts";
+import { allWays, canonical } from "../../web/src/speaker.ts";
 import { decodeStateAny, encodeStateShort, type AppState } from "../../web/src/state.ts";
 import { airLimitOf, checkFromHz, driveAt, KIND_LABEL, LIMIT_NAME, limitsOf, portLimitOf, runDesigns, solveDriver, type Design } from "../../web/src/sim.ts";
 // Distances from where Build cuts ports and PRs (#1065): registered on load.
 import "../../web/src/ventPlace.ts";
+import { driverRecord, type Database } from "./database.ts";
 import { buildState, RequestError, type BuildOptions } from "./build.ts";
 import { outputOf, type CurveName, type SimRequest } from "./request.ts";
 
@@ -185,6 +189,13 @@ export async function simulateState(s: AppState, output: SimRequest["output"] = 
 export async function simulateRequest(req: SimRequest, opts: BuildOptions & { site?: string; ref?: LinkRef } = {}): Promise<SimResponse> {
   const { state, notes } = await buildState(req, opts);
   return simulateState(state, req.output, notes, opts.site, opts.ref);
+}
+
+/** A link's project with its database drivers' frame sizes, which links leave out: the app reads them again on open too (#1975). A driver that can't be read keeps its estimate. */
+export async function withDriverFrames(s: AppState, db: Database): Promise<AppState> {
+  const ids = [...new Set(allWays(canonical(s)).flatMap((w) => (w.driverOrigin ? [w.driverOrigin] : [])))];
+  const read = await Promise.all(ids.map(async (id) => [id, await driverRecord(db, id).catch(() => null)] as const));
+  return framesOnOpen(s, { saved: s, first: s }, new Map(read), cabinetStep);
 }
 
 /** The app's state from a share link (or just its #… part); null when it isn't one. */

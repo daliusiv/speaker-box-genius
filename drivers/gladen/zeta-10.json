@@ -16,24 +16,25 @@
     "qts": 0.40997,
     "bl": 15.8,
     "mms_g": 170,
-    "xmax_mm": 11.5
+    "xmax_mm": 11.5,
+    "pe_w": 300
   },
   "physical": {
     "cutout_mm": 231,
     "depth_mm": 147,
     "frame_od_mm": 268,
-    "vc_mm": 50,
+    "vc_mm": 50.8,
     "materials": {
       "cone": "aluminium",
       "surround": "rubber",
-      "frame": "other"
+      "frame": "cast"
     }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-zeta/zeta-10",
-      "retrieved": "2026-11-30",
+      "retrieved": "2026-12-24",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],

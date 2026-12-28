@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.186/3",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 18,
+  "ts": {
+    "fs": 34.18,
+    "qms": 10.77,
+    "qes": 0.55,
+    "vas_l": 192.15,
+    "re": 6.19,
+    "sd_cm2": 1134.11,
+    "qts": 0.52,
+    "le_mh": 1.95,
+    "bl": 22.18,
+    "mms_g": 203.93,
+    "xmax_mm": 10.5,
+    "pe_w": 700
+  },
+  "physical": {
+    "depth_mm": 175,
+    "frame_od_mm": 474,
+    "flange_mm": 14.5,
+    "magnet_od_mm": 220,
+    "bolt_circle_mm": 455,
+    "bolt_holes": 6,
+    "vc_mm": 127,
+    "weight_kg": 15.1,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/18-inch-drivers/pd-186-3/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

@@ -1,0 +1,43 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.121/2",
+  "type": "midrange",
+  "nominal_ohms": 8,
+  "size_in": 12,
+  "ts": {
+    "fs": 53.27,
+    "qms": 14.66,
+    "qes": 0.23,
+    "vas_l": 66.58,
+    "re": 5.93,
+    "sd_cm2": 530.93,
+    "qts": 0.23,
+    "bl": 21.46,
+    "xmax_mm": 2.7,
+    "pe_w": 300
+  },
+  "physical": {
+    "depth_mm": 112.23,
+    "frame_od_mm": 331,
+    "flange_mm": 11,
+    "magnet_od_mm": 200,
+    "bolt_circle_mm": 318,
+    "bolt_holes": 4,
+    "vc_mm": 63,
+    "weight_kg": 9.2,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/12-inch-drivers/pd-121-2/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community",
+  "notes": "Published Mms 65.37 g disagrees with Fs, Vas and Sd, so it's left out (the app derives it)."
+}

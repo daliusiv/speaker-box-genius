@@ -20,7 +20,7 @@
   },
   "physical": {
     "vc_mm": 29,
-    "weight_kg": 0.6,
+    "weight_kg": 0.63,
     "frame_od_mm": 170,
     "bolt_circle_mm": 159,
     "bolt_holes": 6,
@@ -32,14 +32,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/satori-tw29bnwg-4-beryllium/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/tw29bnwg-4",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2022/09/SATORI-TW29BNWG-4.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/SATORI%20TW29BNWG-4-1.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

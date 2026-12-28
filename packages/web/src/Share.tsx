@@ -2,17 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { imageSubtitle, linkNotes, speakerTable, type ShareTable, type SpeakerShare } from "./shareNotes.ts";
 import { lineFoldOf, limitsOf, portLimitOf, type Design } from "./sim.ts";
 import { shareSubtitle, shareTitle } from "./formats/csv.ts";
-import { wayCount } from "./speaker.ts";
+import { canonical, wayCount } from "./speaker.ts";
+import { onlyInUse } from "./variants.ts";
 import { downloadBlob } from "./formats/download.ts";
 import { safeName } from "./formats/types.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import {
   ActionRow,
   Button,
+  FieldRow,
   Hint,
   Sheet,
   Stack,
   Subheading,
+  Switch,
   TextField,
 } from "./ui/index.ts";
 import "./share.css";
@@ -558,7 +561,8 @@ export async function renderForumImage(
 export function ShareButton(props: {
   state: AppState;
   designs: Design[];
-  shareUrl: () => string;
+  /** `all`: with the crossover variants that aren't in use too. */
+  shareUrl: (all?: boolean) => string;
   notify: (msg: string) => void;
   onExport: () => void;
   open: boolean;
@@ -621,14 +625,18 @@ const touchFirst = () =>
 function ShareBody(props: {
   state: AppState;
   designs: Design[];
-  shareUrl: () => string;
+  /** `all`: with the crossover variants that aren't in use too. */
+  shareUrl: (all?: boolean) => string;
   notify: (msg: string) => void;
   ready?: boolean;
   speaker?: SpeakerShare | null;
   linkShift?: number | null;
 }) {
   const { state, designs } = props;
-  const [link] = useState(props.shareUrl);
+  /** The project keeps other crossovers (#587): the link has the one in use, or all of them. */
+  const hasOthers = !!canonical(state).speaker.variants;
+  const [all, setAll] = useState(false);
+  const [link, setLink] = useState(() => props.shareUrl());
   const [png, setPng] = useState<Blob | null>(null);
   const [preview, setPreview] = useState("");
   const [imgError, setImgError] = useState("");
@@ -648,7 +656,7 @@ function ShareBody(props: {
           location.origin +
           location.pathname +
           "#" +
-          (await encodeStateShort(state));
+          (await encodeStateShort(all ? state : onlyInUse(state)));
         const blob = await renderForumImage(state, designs, short, props.speaker);
         if (live) setPng(blob);
       } catch (e) {
@@ -661,7 +669,7 @@ function ShareBody(props: {
       clearTimeout(timer.current);
     };
     // Made once per opening (once its charts are on screen), from the design as it was then.
-  }, [ready]);
+  }, [ready, all]);
 
   useEffect(() => {
     if (!png) return;
@@ -764,6 +772,23 @@ function ShareBody(props: {
           <Hint>
             Opens exactly what you see: every driver value, box and setting.
           </Hint>
+          {hasOthers && (
+            <>
+              <FieldRow label="Include the other variants">
+                {(id) => (
+                  <Switch
+                    id={id}
+                    checked={all}
+                    onChange={(v) => {
+                      setAll(v);
+                      setLink(props.shareUrl(v));
+                    }}
+                  />
+                )}
+              </FieldRow>
+              <Hint>On, the link carries the saved variants and Before tune too, and gets longer.</Hint>
+            </>
+          )}
           {linkNotes(state, link, props.linkShift).length > 0 && (
             <Hint>{linkNotes(state, link, props.linkShift).join(" ")}</Hint>
           )}

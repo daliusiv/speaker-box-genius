@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Sovereign 15-400LF",
+  "type": "woofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 41,
+    "qms": 7.6,
+    "qes": 0.62,
+    "vas_l": 210,
+    "re": 5.8,
+    "sd_cm2": 855.3,
+    "qts": 0.57,
+    "le_mh": 2.08,
+    "bl": 13.52,
+    "mms_g": 74.6,
+    "xmax_mm": 4.6,
+    "pe_w": 400
+  },
+  "physical": {
+    "cutout_mm": 351.79,
+    "depth_mm": 167.89,
+    "cutout_rear_mm": 351.8,
+    "frame_od_mm": 381,
+    "flange_mm": 8.9,
+    "bolt_circle_mm": 369.2,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 6.4,
+    "vc_mm": 63.5,
+    "weight_kg": 5.6,
+    "materials": {
+      "cone": "paper",
+      "surround": "other",
+      "frame": "stamped"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/SOVEREIGN-15-400LF",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

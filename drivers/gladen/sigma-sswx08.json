@@ -11,29 +11,30 @@
     "qms": 6.35,
     "qes": 0.54,
     "vas_l": 4,
-    "re": 3.6,
-    "sd_cm2": 214,
+    "re": 3.8,
+    "sd_cm2": 213.8,
     "qts": 0.5,
     "bl": 20.5,
     "mms_g": 204,
-    "xmax_mm": 12
+    "xmax_mm": 12,
+    "pe_w": 400
   },
   "physical": {
-    "cutout_mm": 185,
+    "cutout_mm": 186,
     "depth_mm": 146,
     "frame_od_mm": 222,
-    "vc_mm": 65,
     "materials": {
       "cone": "other",
       "surround": "foam",
       "frame": "other"
-    }
+    },
+    "vc_mm": 65
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-sigma-subwoofer/gladen-sigma-sswx08",
-      "retrieved": "2026-11-30",
+      "retrieved": "2026-12-24",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],

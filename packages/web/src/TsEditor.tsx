@@ -61,6 +61,9 @@ function fmt(v: number): string {
   return Number(v.toPrecision(3)).toString();
 }
 
+/** A calculated Vas under 0.1 L (a tweeter's) in as many digits as the cell holds: "0.008", not a cut "0.00788". */
+export const fmtVas = (v: number) => (v < 0.1 ? String(Number(v.toFixed(3)) || Number(v.toPrecision(1))) : fmt(v));
+
 export interface Extras {
   le_mh?: number;
   xmax_mm?: number;
@@ -252,7 +255,7 @@ function TsField(props: {
     <CompactField
       label={meta.label}
       value={text}
-      placeholder={props.derived !== undefined ? fmt(props.derived) : "–"}
+      placeholder={props.derived !== undefined ? (props.param === "vas_l" ? fmtVas : fmt)(props.derived) : "–"}
       unit={meta.unit}
       state={props.entered !== undefined ? "typed" : "calculated"}
       problem={props.conflict || bad}

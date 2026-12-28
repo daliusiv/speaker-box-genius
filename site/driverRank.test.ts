@@ -62,7 +62,7 @@ test("rankOf: a row without the driver's own value is left out, and so is a doub
   assert.deepEqual(rankOf(few[0]!, few)!.rows.map((x) => x.key), ["loudness", "xmax", "pe"]);
 });
 
-const ranks = (...rows: [Rank["key"], number, number][]): Ranks => ({ count: 151, group: "8-inch woofers", rows: rows.map(([key, worse, better]) => ({ key, worse, better, value: 1, at: 50, median: 50 })) });
+const ranks = (...rows: [Rank["key"], number, number][]): Ranks => ({ count: 151, group: "8-inch woofers", rows: rows.map(([key, worse, better]) => ({ key, worse, better, value: 1, of: 151, at: 50, median: 50 })) });
 
 test("verdict: the strongest from 75 %, the weakest to 25 %, one of each at most, else no line", () => {
   assert.equal(verdictText(ranks(["f3", 84, 15], ["loudness", 14, 85], ["xmax", 44, 25], ["pe", 25, 70])), "Goes deeper than 84&nbsp;% of the 8-inch woofers here, but plays quieter per watt than 85&nbsp;% of them.");
@@ -81,6 +81,24 @@ test("the section explains only the rows it shows", () => {
   assert.match(html, /Compared with all 151 of the 8-inch woofers in the database\./);
   assert.match(html, /Louder than 14&nbsp;%/);
   assert.doesNotMatch(html, /Bass depth|Makers rate power/);
+});
+
+test("a share stops at 99 %: the driver itself is one of those it is compared with (#1798)", () => {
+  const values = Array.from({ length: 300 }, (_, i) => i);
+  assert.equal(rankIn(299, values).worse, 99);
+  assert.equal(rankIn(0, values).better, 99);
+  assert.equal(rankIn(299, values, true).better, 99);
+});
+
+test("a row that compares fewer drivers than the group says how many (#1798)", () => {
+  const all = group(20, (i) => ({ f3: 30 + i, xmax: 4 + i, ...(i < 12 ? { pe: 100 + i } : {}) }));
+  const r = rankOf(all[3]!, all)!;
+  assert.deepEqual(r.rows.map((x) => [x.key, x.of]), [["f3", 20], ["loudness", 20], ["xmax", 20], ["pe", 12]]);
+  const html = comparesSection(r);
+  assert.match(html, /Compared with all 20 of/);
+  assert.equal((html.match(/class="rk-n"/g) ?? []).length, 1);
+  assert.match(html, /aria-label="More than 25&nbsp;% of 12"/);
+  assert.match(html, /More than 25&nbsp;%<i class="rk-n">of 12<\/i>/);
 });
 
 test("a rank change alone doesn't move a page's sitemap date", () => {

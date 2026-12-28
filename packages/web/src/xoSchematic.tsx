@@ -1,7 +1,7 @@
 import { useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import type { Part } from "@sbg/engine";
 import { partValue } from "./partsList.ts";
-import { isBsc, partRefs } from "./crossoverPreset.ts";
+import { isBsc, PART_NAME, partRefs } from "./crossoverPreset.ts";
 import type { WayXo } from "./speaker.ts";
 import { WAY_COLOR } from "./wayStyle.ts";
 
@@ -53,7 +53,7 @@ function Symbol(props: { p: Part; ref_: string; x1: number; y1: number; x2: numb
       <>
         <rect x={-12} y={-6} width={24} height={12} strokeDasharray="2 2" />
         <text x={0} y={3} textAnchor="middle" fontSize={7}>
-          {isBsc(p) ? "BSC" : p.kind}
+          {isBsc(p) ? "BSC" : PART_NAME[p.kind]}
         </text>
       </>
     );
@@ -121,14 +121,19 @@ function Symbol(props: { p: Part; ref_: string; x1: number; y1: number; x2: numb
 
 /**
  * Extra room before each part: a part in line with three values writes its third beside the values of
- * a part across just before it, so the drawing widens there by what would overlap (#1719 item 2).
+ * a part across just before it, so the drawing widens there by what would overlap (#1719 item 2). Two
+ * parts across side by side (a Zobel after a coil): the first one's values are clear of the second's symbol.
  */
 function roomBefore(parts: readonly Part[], g: Geometry): number[] {
   const mid = (TOP + g.bot) / 2;
   return parts.map((p, k) => {
     const before = parts[k - 1];
-    if (p.pos !== "series" || before?.pos !== "shunt") return 0;
+    if (before?.pos !== "shunt") return 0;
     let room = 0;
+    if (p.pos === "shunt") {
+      const half = p.kind === "R" ? 4 : p.kind === "L" ? 3 : p.kind === "C" ? 8 : 6;
+      return Math.max(0, Math.ceil(10 + Math.max(...valueLines(before).map(textW)) + 4 - (g.step - half)));
+    }
     valueLines(p).forEach((a, i) =>
       valueLines(before).forEach((b, j) => {
         // Lines less than a type size apart: the first from the shunt part's right, the other centred on its own step.
@@ -184,10 +189,12 @@ export function Schematic(props: { parts: Part[]; role: WayXo["role"]; name: str
       x += step;
       return el;
     }
+    const from = x;
+    x += room[k]!;
     const sx = x + step / 2;
     const el = (
       <g key={k}>
-        <line x1={x} y1={TOP} x2={x + step} y2={TOP} className="xo-sch-wire" />
+        <line x1={from} y1={TOP} x2={x + step} y2={TOP} className="xo-sch-wire" />
         <circle cx={sx} cy={TOP} r={2} className="xo-sch-node" />
         <Symbol {...common} x1={sx} y1={TOP} x2={sx} y2={bot} />
         <circle cx={sx} cy={bot} r={2} className="xo-sch-node" />

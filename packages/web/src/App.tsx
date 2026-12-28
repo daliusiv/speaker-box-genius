@@ -33,8 +33,9 @@ import { AddWaySheet, WayBadge, type NewWay } from "./AddWaySheet.tsx";
 import { boxInSpeakerText, InSpeakerRows } from "./InSpeakerCard.tsx";
 import { BUILD, SpeakerBar, SYSTEM, WaySwitcher, wayBoxText } from "./SpeakerBar.tsx";
 import { BoardCutList, IbCard, IbFront, IbSide, ObCard, ObFront, ObSide, TlCard, TlFront, TlSide } from "./BuildOther.tsx";
-import { buildKind, builtSizeText, ibCutOf, obCutOf } from "./buildKind.ts";
+import { boardOf, buildKind, builtSizeText, ibCutOf, obCutOf } from "./buildKind.ts";
 import { type MountApi, FrontPlaces, BandpassFront, bandpassOfProject, BuildFront, BuildSplit, MoveDrivers, MovingNote, SideDrivers, SideSection, sideCaption } from "./SpeakerBuild.tsx";
+import { driversKey, framesOnOpen, noFrames, withFrames } from "./driverFrames.ts";
 import { mechanicsNow, useMechanics } from "./driverMechanics.ts";
 import { estimatedLe } from "./leEstimate.ts";
 import { zobel } from "./crossoverPreset.ts";
@@ -45,12 +46,15 @@ import { cabinetDepthCm, directivityFrom, fieldJob } from "./speakerDirectivity.
 import { baffleShelf, setBaffleShelf } from "./baffleShelf.ts";
 import { InputCard, ListeningCard, SYSTEM_TABS, type SystemTab } from "./SystemCards.tsx";
 import { PartsTab } from "./PartsTab.tsx";
-import { defaultSpliceHz, parseCurve, type Curve } from "@sbg/engine";
+import { snapOf } from "./startingPoint.ts";
+import { applied, BEFORE, keepBefore, KEPT_LINE, onlyInUse, otherVariants } from "./variants.ts";
+import { defaultSpliceHz, parseCurve, snapPart, type Curve } from "@sbg/engine";
 import { SYSTEM_VOLTS, simulateSpeaker, wayExcursions } from "./speakerSim.ts";
 import { sumShift } from "./shareNotes.ts";
 import { unpackCurve } from "./curveCodec.ts";
 import { setContext, track, trackOnce } from "./telemetry.ts";
-import { bestVentedPort, roundVb_l, sizeBandpassDesign } from "./presets.ts";
+import { bestVentedPort, litresText, roundVb_l, sizeBandpassDesign } from "./presets.ts";
+import { forOtherDriver, noteBoxes, noteSized, type SizedWith } from "./sizedWith.ts";
 import { isExamplePr, SIZE_GOALS, sizeAllForGoal, TO_A_TUNING, type SizeGoal } from "./sizeGoals.ts";
 import { loadCandidates, type FinderContext } from "./PrFinder.tsx";
 import { sizeForNewDriver } from "./quickStart.ts";
@@ -77,7 +81,7 @@ import {
 import { newDesignFor } from "./newLine.ts";
 import { applyOwpr, withOpenisdDriver } from "./owprImport.ts";
 import { applyWpr } from "./wprImport.ts";
-import { addWayRowsFor, flagText, loadCurves, loadDriver, loadIndex, type DbIndex, type LoadedDriver } from "./library.ts";
+import { addWayRowsFor, flagText, frameOfPhysical, loadCurves, loadDriver, loadIndex, type DbIndex, type LoadedDriver } from "./library.ts";
 import { changedText, modification, otherDriver, resetDriver, sourceFor, type LoadedDrivers } from "./driverOrigin.ts";
 import { Choose, DriveValue, Num, REPO, useNarrow } from "./components.tsx";
 import { EditSlider } from "./EditSlider.tsx";
@@ -104,14 +108,14 @@ import { accept, badgeOf, isDriveIssue, lowerDrive, unaccept, withAccepted, type
 import { journeyOf, overFor } from "./journey.ts";
 import { JourneyLine, useJourneyHidden } from "./JourneyLine.tsx";
 import { ChecksBadge, ChecksContext, ChecksPanel, IssueLine, IssueMark, useBoxIssueId, type ChecksFrom } from "./Checks.tsx";
-import { useFixRuns, useOtherWays } from "./checksRun.ts";
+import { useFixRuns, useOtherWays, withHighPass } from "./checksRun.ts";
 import { boxF3Of, forgetWishedParts, matchedSnapshot, passageIssuesOf, subscribeMatched, systemIssues } from "./checksSystem.ts";
 import { checksSimFrom, keptSimFor, useSpeakerChecks, type KeptSpeakerSim } from "./speakerChecks.ts";
 import { at283V, fillCurves, pendingCurves, userFileIds, usesDbCurves, wantsDbCurves, withDbCurves, type CurvesNote } from "./dbCurves.ts";
 import { cleanScaleOf, fixCardOf, hpLossDb, otherOverCount, pickFixInput, planFix, type FixCardAction, type FixInput } from "./checksFix.ts";
 import { WaysCard } from "./WaysCard.tsx";
 import { cabinetPlan, mainSpaceOff } from "./sections.ts";
-import { cabinetStep, removeWayAt, setBuiltAs, changeExtraMode, resizeCabinet, setChamber, setSpeakerVb, type ExtraSpace, type LastResize } from "./cabinet.ts";
+import { cabinetStep, fitFrontForWays, removeWayAt, setBuiltAs, changeExtraMode, resizeCabinet, setChamber, setSpeakerVb, type ExtraSpace, type LastResize } from "./cabinet.ts";
 import { holePlacesOf, withVent } from "./ventPlace.ts";
 import { BuildBack, HolePlaces } from "./VentViews.tsx";
 import { asBuilt, buildFindingsOf, defaultBuildWhat, shownInBuild } from "./buildCut.ts";
@@ -126,6 +130,7 @@ import {
   lowDrive,
   ratedPowerOf,
   subOnly,
+  ampScaleOf,
   ratedScaleOf,
   alignmentDriver,
   colorOf,
@@ -268,7 +273,7 @@ import { tidyFileStore } from "./fileTidy.ts";
 import { useKeptMemo, useKeptWhile } from "./useKeptMemo.ts";
 import { driverExtras, type ImportReport } from "./importReport.ts";
 import { ImportNotice } from "./ImportNotice.tsx";
-import { openResults, withDriver } from "./assistant.ts";
+import { assistantRole, openResults, withDriver } from "./assistant.ts";
 import type { SharedResults } from "./assistant.ts";
 import { ASSISTANT_HASH, SHARED_LINK, SHARED_RESULTS, START_IN_ASSISTANT, untouched } from "./start.ts";
 import { DesignAssistant } from "./DesignAssistant.tsx";
@@ -282,7 +287,7 @@ import { fromDatabase, nameAfterTsEdit, nameKind } from "./driverName.ts";
 import { measuredTs } from "./measuredTs.ts";
 import { EQ_HANDLE, GUIDE, GUIDE_DIM, LIMIT } from "./palette.ts";
 import { designProgram, headroomCell, sideLimitText } from "./chartProps.ts";
-import { delayChart, excursionChart, impedanceChart, maxSplChart, MAX_MODES, MAX_MODE_INFO, type MaxMode, portChart, prChart, pressureChart, relRefOf, responseChart, valueAt, zaChart, type ChartInput, excursionOfText, excursionText, XVIEWS, XVIEW_ORDER, xviewUnit, type XView } from "./chartProps.ts";
+import { delayChart, excursionChart, impedanceChart, maxSplChart, MAX_MODES, MAX_MODE_INFO, type MaxMode, portChart, prChart, pressureChart, relRefOf, responseChart, splWindow, valueAt, zaChart, type ChartInput, excursionOfText, excursionText, XVIEWS, XVIEW_ORDER, xviewUnit, type XView } from "./chartProps.ts";
 
 const LIMIT_RED = LIMIT.xmax;
 
@@ -337,9 +342,11 @@ function chosenOf(
 /** Said when the address carries a project that can't be read: as the app opens, or pasted into an open tab. */
 const BAD_LINK = "This link couldn't be opened. It may be damaged or from a newer version.";
 
+const asOpening = (s: AppState, n: number): AppState => ({ ...s, volume: { ...s.volume, openedAs: n } });
+
 export function App(props: { initial: AppState | null; resumed?: Draft | null; /** The address carried a project that couldn't be read. */ badLink?: boolean }) {
   // The project as stored (way 0 on top, other ways in `speaker`) with undo; screens see the selected way's view.
-  const { state: stored, setState: setStored, undo: undoStored, redo: redoStored, canUndo, canRedo, stepped } = useUndoable<AppState>(() => (props.initial ? boxForMultiWay(props.initial) : DEFAULT_STATE), cabinetStep);
+  const { state: stored, setState: setStored, undo: undoStored, redo: redoStored, canUndo, canRedo, stepped } = useUndoable<AppState>(() => (props.initial ? asOpening(boxForMultiWay(props.initial), 0) : DEFAULT_STATE), cabinetStep);
   useEffect(prefetchViews, []);
   /** The selected way (speaker.ts): navigation, so outside undo and links. 0 for one-way projects. */
   // /crossover/#… (and ?view=system) opens a multi-way speaker on its System view.
@@ -377,8 +384,11 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
     setSysPhase(false);
     setSysNulls(false);
     setSysZPhase(false);
+    setComparedWith(null);
     // keepOpen: the start sheet's first way joins this step (`hold`), so one undo goes back to the project in use, not the example.
-    setStored(boxForMultiWay(canonical(s)), opts?.keepOpen ? { start: true } : { step: true });
+    const opened = asOpening(boxForMultiWay(canonical(s)), openedCount.current);
+    openings.current.set(openedCount.current, { saved: opened });
+    setStored(opened, opts?.keepOpen ? { start: true } : { step: true });
   };
   /** Add a way just changed the project: the cabinet toast (below) also names a front that grew for it (#1132). */
   const wayAdded = useRef(false);
@@ -388,6 +398,9 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const projectOpened = useRef(false);
   /** Projects opened so far: Checks works the speaker out for a new one before showing a count (#1301 item 5). */
   const openedCount = useRef(0);
+  /** Each project opened (`volume.openedAs`): as it was saved, and as opening it first left it (#1975). Kept, as undo can go back to a step from before its drivers' frames were read. */
+  const openings = useRef(new Map<number, { saved: AppState; first?: AppState; /** None of its drivers has a frame in the database. */ none?: true }>());
+  if (props.initial && !openings.current.has(0)) openings.current.set(0, { saved: asOpening(boxForMultiWay(props.initial), 0) });
   /** The launcher just swapped in the example to start from: the start sheet's change joins that step. */
   const freshStart = useRef(false);
   /** The first way from the start sheet: one undo step with the launcher's fresh start, if there was one. */
@@ -554,6 +567,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const hostedChambers = chambers.filter((c) => c.host === wayIdx).map(chamberView);
   const [anglesOn, setAnglesOn] = useState(false);
   const [targetsOn, setTargetsOn] = useState(false);
+  /** The crossover variant drawn dashed on Response and Impedance, by its name (#587); null: none. */
+  const [comparedWith, setComparedWith] = useState<string | null>(null);
   // System's Phase, Reverse nulls and impedance Phase switches: kept while System is closed, off for a new or opened project (#1122).
   const [sysPhase, setSysPhase] = useState(false);
   const [sysNulls, setSysNulls] = useState(false);
@@ -600,6 +615,9 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   // The speaker's result can lag the project by a render (checkState is deferred): one drawn for a way
   // just removed would index a way that's gone, so System waits for the result that matches.
   const system = systemSim && systemSim.ways.length === canonical(stored).speaker.ways.length ? systemSim : null;
+  // The variant compared with (#587): one more simulation of the speaker, on the same deferred project, only while System shows it.
+  const comparedVariant = useMemo(() => (comparedWith ? otherVariants(checkState).find((v) => v.name === comparedWith) : undefined), [checkState, comparedWith]);
+  const comparedSim = useKeptWhile(simReady && systemOpen && !!comparedVariant, () => simulateSpeaker(applied(checkState, comparedVariant!), { file: fileCurve, silent, angles: [] }), [checkState, comparedVariant, silent, fileCurve, packedOnly]);
   // Save & Export's Build items (#1128): run in Build's cut list, a hidden one when Build isn't open.
   const [buildExport, setBuildExport] = useState<{ what: BuildExportId; n: number } | null>(null);
   // Build's workshop pack: the speaker's sum for its crossover and response pages (every way heard, on axis).
@@ -643,10 +661,14 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const boxesKey = (designs: AppState["designs"]) => JSON.stringify(designs);
   /** A driver was loaded over boxes sized for another one (its name; this way): shown on Boxes until they're sized or edited. A view, not saved. */
   const [sizedFor, setSizedFor] = useState<{ way: number; from: string } | null>(null);
+  // The driver each 6th order box was sized for: with another one it is always sized again (#1991).
+  const sizedWith = useRef<SizedWith>(new Map());
+  useEffect(() => noteBoxes(sizedWith.current, state), [state]);
   /** One bandpass design re-sized for the driver within its present volume (undoable). */
   const sizeOneBandpass = (d: BandpassDesign) => {
-    const r = sizeBandpassDesign(latest.current, d);
+    const r = sizeBandpassDesign(latest.current, d, forOtherDriver(sizedWith.current, latest.current, d));
     if (typeof r === "string") return notify(`Couldn't size “${d.name}”: ${r}.`);
+    noteSized(sizedWith.current, latest.current, r.design);
     setStep((s) => ({ ...s, designs: s.designs.map((x) => (x.id === d.id ? r.design : x)) }));
     notify(`Sized “${d.name}”: ${r.text}.`);
   };
@@ -725,6 +747,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   }, [undo, redo]);
   // The short link for the current state, once compressed (compression is asynchronous).
   const link = useRef<{ state: AppState; hash: string } | null>(null);
+  /** The same for the crossover in use alone, while others are kept. */
+  const leanLink = useRef<{ state: AppState; hash: string } | null>(null);
   const [db, setDb] = useState<DbIndex | null>(null);
   // The website form (Submit to database…): what it opened with, and where sending got to.
   const [submit, setSubmit] = useState<{ init: SubmissionFields; github: string } | null>(null);
@@ -977,7 +1001,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
     wayAdded.current = true;
     // Its box at the least its space in the cabinet can be (#1311): a step of its own, so Undo keeps the way.
     const name = ROLE_NAME[w.role].toLowerCase();
-    const leastText = r.least ? `The ${name}'s box is ${r.least.least_l.toFixed(1)} L, not ${r.least.vb_l.toFixed(1)} L: the least it can be built at in the cabinet.` : "";
+    const leastText = r.least ? `The ${name}'s box is ${litresText(r.least.least_l)}, not ${litresText(r.least.vb_l)}: the least it can be built at in the cabinet.` : "";
     boxedByAdd.current = r.boxed || r.least !== null;
     if (!r.boxed || !r.least) setStored(r.state, { step: true });
     if (r.least) setStored(r.least.state, { step: true });
@@ -985,7 +1009,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
     setAddingWay(null);
     if (r.boxed) notify(`Built as a box: multi-way speakers are built as boxes.${r.least ? ` ${leastText}` : ""}`, { label: "Undo", run: undo }, { changed: true });
     else if (r.least) notify(`Added the ${name}: ${d.name}. ${leastText}`, { label: "Undo", run: undo }, { changed: true });
-    else notify(`Added the ${name}: ${d.name}. Pick a way above to switch.`);
+    else notify(`Added the ${name}: ${d.name}. Pick a way ${phoneBar ? "below" : "above"} to switch.`);
   };
   const removeWayAtIndex = (i: number) => {
     if (!canonical(storedRef.current).speaker.ways[i]) return;
@@ -1399,12 +1423,15 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
       setPhoneView("charts");
     }
   };
+  /** Switching to view i: between two ways the page keeps its scroll position (the same chart, the other way); every other switch starts at the top. */
+  const startAtTop = (i: number) => {
+    if (i < 0 || selNow < 0) window.scrollTo({ top: 0 });
+  };
   /** The bottom bar's switcher: a way, System or Build. */
   const pickView = (i: number) => {
     if (i === selNow && !settingsOpen) return; // the open view: nothing to do
     if (i === SYSTEM) leaveSystemSettings();
-    // Between two ways the page keeps its scroll position (the same chart, the other way); every other switch starts at the top.
-    if (i < 0 || selNow < 0) window.scrollTo({ top: 0 });
+    startAtTop(i);
     setSel(i);
   };
   /**
@@ -1480,6 +1507,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   useEffect(() => {
     let live = true;
     const id = setTimeout(() => {
+      if (canonical(state).speaker.variants) void encodeStateShort(onlyInUse(state)).then((hash) => void (live && (leanLink.current = { state, hash })));
       encodeStateShort(state).then((hash) => {
         if (!live) return;
         link.current = { state, hash };
@@ -1559,6 +1587,12 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const freq = designs[0]?.result.freq ?? new Float64Array();
 
   const set = <K extends keyof AppState>(k: K, v: AppState[K]) => setState((s) => ({ ...s, [k]: v }));
+  /** The Driver card's edits: more drivers in a way grow a front too small for them, as Add a way does, with its toast (#1974). */
+  const setOnDriver: typeof set = (k, v) => {
+    if (k !== "drivers" || !(Number(v) > state.drivers)) return set(k, v);
+    wayAdded.current = true;
+    setState((s) => viewOf(fitFrontForWays(canonical({ ...s, [k]: v })), wayIdx));
+  };
   /**
    * System › Settings › General ⋯ › Reset settings: the project's settings back to default (kept in
    * the address and this tab's draft at once), the browser's remembered choices cleared (prefs.ts),
@@ -1632,6 +1666,29 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const otherWays = useOtherWays(stored, wayIdx);
   // Drivers' frames that touch or run past the front's edge (#836), from their database sizes or estimates.
   const wayMech = useMechanics(allWays(stored).map((w) => w.driverOrigin));
+  // Each driver's frame as its datasheet gives it, for the places nobody typed (#1975): kept in the open project,
+  // not saved. Not an edit: no undo step, and nothing to say about a cabinet that follows.
+  useEffect(() => {
+    const o = openings.current.get(stored.volume.openedAs ?? -1);
+    if (o && noFrames(stored) && driversKey(stored) === driversKey(o.saved)) {
+      if (o.none) return;
+      const opened = { saved: o.saved, first: (o.first ??= stored) };
+      // Every driver's sizes first: whether the cabinet keeps its size can't be told from some of them.
+      const ids = allWays(canonical(stored)).flatMap((w) => (w.driverOrigin ? [w.driverOrigin] : []));
+      void Promise.all(ids.map(async (id) => [id, await mechanicsNow(id)] as const)).then((read) => {
+        const sizes = new Map(read);
+        if (read.every(([, m]) => m && !frameOfPhysical(m.physical))) o.none = true;
+        const fill = (s: AppState) => (s.volume.openedAs === stored.volume.openedAs && noFrames(s) ? framesOnOpen(s, opened, sizes, cabinetStep) : s);
+        if (fill(storedRef.current) === storedRef.current) return;
+        projectOpened.current = true;
+        setStored(fill, { amend: true });
+      });
+      return;
+    }
+    if (withFrames(stored, wayMech) === stored) return;
+    projectOpened.current = true;
+    setStored((s) => withFrames(s, wayMech), { amend: true });
+  }, [stored, wayMech]);
   // A bandpass box's front (#840): the driver is on the divider inside, so Build's front shows its openings.
   const bandpassFront = useMemo(() => bandpassOfProject(bStored, wayMech), [bStored, wayMech]);
   // Driver cutouts off the front (#874), frames that clash (#836) and the room behind each motor (#837).
@@ -1705,6 +1762,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
       ready: fixRuns.ready,
       boxes: boxes.map((b) => {
         const run = hp_hz === null ? undefined : fixRuns.runs.get(`${hp_hz}|${b.key}`);
+        const amp = ampScaleOf(b.w.view, b.d.result, b.d.design.id);
+        const hpAmp = run && ampScaleOf(withHighPass(b.w.view, hp_hz!), run, b.d.design.id);
         return {
           key: b.key,
           name: shortName(b.d.label),
@@ -1714,6 +1773,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
           hp: run ? limitsOf(run, b.w.view.xmax_mm, true, portLimitOf(b.w.view), airLimitOf(b.w.view)) : null,
           hpLoss_db: run ? hpLossDb(b.d.result.freq, b.d.result.spl, run.spl, b.d.result.summary.f3) : 0,
           ignore: b.ignore,
+          ...(amp !== undefined ? { amp } : {}),
+          ...(hpAmp !== undefined ? { hpAmp } : {}),
         };
       }),
     });
@@ -1945,8 +2006,11 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const useRatedPower = () => setStep((s) => ({ ...s, drive: "watts", power: ratedPowerOf(s) }));
 
   // The short link once it's ready for this exact state; until then (150 ms after an edit) the long form, which is always correct.
-  const shareUrl = () =>
-    location.origin + location.pathname + "#" + (link.current?.state === state ? link.current.hash : encodeState(state));
+  // With other variants kept, a link has the crossover in use only (`lean`), unless Share is told to include them (#587).
+  const shareUrl = (all = false) => {
+    const ready = !all && canonical(state).speaker.variants ? leanLink.current : link.current;
+    return location.origin + location.pathname + "#" + (ready?.state === state ? ready.hash : encodeState(all ? state : onlyInUse(state)));
+  };
 
   const importWdr = async (file: File) => {
     try {
@@ -2606,6 +2670,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   // A multi-way speaker's way: above its splice (ka ≈ 1, or the one set in its source) the box model is a perfect piston,
   // with no beaming or breakup, so that stretch is shaded as approximate.
   const wayPartCount = canonical(stored).speaker.ways[wayIdx]?.network.length ?? 0;
+  const wayCrossed = canonical(stored).speaker.ways[wayIdx]?.network.some((p) => !p.off) ?? false;
   const approxAbove = (() => {
     const c = canonical(stored);
     if (wayCount(c) < 2) return null;
@@ -2615,7 +2680,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
     return hz && hz < 20000 ? hz : null;
   })();
   const responseProps = useMemo(() => {
-    const rc0 = responseChart(chartInput, splMode);
+    const drawn = responseChart(chartInput, splMode);
+    const rc0 = splMode === "absolute" ? { ...drawn, ...splWindow(drawn.series, wayCrossed) } : drawn;
     const rc = approxAbove === null ? rc0 : { ...rc0, spans: [...(rc0.spans ?? []), { from: approxAbove, to: 20000, label: wayHasBox(state) ? "Box model only" : "Model only", title: `${wayHasBox(state) ? "Box model only" : "Model only"}: approximate, no beaming or breakup`, color: "var(--muted)" }] };
     if (!editing) return rc;
     const target = mainDesigns.find((d) => d.design.id === editTarget);
@@ -2634,7 +2700,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
       ribbonKinds: { near: { label: "Near a limit", color: LIMIT.deepBass }, over: { label: "Past a limit", color: LIMIT_RED } },
       ribbonReserve: 1,
     };
-  }, [chartInput, splMode, editing, mainDesigns, editTarget, eqOnly, editAt, atLabel, limitLane, approxAbove]);
+  }, [chartInput, splMode, editing, mainDesigns, editTarget, eqOnly, editAt, atLabel, limitLane, approxAbove, wayCrossed]);
 
   // System → Settings → Voice coil → Heated by the drive: where each box's coil settled, under the response.
   const heatedNote = (() => {
@@ -2838,7 +2904,12 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
   const canMove = !bandpassFront && (built.kind === "box" || built.kind === "ob" || built.kind === "ib");
   // A Box-shaped cabinet whose box has a port or PRs: they're placed and dragged in Views too (#1065).
   const ventDesign = linkedDesign(canonical(bStored));
-  const hasHoles = built.kind === "box" && bState.volume.shape === "box" && !bandpassFront && (ventDesign?.kind === "vented" || ventDesign?.kind === "pr");
+  const boxHere = built.kind === "box" && bState.volume.shape === "box" && !bandpassFront;
+  const moveHoles = boxHere && (ventDesign?.kind === "vented" || ventDesign?.kind === "pr");
+  // The Back face too when only a higher way has a port or PRs (#1793); those aren't dragged.
+  const hasHoles = moveHoles || (boxHere && holePlacesOf(bStored).some((h) => h.way !== 0));
+  // Back goes once nothing is cut in a wall any more (the last port or PR removed): the front is shown, and marked (#1874).
+  const view = shownView === "back" && !hasHoles ? "front" : shownView;
   const frontView: ReactNode = bandpassFront ? (
     <>
       <BandpassFront bp={bandpassFront} />
@@ -3063,7 +3134,10 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
         <SpeakerBar
           project={stored}
           sel={selNow}
-          onSelect={setSel}
+          onSelect={(i) => {
+            if (i !== selNow) startAtTop(i);
+            setSel(i);
+          }}
           onAdd={() => openAddWay("tweeter")}
           canAdd={canAddWay}
           system
@@ -3238,6 +3312,10 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             onWay={(i, patch) => setStored(setWayXo(storedRef.current, i, patch), { step: true })}
             onWays={(patches) => setStored(setWaysXo(storedRef.current, patches), { step: true })}
             onAmp={(w) => setStored(setCrossover(storedRef.current, { ampW: w }), { step: true })}
+            onSnap={(snap) => {
+              track("setting_changed", { key: "snap_values", series: snap ?? "off" });
+              setStored(setCrossover(storedRef.current, { snap }), { step: true });
+            }}
           />
         ) : system ? (
           <div className="system-panel" id="panel-system">
@@ -3275,8 +3353,17 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             project={stored}
             result={system}
             onWay={(i, patch) => setStored(setWayXo(storedRef.current, i, patch), { step: true })}
-            onWays={(patches, toast) => {
-              setStored(setWaysXo(storedRef.current, patches), { step: true });
+            onWays={(patches, toast, keep, crossover) => {
+              const was = storedRef.current;
+              const next = setWaysXo(crossover ? setCrossover(was, crossover) : was, patches);
+              const kept = keep ? keepBefore(was, next) : next;
+              setStored(kept, { step: true });
+              // Kept: Response and Impedance compare with it (#587).
+              if (kept !== next) setComparedWith(BEFORE);
+              if (toast) notify(kept === next ? toast : `${toast} ${KEPT_LINE}`, { label: "Undo", run: undo });
+            }}
+            onVariants={(change, toast) => {
+              setStored(change(storedRef.current), { step: true });
               if (toast) notify(toast, { label: "Undo", run: undo });
             }}
             onCrossover={(patch, ways) => setStored(ways ? setWaysXo(setCrossover(storedRef.current, patch), ways) : setCrossover(storedRef.current, patch), { step: true })}
@@ -3295,6 +3382,8 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             shelf={baffleShelf(state.eq)}
             crossAt={crossAtReq}
             onCrossAtDone={() => setCrossAtReq(null)}
+            file={fileCurve}
+            current={() => storedRef.current}
             simulate={(s) => simulateSpeaker(s, { file: fileCurve, silent: new Set<string>(), angles: [] })}
           />
           </ViewFallback>
@@ -3428,7 +3517,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
                 <>
                   <DriverCard
                     state={state}
-                    set={set}
+                    set={setOnDriver}
                     phone={phone}
                     inSpeaker={
                       sel >= 0 && (
@@ -3771,6 +3860,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
                     : undefined
                 }
                 driverDisp_l={state.volume.driverDisp_l * state.drivers * (state.isobaric ? 2 : 1)}
+                driverCutout_mm={state.volume.driverCutout_mm}
                 wall_mm={state.volume.wall_mm}
                 canDelete={state.designs.length > 1}
                 db={db}
@@ -3877,7 +3967,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
                       <Segmented
                         variant="pill"
                         label="View"
-                        value={buildView === "back" && !hasHoles ? "front" : buildView}
+                        value={view}
                         options={[
                           { value: "front", label: "Front" },
                           { value: "side", label: "Side" },
@@ -3907,24 +3997,24 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
                         }
                         front={hasHoles && buildFace === "back" ? backView : frontView}
                         side={sideView}
-                        move={canMove ? <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes={hasHoles} /> : null}
+                        move={canMove ? <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes={moveHoles} /> : null}
                       />
-                    ) : shownView === "front" ? (
+                    ) : view === "front" ? (
                       <>
-                        {canMove && <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes={hasHoles} />}
+                        {canMove && <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes={moveHoles} />}
                         {frontView}
                       </>
-                    ) : shownView === "back" && hasHoles ? (
+                    ) : view === "back" ? (
                       <>
-                        <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes />
+                        {moveHoles && <MoveDrivers on={moveDrivers} onChange={setMoveDrivers} holes />}
                         {backView}
                       </>
-                    ) : shownView === "side" ? (
+                    ) : view === "side" ? (
                       sideView
                     ) : (
                       <Preview3D state={bState} />
                     )}
-                    {moveDrivers && <MovingNote onDone={() => setMoveDrivers(false)} holes={hasHoles} />}
+                    {moveDrivers && <MovingNote onDone={() => setMoveDrivers(false)} holes={moveHoles} />}
                     {viewWarnings.notes.length > 0 && (
                       <Notice tone="info">{viewWarnings.notes.join(" ")}</Notice>
                     )}
@@ -3940,7 +4030,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             <Suspense fallback={null}>
             {(
               <div className="build-cut" hidden={narrow && buildScreen !== "cut"}>
-                {built.kind === "ib" ? <BoardCutList title={`Infinite baffle: a mounting board ${canonical(bStored).baffle.width_cm} × ${canonical(bStored).baffle.height_cm} cm, ${bState.volume.wall_mm} mm thick, set into the wall and sealed all round.`} cut={ibCutOf(bStored)} speakers={buildQty(stored)} /> : built.kind === "ob" ? <BoardCutList title={`Open baffle: ${(builtSizeText(bStored) ?? "").replace(/^Board/, "a flat board")}, ${Math.round(built.ob.t_cm * 10)} mm thick.`} cut={obCutOf(bStored)} speakers={buildQty(stored)} /> : <BuildSheet state={bState} designs={designs} driverName={bState.driverName} driverSd_cm2={buildSd} onChange={(v) => set("volume", v)} pack={() => packRef.current?.querySelector<HTMLElement>(".workshop-pack") ?? null} onLayout={setViewWarnings} phone={narrow} what={buildWhat} onWhat={setBuildWhat} run={buildExport ?? undefined} onRan={() => setBuildExport(null)} />}
+                {built.kind === "ib" ? <BoardCutList title={`Infinite baffle: a mounting board ${boardOf(bStored).width_cm} × ${boardOf(bStored).height_cm} cm, ${bState.volume.wall_mm} mm thick, set into the wall and sealed all round.`} cut={ibCutOf(bStored)} speakers={buildQty(stored)} /> : built.kind === "ob" ? <BoardCutList title={`Open baffle: ${(builtSizeText(bStored) ?? "").replace(/^Board/, "a flat board")}, ${Math.round(built.ob.t_cm * 10)} mm thick.`} cut={obCutOf(bStored)} speakers={buildQty(stored)} /> : <BuildSheet state={bState} designs={designs} driverName={bState.driverName} driverSd_cm2={buildSd} onChange={(v) => set("volume", v)} pack={() => packRef.current?.querySelector<HTMLElement>(".workshop-pack") ?? null} onLayout={setViewWarnings} phone={narrow} what={buildWhat} onWhat={setBuildWhat} run={buildExport ?? undefined} onRan={() => setBuildExport(null)} />}
               </div>
             )}
             <div className="pack-offscreen" ref={packRef} aria-hidden="true">
@@ -4023,7 +4113,9 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             }}
             onZobel={(i) => {
               const v = viewOf(storedRef.current, i);
-              const z = zobel(v.ts.re ?? 0, v.le_mh);
+              const made = zobel(v.ts.re ?? 0, v.le_mh);
+              const series = snapOf(storedRef.current);
+              const z = made && series ? snapPart(made, series) : made;
               const x = canonical(storedRef.current).speaker.ways[i]!;
               if (!z) return;
               setStored(setWayXo(storedRef.current, i, { network: [...x.network, z] }), { step: true });
@@ -4032,6 +4124,9 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             silent={silent}
             excursion={excursion}
             targets={targetsOn}
+            compared={comparedWith}
+            comparedResult={comparedSim}
+            onCompare={setComparedWith}
             onTargets={setTargetsOn}
             phase={sysPhase}
             onPhase={setSysPhase}
@@ -4042,7 +4137,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
             level={sysLevel}
             overlay={overlay ? { name: canonical(stored).speaker.files?.[overlayId!]?.name ?? "Measured", curve: overlay } : null}
             nullCheck={nullWay !== null}
-            directivity={(view, hidden) => <DirectivityCard view={view} hidden={hidden} result={directivity} busy={dirFields.busy} depth_cm={cabinetDepthCm(stored)} baffle={system.baffle} levelDb={sysLevel.db} levelText={sysLevel.text} />}
+            directivity={(view, hidden) => <DirectivityCard view={view} hidden={hidden} result={directivity} busy={dirFields.busy} depth_cm={cabinetDepthCm(stored)} baffle={system.baffle} board={buildKind(stored).kind === "ob" ? builtSizeText(stored) : null} levelDb={sysLevel.db} levelText={sysLevel.text} />}
           />
           </Suspense>
           </ViewFallback>
@@ -4420,7 +4515,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
               info={
                 winisdWatts ? (
                   <p>
-                    Watts as WinISD counts them (System → Settings → Watts): into the coil and the amp + cable together, with a hot coil's Re. The amplifier volts, amps and watts are real.
+                    Watts as WinISD counts them (System → Settings → Watts): into the coil and the amp + cable together, with a Fixed hot coil's Re. The amplifier volts, amps and watts are real.
                   </p>
                 ) : undefined
               }
@@ -4581,8 +4676,7 @@ export function App(props: { initial: AppState | null; resumed?: Draft | null; /
         shared={shared}
         onOpen={(d, rs, goal, clicked) => {
           const opened = openResults(state, d, rs, goal, clicked);
-          // Its way named by the driver's type (Subwoofer, Woofer, Full-range…).
-          const named = setRole(opened, 0, roleOfType(typeOf(d.id)));
+          const named = setRole(opened, 0, assistantRole(goal.use, typeOf(d.id)));
           const next = typeof named === "string" ? opened : named;
           // A new project: its own draft, so the one it replaces stays in Recent.
           newDraft();
@@ -5156,13 +5250,23 @@ function Summary({
                   <span title={label}>{shortName(label)}</span>
                 </th>
                 <td>
-                  {/* A bandpass: front, then rear, in the Boxes card's order (#1256 T-040). */}
-                  {d.kind === "bandpass" && `${fmtQ(d.frontVb_l, "vol", state.settings.units)} + `}
+                  {/* A bandpass: front, then rear, in the Boxes card's order (#1256 T-040); on two lines where the table is short of room, as a band is (#1970). */}
+                  {d.kind === "bandpass" && (
+                    <>
+                      {fmtQ(d.frontVb_l, "vol", state.settings.units)} + <wbr />
+                    </>
+                  )}
                   {(d.kind === "ib" && d.rear === "open" ? "Open" : d.kind === "ob" ? OB_FRAME[d.frame] : volCell(vb_l, acting_l, state.settings.units))}
                 </td>
                 <td className="summary-f3">
                   {fmt(r.summary.f3)}
-                  {r.summary.f3High !== undefined && `–${fmt(r.summary.f3High)}`} Hz
+                  {r.summary.f3High !== undefined && (
+                    <>
+                      –<wbr />
+                      {fmt(r.summary.f3High)}
+                    </>
+                  )}{" "}
+                  Hz
                   {f3Room !== undefined && <RoomF3 f3={f3Room} car={state.roomGain.mode === "car"} peak={state.settings.f3From === "peak"} />}
                 </td>
                 <td>

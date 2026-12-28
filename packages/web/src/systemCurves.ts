@@ -102,6 +102,20 @@ export function phaseOnDb(phaseDeg: Float64Array, yMin: number, yMax: number): F
 }
 
 /**
+ * A way that plays a datasheet or measured curve alone (#1828, B): its group delay only from `lo` to `hi`
+ * (where the file has data) and where the way plays no more than `floorDb` below its own loudest level.
+ * Elsewhere the way's slope is carried on from the file's edge, and its delay there means nothing.
+ */
+export function fileWayDelay(f: readonly number[], h: readonly Complex[], gd: Float64Array, lo: number, hi: number, floorDb = 40): Float64Array {
+  const db = h.map((z) => 20 * Math.log10(Math.hypot(z.re, z.im) + 1e-12));
+  let top = -Infinity;
+  db.forEach((v, k) => {
+    if (f[k]! >= lo && f[k]! <= hi && v > top) top = v;
+  });
+  return Float64Array.from(gd, (v, k) => (f[k]! < lo || f[k]! > hi || db[k]! < top - floorDb ? NaN : v));
+}
+
+/**
  * The group-delay chart's top (ms): the highest delay from 20 Hz to 20 kHz, rounded up to 5 ms,
  * at least 10 ms (the old fixed top) and at most 60 ms, so a port's or PR's bass delay isn't cut off.
  */

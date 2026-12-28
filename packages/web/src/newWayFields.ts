@@ -40,7 +40,7 @@ export function newWayFields(project: AppState, d: LoadedDriver, box: WayBox, dr
     v = sizeAllForDriver({ ...v, designs: [newDesign("sealed", [])] }).state;
     const sealed = v.designs[0];
     if (sealed && sealed.kind === "sealed" && sealed.vb_l > 0) {
-      const sized = dimensionsFor({ ...v, volume: { ...DEFAULT_STATE.volume, driverDisp_l: v.volume.driverDisp_l, driverCutout_mm: v.volume.driverCutout_mm } }, sealed, sealed.vb_l);
+      const sized = dimensionsFor({ ...v, volume: { ...DEFAULT_STATE.volume, driverDisp_l: v.volume.driverDisp_l, driverCutout_mm: v.volume.driverCutout_mm, driverFrame_mm: v.volume.driverFrame_mm } }, sealed, sealed.vb_l);
       if (sized) v = { ...v, volume: { ...sized, link: "none" } };
     }
   }
@@ -79,7 +79,7 @@ export function copyOfWay(project: AppState, k: number, drivers: 1 | 2): WayStat
   if (d) {
     const box = { ...d, on: true, vb_l: d.kind === "line" ? d.vb_l : builtVbOf(v, d) };
     w = { ...w, designs: [box] };
-    const sized = box.vb_l > 0 ? dimensionsFor({ ...w, volume: { ...DEFAULT_STATE.volume, driverDisp_l: v.volume.driverDisp_l, driverCutout_mm: v.volume.driverCutout_mm } }, box, box.vb_l) : null;
+    const sized = box.vb_l > 0 ? dimensionsFor({ ...w, volume: { ...DEFAULT_STATE.volume, driverDisp_l: v.volume.driverDisp_l, driverCutout_mm: v.volume.driverCutout_mm, driverFrame_mm: v.volume.driverFrame_mm } }, box, box.vb_l) : null;
     if (sized) w = { ...w, volume: { ...sized, link: "none" } };
   }
   return wayFieldsOf(w);

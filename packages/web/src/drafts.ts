@@ -1,6 +1,6 @@
 import { plainName } from "./driverName.ts";
 import type { Saved } from "./formats/project.ts";
-import { canonical, viewOf, wayCount } from "./speaker.ts";
+import { canonical, viewOf, wayCount, wayCountLabel } from "./speaker.ts";
 import { encodeState, type AppState } from "./state.ts";
 import { localStore, sessionStore } from "./browserStore.ts";
 
@@ -157,7 +157,7 @@ export function draftName(s: AppState): string {
   const n = wayCount(c);
   if (n > 1) {
     const models = Array.from({ length: n }, (_, i) => model(viewOf(c, i)));
-    return `${models.join(" + ")} ${n}-way`;
+    return `${models.join(" + ")} ${wayCountLabel(c)}-way`;
   }
   const boxes = c.designs.length;
   return `${model(c)} · ${boxes} ${boxes === 1 ? "box" : "boxes"}`;

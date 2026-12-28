@@ -47,6 +47,8 @@ export type SearchJob =
       align: AlignmentDriver | null;
       drivers: number;
       wall_mm: number;
+      /** The driver's own cutout (mm); 0 or left out when it isn't known. */
+      cutout_mm?: number;
     }
   | { kind: "assistant"; base: AppState; goal: AssistantGoal; tasks: AssistantTask[]; prs?: PrCandidateWithParams[] }
   | { kind: "prTuning"; driver: DriverInput; options: PrTuningOptions }
@@ -93,7 +95,7 @@ export function* searchTicks(job: SearchJob): Generator<Tick> {
     let done = 0;
     yield { done, total };
     for (const id of job.presets) {
-      const row = compareOne(id, job.driver, job.design, job.sim, job.align, job.drivers, job.wall_mm);
+      const row = compareOne(id, job.driver, job.design, job.sim, job.align, job.drivers, job.wall_mm, job.cutout_mm);
       yield { done: ++done, total, step: { kind: "compare", row } };
     }
   } else if (job.kind === "similar") {

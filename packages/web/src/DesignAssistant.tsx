@@ -43,7 +43,7 @@ import { Logo, UseIcon } from "./Logo.tsx";
 import { readDrafts, recentItems, recentName, type RecentItem } from "./drafts.ts";
 import { readSaved } from "./formats/project.ts";
 import { ago, IMPORT_ACCEPT } from "./formats/imports.ts";
-import { ActionRow, Button, Chip, ChipGroup, Disclosure, FileButton, Hint, Notice, ScrollFade, Segmented, Subheading, Tile, TileGrid, ValueRow } from "./ui/index.ts";
+import { ActionRow, Button, Chip, ChipGroup, Disclosure, FileButton, Hint, Notice, ScrollFade, Segmented, Subheading, Tile, TileGrid, useWholePixels, ValueRow } from "./ui/index.ts";
 import { Icon } from "./Icon.tsx";
 import { ASSISTANT_USE } from "./start.ts";
 
@@ -147,6 +147,10 @@ function portText(p: AssistantPort, fmt: (v: number, q: "len") => string): strin
     : `${n}${fmt(p.diameter_cm, "len")} port ${long}`;
 }
 
+/** "1,900+": the driver count as the launcher's first tile says it. */
+const countOf = (n: number) => `${(Math.floor(n / 100) * 100).toLocaleString("en")}+`;
+const driverTileText = (count: string) => `Pick what it does (woofer, subwoofer, full-range, tweeter…), then search ${count} drivers or type its T/S. Add a tweeter or a mid any time for a 2- or 3-way.`;
+
 export function DesignAssistant(props: {
   open: boolean;
   onClose: () => void;
@@ -228,6 +232,8 @@ export function DesignAssistant(props: {
     }
     if (!props.open && d.open) d.close();
   }, [props.open]);
+  // Start a new project is centred, as the kit's windows are: on whole pixels too (#1847).
+  useWholePixels(dlg, props.open && launch);
   useEffect(() => {
     const sh = props.shared;
     if (!props.open || !sh || sharedUsed.current) return;
@@ -505,8 +511,13 @@ export function DesignAssistant(props: {
                   props.onHaveDriver();
                 }}
               >
-                Pick what it does (woofer, subwoofer, full-range, tweeter…), then search{" "}
-                {driverCount > 100 ? `${(Math.floor(driverCount / 100) * 100).toLocaleString("en")}+` : "the"} drivers or type its T/S. Add a tweeter or a mid any time for a 2- or 3-way.
+                {/* The count arrives with the driver index and can make the text a line longer: the
+                    hidden copy with a four-digit count keeps that room from the start, so the
+                    centred window doesn't move while it loads (#1848). */}
+                <span className="assist-room">
+                  <span>{driverTileText(driverCount > 100 ? countOf(driverCount) : "the")}</span>
+                  <span aria-hidden="true">{driverTileText(countOf(Math.max(driverCount, 9999)))}</span>
+                </span>
               </Tile>
               <Tile
                 icon={<UseIcon use="search" />}

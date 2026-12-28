@@ -9,7 +9,7 @@ import { boxCutOf, boxCutSet, cabinetSpotsOf, sideHolesOf } from "../src/preview
 import { readFileSync } from "node:fs";
 import { cutList } from "@sbg/engine";
 import { cabinetStep } from "../src/cabinet.ts";
-import { canonical, speakerDesign, viewOf } from "../src/speaker.ts";
+import { canonical, setSolve, speakerDesign, viewOf } from "../src/speaker.ts";
 import { frontRowAt } from "../src/ventCut.ts";
 import { TUBE_WARNING, ventIssues } from "../src/ventChecks.ts";
 
@@ -178,4 +178,14 @@ test("a wall the box can't use any more: a Checks row by Wall that says why", ()
   s3 = { ...s3, speaker: { ...s3.speaker, ways: s3.speaker.ways.map((w, i) => (i === 0 ? { ...w, inSpeaker: one.id } : w)) } };
   s3 = { ...s3, volume: { ...s3.volume, shape: "box", width_cm: 40, height_cm: 50, depth_cm: 45, wall_mm: 18, link: one.id } };
   assert.match(ventIssues(s3).find((i) => i.kind === "vent_moved")?.detail ?? "", /Needs 2 or more/);
+});
+
+test("#1884: a multi-way's passive radiators go in the front: Checks has no row that they go one on each side", () => {
+  const raw = readFileSync(new URL("./fixtures/cabinet-d5pr.json", import.meta.url), "utf8");
+  const s0 = cabinetStep(decodeState("#s=" + Buffer.from(raw).toString("base64url"))!);
+  const s = cabinetStep(setSolve({ ...s0, volume: { ...s0.volume, width_cm: 28 } }, "none"));
+  // The box alone would move them one on each side; the speaker's front carries them.
+  assert.equal(boxCutOf(s)?.moved?.[0]?.placed, "sides");
+  const rows = ventIssues(s);
+  assert.ok(!rows.some((x) => x.kind === "vent_moved" || /one on each side/.test(x.detail ?? "")), JSON.stringify(rows));
 });

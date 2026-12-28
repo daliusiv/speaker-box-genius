@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "FC-153F01",
+  "type": "woofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 40,
+    "qms": 6.55,
+    "qes": 0.32,
+    "vas_l": 220,
+    "re": 5.5,
+    "sd_cm2": 855,
+    "qts": 0.31,
+    "le_mh": 1.42,
+    "bl": 18,
+    "mms_g": 74,
+    "xmax_mm": 7.5,
+    "pe_w": 400
+  },
+  "physical": {
+    "cutout_mm": 351.79,
+    "depth_mm": 165.1,
+    "cutout_rear_mm": 355.6,
+    "frame_od_mm": 406.4,
+    "flange_mm": 7.8,
+    "bolt_circle_mm": 393.7,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 7.1,
+    "vc_mm": 76.2,
+    "weight_kg": 8.1,
+    "materials": {
+      "cone": "paper",
+      "surround": "other",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/FC-153F01",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

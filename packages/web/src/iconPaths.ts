@@ -48,6 +48,8 @@ export const ICON_PATHS = {
   install: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M12 7v7 M9 11l3 3 3-3 M11 18h2",
   tip: "M9 18h6 M10 22h4 M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z",
   bug: "M9 7.13V6a3 3 0 0 1 6 0v1.13 M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z M12 20v-9 M6 13H2 M22 13h-4 M3 21l3-3 M21 21l-3-3 M3 6l3 2 M21 6l-3 2",
+  lock: "M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4",
+  unlock: "M6 11h12v10H6z M8 11V7a4 4 0 0 1 7.6-1.7",
   trash: "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
   external: "M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
   // Bottom navigation (closed shapes, so the active one can be filled).

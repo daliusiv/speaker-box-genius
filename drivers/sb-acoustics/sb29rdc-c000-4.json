@@ -33,14 +33,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/sb29rdc-c000-4-fabric/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/sb29rdc-c000-4",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2020/11/SB29RDC-C000-4-OEM-only.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/SB29RDC-C000-4%20OEM%20only.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

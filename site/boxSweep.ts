@@ -6,7 +6,8 @@
  * looks for (lowest F3 with no peak over FLAT_PEAK_DB, with the simplest port that fits), found with
  * far fewer simulations: each size starts from its neighbour's tuning and narrows in, on a coarser
  * frequency grid. Many suggested QB3 boxes peak a little more than FLAT_PEAK_DB; the line then
- * allows what that box does, so it compares like with like and passes by its dot. The result is
+ * allows what that box does, so it compares like with like. At the suggested size the line is that box,
+ * and the sizes next to it lean to its tuning, so the line passes through its dot. The result is
  * kept between builds, keyed by the driver's designs and the source that works them out, so a build
  * only sweeps drivers that changed.
  */
@@ -25,6 +26,8 @@ export type SweepLine = [number, number][];
 export interface BoxSweep {
   sealed: SweepLine;
   ported: SweepLine;
+  /** A smaller size has a tuning as flat as the line allows too, but the line leaves it out (`f3Off`): it starts above it. */
+  startsLate?: true;
 }
 
 /** The sizes run from this share of the smallest suggested box to this many times the biggest. */
@@ -37,6 +40,10 @@ const POINTS = 64;
 /** The tuning search's steps (ratio), coarse to fine, and how low it goes (× Fs, as the page's Compact box). */
 const STEPS = [0.08, 0.02, 0.005];
 const FLOOR = 0.5;
+/** How far (ratio) the deepest flat tuning's F3 may be from the suggested box's before the line follows the box's own tuning. */
+const ON_LINE = 0.01;
+/** How far from the suggested box (ratio of volumes) its own tuning still counts. */
+const BLEND = 1.5;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -74,6 +81,7 @@ export function computeSweep(p: DriverPage): BoxSweep {
     }
 
   const ported: SweepLine = [];
+  let startsLate = false;
   if (portedBox) {
     const floor = FLOOR * p.rec.ts.fs;
     const peakOf = (x: ReturnType<typeof run>) => x.spl.reduce((a, v) => (v > a ? v : a), -Infinity) - x.summary.f3RefSpl;
@@ -109,29 +117,55 @@ export function computeSweep(p: DriverPage): BoxSweep {
       }
       return best;
     };
-    // Outwards from the suggested box, each size starting at its neighbour's tuning.
+    // The suggested box itself. A QB3 box is often tuned a little off the deepest flat tuning: the sizes
+    // round it are then tuned off theirs too, less with distance, so the line passes through the box (#1797).
     const i0 = sizes.indexOf(portedBox.vb_l);
     const found = new Map<number, number>();
     let start = portedBox.targetFb;
+    const own = run(portedBox).summary.f3;
     const first = search(sizes[i0]!, start);
-    if (first) {
-      found.set(sizes[i0]!, first.f3);
-      start = first.fb;
-    }
+    if (first) start = first.fb;
+    const off = first && own !== null && Math.abs(own / first.f3 - 1) > ON_LINE ? portedBox.targetFb / first.fb : 1;
+    /**
+     * F3 at a size, tuned off its deepest by the share of the box's ratio its distance gives (all at the box, none
+     * from BLEND × its size on), or as much of it as stays flat and keeps the line falling. Null for a smaller size
+     * that goes deeper than the box however it is tuned: the line leaves it out.
+     */
+    const f3Off = (vb_l: number, best: { fb: number; f3: number }, next: number, dir: number): number | null => {
+      const falls = (f3: number) => (dir > 0 ? f3 <= next : f3 >= next);
+      for (let k = 1 - Math.abs(Math.log(vb_l / portedBox.vb_l)) / Math.log(BLEND); off !== 1 && k > 0.05; k -= 0.1) {
+        const f3 = f3At(vb_l, best.fb * off ** k);
+        if (f3 !== null && falls(f3)) return f3;
+      }
+      return off === 1 || falls(best.f3) ? best.f3 : null;
+    };
+    if (own !== null) found.set(sizes[i0]!, own);
+    let any = !!first;
+    /** The smallest size left out, though a flat tuning exists there. */
+    let left = Infinity;
     for (const dir of [-1, 1]) {
       let fb = start;
+      let next = own ?? first?.f3 ?? NaN;
       for (let i = i0 + dir; i >= 0 && i < sizes.length; i += dir) {
         const r = search(sizes[i]!, fb);
         // Past the last size a flat tuning exists for; before the first one, keep looking.
-        if (!r && found.size) break;
+        if (!r && any) break;
         if (!r) continue;
-        found.set(sizes[i]!, r.f3);
+        any = true;
         fb = r.fb;
+        const f3 = f3Off(sizes[i]!, r, next, dir);
+        if (f3 === null) {
+          left = Math.min(left, sizes[i]!);
+          continue;
+        }
+        found.set(sizes[i]!, f3);
+        next = f3;
       }
     }
     for (const v of sizes) if (found.has(v)) ported.push([v, r1(found.get(v)!)]);
+    startsLate = !!ported.length && left < ported[0]![0];
   }
-  return { sealed, ported };
+  return { sealed, ported, ...(startsLate ? { startsLate } : {}) };
 }
 
 /** The source files a sweep's numbers come from: a change to any of them works every sweep out again. */

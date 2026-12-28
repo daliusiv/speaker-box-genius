@@ -3,11 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { equalizerApo, camillaDsp, oneLine, parseCurve, writeWdr } from "@sbg/engine";
+import { equalizerApo, camillaDsp, highPassResponse, oneLine, parseCurve, writeWdr } from "@sbg/engine";
 import { packCurve } from "../src/curveCodec.ts";
 import { DEFAULT_STATE, decodeState, encodeState, keepTypes, MAX_VENTS, newDesign, type AppState, type BandpassDesign, type PrDesign, type VentedDesign } from "../src/state.ts";
 import { DxoError, parseDxo } from "../src/formats/xsim.ts";
 import { fromHornresp } from "../src/hornresp.ts";
+import { simOptionsOf } from "../src/sim.ts";
 import type { LineDesign } from "../src/state.ts";
 
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
@@ -95,4 +96,25 @@ test("session replay never records the curve tracer's picture or page thumbnails
   assert.match(sheet, /<figure className="trace-chart"/);
   assert.match(sheet, /<div className="trace-pages"/);
   assert.equal([...sheet.matchAll(/<img /g)].length, 2, "a new <img> in the tracer needs a look: is it inside .trace-chart or .trace-pages?");
+});
+
+test("a link's high- or low-pass order the filter can't have becomes the nearest one, so the charts still draw (#1878)", () => {
+  const hp = { on: true, type: "butterworth" as const, order: 8, freq: 30 };
+  const lp = { on: true, type: "linkwitz-riley" as const, order: 3, freq: 80 };
+  const s = decodeState(encodeState({ ...DEFAULT_STATE, highPass: hp, lowPass: lp }))!;
+  assert.deepEqual([s.highPass.type, s.highPass.order, s.highPass.freq], ["butterworth", 4, 30]);
+  assert.deepEqual([s.lowPass.type, s.lowPass.order], ["linkwitz-riley", 4]);
+  const o = simOptionsOf(s);
+  assert.doesNotThrow(() => highPassResponse(o.highPass!, 40));
+  // A type the app never wrote for a high-pass (here the EQ type "linkwitz", as in a hand-edited link) stays
+  // (the filters read any type but Butterworth as Linkwitz-Riley), its order too;
+  // a frequency that isn't a positive number takes the default's.
+  const old = decodeState(encodeState({ ...DEFAULT_STATE, highPass: { on: true, type: "linkwitz" as never, order: 1, freq: -5 } }))!;
+  assert.deepEqual([old.highPass.type, old.highPass.order, old.highPass.freq], ["linkwitz", 2, DEFAULT_STATE.highPass.freq]);
+  assert.doesNotThrow(() => highPassResponse(simOptionsOf(old).highPass!, 40));
+  // What the app can set is left alone.
+  for (const [type, order] of [["butterworth", 1], ["butterworth", 3], ["linkwitz-riley", 2], ["linkwitz-riley", 4]] as const) {
+    const ok = decodeState(encodeState({ ...DEFAULT_STATE, highPass: { on: true, type, order, freq: 22.5 } }))!;
+    assert.deepEqual(ok.highPass, { on: true, type, order, freq: 22.5 });
+  }
 });

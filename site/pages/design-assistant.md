@@ -33,7 +33,7 @@ Not sure which driver to buy, or which box to put it in? The design assistant as
 
 ## A worked run: the home-subwoofer defaults
 
-Leave everything at **Home subwoofer**'s defaults and the assistant tries **1,017** of the database's drivers (the rest are outside the size range, aren't woofers, resonate above 60 Hz, lack the parameters or can't be wired to the amplifier's minimum load) and returns **1,934 boxes**. **558** are within their limits at 300 W, **82** more only pass Xmax in deep bass (amber, below), and **1,294** are over a limit. The top of the list, Balanced:
+Leave everything at **Home subwoofer**'s defaults and the assistant tries **1,068** of the database's drivers (the rest are outside the size range, aren't woofers, resonate above 60 Hz, lack the parameters or can't be wired to the amplifier's minimum load) and returns **2,029 boxes**. **594** are within their limits at 300 W, **86** more only pass Xmax in deep bass (amber, below), and **1,349** are over a limit. The top of the list, Balanced:
 
 ![The home-sub results, best first. The Dayton RSS315HO-44 with two RSS315-PR radiators leads: F3 24.9 Hz, 107 dB at 30 Hz, 43.5 L. Each card gives the F3, the output at your frequency, the box, the grade, and where a subsonic filter is needed.](img/assistant-results.png)
 
@@ -49,13 +49,13 @@ The first result is a **Dayton Audio RSS315HO-44** 12″ (its two 4 Ω coils in 
 | Peak PR travel, 20 Hz up (26 mm) | {{num:assistant-example/1/prx20}} mm | — | — |
 | Port air speed | — | **{{num:assistant-example/2/port}} m/s** | — |
 | Grade | ✓ within limits from 20 Hz up | ⚠ port, safe to about 37 W | ✓ within limits down to 10 Hz |
-| Rank in the list | **1st** | 692nd | 8th |
+| Rank in the list | **1st** | 736th | 6th |
 
 ![The example's response: the ported box ({{color:assistant-example/2}}) reaches {{num:assistant-example/2/f3}} Hz, the PR box ({{color:assistant-example/1}}) {{num:assistant-example/1/f3}} Hz, the sealed box ({{color:assistant-example/3}}) {{num:assistant-example/3/f3}} Hz.](chart:assistant-example/response)
 
 ![Port air speed in the ported box at 300 W: {{num:assistant-example/2/port}} m/s, more than twice the 17 m/s chuffing line.](chart:assistant-example/port)
 
-The ported box goes only {{diff:assistant-example/1/2/f3}} Hz deeper than the PR box, and it can't be built to play at 300 W. A 43.5 L box tuned to 23 Hz needs a long port. The biggest that fits straight inside is **5 cm** across (flared, {{num:assistant-example/2/len}} cm long), and at 300 W its air moves at **{{num:assistant-example/2/port}} m/s**. That box is only quiet up to about **37 W**. The PR box has no port to chuff, which is why it ranks first and the ported box 692nd. That's the trade a passive radiator makes: a hertz or so of F3 and the cost of two radiators, against a port you can't fit.
+The ported box goes only {{diff:assistant-example/1/2/f3}} Hz deeper than the PR box, and it can't be built to play at 300 W. A 43.5 L box tuned to 23 Hz needs a long port. The biggest that fits straight inside is **5 cm** across (flared, {{num:assistant-example/2/len}} cm long), and at 300 W its air moves at **{{num:assistant-example/2/port}} m/s**. That box is only quiet up to about **37 W**. The PR box has no port to chuff, which is why it ranks first and the ported box 736th. That's the trade a passive radiator makes: a hertz or so of F3 and the cost of two radiators, against a port you can't fit.
 
 ## How results are graded
 
@@ -91,7 +91,7 @@ On a box tuned higher, the deep-bass zone is shaded on the excursion chart, with
 - **Transmission lines** (bookshelf, tower and "something else"): a mass-loaded line (MLTL) and a classic tapered line from the app's line presets. Each is narrowed to your volume, tuned, and folded with the app's fold tool into a cabinet at most 125 cm tall, 50 cm deep and 45 cm wide. Lines longer than 3 m, or narrower on average than 0.8 × the cone, are left out.
 - **Bandpass boxes** (car, home and "something else" subwoofers): 4th order (sealed rear, ported front) and 6th order (both ported), found by a search within your volume. A bandpass box only plays a band, so its band (−3 dB from its own peak) has to reach at least 80 Hz to cross over to your main speakers. The same search is the **Size this bandpass** button on any bandpass design.
 
-Passive radiators, lines and bandpass boxes take longer to work out, so they're tried after the plain boxes. PRs are tried for 20 drivers, lines for 10 and bandpass boxes for 30. Half of each set are the best drivers from the plain boxes, half the ones whose parameters suit that box best. They join the list when that search finishes, or earlier with the line that says how many new designs there are ("show them now").
+Passive radiators, lines and bandpass boxes take longer to work out, so they're tried after the plain boxes. For each sort, PRs are tried for 20 drivers, lines for 10 and bandpass boxes for 30. Half of each set are the best drivers from the plain boxes, half the ones whose parameters suit that box best. They join the list when that search finishes, or earlier with the line that says how many new designs there are ("show them now").
 
 ## Fit my space
 
@@ -123,13 +123,13 @@ When filling the space reaches at least 3 % lower F3 than the flat alignment, a 
 
 ## Assistant myths, checked
 
-**"The top result is the best driver."** It's the best by the measure you picked, among those within their limits at your power. Balanced is a sum of ranks, not your target. Set the power to what your amplifier really gives, and re-sort if depth or size matters more. *Proof: on the same list, Balanced puts the RSS315HO-44 PR box first, Deepest a Diamond Audio HXP102 in 38.8 L with four SB Acoustics SB34NRX-00 (F3 19.2 Hz), and Loudest an Earthquake Sound SWS-12X in 80 L with two Dayton Audio RSS390-PR (109.5 dB at 30 Hz). Smallest box puts a GLADEN SIGMA SSWX10 in 18.4 L, but with two SEAS SL26R carrying 628 g, and its card warns the driver and radiators won't all fit a cube that size.*
+**"The top result is the best driver."** It's the best by the measure you picked, among those within their limits at your power. Balanced is a sum of ranks, not your target. Set the power to what your amplifier really gives, and re-sort if depth or size matters more. *Proof: on the same list, Balanced puts the RSS315HO-44 PR box first, Deepest a Diamond Audio HXP102 in 38.8 L with four SB Acoustics SB34NRX-00 (F3 19.2 Hz), and Loudest an Earthquake Sound SWS-12X in 80 L with two Dayton Audio RSS390-PR (109.5 dB at 30 Hz). Smallest puts a GLADEN SIGMA SSWX10 in 18.4 L, but with two SEAS SL26R carrying 628 g, and its card warns the driver and radiators won't all fit a cube that size.*
 
 **"A ported box always beats a PR box."** In the same box and tuning the port goes a little deeper here ({{num:assistant-example/2/f3}} Hz against {{num:assistant-example/1/f3}} Hz). But only the PR box can play at 300 W, because the port that fits a 43.5 L box at 23 Hz chuffs above about 37 W. *Proof: the response and Port speed charts of the worked example.*
 
 **"Within its limits means I don't need a subsonic filter."** The grade stops at 20 Hz. Below that the example's PR box reaches {{num:assistant-example/1/x@15}} mm at 15 Hz, past its 14 mm Xmax, and its card says so. *Proof: the card's "from 20 Hz up" line, the excursion chart, then System → Input → High-pass filter.*
 
-**"Bigger power, louder results."** Only until a limit: at the default 300 W, 1,294 of the 1,934 home-sub boxes are over one. The card always says what sets its output (the amplifier, the cone, the port) and the power that keeps it within. *Proof: each card's limit line; Max SPL once opened.*
+**"Bigger power, louder results."** Only until a limit: at the default 300 W, 1,349 of the 2,029 home-sub boxes are over one. The card always says what sets its output (the amplifier, the cone, the port) and the power that keeps it within. *Proof: each card's limit line; Max SPL once opened.*
 
 ## Good to know
 

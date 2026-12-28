@@ -97,10 +97,15 @@ export const USAGE_EVENTS = {
   // Less clutter (#1345): a fold row opened by hand (the way card's Crossover and Alignment, a Parts way), and an option
   // picked in a chart header (the excursion and Max SPL "Show" pickers, System Response's toggle chips).
   section_opened: { id: ["way_crossover", "way_alignment", "parts_way"] },
-  chart_option: { chart: ["excursion", "maxspl", "system_spl"], option: ["x", "pct", "vol", "v", "a", "f", "spl", "volts", "amps", "watts", "phase", "nulls", "targets"] },
+  chart_option: { chart: ["excursion", "maxspl", "system_spl"], option: ["x", "pct", "vol", "v", "a", "f", "spl", "volts", "amps", "watts", "phase", "nulls", "targets", "variants"] },
+  // Build crossover or Tune parts pressed (#1237, #590): its goal, which of the two, how many parts were locked, if a tilt was aimed at, how long the tune took (a range, ms), and whether the parts were still there at the
+  // next build, share, export or as the page was left. Never the parts or the figures.
+  crossover_built: { goal: ["balanced", "flat", "wide", "even", "amp", "textbook"], from: ["textbook", "parts"], locks: "count", tilt: ["flat", "tilted"], ways: "count", ms: ["0-999", "1000-2999", "3000-9999", "10000"], kept: ["yes", "no"] },
+  // Crossover variants (#587): one kept, picked (Before tune by itself) or deleted, and how many were saved. Never what is in them.
+  variant_used: { action: ["save", "switch", "delete", "before"], saved: "count" },
   // A part clicked on System's Schematic chart, to go to its field on the way's card (#1273).
   schematic_jump: {},
-  setting_changed: { key: [...SETTING_KEYS, "match", "charts_per_row", "low_pass", "reset"], preset: MATCH_PRESETS },
+  setting_changed: { key: [...SETTING_KEYS, "match", "charts_per_row", "low_pass", "reset", "snap_values"], preset: MATCH_PRESETS, series: ["off", "E12", "E24", "E48"] },
   warning_shown: { warning: WARNINGS, box_type: BOX_TYPES },
   // Checks: the panel opened (from a marker beside a value, the badge, or a toast's Show), an issue's button used, an issue accepted or taken back.
   checks_opened: { from: ["marker", "badge", "toast", "journey"] },

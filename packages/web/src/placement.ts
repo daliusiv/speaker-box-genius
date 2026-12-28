@@ -72,11 +72,15 @@ export function placements(s0: AppState, sd: readonly number[], baffle: { width_
   const around = mtmAround(s, views);
   const full = stackOf(false);
   // A sealed space below and its divider aren't the drivers' (fitFrontForWays adds them the same way).
-  const below = s.speaker.cabinet?.below_cm ?? 0;
+  // Only a box has one: a value left from before the lowest way lost its box doesn't count (#1811).
+  const below = lowestBoxless(s, views) ? 0 : (s.speaker.cabinet?.below_cm ?? 0);
   const room = baffle.height_cm - (below > 0 ? below + views[0]!.volume.wall_mm / 10 : 0);
   const fits = (st: typeof full) => views.length < 2 || lowestNeed(s, views, sd, st.out) <= room + 0.1;
   // A front sized before a dome with no size had its real room (#1693) keeps its drivers where they were.
-  const { out, y } = fits(full) ? full : [stackOf(false, true)].find(fits) ?? stackOf(true, true);
+  // Nor does one sized before the datasheet's frames were used (#1975): the estimated ones it was sized for.
+  const known = views.some((v) => v.volume.driverFrame_mm);
+  const before = () => [...(known ? [stackOf(false, false, frameEstimate)] : []), stackOf(false, true, frameEstimate)].find(fits) ?? stackOf(true, true);
+  const { out, y } = fits(full) ? full : fromBefore();
   // One way on a front only just big enough for it (frontMinimum sizes a lone driver to its frame,
   // with no 2 cm margins, #1565): centred up and down instead of run past the bottom edge. A
   // multi-way stack keeps its place: its cabinet's height is worked out from it.
@@ -84,10 +88,24 @@ export function placements(s0: AppState, sd: readonly number[], baffle: { width_
   if (views.length === 1 && typeof xo[0]?.y_cm !== "number" && overrun > 0) out[0]!.y_cm -= Math.min(2, overrun / 2);
   return out;
 
+  /** The places the front was sized for; the known frames' own when those would make them overlap and the front holds them. */
+  function fromBefore(): typeof full {
+    const was = before();
+    return known && full.y <= room + 0.1 && touching(was.out) ? full : was;
+  }
+  /** Two ways' frames, as Checks measures them, that overlap at these places. */
+  function touching(places: readonly Placement[]): boolean {
+    const at = places.flatMap((p, i) => {
+      const r = frameOf(s, views, sd, i) / 2;
+      const dy = views[i]!.drivers > 1 ? p.spacing_cm / 2 : 0;
+      return (dy ? [-dy, dy] : [0]).map((d) => ({ x: p.x_cm, y: p.y_cm + d, r }));
+    });
+    return at.some((a, i) => at.some((b, j) => j > i && a.r + b.r - Math.hypot(a.x - b.x, a.y - b.y) > 0.05));
+  }
   /** The stack, and where it ends with 2 cm under its last frame (cm from the top). */
-  function stackOf(short: boolean, domeBefore = false): { out: Placement[]; y: number } {
+  function stackOf(short: boolean, domeBefore = false, wide: FrameOf = frameOf): { out: Placement[]; y: number } {
     const out: Placement[] = new Array(views.length);
-    const frame = short ? frameLeast : frameOf;
+    const frame = short ? frameLeast : wide;
     const pinned = pinnedWays(frame);
     let y = 2;
     for (let i = views.length - 1; i >= 0; i--) {
@@ -110,7 +128,7 @@ export function placements(s0: AppState, sd: readonly number[], baffle: { width_
         out[i] = { x_cm: x, y_cm: mid, spacing_cm: own };
         const spacing = span + 2 * MTM_GAP + f;
         out[pair] = { x_cm: xo[pair]?.x_cm ?? x, y_cm: mid, spacing_cm: spacing };
-        y += whole + gapUnder(s, views, sd, around, i, short, domeBefore);
+        y += whole + gapUnder(s, views, sd, around, i, short, domeBefore, frame);
         continue;
       }
       const { span, spacing } = stackSpan(s, views, sd, i, frame);
@@ -124,11 +142,17 @@ export function placements(s0: AppState, sd: readonly number[], baffle: { width_
         }
       }
       const yDefault = y + span / 2;
-      y += span + gapUnder(s, views, sd, around, i, short, domeBefore);
+      y += span + gapUnder(s, views, sd, around, i, short, domeBefore, frame);
       out[i] = { x_cm: x, y_cm: xo[i]?.y_cm ?? yDefault, spacing_cm: spacing };
     }
     return { out, y };
   }
+}
+
+/** The lowest way isn't built in a box: an open baffle, a line or in a wall. */
+function lowestBoxless(s: AppState, views: AppState[]): boolean {
+  const low = speakerDesign(views[0] ?? s, s.speaker.ways[0]?.inSpeaker);
+  return low?.kind === "ob" || low?.kind === "line" || low?.kind === "ib";
 }
 
 /** Between two ways' frames in the default stack, and above the top one (cm). */
@@ -139,8 +163,14 @@ const MTM_GAP = 1.5;
 /** A way's cutout (mm), estimated when the datasheet gives none; `domeBefore`: a dome's as it was taken before #1693, from its cone area alone. */
 const cutOf = (views: AppState[], sd: readonly number[], i: number, domeBefore = false) => wayCutoutMm(domeBefore ? undefined : views[i]!.speaker.ways?.[i]?.role, views[i]!.volume.driverCutout_mm, sd[i] ?? 50);
 
-/** A way's frame on the front (cm). */
+/** A way's frame on the front (cm): the datasheet's when it is known (#1975, as Checks measures it), else estimated. */
 function frameOf(s: AppState, views: AppState[], sd: readonly number[], i: number): number {
+  const known = views[i]!.volume.driverFrame_mm;
+  return known ? known / 10 : frameEstimate(s, views, sd, i);
+}
+
+/** A way's frame estimated from its cutout or cone (cm). */
+function frameEstimate(s: AppState, views: AppState[], sd: readonly number[], i: number): number {
   return wayFrameCm(s.speaker.ways?.[i]?.role, views[i]!.volume.driverCutout_mm, sd[i] ?? 50);
 }
 
@@ -154,7 +184,7 @@ function frameBefore(s: AppState, views: AppState[], sd: readonly number[], i: n
 }
 
 /** The frame the stack of a too short front counts with (cm): no larger than it was taken before. */
-const frameLeast: FrameOf = (s, views, sd, i) => Math.min(frameOf(s, views, sd, i), frameBefore(s, views, sd, i));
+const frameLeast: FrameOf = (s, views, sd, i) => Math.min(frameEstimate(s, views, sd, i), frameBefore(s, views, sd, i));
 type FrameOf = typeof frameOf;
 
 /**
@@ -169,8 +199,7 @@ export function mtmAround(s0: AppState, views0?: AppState[]): (number | null)[] 
   const xo = s.speaker.ways ?? [];
   const views = views0 ?? allWays(s);
   const out: (number | null)[] = views.map(() => null);
-  const low = speakerDesign(views[0] ?? s, xo[0]?.inSpeaker);
-  if (low && (low.kind === "ob" || low.kind === "line" || low.kind === "ib")) return out;
+  if (lowestBoxless(s, views)) return out;
   for (let i = 0; i + 1 < views.length; i++) {
     const a = xo[i];
     const b = xo[i + 1];
@@ -199,7 +228,7 @@ const boardRoom = (wall_mm: number) => CHAMBER_CLEARANCE + wall_mm + CUTOUT_MARG
  * that, so no more than fronts had when frames were taken as 1.3 × the cutout: a cabinet saved then
  * still holds its drivers. `domeBefore`: as cutOf's.
  */
-function gapUnder(s: AppState, views: AppState[], sd: readonly number[], around: (number | null)[], i: number, short = false, domeBefore = false): number {
+function gapUnder(s: AppState, views: AppState[], sd: readonly number[], around: (number | null)[], i: number, short = false, domeBefore = false, frame: FrameOf = short ? frameLeast : frameOf): number {
   let low = i - 1;
   while (low >= 0 && around[low] !== null) low--;
   if (low < 0 || views[0]!.volume.shape !== "box") return STACK_GAP;
@@ -209,7 +238,6 @@ function gapUnder(s: AppState, views: AppState[], sd: readonly number[], around:
   const boxed = views.map((v, k) => !xo[k]?.sharesBoxWith && wayHasBox(v) && speakerDesign(v, xo[k]?.inSpeaker)?.kind !== "ib");
   if (boxed.filter(Boolean).length < 2 || !(boxed[a] || boxed[b])) return STACK_GAP;
   if (xo[a]?.sharesBoxWith === xo[b]?.id || xo[b]?.sharesBoxWith === xo[a]?.id) return STACK_GAP;
-  const frame = short ? frameLeast : frameOf;
   const past = pastCut(s, views, sd, a, frame, domeBefore) + pastCut(s, views, sd, b, frame, domeBefore);
   const gap = Math.max(STACK_GAP, (boardRoom(views[0]!.volume.wall_mm) - past) / 10);
   return short ? Math.min(gap, STACK_GAP + (pastCut(s, views, sd, a, frameBefore, domeBefore) + pastCut(s, views, sd, b, frameBefore, domeBefore) - past) / 10) : gap;

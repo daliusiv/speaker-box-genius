@@ -606,7 +606,7 @@ export function substitutesSection(p: DriverPage, s: NonNullable<PageLinks["subs
   return `<h2 id="substitutes">Substitutes</h2>
 <p>${text}</p>
 <div class="table"><table class="cmp subs"><thead><tr><th>Driver</th><th>Match</th><th>F3</th>${hasMax ? `<th>Max SPL at ${fRef} Hz</th>` : ""}</tr></thead><tbody>${rows}</tbody></table></div>
-<p class="muted">Similar parameters, simulated: each driver is put in the ${kind} box above${box} at its own rated power, so the comparison favours this driver. Check the fit and the box in the app before you swap.${more} <a href="/about/#credits">How this is scored</a></p>`;
+<p class="muted">Similar parameters, simulated: each driver is put in the ${kind} box above${box}${p.rec.ts.pe_w ? " at its own rated power" : ""}, so the comparison favours this driver. Check the fit and the box in the app before you swap.${more} <a href="/about/#credits">How this is scored</a></p>`;
 }
 
 /** The state with the PR box's PR swapped for another (the page's other designs unchanged). */
@@ -652,7 +652,7 @@ function sizeFigure(p: DriverPage, sweep: BoxSweep | undefined, chart: Chart): s
     ],
   }, 280);
   const ported = lines.find((l) => l.kind === "vented");
-  const starts = ported && ported.points[0]![0] > lo ? " The ported line starts where a flat tuning is possible." : "";
+  const starts = ported && ported.points[0]![0] > lo ? (sweep.startsLate ? " The ported line starts a little above the smallest box with a flat tuning." : " The ported line starts where a flat tuning is possible.") : "";
   return `<figure>${drawn}<figcaption>F3 against net box size, litres. ${dots.length === 1 ? "The dot is the box above." : "Dots are the boxes above."}${starts}</figcaption></figure>`;
 }
 
@@ -712,8 +712,10 @@ export function driverContent(p: DriverPage, links: PageLinks, chart: typeof imp
 
   const src = p.rec.sources.find((x) => x.url) ?? p.rec.sources[0];
   const viaDb = /driver-base/.test(src?.note ?? "");
+  // Lowther's link opens the page of the whole Concert collection for most of its drivers (#1742).
+  const source = /\/collection\/concert\/?$/.test(src?.url ?? "") ? `${esc(p.brand)} Concert collection` : `${esc(p.brand)} datasheet`;
   const credit = src?.url
-    ? `Parameters from the <a href="${esc(src.url)}" rel="noopener nofollow">${viaDb ? "manufacturer's published specifications" : `${esc(p.brand)} datasheet`}</a>${viaDb ? `, via <a href="https://github.com/JonathanDCohen/driver-base" rel="noopener">driver-base</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>)` : ""}.`
+    ? `Parameters from the <a href="${esc(src.url)}" rel="noopener nofollow">${viaDb ? "manufacturer's published specifications" : source}</a>${viaDb ? `, via <a href="https://github.com/JonathanDCohen/driver-base" rel="noopener">driver-base</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>)` : ""}.`
     : "Parameters as published by the manufacturer.";
   // Brands that allowed use here but not under Creative Commons (LICENSE-DATA, "Exceptions").
   const ownTerms = /not covered by CC BY-NC-SA/i.test(src?.note ?? "")

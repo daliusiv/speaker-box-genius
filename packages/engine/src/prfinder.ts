@@ -1,5 +1,5 @@
 import { prAddedMassForFb, prFb, type DriverInput, type Losses, type PassiveRadiatorInput } from "./model.ts";
-import { simulate, type SimulationOptions } from "./simulate.ts";
+import { simulate, type SimulationOptions, type SimulationResult } from "./simulate.ts";
 
 /**
  * Passive radiator finder: for a driver in a box of a given size and tuning, try each
@@ -33,6 +33,22 @@ export const prOutsideDiameter = (c: PrCandidate) => c.od_cm ?? 1.3 * 2 * Math.s
  * proportions has its narrowest big face about ∛V across inside; allow for the walls.
  */
 export const largestPrFor = (vb_l: number) => Math.cbrt(vb_l * 1000) + 2;
+
+/**
+ * Share of the PRs' Xmax used at the drive where the driver first reaches its own, both judged
+ * from `fMin` up; NaN when the driver doesn't move. Best tuning uses it too (#1966).
+ */
+export function prTravelUse(r: Pick<SimulationResult, "freq" | "excursionMm" | "prExcursionMm">, fMin: number, driverXmax_mm: number, prXmax_mm: number): number {
+  let driverScale = Infinity;
+  let prPeak = 0;
+  for (let i = 0; i < r.freq.length; i++) {
+    if (r.freq[i]! < fMin) continue;
+    const xd = r.excursionMm[i]!;
+    if (xd > 0) driverScale = Math.min(driverScale, driverXmax_mm / xd);
+    prPeak = Math.max(prPeak, r.prExcursionMm?.[i] ?? 0);
+  }
+  return Number.isFinite(driverScale) ? (prPeak * driverScale) / prXmax_mm : NaN;
+}
 
 export interface PrFinderOptions {
   vb_l: number;
@@ -128,16 +144,7 @@ export function* evaluatePrCandidates(driver: DriverInput, candidates: PrCandida
         { kind: "passive-radiator", vb_l: o.vb_l, pr: c.pr, prCount: count, addedMass_g, ...o.losses },
         { ...o.sim },
       );
-      // Drive scale at which the driver reaches Xmax; PR travel used at that drive.
-      let driverScale = Infinity;
-      let prPeak = 0;
-      for (let i = 0; i < r.freq.length; i++) {
-        if (r.freq[i]! < fMin) continue;
-        const xd = r.excursionMm[i]!;
-        if (xd > 0) driverScale = Math.min(driverScale, driver.xmax_mm / xd);
-        prPeak = Math.max(prPeak, r.prExcursionMm?.[i] ?? 0);
-      }
-      const prUse = Number.isFinite(driverScale) ? (prPeak * driverScale) / c.pr.xmax_mm! : NaN;
+      const prUse = prTravelUse(r, fMin, driver.xmax_mm, c.pr.xmax_mm);
       const problems: string[] = [];
       if (!fits) problems.push(`about ${Math.round(od_cm)} cm across: too big for a face of a ${Math.round(o.vb_l)} L box`);
       if (!(prUse <= 1)) {

@@ -28,7 +28,8 @@ export function switchSource(s: WaySource, kind: WaySource["kind"], kept: KeptSo
   if (kind !== "measured" && s.kind === "measured" && kept) {
     const frd = s.frd ?? kept.frd;
     // Only where Measured's own "This speaker" still stands: another one was picked by hand.
-    const back = frd !== null && frd === kept.of && s.measuredOn === "speaker";
+    // With no file either side too (#1831): a maker's file loaded next starts on the datasheet's baffle.
+    const back = frd === kept.of && s.measuredOn === "speaker";
     return { source: { ...s, kind, frd, zma: s.zma ?? kept.zma, ...(back ? { measuredOn: kept.measuredOn } : {}) }, kept };
   }
   return { source: { ...s, kind }, kept };

@@ -2526,7 +2526,7 @@
   },
   "12nw76-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/12/4/12NW76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -2597,7 +2597,7 @@
   },
   "12nw76-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/12/8/12NW76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98.5,
    "ref": "1W/1m",
@@ -2776,7 +2776,7 @@
   },
   "12plb76": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/12/8/12PLB76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 99,
    "ref": "1W/1m",
@@ -3740,7 +3740,7 @@
   },
   "15ds100-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/4/15DS100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96.8,
    "ref": "1W/1m",
@@ -3811,7 +3811,7 @@
   },
   "15ds100-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15DS100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96.8,
    "ref": "1W/1m",
@@ -4274,7 +4274,7 @@
   },
   "15pl100": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15PL100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -4311,7 +4311,7 @@
   },
   "15plb76": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15PLB76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 100,
    "ref": "1W/1m",
@@ -4774,7 +4774,7 @@
   },
   "15tbw100-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15TBW100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -4817,7 +4817,7 @@
   },
   "15xm800": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15XM800",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 100,
    "ref": "1W/1m",
@@ -6450,7 +6450,7 @@
   },
   "6mdn44-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/6.5/8/6MDN44",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96.5,
    "ref": "1W/1m",
@@ -7453,7 +7453,7 @@
   },
   "8fw51": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/8/8/8FW51",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -7953,7 +7953,7 @@
   },
   "8ndl64-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/8/8/8NDL64",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -8061,7 +8061,7 @@
   },
   "8nsm64-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/8/8/8NSM64",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 100,
    "ref": "1W/1m",
@@ -8274,7 +8274,7 @@
   },
   "8nw51-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/8/8/8NW51",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96.5,
    "ref": "1W/1m",
@@ -8524,7 +8524,7 @@
   },
   "15ds115-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/4/15DS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -8567,7 +8567,7 @@
   },
   "15ds115-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15DS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -8922,7 +8922,7 @@
   },
   "18ds100-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/4/18DS100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -8993,7 +8993,7 @@
   },
   "18ds100-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/8/18DS100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97.5,
    "ref": "1W/1m",
@@ -9064,7 +9064,7 @@
   },
   "18ds115-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/4/18DS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -9135,7 +9135,7 @@
   },
   "18ds115-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/8/18DS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -9561,7 +9561,7 @@
   },
   "18rs115-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/4/18RS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "raster": true,
    "page": 3,
@@ -9630,7 +9630,7 @@
   },
   "18rs115-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/8/18RS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "raster": true,
    "page": 3,
@@ -9912,7 +9912,7 @@
   },
   "19rs115-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/19/4/19RS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "raster": true,
    "page": 3,
@@ -9981,7 +9981,7 @@
   },
   "19rs115-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/19/8/19RS115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "raster": true,
    "page": 3,
@@ -10414,7 +10414,7 @@
   },
   "10plb76": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/10/8/10PLB76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -10494,7 +10494,7 @@
   },
   "12cl64": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/12/8/12CL64",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -10531,7 +10531,7 @@
   },
   "12cl76": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/12/8/12CL76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98.5,
    "ref": "1W/1m",
@@ -10725,7 +10725,7 @@
   },
   "12ps100": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/12/8/12PS100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 93,
    "ref": "1W/1m",
@@ -10811,7 +10811,7 @@
   },
   "15cl76-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/8/15CL76",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98.5,
    "ref": "1W/1m",
@@ -11162,7 +11162,7 @@
   },
   "15tbx100-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/15/4/15TBX100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 93,
    "ref": "1W/1m",
@@ -11248,7 +11248,7 @@
   },
   "18pzb100-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/8/18PZB100",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -11328,7 +11328,7 @@
   },
   "18sw115-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/8/18SW115",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -11445,7 +11445,7 @@
   },
   "18xm2400": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/18/8/18XM2400",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -11590,7 +11590,7 @@
   },
   "21sw152-4ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/21/4/21SW152",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -11855,7 +11855,7 @@
   },
   "8mdn51-8ohm": {
    "url": "https://www.bcspeakers.com/en/print/lf-driver/8/8/8MDN51",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",

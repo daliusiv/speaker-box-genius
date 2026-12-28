@@ -10,6 +10,8 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "childre
   icon?: IconName;
   /** A ghost icon-only button whose icon is a limit's colour (over a limit, a warning). */
   tone?: "over" | "warn";
+  /** A ghost icon-only button that stays on (a part's lock): on, its icon is in the accent on the soft well. */
+  toggled?: boolean;
   ref?: Ref<HTMLButtonElement>;
 } & (
     | { children: ReactNode; label?: string }
@@ -18,7 +20,7 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "childre
   );
 
 /** The one button. Variants are data attributes so styles.css never needs a new class. */
-export function Button({ variant = "secondary", size = "md", icon, tone, label, children, type = "button", ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "md", icon, tone, toggled, label, children, type = "button", ...rest }: ButtonProps) {
   const iconOnly = children === undefined;
   return (
     <button
@@ -29,6 +31,8 @@ export function Button({ variant = "secondary", size = "md", icon, tone, label, 
       data-size={size}
       data-icon-only={iconOnly || undefined}
       data-tone={tone}
+      data-toggle={toggled !== undefined || undefined}
+      aria-pressed={toggled ?? rest["aria-pressed"]}
       aria-label={iconOnly ? label : rest["aria-label"]}
       title={rest.title ?? (iconOnly ? label : undefined)}
     >

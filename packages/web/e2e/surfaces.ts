@@ -602,7 +602,7 @@ export const SURFACES: Record<string, Surface> = {
     open: async (page) => {
       await system(page, "Ways");
       // The LR4 starting point's parts, so every way's network has parts to draw.
-      await page.getByRole("button", { name: "Apply starting point" }).click();
+      await page.getByRole("button", { name: "Build crossover" }).click();
       const charts = page.getByRole("tablist", { name: "Controls" }).getByRole("tab", { name: "Charts" });
       if (await charts.isVisible()) await charts.click();
       const fig = page.locator('figure[data-chart="system-schematic"]').locator("visible=true").first();

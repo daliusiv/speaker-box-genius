@@ -34,6 +34,16 @@ jobs:
     runs-on: ${{ github.event.repository.private && fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 150
     steps:
+      - name: Check the inputs
+        env:
+          SAMPLE: ${{ github.event.inputs.sample || '2000' }}
+          SEEDS: ${{ github.event.inputs.walks || '6' }}
+        run: |
+          # Both go into commands and sums further down: digits only.
+          for v in "$SAMPLE" "$SEEDS"; do
+            case "$v" in ""|*[!0-9]*) echo "::error::sample and walks are whole numbers"; exit 1 ;; esac
+          done
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

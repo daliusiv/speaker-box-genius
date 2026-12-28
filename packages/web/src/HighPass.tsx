@@ -33,7 +33,7 @@ export function HighPassSection(props: { value: HighPass; onChange: (hp: HighPas
   const hp = props.value;
   const help = props.low ? LP_HELP : HELP;
   return (
-    <Section help={helpEntries(help)} icon={props.low ? "lowPass" : "highPass"} title={props.low ? "Low-pass" : "High-pass"} value={hp.on ? `${TYPE[hp.type]} ${hp.order * 6} dB/oct · ${hp.freq} Hz` : "Off"}>
+    <Section help={helpEntries(help)} icon={props.low ? "lowPass" : "highPass"} title={props.low ? "Low-pass" : "High-pass"} value={hp.on ? `${hp.freq} Hz · ${hp.order * 6} dB/oct` : "Off"}>
       <Choose<HighPassType | "off">
         help={help["Filter"]}
         helpOptions={false}

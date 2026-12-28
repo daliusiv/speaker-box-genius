@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Colossus 18SB",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 18,
+  "ts": {
+    "fs": 36,
+    "qms": 6.583,
+    "qes": 0.366,
+    "vas_l": 199,
+    "re": 5.2,
+    "sd_cm2": 1134,
+    "qts": 0.346,
+    "le_mh": 2.23,
+    "bl": 24,
+    "mms_g": 177.2,
+    "xmax_mm": 8.25,
+    "pe_w": 1000
+  },
+  "physical": {
+    "cutout_mm": 419.86,
+    "depth_mm": 201,
+    "cutout_rear_mm": 414.8,
+    "frame_od_mm": 485,
+    "flange_mm": 11.8,
+    "bolt_circle_mm": 468,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 7,
+    "vc_mm": 101.6,
+    "weight_kg": 12.51,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/COLOSSUS-18SB",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

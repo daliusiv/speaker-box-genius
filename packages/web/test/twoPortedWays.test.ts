@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { build } from "./cabinetCases.ts";
 import { bentLegs } from "../src/bentPort.ts";
-import { bentOf, buildCutOf } from "../src/buildCut.ts";
+import { bentOf, buildCutOf, wayPortsOf } from "../src/buildCut.ts";
 import { cabinetSpotsOf, faceHolesOf } from "../src/preview3d.ts";
 import { cabinetPlan } from "../src/sections.ts";
 import { canonical, setWayDesign, speakerDesign, viewOf } from "../src/speaker.ts";
@@ -136,4 +136,23 @@ test("#1801: a bent port with no pair of lengths clear of the other ways' boxes 
     if (bent.leg1 === bentOf(s, d)!.bent.leg1 && bent.leg2 === bentOf(s, d)!.bent.leg2) none++;
   }
   assert.ok(none > 0, "one of them has no pair that fits its own space");
+});
+
+test("#1793: the Side section takes each way's port from the same place as the cut list: its length, shape and legs", () => {
+  const bend = (s: AppState, way: number, d: VentedDesign) => setWayDesign(s, way, d.id, { shape: "round", count: 1, diameter_cm: 5, length_cm: 35, bend: 1 } as Partial<VentedDesign>);
+  const s0 = speaker();
+  for (const s of [s0, setWayDesign(s0, 1, woofer(s0).id, { shape: "slot" } as Partial<VentedDesign>), bend(bend(s0, 0, linkedDesign(s0) as VentedDesign), 1, woofer(s0))]) {
+    const ports = wayPortsOf(s);
+    const { port, morePorts } = cutOf(s);
+    assert.deepEqual([...ports.keys()], [0, 1]);
+    for (const [way, cut] of [[0, port!], [1, morePorts[0]!.port]] as const) {
+      const { d, legs } = ports.get(way)!;
+      assert.equal(d.length_cm * 10, cut.length);
+      assert.equal(d.shape === "slot", Boolean(cut.slot));
+      assert.deepEqual(legs && { leg1: legs.leg1_cm * 10, leg2: legs.leg2_cm * 10 }, cut.bent ?? null);
+    }
+  }
+  // Only a higher way ported: its port alone.
+  const sealedSub = canonical(build({ name: "sealed sub", ways: [{ role: "subwoofer", box: "sealed" }, { role: "woofer", box: "ported" }, { role: "tweeter", box: "none" }], cabinet: { solve: "depth" } }));
+  assert.deepEqual([...wayPortsOf(sealedSub).keys()], [1]);
 });

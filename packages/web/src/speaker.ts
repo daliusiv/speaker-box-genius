@@ -193,7 +193,60 @@ function partFrom(raw: unknown): Part | null {
   val("rL", 100);
   val("rating", 1e4);
   if (raw.off === true) p.off = true;
+  if (raw.lock === true) p.lock = true;
   return p;
+}
+
+/** The name of the crossover from before the last tune or build. */
+export const BEFORE = "Before tune";
+/** The Crossover card's settings a variant holds. What isn't one of a crossover's own (Snap values, the parts' amplifier, a measured overlay) stays the speaker's. */
+export const VARIANT_SETTINGS = ["preset", "points", "goal", "minZ", "pad", "tilt", "judge", "step"] as const;
+
+/** A way was removed: its parts go from every variant, which is then marked as saved with other ways. */
+function variantsLessWay(v: Variants | undefined, id: string): Variants | undefined {
+  if (!v) return v;
+  const cut = (x: Variant): Variant => {
+    if (!x.ways[id]) return x;
+    const { [id]: _, ...ways } = x.ways;
+    return { ...x, ways, mixed: true };
+  };
+  return { ...v, saved: v.saved.map(cut), ...(v.before ? { before: cut(v.before) } : {}) };
+}
+
+const MAX_NAME = 24;
+/**
+ * Read from a link or file at most. Save as new variant stops at four, but each build made from Before tune adds one
+ * more, so this is far above what anyone gets to: it only bounds a link made to be huge.
+ */
+const MAX_VARIANTS = 50;
+
+/** The kept crossovers from a link or file: broken ones, and parts for ways the speaker doesn't have, are left out. */
+function variantsFrom(raw: unknown, ways: readonly WayXo[]): Variants | null {
+  if (!isObj(raw)) return null;
+  const taken = new Set<string>();
+  const nameFrom = (v: unknown, or: string) => {
+    let name = (typeof v === "string" ? v.trim().slice(0, MAX_NAME).trim() : "") || or;
+    for (let n = 1; taken.has(name); n++) name = `Variant ${n}`;
+    taken.add(name);
+    return name;
+  };
+  const name = nameFrom(raw.name, "Variant 1");
+  const one = (v: unknown, or: string): Variant | null => {
+    if (!isObj(v) || !isObj(v.ways)) return null;
+    const own = v.ways;
+    const kept = ways.flatMap((w) => {
+      const x = own[w.id];
+      if (!isObj(x) || !Array.isArray(x.network)) return [];
+      const db = x.level_db;
+      return [[w.id, { network: x.network.slice(0, MAX_PARTS).map(partFrom).filter((p): p is Part => p !== null), level_db: typeof db === "number" && db >= LEVEL_DB_RANGE[0] && db <= LEVEL_DB_RANGE[1] ? db : 0, invert: x.invert === true }] as const];
+    });
+    if (!kept.length) return null;
+    const crossover = isObj(v.crossover) ? Object.fromEntries(VARIANT_SETTINGS.filter((k) => (v.crossover as Raw)[k] !== undefined).map((k) => [k, (v.crossover as Raw)[k]])) : {};
+    return { name: nameFrom(v.name, or), ways: Object.fromEntries(kept), crossover, ...(v.mixed === true ? { mixed: true as const } : {}) };
+  };
+  const before = one(raw.before, BEFORE);
+  const saved = (Array.isArray(raw.saved) ? raw.saved : []).slice(0, MAX_VARIANTS).flatMap((v) => one(v, "Variant 1") ?? []);
+  return saved.length || before ? { name, saved, ...(before ? { before } : {}) } : null;
 }
 
 /** A way's crossover side from a link or file (missing fields take their defaults). */
@@ -292,8 +345,27 @@ export interface SpeakerBlock {
   cabinet?: { below_cm?: number; solve?: "depth" | "height" | "none" };
   /** Checks the user accepted (checks.ts): the issue's id and its value then. Absent = none. */
   accepted?: Accepted[];
+  /** Other crossovers kept beside the one in use (variants.ts). Absent = none. */
+  variants?: Variants;
   /** Only in a view: which way is on top (swapped with way 0). Never stored or linked. */
   viewWay?: number;
+}
+
+/** A crossover kept beside the one in use (variants.ts): each way's parts, level and polarity by the way's id, and the Crossover card's settings as they stood. */
+export interface Variant {
+  /** Its name, given by the app and unlike any other's: "Variant 2", "Before tune". */
+  name: string;
+  ways: Record<string, Pick<WayXo, "network" | "level_db" | "invert">>;
+  crossover: Record<string, unknown>;
+  /** A way it had parts for has been removed from the speaker since. */
+  mixed?: true;
+}
+export interface Variants {
+  /** The name of the crossover in use, which is the speaker's own. */
+  name: string;
+  saved: Variant[];
+  /** The crossover from before the last tune or build. */
+  before?: Variant;
 }
 
 /** An accepted check as saved in the project: the issue's id and its value then (0 when it has none). */
@@ -405,7 +477,9 @@ export function changedWays(a: AppState, b: AppState): number[] {
   const cb = canonical(b);
   const n = Math.max(wayCount(ca), wayCount(cb));
   const out: number[] = [];
-  const same = (x: unknown, y: unknown) => x === y || JSON.stringify(x) === JSON.stringify(y);
+  // Which opening of the project it is, and the drivers' sizes arriving from the database, change nothing in a way (`savedOnly`'s fields).
+  const plain = (key: string, v: unknown) => (key === "openedAs" || key === "driverFrame_mm" ? undefined : v);
+  const same = (x: unknown, y: unknown) => x === y || JSON.stringify(x, plain) === JSON.stringify(y, plain);
   for (let i = 0; i < n; i++) {
     const wa = i === 0 ? pickWay(ca) : ca.speaker.others[i - 1];
     const wb = i === 0 ? pickWay(cb) : cb.speaker.others[i - 1];
@@ -419,13 +493,14 @@ const rank = (r: WayRole) => RANK[r];
 /**
  * How many ways the speaker is, as its crossover is named (#1253 item 4, T-077): a woofer that
  * shares the rank of the way below it (a second woofer) counts a half: woofer, woofer, tweeter is
- * "2.5"; four such ways "3.5".
+ * "2.5"; four such ways "3.5". Two woofers alone are two ways: there is nothing above them to
+ * take a half from (#1659).
  */
 export function wayCountLabel(s: AppState): string {
   const roles = canonical(s).speaker.ways.map((w) => w.role);
   let n = roles.length;
   for (let i = 1; i < roles.length; i++) if (rank(roles[i]!) === rank(roles[i - 1]!)) n -= 0.5;
-  return String(n);
+  return String(n < 2 ? roles.length : n);
 }
 
 /** Roles low to high; only a woofer may share a rank with the way below it (2.5-way). */
@@ -462,6 +537,19 @@ function onCabinetOf(s: AppState, own: AppState["volume"]): AppState["volume"] {
   return { ...own, shape, width_cm, height_cm, depth_cm, wall_mm, bracing_pct, sheetW_mm, sheetH_mm, kerf_mm };
 }
 
+/** The lowest way is built in a box of the cabinet: not a line, in a wall or an open baffle. */
+function lowestBoxed(s: AppState): boolean {
+  const d = speakerDesign(s, s.speaker.ways[0]!.inSpeaker);
+  return !!d && d.kind !== "line" && d.kind !== "ib" && d.kind !== "ob";
+}
+
+/** The boards the cabinet is cut from (walls, bracing, sheet), on another volume block. */
+function onBoardsOf(s: AppState, own: AppState["volume"]): AppState["volume"] {
+  if (s.volume.shape !== "box") return own;
+  const { wall_mm, bracing_pct, sheetW_mm, sheetH_mm, kerf_mm } = s.volume;
+  return { ...own, wall_mm, bracing_pct, sheetW_mm, sheetH_mm, kerf_mm };
+}
+
 /**
  * Add a way with this role, at its place in the low-to-high order. Below the lowest way it becomes
  * way 0, the project's top level (the cabinet, baffle and MCP follow it); the old way 0 moves to the
@@ -482,7 +570,9 @@ export function addWay(s0: AppState, role: WayRole, fields: Partial<WayState> = 
     // The new lowest way takes the top level; the old one joins the others.
     others.unshift(pickWay(s));
     const way = newWay(fields);
-    top = withWay(s, { ...way, volume: onCabinetOf(s, way.volume) });
+    // A lowest way with no box of its own never had that cabinet: it is sized for the new way, in the same boards (#1812).
+    // One with all three sides typed stays as typed.
+    top = withWay(s, { ...way, volume: sp.ways.length < 2 || lowestBoxed(s) || sp.cabinet?.solve === "none" ? onCabinetOf(s, way.volume) : onBoardsOf(s, way.volume) });
   } else {
     others.splice(at - 1, 0, newWay(fields));
   }
@@ -502,12 +592,11 @@ export function removeWay(s0: AppState, i: number): AppState {
   let others = sp.others.slice();
   if (i === 0) {
     // Way 1 moves to the top. With two or more ways left it stays in the cabinet there is, whose
-    // depth is then worked out for the boxes left (#1806). A lowest way with no box of its own (a line,
-    // in a wall, an open baffle) never had that cabinet: the next way's own is taken, as before.
+    // depth is then worked out for the boxes left (#1806). One way left gets its own box in the same
+    // boards (#1829; removeWayAt sizes it). A lowest way with no box of its own (a line, in a wall, an
+    // open baffle) never had that cabinet: the next way's own is taken, as before.
     const up = others[0]!;
-    const d = speakerDesign(s, sp.ways[0]!.inSpeaker);
-    const boxed = !!d && d.kind !== "line" && d.kind !== "ib" && d.kind !== "ob";
-    base = withWay(s, boxed && sp.ways.length > 2 ? { ...up, volume: onCabinetOf(s, up.volume) } : up);
+    base = withWay(s, lowestBoxed(s) ? { ...up, volume: sp.ways.length > 2 ? onCabinetOf(s, up.volume) : onBoardsOf(s, up.volume) } : up);
     others = others.slice(1);
   } else {
     others.splice(i - 1, 1);
@@ -534,7 +623,8 @@ export function removeWay(s0: AppState, i: number): AppState {
     const points = i === 0 ? typed.slice(1) : i >= sp.ways.length - 1 ? typed.slice(0, i - 1) : [...typed.slice(0, i - 1), null, ...typed.slice(i + 1)];
     crossover = { ...sp.crossover, points: points.slice(0, Math.max(0, n - 1)) };
   }
-  return { ...base, speaker: { ...sp, ways: cut, others, crossover } };
+  const variants = variantsLessWay(sp.variants, gone);
+  return { ...base, speaker: { ...sp, ways: cut, others, crossover, ...(variants ? { variants } : {}) } };
 }
 
 /** A filter's part on the high-pass side of a ladder: a capacitor in line, a coil across. */
@@ -772,6 +862,10 @@ export function speakerFrom(raw: unknown, decodeWay: (w: Raw) => WayState | null
     ...((): Partial<SpeakerBlock> => {
       const accepted = acceptedFrom(raw.accepted);
       return accepted.length ? { accepted } : {};
+    })(),
+    ...((): Partial<SpeakerBlock> => {
+      const variants = variantsFrom(raw.variants, ways);
+      return variants ? { variants } : {};
     })(),
   };
 }

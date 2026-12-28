@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Sovereign Pro 15-600",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 38,
+    "qms": 3.52,
+    "qes": 0.39,
+    "vas_l": 201,
+    "re": 5.4,
+    "sd_cm2": 850,
+    "qts": 0.351,
+    "le_mh": 1.95,
+    "bl": 17.5,
+    "mms_g": 89.5,
+    "xmax_mm": 6,
+    "pe_w": 600
+  },
+  "physical": {
+    "cutout_mm": 351.79,
+    "depth_mm": 169.92,
+    "cutout_rear_mm": 355.6,
+    "frame_od_mm": 406.4,
+    "flange_mm": 7.6,
+    "bolt_circle_mm": 393.7,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 7.1,
+    "vc_mm": 76.2,
+    "weight_kg": 7.95,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/SOVEREIGN-PRO-15-600",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

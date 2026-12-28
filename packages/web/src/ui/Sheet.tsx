@@ -1,7 +1,40 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { Icon, type IconName } from "../Icon.tsx";
 import { Button } from "./Button.tsx";
 import { ScrollFade } from "./ScrollFade.tsx";
+
+/**
+ * Whole pixels: the browser centres a modal dialog, which can land it on half a pixel (blurry
+ * text and borders). While `on`, shift it by the remainder in `--snap-x` / `--snap-y`; the CSS
+ * applies the shift on wider screens (ui.css for the kit Sheet, assistant.css for Start a new project).
+ */
+export function useWholePixels(ref: RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    const d = ref.current;
+    if (!d || !on) return;
+    const clear = () => {
+      d.style.removeProperty("--snap-x");
+      d.style.removeProperty("--snap-y");
+    };
+    const snap = () => {
+      clear();
+      const r = d.getBoundingClientRect();
+      const dx = Math.round(r.left) - r.left;
+      const dy = Math.round(r.top) - r.top;
+      if (dx) d.style.setProperty("--snap-x", `${dx}px`);
+      if (dy) d.style.setProperty("--snap-y", `${dy}px`);
+    };
+    snap();
+    window.addEventListener("resize", snap);
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(snap);
+    watch?.observe(d);
+    return () => {
+      window.removeEventListener("resize", snap);
+      watch?.disconnect();
+      clear();
+    };
+  }, [ref, on]);
+}
 
 /**
  * A modal native <dialog>: full screen on phones, a centred panel on wider screens. Focus stays
@@ -35,29 +68,7 @@ export function Sheet(props: {
     if (props.open && !d.open) d.showModal();
     if (!props.open && d.open) d.close();
   }, [props.open]);
-  // Whole pixels: the browser centres the dialog, which can land it on half a pixel (blurry
-  // text and borders). Shift it by the remainder; ui.css applies the shift on wider screens.
-  useEffect(() => {
-    const d = ref.current;
-    if (!d || !props.open) return;
-    const snap = () => {
-      d.style.removeProperty("--snap-x");
-      d.style.removeProperty("--snap-y");
-      const r = d.getBoundingClientRect();
-      const dx = Math.round(r.left) - r.left;
-      const dy = Math.round(r.top) - r.top;
-      if (dx) d.style.setProperty("--snap-x", `${dx}px`);
-      if (dy) d.style.setProperty("--snap-y", `${dy}px`);
-    };
-    snap();
-    window.addEventListener("resize", snap);
-    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(snap);
-    watch?.observe(d);
-    return () => {
-      window.removeEventListener("resize", snap);
-      watch?.disconnect();
-    };
-  }, [props.open]);
+  useWholePixels(ref, props.open);
   const title = (
     <h2 id={titleId} aria-live={props.announceTitle ? "polite" : undefined}>
       {props.icon && <Icon name={props.icon} />}

@@ -91,12 +91,14 @@ export interface FixAsk {
   ids: readonly string[];
 }
 
+/** The view with the candidate high-pass: 24 dB/oct Butterworth at `hp_hz`. */
+export const withHighPass = (view: AppState, hp_hz: number): AppState => ({ ...view, highPass: { on: true, type: "butterworth", order: 4, freq: hp_hz } });
+
 /** The asked boxes simulated with a 24 dB/oct Butterworth high-pass at `hp_hz`, by `<way id>:<design id>`. */
 export function runWithHighPass(stored: AppState, ask: FixAsk, hp_hz: number): Map<string, Design["result"]> {
   const base = viewOf(stored, ask.wayIdx);
   const view: AppState = {
-    ...base,
-    highPass: { on: true, type: "butterworth", order: 4, freq: hp_hz },
+    ...withHighPass(base, hp_hz),
     designs: base.designs.map((d) => (ask.ids.includes(d.id) ? d : { ...d, on: false })),
   };
   const solved = solveDriver(view);

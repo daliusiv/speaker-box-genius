@@ -1,0 +1,44 @@
+{
+  "brand": "Precision Devices",
+  "model": "PD.2155-1N",
+  "type": "subwoofer",
+  "nominal_ohms": 8,
+  "size_in": 21,
+  "ts": {
+    "fs": 33,
+    "qms": 9.8,
+    "qes": 0.374,
+    "vas_l": 241,
+    "re": 5.1,
+    "sd_cm2": 1520,
+    "qts": 0.36,
+    "le_mh": 2.4,
+    "bl": 30,
+    "mms_g": 320,
+    "xmax_mm": 14,
+    "pe_w": 1500
+  },
+  "physical": {
+    "depth_mm": 211,
+    "frame_od_mm": 550,
+    "flange_mm": 14,
+    "magnet_od_mm": 184,
+    "bolt_circle_mm": 528,
+    "bolt_holes": 6,
+    "vc_mm": 138.7,
+    "weight_kg": 15.2,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.precision-devices.com/products/21-inch-drivers/pd-2155-1n/",
+      "retrieved": "2026-12-21",
+      "note": "Values from Precision Devices' own product data spreadsheet (Sep 2026), used with Precision Devices' permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Precision Devices' permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

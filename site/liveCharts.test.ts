@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fillLive } from "./liveNumbers.ts";
-import { chartCss, classesIn } from "./appCss.ts";
+import { chartCss, classesIn, liveChartTokens } from "./appCss.ts";
 import { liveChartCss } from "./calculators.ts";
 import { guideCharts, parseChartSrc } from "./guideCharts.ts";
 import { markdown } from "./build.ts";
@@ -86,9 +86,27 @@ test("guide chart styles: every size token a legend rule uses has its value on t
     const used = [...css.matchAll(/([^{}]*\.legend[^{}]*)\{([^}]*)\}/g)].flatMap((m) => [...m[2]!.matchAll(/var\((--[\w-]+)\)/g)].map((v) => v[1]!));
     assert.ok(used.length > 0, page);
     assert.deepEqual([...new Set(used)].filter((v) => v !== "--legend-cols" && !set.has(v) && !root.has(v)), [], page);
-    // Chart titles, the hover box and the frame keep the website's own sizes.
-    assert.deepEqual([...root].filter((v) => /^--(text|space|radius)-/.test(v)), [], page);
+    // Chart titles, the hover box and the frame keep the website's own sizes: no other rule sets one (`body` or `.chart` would reach them).
+    const elsewhere = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((m) => m[1]!.trim() !== ".legend-wrap" && /(^|;)\s*--(text|space|radius)-[\w-]+\s*:/.test(m[2]!)).map((m) => m[1]!.trim());
+    assert.deepEqual(elsewhere, [], page);
   }
+});
+
+test("calculators: the live chart gets the app's size tokens, on itself only (#1709)", async () => {
+  // As the pages put it together: the worked example's chart, then the live chart's own rules.
+  const guide = await guideCharts("![a](chart:car-example/response)", "x.md");
+  const css = guide.style + liveChartCss();
+  const tokens = liveChartTokens(css);
+  const own = /^\.calc-chart\{([^}]*)\}\n$/.exec(tokens);
+  assert.ok(own, tokens);
+  const set = new Map(own[1]!.split(";").map((d) => [d.split(":")[0]!.trim(), d.split(":")[1]!.trim()]));
+  // The title, the hover box and the phone frame: every token their rules use has a value.
+  for (const part of ["\\.chart-title", "\\.chart-tip", "\\.tip-table", "\\.chart"]) {
+    const used = [...css.matchAll(new RegExp(`${part}(?![\\w-])[^{}]*\\{([^}]*)\\}`, "g"))].flatMap((m) => [...m[1]!.matchAll(/var\((--(?:text|space|radius)-[\w-]+)/g)].map((v) => v[1]!));
+    assert.ok(used.length > 0, part);
+    assert.deepEqual([...new Set(used)].filter((v) => !set.has(v)), [], part);
+  }
+  assert.doesNotMatch(tokens, /:root|\.guide-chart|\.legend-wrap/, "a guide's still chart keeps the website's title size");
 });
 
 test("guide charts: chart:example/kind references are checked", () => {

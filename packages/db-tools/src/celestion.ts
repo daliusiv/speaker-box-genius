@@ -150,7 +150,7 @@ async function main() {
   const args = process.argv.slice(2);
   const { rows, skipped } = rowsOf(await pagesFor(TARGET, args));
   const report = "celestion-import-report.md";
-  const status = importRows(rows, ["--brand", "Celestion", "--note", NOTE], { out: "tmp-import", slug: "celestion", args: [...args, "--report", report] });
+  const status = importRows(rows, ["--brand", "Celestion", "--note", NOTE], { out: "tmp-import", slug: "celestion", args: [...args, "--report", report], skipped });
   appendReport(report, "Not read from the website", skipped);
   process.exit(status);
 }

@@ -1,4 +1,8 @@
 import {
+  abs,
+  eqResponse,
+  highPassResponse,
+  lowPassResponse,
   STANDARD_AIR,
   programEquilibrium,
   pinkWeights,
@@ -38,6 +42,7 @@ import {
   type WedgeSolve,
   ladderTwoPort,
   foldDisplacement,
+  dividerRun,
 } from "@sbg/engine";
 import { isCovered, spaceVolume } from "./sections.ts";
 import { prTotal, shapeOf, volumeInputOf } from "./volumeInput.ts";
@@ -48,7 +53,7 @@ import { chamberDeductions } from "./chamber.ts";
 import { slotFoldOf } from "./slotFold.ts";
 export { slotFoldOf };
 import { allWays, boxVolumeOf, canonical, passiveOfNetwork, speakerDesign } from "./speaker.ts";
-import { frontMinimum, placements } from "./placement.ts";
+import { frontMinimum, placements, wayFrameCm } from "./placement.ts";
 import { crestOf } from "./programSignal.ts";
 import { cutWallOf } from "./ventCut.ts";
 import { qaGain, stuffFactor, stuffable, stuffingEffect } from "./stuffing.ts";
@@ -143,7 +148,7 @@ export function asBuilt(s: AppState): AppState {
   const c = canonical(s);
   if ((c.speaker?.ways.length ?? 0) > 1) return s;
   const d = speakerDesign(c, c.speaker?.ways[0]?.inSpeaker);
-  if (!d || d.kind === "line" || d.kind === "ib" || d.kind === "ob" || d.kind === "bandpass" || s.volume.link === d.id) return s;
+  if (!d || d.kind === "line" || d.kind === "ib" || d.kind === "ob" || s.volume.link === d.id) return s;
   return { ...s, volume: linkVolume(s, d.id) };
 }
 
@@ -164,8 +169,14 @@ const untouchedBox = (s: AppState) => {
  * or, for one way whose box is still the untouched default (not linked, not sized, no driver placed), the
  * one Build would make for its box (asBuilt), so the charts don't move when Build is first opened
  * (#1189). Only the cabinet's size: the way's box is simulated at its own Vb as before.
+ * A bandpass's driver is inside, so its cabinet stays as entered.
  */
-export const systemCabinet = (s: AppState): AppState["volume"] => (untouchedBox(s) ? asBuilt(s).volume : s.volume);
+export const systemCabinet = (s: AppState): AppState["volume"] => (untouchedBox(s) && !inBandpass(s) ? asBuilt(s).volume : s.volume);
+
+const inBandpass = (s: AppState) => {
+  const c = canonical(s);
+  return speakerDesign(c, c.speaker?.ways[0]?.inSpeaker)?.kind === "bandpass";
+};
 
 /**
  * Link the volume calculator to a design (or unlink it with "none"). Linking first sizes the
@@ -1357,6 +1368,37 @@ export function ratedScaleOf(s: AppState): number | undefined {
   return r ? Math.sqrt(r.rated / r.watts) : undefined;
 }
 
+/**
+ * The drive's amplitude scale at the amplifier's limits (System → Settings → Limits → Amplifier), for
+ * Checks' "Clean up to": what design `id` asks of it now, after the filters and EQ (a boost asks for
+ * more volts than the drive says), against its volts, amps and watts, over the range Checks looks at.
+ * The volts come from the drive itself, not back from max SPL: with the limit in coil temperature the
+ * output there is also down by the hot coil's loss, which isn't the amplifier's. The current and power
+ * use the impedance at max SPL, as the Max SPL chart does. Undefined with no limit set, and on a
+ * multi-way speaker (as ratedScaleOf).
+ */
+export function ampScaleOf(s: AppState, r: SimulationResult, id: string): number | undefined {
+  const { ampVolts, ampAmps, ampWatts } = s.settings;
+  if ((s.speaker?.ways.length ?? 1) > 1 || !(ampVolts > 0 || ampAmps > 0 || ampWatts > 0)) return undefined;
+  const lo = checkFromHz(s.highPass.on, r.summary.f3);
+  const lowPass = lowPassOf(s);
+  const eq = s.eq.filter((e) => e.on && (e.target === "all" || e.target === id)).map(({ id: _id, on: _on, target: _t, ...stage }) => stage as EqStage);
+  let scale = Infinity;
+  for (let i = 0; i < r.freq.length; i++) {
+    const f = r.freq[i]!;
+    if (f < lo) continue;
+    const gain = (s.highPass.on ? abs(highPassResponse(s.highPass, f)) : 1) * (lowPass ? abs(lowPassResponse(lowPass, f)) : 1) * (eq.length ? abs(eqResponse(eq, f)) : 1);
+    const now = r.summary.volts * gain;
+    if (!(now > 0)) continue;
+    if (ampVolts > 0) scale = Math.min(scale, ampVolts / now);
+    const max = r.ampAtMax.volts[i]!;
+    if (!(max > 0)) continue;
+    if (ampAmps > 0) scale = Math.min(scale, ampAmps / (r.ampAtMax.amps[i]! * (now / max)));
+    if (ampWatts > 0 && r.ampAtMax.watts[i]! > 0) scale = Math.min(scale, (Math.sqrt(ampWatts / r.ampAtMax.watts[i]!) * max) / now);
+  }
+  return scale > 0 && Number.isFinite(scale) ? scale : undefined;
+}
+
 /** One way with a known rating: the drive in watts (volts counted as the power they give, as the Rated button does) and the rated power. Null otherwise. */
 export function ratedDriveOf(s: AppState): { watts: number; rated: number } | null {
   if ((s.speaker?.ways.length ?? 1) > 1) return null;
@@ -1466,6 +1508,7 @@ function capSize(v: AppState["volume"]): AppState["volume"] {
  */
 function fitFront(s: AppState, d: DesignState | undefined, target_l: number, v: AppState["volume"], proportions: "keep" | "golden" | "length", fit: boolean): AppState["volume"] {
   if (!fit || v.shape !== "box" || proportions === "length") return v;
+  if (d?.kind === "bandpass") return fitDivider(s, d, target_l, v);
   const min = frontMinimum({ ...s, volume: v });
   if (!min || (v.width_cm >= min.width_cm && v.height_cm >= min.height_cm)) return v;
   const front = { ...v, width_cm: Math.max(v.width_cm, min.width_cm), height_cm: Math.max(v.height_cm, min.height_cm) };
@@ -1484,6 +1527,37 @@ function fitFront(s: AppState, d: DesignState | undefined, target_l: number, v: 
     else hi = mid;
   }
   return { ...front, depth_cm: hi };
+}
+
+/**
+ * A bandpass's rear chamber scaled for its volume, whose divider is too small for the drivers on it
+ * (#1977, Dalius 24 Dec: wide and deep enough for the driver, the height gives the volume): the width
+ * and depth grown to the least that carry them (one row across, two rows from three drivers on, as
+ * `bandpassBox` lays them out), the height solved. No lower than leaves room under the magnet: then
+ * the chamber holds more than asked, as fitFront's boxes do, and Checks says so.
+ */
+function fitDivider(s: AppState, d: DesignState, target_l: number, v: AppState["volume"]): AppState["volume"] {
+  const sd = s.ts.sd_cm2 ?? 50;
+  const size = Math.max(v.driverFrame_mm || wayFrameCm(undefined, v.driverCutout_mm, sd) * 10, v.driverCutout_mm);
+  const n = Math.max(1, s.drivers);
+  const rows = n > 2 ? 2 : 1;
+  // Up to the next 0.1 cm: the size is rounded to that after.
+  const least = (k: number) => Math.ceil(dividerRun(k, size) + 2 * v.wall_mm) / 10;
+  const width = least(Math.ceil(n / rows)), depth = least(rows);
+  if (v.width_cm >= width && v.depth_cm >= depth) return v;
+  const base = { ...v, width_cm: Math.max(v.width_cm, width), depth_cm: Math.max(v.depth_cm, depth) };
+  const vol = (height: number) => volumeFor({ ...s, volume: { ...base, height_cm: height } }, d).net_l;
+  let lo = (2 * v.wall_mm) / 10 + Math.max(1, v.driverDepth_mm / 10 + 1);
+  if (vol(lo) > target_l) return { ...base, height_cm: lo };
+  let hi = Math.max(v.height_cm, lo);
+  while (vol(hi) < target_l && hi < 1e4) hi *= 2;
+  if (vol(hi) < target_l) return v;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (vol(mid) < target_l) lo = mid;
+    else hi = mid;
+  }
+  return { ...base, height_cm: hi };
 }
 
 /** Cutout (mm) from the cone area when the database doesn't give one: about 1.12 × the effective cone diameter. */

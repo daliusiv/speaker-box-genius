@@ -5,23 +5,34 @@
   "nominal_ohms": 3,
   "size_in": 6.5,
   "ts": {
-    "fs": 57,
-    "qms": 2.97,
-    "qes": 0.51,
-    "vas_l": 19.8,
-    "re": 2.67,
-    "sd_cm2": 134.8,
-    "qts": 0.44,
-    "mms_g": 10.1,
+    "fs": 58.5,
+    "qms": 3.65,
+    "qes": 0.58,
+    "vas_l": 15.9,
+    "re": 2.6,
+    "sd_cm2": 136,
+    "qts": 0.5,
+    "bl": 4.46,
+    "mms_g": 12.1,
+    "xmax_mm": 2,
     "pe_w": 80
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-gamma-lautsprecher/gladen-gamma-gw165-x",
-      "retrieved": "2026-11-30",
+      "retrieved": "2026-12-24",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],
-  "status": "community"
+  "status": "community",
+  "physical": {
+    "cutout_mm": 142,
+    "depth_mm": 63.5,
+    "frame_od_mm": 166,
+    "vc_mm": 25.5,
+    "materials": {
+      "cone": "aramid"
+    }
+  }
 }

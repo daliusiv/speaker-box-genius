@@ -1,7 +1,7 @@
 /**
  * What every calculator page's script shares: element lookups, HTML escaping, the inputs kept in
- * the page address (query.ts), and the "Copy link" button. The pages' HTML comes from the site
- * build (site/calculators.ts); these work on it.
+ * the page address (query.ts), the units switch, and the "Copy link" button. The pages' HTML comes
+ * from the site build (site/calculators.ts); these work on it.
  */
 import { decodeQuery, encodeQuery, type QuerySpec, type QueryValues } from "./query.ts";
 
@@ -76,4 +76,54 @@ export function wireCopyLink(id: string) {
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).then(() => say("Copied"), fallback);
     else fallback();
   });
+}
+
+/** Litres in a cubic foot, as the calculators round it. */
+export const L_PER_FT3 = 28.3168;
+/** A volume in both units, the page's own first: "28.3 L (1.00 ft³)" or "1.00 ft³ (28.3 L)". */
+export const bothVolumes = (l: number, imperial: boolean) => (imperial ? `${(l / L_PER_FT3).toFixed(2)} ft³ (${l.toFixed(1)} L)` : `${l.toFixed(1)} L (${(l / L_PER_FT3).toFixed(2)} ft³)`);
+
+/**
+ * Turns a number field into the other unit (its value times `factor`, two decimals). Switching back
+ * without editing restores the exact value typed, not a rounded round trip.
+ */
+export function convertField(id: string, factor: number) {
+  const el = $<HTMLInputElement>(id);
+  if (!el || el.value === "") return;
+  const back = el.dataset.conv === el.value ? el.dataset.prev : undefined;
+  const next = back ?? String(Number((Number(el.value) * factor).toFixed(2)));
+  el.dataset.prev = el.value;
+  el.dataset.conv = next;
+  el.value = next;
+}
+
+/** Ticks the imperial units a link asks for and converts the page's defaults (`prefix`: the page's id prefix, such as "sc"). */
+export function imperialFromLink(prefix: string, convertUnits: (toImperial: boolean) => void) {
+  const imp = $<HTMLInputElement>(`${prefix}-imperial`);
+  if (imp) imp.checked = true;
+  convertUnits(true);
+}
+
+/** The Metric / Imperial switch: either one converts the fields, then works the page out again. */
+export function wireUnits(prefix: string, convertUnits: (toImperial: boolean) => void, schedule: () => void) {
+  for (const [unit, toImperial] of [["imperial", true], ["metric", false]] as const)
+    $<HTMLInputElement>(`${prefix}-${unit}`)?.addEventListener("change", () => {
+      convertUnits(toImperial);
+      schedule();
+    });
+}
+
+/** Runs `run` once the calls stop for `ms` milliseconds (typing). */
+export function afterPause(run: () => void, ms = 120): () => void {
+  let timer = 0;
+  return () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(run, ms);
+  };
+}
+
+/** Shows the form, which the page hides until its script runs, in place of the notes for no JavaScript. */
+export function showForm(form: HTMLElement) {
+  form.hidden = false;
+  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
 }

@@ -44,7 +44,7 @@ export function TimeChart(props: {
   const k = Math.min(2, Math.max(1, BASE_W / boxW));
   const tall = k > 1.3;
   const H = tall ? 470 : still ? BASE_H : plotHeight(W, viewH);
-  const PAD = tall ? { l: 30 + 14 * (k - 1), r: 8 + 6 * (k - 1), t: 26 * k, b: 22 + 14 * (k - 1) } : { l: 44, r: 12, t: 30, b: 28 };
+  const PAD = tall ? { l: 30 + 14 * (k - 1), r: 8 + 6 * (k - 1), t: 26 * k, b: still ? 22 + 14 * (k - 1) : 26 * k } : { l: 44, r: 12, t: 30, b: 28 };
   const fs = { style: { fontSize: `${11 * k}px` } };
   const fsOf = (px: number) => ({ style: { fontSize: `${px * k}px` } });
   const PW = W - PAD.l - PAD.r;

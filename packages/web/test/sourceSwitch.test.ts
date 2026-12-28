@@ -34,6 +34,14 @@ test("the maker's own file stays in its slot, and gets its own back too", () => 
   assert.deepEqual(go(own, ["measured", "datasheet"]), own);
 });
 
+test("with no file either side, Measured on goes back to the datasheet's baffle (#1831)", () => {
+  const none = sheet({ frd: null, zma: null });
+  assert.deepEqual(go(none, ["measured", "datasheet"]), none);
+  assert.deepEqual(go(sheet({ kind: "sim", frd: null, zma: null, measuredOn: "half" }), ["measured", "datasheet"]).measuredOn, "half");
+  // A response loaded under Measured keeps "This speaker".
+  assert.equal(go(none, ["measured", "datasheet"], (s) => ({ ...s, frd: "mine" })).measuredOn, "speaker");
+});
+
 test("a response loaded under Measured keeps what it was measured on, as does one picked by hand", () => {
   const loaded = go(sheet(), ["measured", "datasheet"], (s) => ({ ...s, frd: "mine" }));
   assert.deepEqual([loaded.frd, loaded.zma, loaded.measuredOn], ["mine", "dbZ", "speaker"]);

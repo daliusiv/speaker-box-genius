@@ -1,5 +1,5 @@
 /** How each way looks: one colour and a letter per role (the letter is the second cue, for colour-blind safety). */
-import { builtVbOf } from "./sim.ts";
+import { shownVbOf } from "./sim.ts";
 import { speakerDesign, type WayRole } from "./speaker.ts";
 import type { AppState } from "./state.ts";
 import { roundVb_l } from "./presets.ts";
@@ -38,10 +38,12 @@ export function boxSummary(w: AppState, inSpeaker?: string | null, sharesWith?: 
   if (sharesWith) return `in the ${sharesWith}'s box`;
   const d = speakerDesign(w, inSpeaker);
   if (!d || d.kind === "ib") return "no box";
+  // A board has no volume (#1970).
+  if (d.kind === "ob") return d.name;
   const vol = (l: number) => (units === "metric" ? `${roundVb_l(l)} L` : fmtVb(l, units));
   if (chamber) return `chamber ${vol(d.vb_l)}`;
-  // The volume as built: a cabinet sized in Build, not the box's own field (they part when the cabinet changes).
-  return `${d.name} ${vol(builtVbOf(w, d))}`;
+  // The volume as built: a cabinet sized in Build, not the box's own field (they part when the cabinet changes); a line's less its drivers, as in the Boxes table.
+  return `${d.name} ${vol(shownVbOf(w, d))}`;
 }
 
 /** A database row, as far as fitting it to a way goes. */

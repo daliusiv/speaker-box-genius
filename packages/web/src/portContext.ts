@@ -12,6 +12,8 @@ import { chuffingFix, portCandidates, portFieldsOf } from "./ports.ts";
 import { fmtQ } from "./units.ts";
 import { insideLongest_cm, lowestMode_hz } from "@sbg/engine";
 import { placedText } from "./ventPlace.ts";
+import { wayPortsOf } from "./buildCut.ts";
+import { speakerDesign } from "./speaker.ts";
 
 /** A port that fits straight in this box at its tuning (the simplest to build), as the design's fields; null when none does. */
 export function refitPort(state: AppState, d: Design): Partial<DesignState> | null {
@@ -53,6 +55,12 @@ export function portContext(state: AppState, designs: Design[], id: string, inSp
   return ctx;
 }
 
+/** The lowest of several ways' box in the speaker. */
+function inOneCabinet(state: AppState, id: string): boolean {
+  const ways = state.speaker?.ways ?? [];
+  return ways.length > 1 && (state.speaker?.viewWay ?? 0) === 0 && speakerDesign(state, ways[0]!.inSpeaker)?.id === id;
+}
+
 export function portContextOf(state: AppState, r: Design["result"] | undefined, id: string, inSpeaker?: string | null) {
   // The same peaks the summary table and Checks grade (limitsOf), so the chips never disagree with them.
   const { front: peak, rear: rearPeak } = r ? portPeaks(r, state.highPass.on) : { front: null, rear: null };
@@ -86,6 +94,8 @@ export function portContextOf(state: AppState, r: Design["result"] | undefined, 
     inside_cm: v && v.shape === "box" ? insideOf(v, 0) : null,
     portWall: (design?.kind === "vented" ? (design.vent?.wall ?? "front") : "front") as PortWall,
     bentStart_cm: design?.kind === "vented" && v ? bentStartOf(design.vent, v.wall_mm) : undefined,
+    // One of several ways' lowest: the legs clear the other ways' boxes, as the cut list has them (#1853).
+    legs: built && inOneCabinet(state, id) ? (wayPortsOf(state).get(0)?.legs ?? null) : null,
     portVelocityAt: r?.summary.portVelocityAt ?? "throat",
     portCompression: r?.summary.portCompression ?? null,
     portLimit: portLimitOf(state),

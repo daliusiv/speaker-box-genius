@@ -95,7 +95,7 @@ test("System › Parts: a number and its unit stay on one line", async ({ page }
   await start(page, `/app/${TWO_WAY}`);
   await openSystem(page, "Ways");
   await settled(page);
-  await page.getByRole("button", { name: "Apply starting point" }).click();
+  await page.getByRole("button", { name: "Build crossover" }).click();
   await page.getByRole("tab", { name: /^\s*Parts\s*$/ }).locator("visible=true").first().click();
   const stress = page.locator(".parts-stress").first();
   await stress.waitFor();

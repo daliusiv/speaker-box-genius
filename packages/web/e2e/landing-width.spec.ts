@@ -20,6 +20,16 @@ test("home page: nothing is wider than the screen, before or after scrolling", a
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/home-test/");
     expect(await extra(), `${width} px, at the top`).toBe(0);
+    // The text sits in the middle of the big buttons, also of one wider than its text (#1999).
+    const off = await page.locator(".lp-ctas .button").evaluateAll((els) =>
+      els.map((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const [t, b] = [r.getBoundingClientRect(), el.getBoundingClientRect()];
+        return Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2);
+      }),
+    );
+    expect(Math.max(...off), `${width} px, the buttons' text off centre`).toBeLessThan(1);
     await page.evaluate(() => scrollTo(0, 1500));
     await expect(page.locator(".top .button")).toBeVisible();
     expect(await extra(), `${width} px, scrolled`).toBe(0);

@@ -82,12 +82,19 @@ export function ownLimits(r: Ran): Broken {
 
 /**
  * Rule 6: a bigger box budget never fails where a smaller one worked; rule 7: a sized box gives the
- * band its report shows. Bandpass sizing (Size this box), the lowest way's box, at 40 to 150 L, without
- * the EQ: the sizing leaves it out on purpose (it sizes the box, whatever is put in front of it).
+ * band its report shows. Bandpass sizing (Size this bandpass), the lowest way's box, at 40 to 150 L, without
+ * the EQ or the heat of the drive: the sizing leaves them out on purpose (it sizes the box, whatever is
+ * put in front of it; a coil at a set temperature does count). The box is unlinked from the cabinet, as
+ * the app asks for first: the button is off on a linked box, whose rear chamber takes Build's volume.
  */
 export function bandpassSizing(built: AppState): Broken {
   const out: Broken = [];
-  const s = viewOf(built, 0);
+  const v = viewOf(built, 0);
+  const s: AppState = {
+    ...v,
+    volume: { ...v.volume, link: "none" },
+    settings: { ...v.settings, coilMode: v.settings.coilMode === "heated" ? "cold" : v.settings.coilMode },
+  };
   const d0 = s.designs.find((d) => d.kind === "bandpass" && d.id === (canonical(built).speaker.ways[0]?.inSpeaker ?? d.id)) as BandpassDesign | undefined;
   if (!d0) return out;
   let worked: number | null = null;

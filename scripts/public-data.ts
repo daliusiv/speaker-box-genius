@@ -1,7 +1,7 @@
 // Is a "Changes from public" PR safe to merge by itself? `merge-public-data.yml` runs this once the PR
 // is data-only and green: no database file may be deleted or renamed, and no T/S value of an existing
-// entry may go away or change by more than 15 %. Prints what a person should look at, one line each;
-// prints nothing when there is nothing.
+// entry may go away or change by more than 15 %. Prints what a person should look at, one line each,
+// then `ok`: every file was looked at (the workflow doesn't merge without that line).
 //
 //   GH_REPO=owner/repo node … scripts/public-data.ts <PR number> <head sha>
 import { execFileSync } from "node:child_process";
@@ -66,4 +66,5 @@ if (import.meta.main) {
       return needsTexts(f) ? { ...f, before: textAt(filename, base), after: textAt(filename, sha!) } : f;
     });
   for (const p of dataProblems(files)) console.log(p);
+  console.log("ok");
 }

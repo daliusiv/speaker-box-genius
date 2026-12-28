@@ -16,7 +16,7 @@
  * odd one out (it's dropped or recomputed, and the entry says so); anything
  * else is skipped and listed in the report for a human to check.
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync, appendFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { validateDriver, validatePassiveRadiator, type Driver, type PassiveRadiator } from "../../schema/src/index.ts";
 import { checkConsistency, cmsFromVas, mmsFromFsCms } from "../../engine/src/ts.ts";
@@ -25,6 +25,8 @@ import { keepFit } from "./fits.ts";
 import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
 import { materialsOf, weightKg } from "./mechanical.ts";
 import { getText } from "./http.ts";
+import { failIfNoneRead } from "./none-read.ts";
+import { writeReport } from "./report.ts";
 
 export const SITE = "https://www.daytonaudio.com";
 export const PERMISSION_NOTE = "Dayton Audio product page specifications, used with Dayton Audio's permission (3 Nov 2026).";
@@ -733,9 +735,9 @@ async function main() {
     ...(skipped.length ? skipped.map((s) => `- ${s}`) : ["- none"]),
     "",
   ].join("\n");
-  writeFileSync(join(REPO_ROOT, "dayton-import-report.md"), report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  writeReport("dayton", report);
   console.log(report);
+  failIfNoneRead("Dayton Audio", written.length);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

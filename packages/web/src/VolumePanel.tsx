@@ -307,7 +307,7 @@ export function VolumePanel(props: {
         </Section>
       )}
 
-      <Section icon="inside" title="Inside parts" value={`−${fmt(deducted, "vol", 1)}`}>
+      <Section icon="inside" title="Inside parts" value={`−${fmt(deducted, "vol", imperial ? 2 : 1)}`}>
         <Num help="Air each driver takes up inside the box (its displacement, from the datasheet). Filled in from the database when known (an estimate from cutout and depth otherwise)." label="Each driver" q="vol" value={v.driverDisp_l} min={0} onChange={(x) => set("driverDisp_l", x)} />
         {hasPr && <Num help="Air each passive radiator takes up inside the box." label="Each PR" q="vol" value={v.prDisp_l} min={0} onChange={(x) => set("prDisp_l", x)} />}
         {hasPort && <Num help="Wall thickness of the port tube: the tube's own volume is taken off too." label="Port wall" q="mm" value={v.portWall_mm} min={0} onChange={(x) => set("portWall_mm", x)} />}

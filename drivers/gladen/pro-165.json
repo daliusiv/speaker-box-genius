@@ -1,0 +1,39 @@
+{
+  "brand": "GLADEN",
+  "model": "PRO 165",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 6.5,
+  "ts": {
+    "fs": 61.1,
+    "qms": 6.15,
+    "qes": 0.72,
+    "vas_l": 11.24,
+    "re": 2.7,
+    "sd_cm2": 135,
+    "qts": 0.64,
+    "bl": 4.72,
+    "mms_g": 15.45,
+    "pe_w": 160
+  },
+  "physical": {
+    "cutout_mm": 143,
+    "depth_mm": 66.5,
+    "frame_od_mm": 166,
+    "vc_mm": 37,
+    "materials": {
+      "cone": "other",
+      "surround": "rubber",
+      "frame": "other"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-pro-lautsprecher/gladen-pro-165",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

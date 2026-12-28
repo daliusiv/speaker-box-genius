@@ -55,6 +55,8 @@ The one dot that sits off the curve is 8 Ω. That's real: a lighter load drags t
 
 One caveat on Crown's numbers: they're **1 kHz** ratings at 0.5% distortion [1]. A long 25 Hz note works the power supply harder than a 1 kHz tone, so real sub-bass output can be a little lower. Treat the two limits as a ceiling, not a promise.
 
+On a battery, the supply is the voltage limit and it falls as the pack drains: [the battery speaker guide](/guides/battery-bluetooth-speaker/) works it out from the amp chip's datasheet.
+
 ## A "4 Ω" sub spends most of its time somewhere else
 
 The sticker says 4 Ω. The coil's DC resistance (Re) is 3.1 Ω. In the box, the impedance does this:

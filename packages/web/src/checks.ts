@@ -152,7 +152,8 @@ export function scopeIssues<T extends Issue>(issues: readonly T[], scopes: Reado
     const scope = wayId !== undefined ? scopes.get(wayId) : undefined;
     if (!scope) return i;
     if (scope.mode === "picked") return designId === scope.id ? i : { ...i, alt: true };
-    return { ...i, mergeKey: `${i.kind}:${wayId}` };
+    // A line's fold warnings are different problems: only the same one on several lines is one row.
+    return { ...i, mergeKey: i.kind === "line_fold" ? `${i.kind}:${wayId}:${i.title}` : `${i.kind}:${wayId}` };
   });
 }
 
@@ -415,6 +416,18 @@ export function lowerDrive(s: AppState, scale: number): AppState {
   return s.drive === "volts" ? { ...s, volts: down(s.volts * scale) } : { ...s, power: down(s.power * scale * scale) };
 }
 
+/**
+ * A row's title from a finding's text: up to its first ":" or full stop (not a decimal point). Longer
+ * than a title takes, it ends at a whole phrase, without what stands in brackets (#2008): the details
+ * have the rest.
+ */
+export function titleOf(text: string, max = 80): string {
+  const first = text.split(/:|\.(?!\d)/)[0]!.trim();
+  if (first.length <= max) return first;
+  const phrase = first.replace(/\s*\([^()]*\)/g, "").split(/[,;]/)[0]!.trim();
+  return phrase.length <= max ? phrase : `${phrase.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+
 /** Warnings a mounted screen worked out (the cut list, the 3D view): issues while it's open. */
 export function reportedIssues(source: "cut_list" | "box_3d", texts: readonly string[], label: string): Issue[] {
   const group: IssueGroup = { kind: "build", id: source, label };
@@ -423,7 +436,7 @@ export function reportedIssues(source: "cut_list" | "box_3d", texts: readonly st
     kind: source,
     tone: "warn" as const,
     group,
-    title: t.split(/[:.]/)[0]!.slice(0, 80),
+    title: titleOf(t),
     detail: t,
     actions: [{ id: "show_build" as const, label: "Show in Build" }],
   }));

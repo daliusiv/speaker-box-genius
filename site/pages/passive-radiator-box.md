@@ -112,6 +112,8 @@ An 18 L box is only about 26 cm deep. The 7 cm port doesn't fit without bending 
 
 Beside the driver is the usual place, and the simplest to build. Big PRs often don't fit there: a 15" driver and two 15" PRs need a front over a metre tall. Build then puts them on the back, or, when the back is too small as well, one on each side. Two PRs facing each other on the sides also cancel each other's push on the box, so it moves less. To choose for yourself, open Build › Ways › Woofer and set each group's **Wall** (front, back, one side, both sides, the top or the bottom) and, if you like, its centre, or drag it in the Front, Back or Side view with Move drivers and ports on. A box you're only comparing picks **Beside driver**, **On the back** or **Both sides** under **Position**. The cut list says where each cutout goes. The simulation hears them from where Build cuts them: from the back, the sound goes round the cabinet to reach you, and the Ways row says how much farther that is.
 
+Building something small that runs on batteries? [How to design a battery Bluetooth speaker with passive radiators](/guides/battery-bluetooth-speaker/) does the same steps with a 2.5″ driver in 1 L.
+
 ## Checklist
 
 1. Start from a flat alignment (QB3) for your driver's box size and tuning.

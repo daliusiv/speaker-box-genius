@@ -8,12 +8,11 @@ import { DEFAULT_STATE, encodeStateShort, type AppState, type PrParams } from ".
 import { airOf } from "../sim.ts";
 import { withDriver } from "../assistant.ts";
 import { loadDriver, loadIndex, loadPassiveRadiator, type DbIndex, type LoadedDriver } from "../library.ts";
-import { $, applyValues, esc, pageQuery, val, wireCopyLink } from "./common.ts";
+import { $, afterPause, applyValues, convertField, esc, imperialFromLink, L_PER_FT3, pageQuery, showForm, val, wireCopyLink, wireUnits } from "./common.ts";
 import { wireCombos } from "./combo.ts";
 import type { QuerySpec } from "./query.ts";
 import { fewestThatKeepUp, HEAVY_MASS_RATIO, keepsUp, MAX_MASS_RATIO, prCalc, prCheck, prDesignOf, VD_RULE, type PrCalcInput, type PrCalcResult } from "./prMath.ts";
 
-const L_PER_FT3 = 28.3168;
 const G_PER_OZ = 28.3495;
 const AIR = airOf(DEFAULT_STATE);
 const CAUTION = DEFAULT_STATE.settings.prCaution_pct / 100;
@@ -156,22 +155,10 @@ async function update() {
   query.save({ r: prId, d: driver?.id ?? "" }, prId ? PR_FIELDS : []);
 }
 
-let timer = 0;
-const schedule = () => {
-  clearTimeout(timer);
-  timer = window.setTimeout(() => void update(), 120);
-};
+const schedule = afterPause(() => void update());
 
 function convertUnits(toImperial: boolean) {
-  const el = $<HTMLInputElement>("prc-vb");
-  if (el && el.value !== "") {
-    // Switching back without editing restores the exact value typed, not a rounded round trip.
-    const back = el.dataset.conv === el.value ? el.dataset.prev : undefined;
-    const next = back ?? String(Number((Number(el.value) * (toImperial ? 1 / L_PER_FT3 : L_PER_FT3)).toFixed(2)));
-    el.dataset.prev = el.value;
-    el.dataset.conv = next;
-    el.value = next;
-  }
+  convertField("prc-vb", toImperial ? 1 / L_PER_FT3 : L_PER_FT3);
   document.querySelectorAll<HTMLElement>("[data-unit=vol]").forEach((e) => (e.textContent = toImperial ? "ft³" : "L"));
 }
 
@@ -274,11 +261,7 @@ export async function start() {
   // The link's values: units first (they convert the defaults), then the database PR (it fills
   // the PR fields), then the fields as the link has them, then the driver.
   const { u, r, d, p, ...fields } = query.start();
-  if (u) {
-    const imp = $<HTMLInputElement>("prc-imperial");
-    if (imp) imp.checked = true;
-    convertUnits(true);
-  }
+  if (u) imperialFromLink("prc", convertUnits);
   if (r && r !== prId) await setPr(r);
   else if (r === undefined && Object.keys(fields).some((k) => (PR_FIELDS as readonly string[]).includes(k))) {
     // Typed PR values: no longer the example PR.
@@ -304,14 +287,7 @@ export async function start() {
     }
     schedule();
   });
-  $<HTMLInputElement>("prc-imperial")?.addEventListener("change", () => {
-    convertUnits(true);
-    schedule();
-  });
-  $<HTMLInputElement>("prc-metric")?.addEventListener("change", () => {
-    convertUnits(false);
-    schedule();
-  });
+  wireUnits("prc", convertUnits, schedule);
   const pr = $<HTMLInputElement>("prc-pr");
   pr?.addEventListener("change", () => void pickPr(pr.value));
   pr?.addEventListener("focus", ensureIndex, { once: true });
@@ -320,8 +296,7 @@ export async function start() {
   pick?.addEventListener("focus", ensureIndex, { once: true });
   wireCopyLink("prc-copy");
   wireCombos();
-  form.hidden = false;
-  document.querySelectorAll<HTMLElement>(".calc-nojs").forEach((el) => (el.hidden = true));
+  showForm(form);
   void update();
 }
 

@@ -1,0 +1,39 @@
+{
+  "brand": "GLADEN",
+  "model": "SIGMA SSW065",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "size_in": 6.5,
+  "ts": {
+    "fs": 56,
+    "qms": 7.27,
+    "qes": 0.57,
+    "vas_l": 2.66,
+    "re": 3.6,
+    "sd_cm2": 128.6,
+    "qts": 0.53,
+    "bl": 12.7,
+    "mms_g": 70.6,
+    "xmax_mm": 8.5,
+    "pe_w": 200
+  },
+  "physical": {
+    "cutout_mm": 140,
+    "depth_mm": 93,
+    "frame_od_mm": 173,
+    "materials": {
+      "frame": "stamped"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-sigma-subwoofer/gladen-sigma-ssw065",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

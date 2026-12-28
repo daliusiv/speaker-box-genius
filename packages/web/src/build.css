@@ -120,6 +120,12 @@
   min-width: 0;
 }
 
+/* A warning under the drawings that takes two lines keeps its marker beside it (#1821): the text shrinks on the marker's line instead of wrapping below it. */
+.build-views-body > .ck-inline .ck-inline-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .build-view {
   display: grid;
   gap: var(--space-2);

@@ -8,7 +8,7 @@ import { boxSummary } from "./wayStyle.ts";
 
 const driverOf = (w: AppState) => w.driverName.trim() || "Unnamed driver";
 
-/** The box a way puts in the speaker, short: "Ported 60 L", "chamber 5.4 L", "woofer 1's box", "no box". */
+/** The box a way puts in the speaker, short: "Ported 60 L", "chamber 5.4 L", "woofer 1's box", "no box". A line's volume is less its drivers, as on its card and in the Boxes table. */
 export function wayBoxText(project: AppState, i: number): string {
   const roles = project.speaker.ways ?? [];
   const x = roles[i]!;
@@ -56,7 +56,7 @@ export function SpeakerBar(props: {
     ref.current?.querySelectorAll<HTMLButtonElement>("[role=tab]")[j]?.focus();
   };
   return (
-    <nav className="speaker-bar" aria-label="Speaker" ref={ref} onKeyDown={onKey}>
+    <nav className="speaker-bar" aria-label="Speaker" data-top-bar ref={ref} onKeyDown={onKey}>
       {/* One tab list: the ways, then (after Add) System and Build, which it owns across the Add button. */}
       <div className="ways" role="tablist" aria-label="Ways" aria-owns={props.system ? `${id}-system ${id}-build` : undefined} data-many={ways.length > 2 || undefined}>
         {ways.map((w, i) => {

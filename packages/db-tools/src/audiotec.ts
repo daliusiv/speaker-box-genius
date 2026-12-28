@@ -283,25 +283,37 @@ export function wdrExtras(dir: string, web: WebRow[]): { rows: WebRow[]; report:
   return { rows, report };
 }
 
-const BRAND_NAMES: Record<string, string> = { BRAX: "BRAX", HELIX: "HELIX", MATCH: "MATCH" };
+/** Import the brands in turn. The first that fails ends the run; the ones after it are named, as they have no report. */
+export function importBrands(brands: string[], run: (brand: string) => number): number {
+  for (const [i, brand] of brands.entries()) {
+    const status = run(brand);
+    if (!status) continue;
+    const rest = brands.slice(i + 1);
+    if (rest.length) console.error(`::error::${rest.join(" and ")} not imported either: the run stopped at ${brand}.`);
+    return status;
+  }
+  return 0;
+}
 
 async function main() {
   const args = process.argv.slice(2);
   const wdr = args.includes("--wdr") ? args[args.indexOf("--wdr") + 1] : undefined;
   const web = webRows(await pagesFor(TARGET, args));
   const extra = wdr ? wdrExtras(wdr, web.rows) : { rows: [], report: [] };
-  let status = 0;
-  for (const brand of Object.keys(BRAND_NAMES)) {
+  const status = importBrands(["BRAX", "HELIX", "MATCH"], (brand) => {
     const rows = [...web.rows, ...extra.rows].filter((r) => r.brand === brand).map(({ brand: _b, ...r }) => r);
     const report = `${brand.toLowerCase()}-import-report.md`;
-    status ||= importRows(rows, ["--brand", BRAND_NAMES[brand]!, "--type", "car-audio", "--note", NOTE, "--website", SITE, "--country", "DE"], {
+    const skipped = web.skipped.filter((l) => l.startsWith(`${brand} `));
+    const done = importRows(rows, ["--brand", brand, "--type", "car-audio", "--note", NOTE, "--website", SITE, "--country", "DE"], {
       out: "tmp-import",
       slug: brand.toLowerCase(),
       args: [...args.filter((a, i) => a !== "--report" && args[i - 1] !== "--report"), "--report", report],
+      skipped,
     });
-    appendReport(report, "Not read from the website", web.skipped.filter((l) => l.startsWith(`${brand} `)));
+    appendReport(report, "Not read from the website", skipped);
     appendReport(report, "WinISD files", extra.report.filter((l) => l.includes(` ${brand} `) || l.startsWith(`WinISD file ${brand}`)));
-  }
+    return done;
+  });
   process.exit(status);
 }
 

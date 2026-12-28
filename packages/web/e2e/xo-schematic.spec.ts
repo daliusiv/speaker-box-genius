@@ -13,7 +13,7 @@ async function threeWay(page: Page) {
   await settled(page);
   const ways = page.locator(".phone-tabs").getByRole("tab", { name: /Ways/ });
   if (await ways.isVisible()) await ways.click();
-  await page.getByRole("button", { name: "Apply starting point" }).click();
+  await page.getByRole("button", { name: "Build crossover" }).click();
   await settled(page);
 }
 

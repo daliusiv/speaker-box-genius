@@ -1,0 +1,38 @@
+{
+  "brand": "GLADEN",
+  "model": "GAMMA GW 200",
+  "type": "car-audio",
+  "nominal_ohms": 3,
+  "size_in": 8,
+  "ts": {
+    "fs": 48.2,
+    "qms": 3.93,
+    "qes": 0.79,
+    "vas_l": 28.6,
+    "re": 2.56,
+    "sd_cm2": 222,
+    "qts": 0.66,
+    "bl": 5.07,
+    "mms_g": 26.3,
+    "xmax_mm": 2.4,
+    "pe_w": 100
+  },
+  "physical": {
+    "cutout_mm": 178.5,
+    "depth_mm": 64.5,
+    "frame_od_mm": 209.5,
+    "vc_mm": 31,
+    "materials": {
+      "cone": "aramid"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-gamma-lautsprecher/gladen-gamma-gw200",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

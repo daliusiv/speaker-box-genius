@@ -9,7 +9,7 @@ import { WayMountFields, type MountApi } from "./SpeakerBuild.tsx";
 import { foldShapes } from "./foldShapes.ts";
 import { obBoardAt, shapeSections, type CutList } from "@sbg/engine";
 import { useRef, type PointerEvent } from "react";
-import { builtFront, driverCentres, tlCabinet } from "./buildKind.ts";
+import { boardOf, boardTyped, builtFront, driverCentres, tlCabinet } from "./buildKind.ts";
 import { foldDriverOf, mountOf, shapeOfWay, useMechanics } from "./driverMechanics.ts";
 import { cutoutFromSd } from "./placement.ts";
 import { allWays, canonical, wayName } from "./speaker.ts";
@@ -341,7 +341,7 @@ function WallHatch(props: { id: string }) {
 /** An infinite baffle's mounting board set into the wall, from the front (#874 D2): drag a driver to move it (Layout). */
 export function IbFront(props: { project: AppState; pick: number; onPick: (i: number) => void; onMove?: MoveFn; editing?: boolean }) {
   const s = canonical(props.project);
-  const W = s.baffle.width_cm, H = s.baffle.height_cm;
+  const { width_cm: W, height_cm: H } = boardOf(s);
   const views = allWays(s);
   const front = builtFront(s)!;
   const { svg, down, move, up } = useBoardDrag(W, H, props.onPick, props.onMove, props.editing);
@@ -363,7 +363,7 @@ export function IbSide(props: { project: AppState; ib: IbDesign }) {
   const s = canonical(props.project);
   const views = allWays(s);
   const mech = useMechanics(views.map((w) => w.driverOrigin));
-  const H = s.baffle.height_cm;
+  const H = boardOf(s).height_cm;
   const t = Math.max(0.1, s.volume.wall_mm / 10);
   const front = builtFront(s)!;
   const m = WALL_CM;
@@ -401,10 +401,12 @@ export function IbSide(props: { project: AppState; ib: IbDesign }) {
 /** Left card for an infinite baffle: the mounting board (Layout's baffle size) and its thickness. */
 export function IbCard(props: { project: AppState; onBaffle: (p: Partial<AppState["baffle"]>) => void; onWall: (mm: number) => void; mount?: MountApi }) {
   const s = canonical(props.project);
+  // A side typed keeps the other as it shows: from then on the board is as set.
+  const board = boardOf(s);
   return (
     <Card title="Mounting board">
-      <FieldRow label="Width">{(id) => <NumberField id={id} value={s.baffle.width_cm} unit="cm" positive onChange={(v) => v && props.onBaffle({ width_cm: v })} />}</FieldRow>
-      <FieldRow label="Height">{(id) => <NumberField id={id} value={s.baffle.height_cm} unit="cm" positive onChange={(v) => v && props.onBaffle({ height_cm: v })} />}</FieldRow>
+      <FieldRow label="Width">{(id) => <NumberField id={id} value={board.width_cm} unit="cm" positive onChange={(v) => v && props.onBaffle(boardTyped(s, { width_cm: v }))} />}</FieldRow>
+      <FieldRow label="Height">{(id) => <NumberField id={id} value={board.height_cm} unit="cm" positive onChange={(v) => v && props.onBaffle(boardTyped(s, { height_cm: v }))} />}</FieldRow>
       <FieldRow label="Thickness">{(id) => <NumberField id={id} value={s.volume.wall_mm} unit="mm" positive onChange={(v) => v && props.onWall(v)} />}</FieldRow>
       {props.mount && <WayMountFields project={props.project} way={0} mount={props.mount} noMount label={`${wayName(s, 0)} cutout ⌀`} />}
       <Hint>The board goes into a hole in the wall, floor or ceiling, sealed all round. Drag a driver on the front.</Hint>

@@ -1,15 +1,15 @@
 /**
- * The crossover's parts list: what to buy for each way's network. Values as typed or rounded to
- * E12/E24, and what each part goes through with a given amplifier playing music (power in
+ * The crossover's parts list: what to buy for each way's network. Values as typed or on the ones
+ * parts are sold in (Snap values), and what each part goes through with a given amplifier playing music (power in
  * resistors, peak voltage on capacitors, peak current in coils), with a suggested rating.
  */
-import { ladder, ladderNetlist, partStresses, spectrumWeights, type Complex, type Part } from "@sbg/engine";
-import { partRefs, roundPartE } from "./crossoverPreset.ts";
+import { ladder, ladderNetlist, partStresses, snapPart, spectrumWeights, type Complex, type Part, type Series } from "@sbg/engine";
+import { partRefs } from "./crossoverPreset.ts";
 import type { SpeakerResult } from "./speakerSim.ts";
 import type { AppState } from "./state.ts";
 import { csvCell } from "./formats/csvCell.ts";
 
-export type Rounding = "exact" | "E12" | "E24";
+export type Rounding = "exact" | Series;
 
 /** The amplifier the ratings assume: its rated power into 8 Ω, playing music (pink, as IEC 60268-1). */
 export const AMP_POWERS = [25, 50, 100, 200, 400] as const;
@@ -68,9 +68,9 @@ export function valueFor(value: string, speakers: number): string {
   return speakers > 1 && value !== "—" ? `${speakers} × ${value}` : value;
 }
 
-/** A part rounded to the series (a coil's DCR follows its value: roundPartE). */
+/** A part on the series' values, a coil on the sizes coils come in (its DCR follows: snapPart). A locked part keeps its own: it is bought already. */
 export function roundPart(p: Part, r: Rounding): Part {
-  return r === "exact" ? p : roundPartE(p, r);
+  return r === "exact" || p.lock ? p : snapPart(p, r);
 }
 
 /** What a part's rating is in. */

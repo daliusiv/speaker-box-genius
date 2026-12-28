@@ -90,7 +90,7 @@ test("#1128 line 5: Save & Export's Build group runs Build's and Parts' own expo
   await expect(items(d)).toHaveText(["Workshop packPDF", "Cut listPDF", "FreeCAD macro.FCMacro"]);
   await d.getByRole("button", { name: "Close", exact: true }).click();
   await openSystem(page, "Ways");
-  await page.getByRole("button", { name: /Apply starting point/ }).click();
+  await page.getByRole("button", { name: /Build crossover/ }).click();
   await settled(page);
   d = await exportWindow();
   await expect(items(d)).toHaveText(["Workshop packPDF", "Cut listPDF", "Parts list.csv", "FreeCAD macro.FCMacro"]);

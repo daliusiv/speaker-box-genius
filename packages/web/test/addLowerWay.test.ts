@@ -5,8 +5,8 @@ import { withDriver } from "../src/assistant.ts";
 import { addWayStep } from "../src/addWayStep.ts";
 import { cabinetStep } from "../src/cabinet.ts";
 import { frontMinimum } from "../src/placement.ts";
-import { canonical, type WayRole } from "../src/speaker.ts";
-import { DEFAULT_STATE, type AppState } from "../src/state.ts";
+import { canonical, setWayXo, type WayRole } from "../src/speaker.ts";
+import { DEFAULT_STATE, newDesign, type AppState } from "../src/state.ts";
 import { drv } from "./smokeFiveWay.ts";
 
 const SUBS = ["18-sound/8cx401f", "dayton-audio/rss315ho-4", "sb-acoustics/sb34nrx75-6"];
@@ -68,4 +68,36 @@ test("#1795: a cabinet with all three sides typed stays as typed", () => {
   const was = cabinetStep({ ...s, speaker: { ...s.speaker, cabinet: { ...s.speaker.cabinet, solve: "none" } }, volume: { ...s.volume, width_cm: 45, height_cm: 110, depth_cm: 48 } });
   const { width_cm, height_cm, depth_cm } = add(was, "subwoofer", SUBS[1]!).volume;
   assert.deepEqual({ width_cm, height_cm, depth_cm }, { width_cm: 45, height_cm: 110, depth_cm: 48 });
+});
+
+/** The woofer and tweeter with the woofer in no box: an open baffle, a line or in a wall. */
+function boxless(kind: "ob" | "line" | "ib", wall_mm = 18): AppState {
+  const s = canonical(speakers[1]![1]());
+  // The example project's own size, as such a speaker keeps it: nothing ever sized it.
+  const { width_cm, height_cm, depth_cm } = DEFAULT_STATE.volume;
+  const open = { ...s, designs: [{ ...newDesign(kind, []), id: "open" }], volume: { ...s.volume, width_cm, height_cm, depth_cm, wall_mm } } as AppState;
+  return cabinetStep(setWayXo(open, 0, { inSpeaker: "open" }));
+}
+
+for (const kind of ["ob", "line", "ib"] as const)
+  test(`#1812: a subwoofer below a lowest way with no box of its own (${kind}): the cabinet is sized for the subwoofer`, () => {
+    const now = add(boxless(kind), "subwoofer", SUBS[1]!).volume;
+    // The size it gets in a speaker that never had another cabinet: whatever was kept makes no difference.
+    const s = boxless(kind);
+    const other = add({ ...s, volume: { ...s.volume, width_cm: 60, height_cm: 70, depth_cm: 80 } }, "subwoofer", SUBS[1]!).volume;
+    assert.deepEqual([now.width_cm, now.height_cm, now.depth_cm], [other.width_cm, other.height_cm, other.depth_cm]);
+    assert.ok(now.width_cm < 40, `${now.width_cm} cm wide: not the example project's 40`);
+  });
+
+test("#1812: the walls such a speaker's line was cut from stay", () => {
+  assert.equal(add(boxless("line", 25), "subwoofer", SUBS[1]!).volume.wall_mm, 25);
+});
+
+test("#1812: a cabinet with all three sides typed before the woofer left its box stays as typed", () => {
+  for (const kind of ["ob", "line", "ib"] as const) {
+    const s = canonical(boxless(kind));
+    const typed = { ...s, speaker: { ...s.speaker, cabinet: { ...s.speaker.cabinet, solve: "none" as const } }, volume: { ...s.volume, width_cm: 45, height_cm: 110, depth_cm: 48 } };
+    const { width_cm, height_cm, depth_cm } = add(typed as AppState, "subwoofer", SUBS[1]!).volume;
+    assert.deepEqual({ width_cm, height_cm, depth_cm }, { width_cm: 45, height_cm: 110, depth_cm: 48 }, kind);
+  }
 });

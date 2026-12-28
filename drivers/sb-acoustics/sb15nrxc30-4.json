@@ -35,14 +35,14 @@
   "sources": [
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/product/5in-sb15nrxc30-4/",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/products/sb15nrxc30-4",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics product page specifications, used with SB Acoustics' permission (4 Nov 2026)."
     },
     {
       "kind": "datasheet",
-      "url": "https://sbacoustics.com/wp-content/uploads/2020/11/5in-SB15NRXC30-4-OEM-only.pdf",
-      "retrieved": "2026-12-05",
+      "url": "https://sbacoustics.com/uploads/productdatasheet/5%20inch%20SB15NRXC30-4%20OEM%20only.pdf",
+      "retrieved": "2026-12-23",
       "note": "SB Acoustics datasheet (PDF)."
     }
   ],

@@ -44,6 +44,7 @@ import { htmlToMarkdown, llmsFull, llmsTxt, toAiMarkdown, twinPath, type LlmsEnt
 import { cardSvg, findChrome, Rasterizer } from "./og.ts";
 import { CardCache, cardSalt } from "./cardCache.ts";
 import { CALC_PAGES, CALC_STYLE, CALCULATORS, calcCardSvg, fillCalc, HUB_STYLE, hubCards, liveChartCss, viteScript } from "./calculators.ts";
+import { liveChartTokens } from "./appCss.ts";
 import { LastmodStore, sitemapFiles, type SitemapEntry, type SitemapGroup } from "./sitemap.ts";
 import { STRESS_PATH, stressPage } from "./stressProject.ts";
 import { SweepCache } from "./boxSweep.ts";
@@ -272,6 +273,8 @@ export function markdown(md: string, charts?: (src: string, title?: string) => s
     if (/^[-*] /.test(line) || /^\d+\. /.test(line)) {
       const ordered = /^\d+\. /.test(line);
       const items: string[] = [];
+      // A list that goes on after a table keeps its numbers.
+      const first = ordered ? Number(/^\d+/.exec(line)![0]) : 1;
       while (i < lines.length && (ordered ? /^\d+\. /.test(lines[i]!) : /^[-*] /.test(lines[i]!))) {
         let item = lines[i]!.replace(/^([-*]|\d+\.) /, "");
         // Continuation lines (indented) belong to the item; an indented list starts a nested
@@ -285,7 +288,7 @@ export function markdown(md: string, charts?: (src: string, title?: string) => s
         const sub = nested.length ? markdown(nested.map((l) => l.slice(Math.min(indent, /^ */.exec(l)![0].length))).join("\n"), charts) : "";
         items.push(`<li>${inline(item)}${sub}</li>`);
       }
-      out.push(ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
+      out.push(ordered ? `<ol${first === 1 ? "" : ` start="${first}"`}>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
       continue;
     }
     if (line.startsWith("> ")) {
@@ -954,7 +957,8 @@ export async function build(outDir: string): Promise<string[]> {
     const md = fillCalc(readFileSync(join(HERE, "calculators", c.md), "utf8"), c.values());
     // A worked example may show the app's charts (![…](chart:example/response)), drawn as in the guides.
     const charts = await guideCharts(md, c.md);
-    const extra = c.chartStyle?.() ?? "";
+    // A live chart's tip and cursor rules too (a still chart has neither).
+    const chartRules = (charts.count ? charts.style : "") + (c.chartStyle?.() ?? "") + liveChartCss();
     addTwin(
       { title: c.h1, description: c.description, path: c.path },
       `${c.lede.replace(/<[^>]+>/g, "")}\n\nThe interactive calculator is at ${SITE}${c.path}; this page has its text and worked example.\n\n${md}`,
@@ -980,8 +984,7 @@ export async function build(outDir: string): Promise<string[]> {
         ld: { crumbs: [{ name: "Calculators", path: "/calculators/" }, { name: c.crumb }] },
         content: withAskAi(`<h1>${c.h1}</h1>\n<p class="lede">${c.lede}</p>\n${c.form()}\n${markdown(md, charts.draw)}`, c.path),
         guides,
-        // A live chart's tip and cursor rules too (a still chart has neither).
-        style: CALC_STYLE + ASK_AI_STYLE + (charts.count ? charts.style : "") + extra + liveChartCss(),
+        style: CALC_STYLE + ASK_AI_STYLE + chartRules + liveChartTokens(chartRules),
         ...(script ? { scripts: [script] } : {}),
       }),
     );

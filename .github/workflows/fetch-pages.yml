@@ -2,7 +2,7 @@ name: Fetch brand pages (scratch)
 # Reads manufacturer websites (with permission) on the self-hosted runner and commits the pages to
 # fetch-data/<branch>, for writing importers. Runs only on fetch/** branches, for the addresses in
 # the branch's fetch-urls.txt: one a line, with the file name to save it as after a space (else the
-# address's last part); lines starting with # are skipped.
+# address's last part; a name already taken gets a number in front, `2-page.html`); lines starting with # are skipped.
 on:
   push:
     branches: ["fetch/**"]
@@ -25,7 +25,11 @@ jobs:
           while read -r url name || [ -n "$url" ]; do
             case "$url" in ""|"#"*) continue ;; esac
             [ -n "$name" ] || name=$(basename "${url%%\?*}")
-            f="pages/raw/$(basename "$name")"
+            name=$(basename "$name")
+            f="pages/raw/$name"
+            n=1
+            while [ -e "$f" ]; do n=$((n + 1)); f="pages/raw/$n-$name"; done
+            [ "$n" = 1 ] || echo "$url is saved as $n-$name"
             curl -fsSL -A "$UA" -o "$f" -- "$url" || { rm -f "$f"; echo "$url" >> pages/failed.txt; echo "::warning::not fetched: $url"; }
             sleep 1
           done < fetch-urls.txt

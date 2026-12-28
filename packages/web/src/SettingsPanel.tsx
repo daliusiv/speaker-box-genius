@@ -161,7 +161,7 @@ export function SettingsPanel(props: {
             label="Watts"
             value={s.driveModel}
             options={[
-              { value: "winisd", label: "Into coil + cable", description: "The watts heat the coil and the amp + cable resistance together; a hot coil takes the same watts", tag: "WinISD" },
+              { value: "winisd", label: "Into coil + cable", description: "The watts heat the coil and the amp + cable resistance together; a Fixed hot coil takes the same watts", tag: "WinISD" },
               { value: "circuit", label: "Amp volts from cold Re", short: "Amp volts", description: "The watts set the amplifier's volts; the amp + cable takes its share", tag: "Hornresp" },
             ]}
             onChange={(driveModel) => set({ driveModel })}
@@ -426,8 +426,8 @@ export function SettingsPanel(props: {
 
       <Card title="Limits" flush>
         <Section icon="limit" title="Amplifier" value={ampValue}>
-          <Num help="The amplifier's maximum output voltage (RMS), as a limit on the Max SPL chart. Leave it blank for no limit." label="Max volts" zeroText="No limit" unit="V" value={s.ampVolts} min={0} onChange={(ampVolts) => set({ ampVolts: Math.max(0, ampVolts) })} />
-          <Num help="The amplifier's maximum output current (RMS), as a limit on the Max SPL chart. Leave it blank for no limit." label="Max current" zeroText="No limit" unit="A" value={s.ampAmps} min={0} onChange={(ampAmps) => set({ ampAmps: Math.max(0, ampAmps) })} />
+          <Num help="The amplifier's maximum output voltage (RMS), as a limit on the Max SPL chart and in Checks. Leave it blank for no limit." label="Max volts" zeroText="No limit" unit="V" value={s.ampVolts} min={0} onChange={(ampVolts) => set({ ampVolts: Math.max(0, ampVolts) })} />
+          <Num help="The amplifier's maximum output current (RMS), as a limit on the Max SPL chart and in Checks. Leave it blank for no limit." label="Max current" zeroText="No limit" unit="A" value={s.ampAmps} min={0} onChange={(ampAmps) => set({ ampAmps: Math.max(0, ampAmps) })} />
           <Num
             help="The amplifier's maximum output power (RMS), into whatever the speaker's impedance is at each frequency. Separate from the volts and current limits: the lowest of the three applies. Leave it blank for no limit."
             label="Max power"
@@ -440,7 +440,7 @@ export function SettingsPanel(props: {
           />
           <AmpFromRatings onUse={(l) => set({ ampVolts: l.volts, ampAmps: l.amps })} />
           {props.winisdWatts && (
-            <p className="hint">The power is in watts as WinISD counts them (into the coil and the amp + cable together, with a hot coil&rsquo;s Re), not an amplifier&rsquo;s rated watts. These limits are the amplifier&rsquo;s real volts, amps and watts.</p>
+            <p className="hint">The power is in watts as WinISD counts them (into the coil and the amp + cable together, with a Fixed hot coil&rsquo;s Re), not an amplifier&rsquo;s rated watts. These limits are the amplifier&rsquo;s real volts, amps and watts.</p>
           )}
         </Section>
 

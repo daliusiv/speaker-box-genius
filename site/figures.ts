@@ -9,11 +9,11 @@
  * A figure is one chart or several, one full-width row each (each labelled); a panel can also be an app chart
  * (`chart:` form, see guideCharts.ts). Colours come from the app's palette (palette.ts).
  */
-import { BREAK_IN, EXAMPLES } from "./examples.ts";
+import { BATTERY, BREAK_IN, EXAMPLES, cleanVolts } from "./examples.ts";
 import { runDesigns, solveDriver, roomGainOf, type Design } from "../packages/web/src/sim.ts";
 import { EQ_HANDLE, GUIDE, KIND_COLORS, KIND_COLOR_NAMES, LIMIT } from "../packages/web/src/palette.ts";
 import { ampLimitsFromRatings, ampPowerInto } from "../packages/web/src/ampRating.ts";
-import { baffleStepDb, roomGainDb, type Baffle } from "../packages/engine/src/index.ts";
+import { abs, baffleStepDb, highPassResponse, roomGainDb, type Baffle } from "../packages/engine/src/index.ts";
 import { frustumInside } from "../packages/engine/src/volume.ts";
 import type { DesignKind } from "../packages/web/src/state.ts";
 import type { XYPlot } from "./xyPlot.ts";
@@ -301,6 +301,8 @@ function spanOf(r: Design["result"], y: Float64Array, lo: number, hi: number): [
   const v = range(r.freq, lo, hi).map((i) => y[i]!);
   return [Math.min(...v), Math.max(...v)];
 }
+/** Four colours apart from each other for the battery speaker's four masses. */
+const BATTERY_SHADES: DesignKind[] = ["sealed", "pr", "vented", "bandpass"];
 const logTicks = (lo: number, hi: number) => [1, 2, 3, 4, 6, 8, 10, 20, 30, 40, 60, 80, 100].filter((t) => t >= lo && t <= hi);
 
 /**
@@ -384,6 +386,72 @@ Object.assign(FIGURES, {
         volts: ch.volts, amps: ch.amps, bridgedVolts: br.volts, knee: ch.volts / ch.amps,
         oneMin: one[0], oneMax: one[1], parMin: par[0], parMax: par[1], serMin: ser[0], serMax: ser[1],
       },
+    };
+  },
+
+  /** The battery speaker: the clean volts the amplifier chip gets out of each pack, against what the cone and the coil take. */
+  "battery-volts": (): Figure => {
+    const r = run("battery-3s")[0]!.result; // three cells: enough volts to find the speaker's own limits
+    const v = (f: number) => at(Array.from(r.freq), Array.from(r.ampAtMax.volts), f);
+    const cone = Math.min(...range(r.freq, 70, 200).map((i) => r.ampAtMax.volts[i]!));
+    const coneF = r.freq[range(r.freq, 70, 200).find((i) => r.ampAtMax.volts[i] === cone)!]!;
+    const s = EXAMPLES["battery-3s"]!();
+    const coil = Math.sqrt(s.pe_w * s.ts.re!);
+    const [full, empty, three] = [BATTERY.full_V, BATTERY.empty_V, BATTERY.three_V];
+    const threeEmpty = (empty / 2) * 3;
+    const flat = (y: number): [number, number][] => [[3, y], [14, y]];
+    const dot = (x: number) => ({ x, y: cleanVolts(x), label: "" });
+    const span = (a: number, b: number) => `${cleanVolts(a).toFixed(1)} to ${cleanVolts(b).toFixed(1)} V`;
+    const dB = (a: number, b: number) => 20 * Math.log10(a / b);
+    // What the 60 Hz high-pass leaves of the drive's volts at a frequency.
+    const hp = (f: number) => abs(highPassResponse(s.highPass, f));
+    // Boost that fits at a frequency with the volume `down` dB under the full pack's clean limit: v() and
+    // the chip's limit are volts after the filter, so the drive is counted after it too.
+    const room = (pack: number, f: number, down: number) => dB(Math.min(cleanVolts(pack), v(f)), (cleanVolts(full) * hp(f)) / 10 ** (down / 20));
+    return {
+      panels: [{ xy: {
+        title: "What each pack can drive cleanly",
+        xLabel: "battery pack, V",
+        yLabel: "V RMS",
+        x: { min: 3, max: 14, ticks: [4, 6, 8, 10, 12, 14] },
+        y: { min: 0, max: 10, ticks: [0, 2, 4, 6, 8, 10] },
+        series: [
+          { label: "Clean output, 0.62 × the pack", color: LIMIT.amp, points: [[4.5, 4.5 * BATTERY.cleanPerVolt], [14, 14 * BATTERY.cleanPerVolt]] },
+          { label: `Cone at Xmax near ${coneF.toFixed(0)} Hz: ${cone.toFixed(1)} V`, color: shade("pr").color, dash: "7 4", points: flat(cone) },
+          { label: `Coil at its 15 W rating: ${coil.toFixed(1)} V`, color: shade("vented").color, dash: "7 4", points: flat(coil) },
+        ],
+        dots: [dot(empty), dot(full), dot(threeEmpty), dot(three)],
+        ranges: [
+          { label: `Two cells: ${span(empty, full)}`, color: shade("sealed").color, from: empty, to: full },
+          { label: `Three cells: ${span(threeEmpty, three)}`, color: shade("bandpass").color, from: threeEmpty, to: three },
+        ],
+      } }],
+      values: {
+        full: cleanVolts(full), empty: cleanVolts(empty), three: cleanVolts(three), threeEmpty: cleanVolts(threeEmpty),
+        cone, coneF, coil, sag: dB(full, empty), third: dB(three, full), v60: v(60),
+        full80q: room(full, 80, 12), empty80q: room(empty, 80, 12), full60q: room(full, 60, 12), empty60q: room(empty, 60, 12),
+        full80h: room(full, 80, 6), empty80h: room(empty, 80, 6), full60h: room(full, 60, 6), empty60h: room(empty, 60, 6),
+        full80: room(full, 80, 0), empty80: room(empty, 80, 0), full60: room(full, 60, 0), empty60: room(empty, 60, 0),
+        over80: -room(empty, 80, 0),
+      },
+    };
+  },
+
+  /** The battery speaker's radiator with four added masses, each behind a high-pass at its own tuning, against its own passband. */
+  "battery-mass": (): Figure => {
+    const all = ["0", "4", "7", "15"].map((k) => run(`battery-mass-${k}`)[0]!);
+    const f0 = all[0]!.result.freq;
+    const idx = range(f0, 40, 300);
+    return {
+      panels: [{ plot: {
+        title: "Response against each box's own passband",
+        unit: "dB",
+        freq: idx.map((i) => f0[i]!),
+        series: all.map((d, k) => ({ label: d.design.name, color: shade(BATTERY_SHADES[k]!).color, y: idx.map((i) => d.result.spl[i]! - d.result.summary.referenceSpl) })),
+        guides: [{ value: -3, label: "−3 dB" }],
+        yMin: -12, yMax: 3, digits: 1, noPeak: true,
+      } }],
+      values: Object.fromEntries(BATTERY_SHADES.map((k, i) => [`c${i}`, shade(k).name])),
     };
   },
 

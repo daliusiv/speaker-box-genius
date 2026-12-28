@@ -15,18 +15,24 @@
     "sd_cm2": 556,
     "qts": 0.35,
     "bl": 16.35,
-    "mms_g": 216.7
+    "mms_g": 216.7,
+    "pe_w": 500
   },
   "physical": {
     "cutout_mm": 285,
     "depth_mm": 100,
-    "frame_od_mm": 314
+    "frame_od_mm": 314,
+    "vc_mm": 64,
+    "materials": {
+      "cone": "other",
+      "frame": "stamped"
+    }
   },
   "sources": [
     {
       "kind": "datasheet",
       "url": "https://www.gladen.com/de/gladen/subwoofer/gladen-gamma-subwoofer/gladen-gamma-gs12-slim",
-      "retrieved": "2026-11-30",
+      "retrieved": "2026-12-24",
       "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
     }
   ],

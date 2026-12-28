@@ -76,7 +76,9 @@ const KEYS = Object.keys(ROWS) as RankKey[];
 export interface Rank {
   key: RankKey;
   value: number;
-  /** Share of the group strictly worse, and strictly better (%), rounded. */
+  /** Drivers the row compares, this one included: those of the group that have its value. */
+  of: number;
+  /** Share of them strictly worse, and strictly better (%), rounded, 99 at most: the driver itself is one of them. */
   worse: number;
   better: number;
   /** Where the driver and the group's median sit on the bar (%, right is better). */
@@ -111,8 +113,8 @@ export function rankIn(value: number, values: readonly number[], lowerBetter = f
   };
   const below = sorted.filter((v) => v < value).length;
   const above = sorted.filter((v) => v > value).length;
-  const share = (n: number) => Math.round((100 * n) / sorted.length);
-  return { value, worse: share(lowerBetter ? above : below), better: share(lowerBetter ? below : above), at: place(value), median: place(quantile(sorted, 0.5)) };
+  const share = (n: number) => Math.min(99, Math.round((100 * n) / sorted.length));
+  return { value, of: sorted.length, worse: share(lowerBetter ? above : below), better: share(lowerBetter ? below : above), at: place(value), median: place(quantile(sorted, 0.5)) };
 }
 
 /** "woofers", "full-range drivers": a kind of driver, in the plural. */
@@ -204,7 +206,9 @@ export function comparesSection(r: Ranks | null): string {
     .map((x) => {
       const row = ROWS[x.key];
       const rank = `${row.better} than ${pct(x.worse)}`;
-      return `<li><span>${row.name}</span><span class="rk-v">${row.text(x.value)}</span><span class="rk-t" role="img" aria-label="${rank} of them"><i class="rk-m" style="${at(x.median)}"></i><i class="rk-d" style="${at(x.at)}"></i></span><span class="rk-p">${rank}</span></li>`;
+      // Not every driver of the group has the value (#1798).
+      const fewer = x.of < r.count;
+      return `<li><span>${row.name}</span><span class="rk-v">${row.text(x.value)}</span><span class="rk-t" role="img" aria-label="${rank} of ${fewer ? x.of : "them"}"><i class="rk-m" style="${at(x.median)}"></i><i class="rk-d" style="${at(x.at)}"></i></span><span class="rk-p">${rank}${fewer ? `<i class="rk-n">of ${x.of}</i>` : ""}</span></li>`;
     })
     .join("");
   const notes = [
@@ -226,6 +230,7 @@ export const RANK_STYLE = `
 .rank li+li{border-top:1px solid var(--border)}
 .rk-v{color:var(--fg);font-weight:650;white-space:nowrap}
 .rk-p{color:var(--muted);text-align:right;white-space:nowrap}
+.rk-n{display:block;font-size:.85rem;font-style:normal}
 .rk-t{position:relative;display:block;height:6px;border-radius:3px;background:#35404e}
 .rk-m{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;background:#acb6c3}
 .rk-d{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border:2px solid var(--card);border-radius:50%;background:var(--accent)}

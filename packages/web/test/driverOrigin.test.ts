@@ -119,6 +119,7 @@ test("the T/S solver never changes an entered value, whatever subset is entered"
 
 test("the edited line names what changed", () => {
   assert.equal(changedText(["T/S"]), "T/S was edited");
+  assert.equal(changedText(["coils"]), "coils were edited");
   assert.equal(changedText(["T/S", "Xmax"]), "T/S and Xmax were edited");
   assert.equal(changedText(["T/S", "Xmax", "Pe"]), "T/S, Xmax and Pe were edited");
 });

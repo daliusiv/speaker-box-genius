@@ -19,7 +19,7 @@ test.skip(({ isMobile }) => isMobile, "the same toasts on a phone: desktop only"
 test("Match levels a second time: \"Levels already matched.\" with no Undo; the first one keeps it", async ({ page }) => {
   await start(page, "/app/" + TWO_WAY);
   await openSystem(page);
-  await page.getByRole("button", { name: /Apply starting point/ }).click();
+  await page.getByRole("button", { name: /Build crossover/ }).click();
   const match = page.locator("#panel-system").getByRole("button", { name: "Match levels" }).first();
   const toast = page.locator(".toast");
   await match.click();
@@ -36,7 +36,7 @@ test("A damaged link pasted into an open tab: its toast has no Undo, though ther
   await start(page, "/app/" + TWO_WAY);
   await openSystem(page);
   // An edit, so the app has something to undo.
-  await page.getByRole("button", { name: /Apply starting point/ }).click();
+  await page.getByRole("button", { name: /Build crossover/ }).click();
   await dismissToasts(page);
   await page.evaluate(() => (location.hash = "#z=damaged0000"));
   const toast = page.locator(".toast");

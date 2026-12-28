@@ -9,7 +9,7 @@ test.skip(({ isMobile }) => isMobile, "desktop layout: the side panel and the ch
 async function twoWay(page: Page) {
   await start(page, "/app/" + TWO_WAY);
   await openSystem(page);
-  await page.getByRole("button", { name: /Apply starting point/ }).click();
+  await page.getByRole("button", { name: /Build crossover/ }).click();
   await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()));
 }
 const level = (page: Page, way: number) => page.locator("#panel-system .xo-way").nth(way).getByLabel("Level");

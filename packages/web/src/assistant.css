@@ -8,6 +8,21 @@
   }
 }
 
+/* Wide screens: the content shrinks to the room inside the window's border, so only the list scrolls (#1970).
+   clip: the list's bottom fade stays where a longer list ended, and would stretch the window. */
+@media (min-width: 641px) {
+  dialog.library.assistant[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+  }
+
+  dialog.assistant .lib-inner {
+    height: auto;
+    min-height: 0;
+  }
+}
+
 /* The body scrolls between the header and the Back / Show row; nothing in it shrinks to fit. */
 .assist-body {
   display: flex;
@@ -32,6 +47,15 @@
 /* Start a new project: room under its last row, as at the sides (#1725 item 2). */
 .lib-framed .assist-body {
   padding-bottom: var(--space-4);
+}
+
+/* Start a new project on whole pixels: DesignAssistant.tsx measures the centred window and
+   moves it by its sub-pixel remainder, as the kit Sheet does (ui.css). Phones fill the screen. */
+@media (min-width: 768px) {
+  dialog.assistant.lib-framed {
+    inset-block: var(--snap-y, 0px) calc(-1 * var(--snap-y, 0px));
+    inset-inline: var(--snap-x, 0px) calc(-1 * var(--snap-x, 0px));
+  }
 }
 
 dialog.assistant .lib-inner:focus {
@@ -251,4 +275,17 @@ dialog.assistant .lib-inner:focus {
 .assist-spec {
   color: var(--fg);
   font-weight: var(--weight-medium);
+}
+
+/* The first tile's text and its hidden copy in one cell: as tall as the longer one (#1848). */
+.assist-room {
+  display: grid;
+}
+
+.assist-room > * {
+  grid-area: 1 / 1;
+}
+
+.assist-room > [aria-hidden] {
+  visibility: hidden;
 }

@@ -119,6 +119,36 @@ test("the preview's upload job unpacks files and folders only, no links (#1219)"
   }
 });
 
+test("the preview deletes its packed site after the upload, failed or not", () => {
+  const preview = readFileSync(join(REPO_ROOT, ".github", "workflows", "preview.yml"), "utf8");
+  const upload = preview.slice(preview.indexOf("\n  upload:\n"));
+  assert.match(upload, /permissions:\n\s+contents: read\n\s+actions: write/);
+  assert.doesNotMatch(preview.slice(0, preview.indexOf("\n  upload:\n")), /actions: write/, "the build job can't delete anything");
+  assert.match(upload, /- name: Delete the packed site\n\s+if: \$\{\{ always\(\) \}\}/);
+  const run = scriptOf("preview.yml", "Delete the packed site");
+  const dir = mkdtempSync(join(tmpdir(), "sbg-artifact-"));
+  try {
+    // A stand-in for gh: lists two files for this run and logs what it is asked to delete.
+    writeFileSync(join(dir, "gh"), `#!/bin/bash
+if [ "$2" = "-X" ]; then echo "$3 $4" >> "$LOG"; [ "$MODE" != nodelete ]; exit; fi
+[ "$MODE" = nolist ] && exit 1
+[ "$2" = "repos/o/r/actions/runs/7/artifacts?name=site" ] && printf '11\\n12\\n'
+`, { mode: 0o755 });
+    const go = (mode: string) => {
+      const log = join(dir, `log-${mode}`);
+      writeFileSync(log, "");
+      const r = spawnSync("bash", ["-e", "-c", run], { env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, LOG: log, MODE: mode, GITHUB_REPOSITORY: "o/r", GITHUB_RUN_ID: "7" }, encoding: "utf8" });
+      return { status: r.status, warned: r.stdout.includes("::warning::"), deleted: readFileSync(log, "utf8") };
+    };
+    const both = "DELETE repos/o/r/actions/artifacts/11\nDELETE repos/o/r/actions/artifacts/12\n";
+    assert.deepEqual(go("ok"), { status: 0, warned: false, deleted: both });
+    assert.deepEqual(go("nodelete"), { status: 0, warned: true, deleted: both }, "a refused delete only warns");
+    assert.deepEqual(go("nolist"), { status: 0, warned: true, deleted: "" }, "a failed list only warns");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the public sync runs only in the private repo and names no repos or accounts", () => {
   const sync = readFileSync(join(REPO_ROOT, ".github", "workflows", "sync-public.yml"), "utf8");
   assert.ok(sync.includes("if: ${{ github.event.repository.private == true }}"));
@@ -171,6 +201,13 @@ test("data-only changes from public merge themselves; anything else waits for a 
   assert.ok(sync.includes("INCOMING_BRANCH: sync/from-public"));
 });
 
+test("no output from the public data check never reads as safe (#1857)", () => {
+  const s = readFileSync(join(REPO_ROOT, ".github", "workflows", "merge-public-data.yml"), "utf8");
+  const guard = s.indexOf('if [ "$(tail -n 1 <<< "$odd")" != ok ]; then');
+  assert.ok(guard > s.indexOf("scripts/public-data.ts \"$number\"") && guard < s.indexOf("gh api -X PUT"));
+  assert.match(readFileSync(join(REPO_ROOT, "scripts", "public-data.ts"), "utf8"), /console\.log\("ok"\);\n\}\n$/);
+});
+
 test("the Search Console report runs in the private repo only, read-only, with the key in a secret", () => {
   const wf = readFileSync(join(REPO_ROOT, ".github", "workflows", "search-console.yml"), "utf8");
   assert.ok(wf.includes("if: ${{ github.event.repository.private == true }}"), "dev repo only");
@@ -185,6 +222,47 @@ test("the app matrix nightly and the datasheet curves run in the private repo on
   for (const file of ["app-matrix-nightly.yml", "datasheet-curves.yml"]) {
     const wf = readFileSync(join(REPO_ROOT, ".github", "workflows", file), "utf8");
     assert.match(wf, /^jobs:\n  \w+:\n(    #.*\n)*    if: \$\{\{ github\.event\.repository\.private == true \}\}\n/m, `${file}: dev repo only`);
+  }
+});
+
+test("the scheduled brand importers run in the private repo only", () => {
+  const dir = join(REPO_ROOT, ".github", "workflows");
+  const scheduled = readdirSync(dir).filter((f) => f.endsWith("-import.yml") && /^ {2}schedule:/m.test(readFileSync(join(dir, f), "utf8")));
+  assert.equal(scheduled.length, 6);
+  for (const f of scheduled) assert.match(readFileSync(join(dir, f), "utf8"), /^ {4}if: \$\{\{ github\.event\.repository\.private == true \}\}$/m, f);
+});
+
+/** The script of a workflow's step, as the runner gets it. */
+function stepScript(file: string, step: string): string {
+  const s = readFileSync(join(REPO_ROOT, ".github", "workflows", file), "utf8");
+  const from = s.indexOf(`      - name: ${step}\n`);
+  assert.ok(from > 0, `${file}: ${step}`);
+  const lines = s.slice(s.indexOf("        run: |\n", from) + "        run: |\n".length).split("\n");
+  const end = lines.findIndex((l) => l !== "" && !l.startsWith("          "));
+  return lines.slice(0, end < 0 ? undefined : end).map((l) => l.slice(10)).join("\n");
+}
+
+test("the app matrix nightly takes whole numbers only (#1857)", () => {
+  const script = stepScript("app-matrix-nightly.yml", "Check the inputs");
+  const code = (SAMPLE: string, SEEDS: string) => spawnSync("bash", ["-e", "-c", script], { env: { ...process.env, SAMPLE, SEEDS } }).status;
+  assert.equal(code("2000", "6"), 0);
+  for (const bad of ["", "6x", "-1", "a[$(id)]"]) assert.deepEqual([code("2000", bad), code(bad, "6")], [1, 1], bad);
+});
+
+test("fetch-pages: two addresses with the same last part are both kept (#1857)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "fetch-pages-"));
+  try {
+    mkdirSync(join(dir, "bin"));
+    // curl's stand-in writes the address into the -o file.
+    writeFileSync(join(dir, "bin", "curl"), '#!/bin/bash\nwhile [ "$1" != -o ]; do shift; done\nprintf %s "$4" > "$2"\n', { mode: 0o755 });
+    writeFileSync(join(dir, "bin", "sleep"), "#!/bin/sh\n", { mode: 0o755 });
+    writeFileSync(join(dir, "fetch-urls.txt"), "https://a.example/1/index.html\nhttps://a.example/2/index.html\n");
+    const r = spawnSync("bash", ["-e", "-c", stepScript("fetch-pages.yml", "Pages")], { cwd: dir, env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}` } });
+    assert.equal(r.status, 0, String(r.stderr));
+    const read = (f: string) => readFileSync(join(dir, "pages", "raw", f), "utf8");
+    assert.deepEqual([read("index.html"), read("2-index.html")], ["https://a.example/1/index.html", "https://a.example/2/index.html"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

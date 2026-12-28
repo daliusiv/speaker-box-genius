@@ -1,11 +1,13 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCutOf, buildFindingsOf, cutListIssues, defaultBuildWhat, driverHardwareLines } from "../src/buildCut.ts";
-import { addWay, newWay, setWayXo, viewOf } from "../src/speaker.ts";
+import { addWay, newWay, setSolve, setWayXo, viewOf } from "../src/speaker.ts";
 import { offCabinetWays } from "../src/chamber.ts";
 import { lineFoldIssues } from "../src/checksBuild.ts";
-import { meshForState } from "../src/preview3d.ts";
-import { DEFAULT_STATE, newDesign, type AppState, type LineDesign } from "../src/state.ts";
+import { boxCutOf, meshForState } from "../src/preview3d.ts";
+import { cabinetStep } from "../src/cabinet.ts";
+import { DEFAULT_STATE, decodeState, newDesign, type AppState, type LineDesign } from "../src/state.ts";
 
 const none = new Map();
 
@@ -20,7 +22,7 @@ test("#900: Build's findings come from the project, not from which screen or Bui
   assert.equal(defaultBuildWhat(s), "box");
   const found = buildFindingsOf(s, "box", none, 500);
   // The cut list's warning, with the id the Cut list card shows its line by.
-  const cut = cutListIssues(buildCutOf(s, "box", none, none, 500));
+  const cut = cutListIssues(buildCutOf(s, "box", none, none, 500), s);
   assert.ok(cut.some((i) => /driver cutout needs \d+ mm across/.test(i.detail)), cut.map((i) => i.detail).join(" | "));
   assert.deepEqual(found.map((i) => i.id), cut.map((i) => i.id));
   // The same project, the same findings: nothing depends on a mounted screen.
@@ -30,7 +32,7 @@ test("#900: Build's findings come from the project, not from which screen or Bui
 test("#900: a 3D note the cut list also gives is one issue, not two", () => {
   const s = narrow("pr", 20, 25);
   const notes = meshForState(s).notes;
-  const cut = cutListIssues(buildCutOf(s, "box", none, none, 500));
+  const cut = cutListIssues(buildCutOf(s, "box", none, none, 500), s);
   const shared = notes.filter((n) => cut.some((i) => i.detail === n));
   assert.ok(shared.length > 0, "the case has a note both views give");
   const found = buildFindingsOf(s, "box", none, 500);
@@ -86,4 +88,17 @@ test("#1133: a 3-way's cut list gives each way's bolt holes, named, and weighs e
   assert.equal(own.weight, "Drivers 3.2 kg; about 33 kg built (panels as MDF).");
   // The same from another way's view.
   assert.deepEqual(driverHardwareLines(viewOf(s, 2), wayMech, wayMech, 30, len, " mm"), out);
+});
+
+test("#1818: a multi-way's passive radiators go in the front: no note that the box alone would put them on the sides", () => {
+  const raw = readFileSync(new URL("./fixtures/cabinet-d5pr.json", import.meta.url), "utf8");
+  const s0 = cabinetStep(decodeState("#s=" + Buffer.from(raw).toString("base64url"))!);
+  const s = cabinetStep(setSolve({ ...s0, volume: { ...s0.volume, width_cm: 28 } }, "none"));
+  // The box alone moves them one on each side; the speaker's cut list cuts them in the front.
+  assert.equal(boxCutOf(s)?.moved?.[0]?.placed, "sides");
+  const cut = buildCutOf(s, "speaker", none, none, 500);
+  assert.equal(cut.kind, "cut");
+  if (cut.kind !== "cut") return;
+  assert.deepEqual([...new Set(cut.c.holes.filter((h) => /^passive/i.test(h.name)).map((h) => h.wall))], ["front"]);
+  assert.ok(!cut.c.notes.some((n) => /one on each side/.test(n)), cut.c.notes.join(" | "));
 });

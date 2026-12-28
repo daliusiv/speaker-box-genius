@@ -143,6 +143,9 @@ jobs:
   upload:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write # only to delete this run's site file (the last step)
     steps:
       # Only for .github/cloudflare/wrangler.jsonc: nothing from the checkout runs in this job.
       - uses: actions/checkout@v7
@@ -196,3 +199,20 @@ jobs:
             grep -Eo 'https://[^ ]+workers\.dev[^ ]*' /tmp/wrangler.log | sort -u
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The packed site is about 190 MB and only hands the build to this job. GitHub counts artifact
+      # storage by the hour, so waiting for the one-day expiry used up the plan's monthly storage.
+      # Deleted after a failed upload too; a file that can't be deleted never fails the preview.
+      - name: Delete the packed site
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/actions"
+          ids=$(gh api "$api/runs/$GITHUB_RUN_ID/artifacts?name=site" --jq '.artifacts[].id') || {
+            echo "::warning::The packed site wasn't found to delete; it expires in a day."
+            exit 0
+          }
+          for id in $ids; do
+            gh api -X DELETE "$api/artifacts/$id" || echo "::warning::The packed site wasn't deleted; it expires in a day."
+          done

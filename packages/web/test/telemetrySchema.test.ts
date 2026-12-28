@@ -268,3 +268,18 @@ test("a pick from Find similar drivers and a nudge burst pass the filter with th
     assert.equal(cleanEvent({ event: "app_opened", properties: { entry: "share_link", referrer: r } }, true)?.properties?.referrer, r);
   }
 });
+
+test("a built crossover: once per build, with its goal, ways, a time range and whether it was kept; never figures or parts (#1237)", async () => {
+  const { msBucket, setBuilt, takeBuilt } = await import("../src/builtCrossover.ts");
+  const e = cleanEvent({ event: "crossover_built", properties: { goal: "wide", ways: 3, ms: "1000-2999", kept: "yes", C1: 4.7, onAxis: 1.6 } }, true)!;
+  assert.deepEqual(e.properties, { goal: "wide", ways: 3, ms: "1000-2999", kept: "yes" });
+  assert.equal(cleanEvent({ event: "crossover_built", properties: { goal: "loudest", ms: "1234" } }, true)!.properties!.goal, undefined);
+  assert.deepEqual([0, 999, 1000, 2999.6, 3000, 9899, 10_000].map(msBucket), ["0-999", "0-999", "1000-2999", "1000-2999", "3000-9999", "3000-9999", "10000"]);
+  for (const ms of USAGE_EVENTS.crossover_built.ms) assert.equal(cleanEvent({ event: "crossover_built", properties: { ms } }, true)!.properties!.ms, ms);
+  // Kept is asked when it is sent, not when it was built; then nothing waits any more.
+  let there = true;
+  setBuilt({ goal: "balanced", from: "parts", locks: 2, tilted: true, ways: 2, ms: 1500, kept: () => there });
+  there = false;
+  assert.deepEqual(takeBuilt(), { goal: "balanced", from: "parts", locks: 2, tilt: "tilted", ways: 2, ms: "1000-2999", kept: "no" });
+  assert.equal(takeBuilt(), null);
+});

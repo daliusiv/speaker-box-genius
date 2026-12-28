@@ -78,9 +78,21 @@ export interface Space {
   vents: SpaceVent[];
   /** A box that runs wall to wall in front of the main space: the passage it leaves behind it (cm²), and the main way's cone area. */
   passage: { area_cm2: number; cone_cm2: number } | null;
+  /**
+   * A box in the main space's narrowest place, where what stands at one height leaves less than the main way's
+   * cone area together (boxes side by side, or one board over two) and no box's own `passage` says so (#1867).
+   */
+  neck?: { area_cm2: number; cone_cm2: number };
+  /** A box that ends on the one it stands on, though another further down is within reach (#1231). Only for picking a plan. */
+  stops?: true;
   panels: SpacePanel[];
   /** A box: the room it keeps below its driver for its port or PRs (mm); 0 when they go beside the driver. */
   ventRow?: number;
+  /**
+   * Built as says a box inside, and the cabinet's typed sides leave it no room for a back of its own
+   * (#1969): it is a section instead. The least outside depth (mm) it would be a box at, null when none is.
+   */
+  noBox?: { depth_mm: number | null };
   /** A box whose bottom board is shared with the box below and made to cover it too (#1185): across and depth (mm, as `outer`). */
   board?: { x: number; w: number; d: number };
 }
@@ -406,6 +418,13 @@ function fitNeighbours(s: AppState, spaces: Space[], ins: WayIn[], t: number, Di
       const across = A.outer.x < B.outer.x + B.outer.w - 0.5 && B.outer.x < A.outer.x + A.outer.w - 0.5;
       // Overlapping, or closer than a board: one board between them does.
       if (!across || A.outer.y + A.outer.h <= B.outer.y - t + 0.5) continue;
+      // A already stands on a box between the two (#1231): that one and B are the neighbours, next.
+      // Not when that box overlaps B itself: A can then reach into B too, and nothing else would part them.
+      // Nor when A stands on B as well: it shares its board with B then, or there would be two.
+      if (boxes.slice(i + 1, j).some((C) => Math.abs(A.outer.y + A.outer.h - C.outer.y) <= 1.5 && C.open.top !== A.open.bottom && C.reach.y1 < B.reach.y0) && A.outer.y + A.outer.h < B.outer.y - 1.5) {
+        A.stops = true;
+        continue;
+      }
       const wa = ins[A.way]!;
       // What each box must keep: A's driver and the vents below it; B's driver.
       const aLow = A.reach.y1 + (A.ventRow ?? wa.ventH);
@@ -677,8 +696,13 @@ interface Layout {
   frontNeed: number;
 }
 
-/** Lay out every space for these outside sizes (mm). */
-function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W: number, H: number, D: number, belowMm: number, spareMm: number): Layout {
+/** A box whose board, shared with the box below, runs wall to wall and front to back: it shuts the main space in two (#1231). */
+const shutsOff = (sp: Space, Wi: number, Di: number) => sp.shape === "box" && !!sp.board && sp.board.w >= Wi - 1 && sp.board.d >= Di - 1;
+
+type Unseal = "upper" | "lower" | null;
+
+/** Lay out every space for these outside sizes (mm). `unseal`: no board shared by two boxes may shut the main space in two; the upper or the lower box gets its height as a section. */
+function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W: number, H: number, D: number, belowMm: number, spareMm: number, unseal: Unseal): Layout {
   const t = s.volume.wall_mm;
   const Di = D - 2 * t;
   const top = t;
@@ -749,6 +773,13 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
   }
   if (left) overlaps.push(...clearCutouts(spaces, ins, places, t, Di, W).filter((o) => !overlaps.some((x) => x.upper === o.upper && x.lower === o.lower)));
   coverShared(s, spaces, t);
+  // One of the two boxes on a board that would shut the air off (`unsealed`) is a section, as fitNeighbours makes it when it sees one coming.
+  for (const A of unseal ? spaces : []) {
+    if (!shutsOff(A, W - 2 * t, Di)) continue;
+    const B = spaces.find((sp) => sp !== A && sp.shape === "box" && sp.open.top && Math.abs(A.outer.y + A.outer.h - sp.outer.y) <= 1.5);
+    const one = unseal === "lower" && B ? B : A;
+    one.open = { ...one.open, left: true, right: true, back: true };
+  }
   // A box made full depth and wall to wall for its volume is a section: it is sized as one below.
   for (const sp of spaces) {
     if (sp.shape !== "box" || !(sp.open.left && sp.open.right && sp.open.back)) continue;
@@ -909,6 +940,44 @@ function layout(s: AppState, ins: WayIn[], main: number, places: Placement[], W:
 }
 
 /**
+ * Where the main space's air squeezes through less than its cone area at some height, counting everything that
+ * stands there (#1867): `passage` is worked out box by box, so two boxes side by side, or the board two boxes share,
+ * could leave a neck nothing named. The widest box there gets it as its `neck`, unless a box there has a row already.
+ */
+function markNecks(spaces: Space[], cone: number, t: number) {
+  const main = spaces[0]!;
+  const inSection = new Set(spaces.flatMap((sp) => sp.within ?? []));
+  const solids = spaces.slice(1).filter((sp) => !inSection.has(sp.way)).flatMap((sp) => {
+    const o = sp.outer, low = o.y + o.h;
+    const box = { sp, x0: o.x, x1: o.x + o.w, y0: o.y, y1: low, d: o.d };
+    return sp.board ? [box, { sp, x0: sp.board.x, x1: sp.board.x + sp.board.w, y0: low - t, y1: low, d: sp.board.d }] : [box];
+  });
+  const top = main.outer.y, bottom = top + main.outer.h;
+  const ys = [...new Set([top, bottom, ...solids.flatMap((q) => [q.y0, q.y1])])].filter((y) => y >= top && y <= bottom).sort((a, b) => a - b);
+  const layers = ys.slice(1).map((y1, k) => {
+    const y0 = ys[k]!;
+    const here = solids.filter((q) => q.y0 < y1 - 0.01 && q.y1 > y0 + 0.01);
+    // Every solid starts at the front, so at each place across the deepest one there counts.
+    const xs = [...new Set(here.flatMap((q) => [q.x0, q.x1]))].sort((a, b) => a - b);
+    const taken = xs.slice(1).reduce((a, x1, n) => a + (x1 - xs[n]!) * Math.max(0, ...here.filter((q) => q.x0 < x1 && q.x1 > xs[n]!).map((q) => q.d)), 0);
+    return { y0, y1, here, area: Math.max(0, main.inside.w * main.inside.d - taken) / 100 };
+  });
+  const y = main.centres[0]!.y;
+  const home = layers.findIndex((l) => y >= l.y0 && y <= l.y1);
+  const litres = (from: typeof layers) => from.reduce((a, l) => a + (l.area * (l.y1 - l.y0)) / 1e4, 0);
+  for (const [k, l] of layers.entries()) {
+    // Air worth reaching past it: more than a litre.
+    if (k === home || l.area >= cone - 0.5 || litres(k < home ? layers.slice(0, k) : layers.slice(k + 1)) <= 1) continue;
+    const boxes = l.here.filter((q) => q.sp.shape === "box");
+    // A box there, or one standing right against it (on the shared board), has its row already: one row for one passage.
+    if (!boxes.length || solids.some(({ sp, y0, y1 }) => y0 < l.y1 + 1.5 && y1 > l.y0 - 1.5 && sp.passage && sp.passage.area_cm2 < sp.passage.cone_cm2)) continue;
+    const { sp } = boxes.reduce((a, q) => ((q.x1 - q.x0) * q.d > (a.x1 - a.x0) * a.d ? q : a));
+    const area_cm2 = Math.floor(l.area);
+    if (!sp.neck || area_cm2 < sp.neck.area_cm2) sp.neck = { area_cm2, cone_cm2: Math.round(cone) };
+  }
+}
+
+/**
  * The least x in [lo, hi] where f(x) reaches target. f mostly grows with x but can step down (a box
  * that turns into a section takes the air on its side), so it is scanned in 10 mm steps first.
  */
@@ -970,6 +1039,9 @@ export function cabinetPlan(s0: AppState): CabinetPlan | null {
   const key = keyOf(s0);
   const near = recent.find((r) => r.key.length === key.length && r.key.every((x, i) => x === key[i]));
   const out = near ? near.plan : planOf(s0);
+  // A section squeezed to nothing between pinned drivers (never the main space, the first one) holds nothing, not less (#1231): Build's readout and Checks say 0 L.
+  // Only in the plan that was picked: how far below nothing a try came out counts in picking it.
+  if (!near && out) for (const sp of out.spaces.slice(1)) sp.net_l = Math.max(0, sp.net_l);
   if (!near) {
     recent.unshift({ key, plan: out });
     recent.length = Math.min(recent.length, 8);
@@ -1019,13 +1091,12 @@ function planOf(s0: AppState): CabinetPlan | null {
   const s = canonical(s0);
   const ins = wayInputs(s);
   const chosen = ins.find((w) => w.kind === "boxed" && w.shape === "main");
-  if (chosen) return planWith(s, ins, chosen.i);
   // Each boxed way tried as the main space: the plan that wastes no air (a section bigger than its
   // box, a box held at its driver's depth), then needs the least of the worked-out side, then the
   // largest box as the main space.
   // A way the user built as a box or a section isn't tried.
-  const free = ins.filter((w) => w.kind === "boxed" && w.shape === null);
-  const tries = (free.length ? free : ins.filter((w) => w.kind === "boxed").slice(0, 1)).map((w) => planWith(s, ins, w.i));
+  const free = chosen ? [chosen] : ins.filter((w) => w.kind === "boxed" && w.shape === null);
+  const tries = (free.length ? free : ins.filter((w) => w.kind === "boxed").slice(0, 1)).map((w) => planAt(s, ins, w.i, null));
   // A space Build can't give its Vb (a section held clear of the main driver, #1181) counts too, more than spare air.
   const short = (p: CabinetPlan) => p.spaces.slice(1).reduce((a, sp) => a + Math.max(0, sp.vb_l - sp.net_l - Math.max(0.3, 0.01 * sp.vb_l)), 0);
   const waste = (p: CabinetPlan) => Math.round((p.spaces.reduce((a, sp) => a + Math.max(0, sp.net_l - sp.vb_l), 0) + 4 * short(p)) * 2) / 2 + Math.max(0, p.frontNeed_mm + 2 * s.volume.wall_mm - p.size.height_cm * 10) / 10 + 20 * p.overlaps.length;
@@ -1036,17 +1107,46 @@ function planOf(s0: AppState): CabinetPlan | null {
     const m = p.spaces[0]!, c = m.centres[0]!;
     return p.spaces.slice(1).some((sp) => c.x > sp.outer.x && c.x < sp.outer.x + sp.outer.w && c.y > sp.outer.y && c.y < sp.outer.y + sp.outer.h);
   };
+  // A box whose side board stands in its own driver's cutout: it slid to the cabinet's wall, its port beside the driver (#1231). No overlap says so.
+  // A driver the cabinet's own walls cut into doesn't count: it is as wrong in every plan, and Checks has its row.
+  const cutThrough = (p: CabinetPlan) => {
+    const t = s.volume.wall_mm, main = p.spaces[0]!;
+    return p.spaces.slice(1).some((sp) => {
+      const x0 = sp.outer.x + (sp.open.left ? 0 : t), x1 = x0 + sp.inside.w, r = sp.cutout_mm / 2;
+      return sp.shape === "box" && sp.centres.some((c) => c.x - r >= main.outer.x && c.x + r <= main.outer.x + main.outer.w && (c.x - r < x0 - 1.5 || c.x + r > x1 + 1.5));
+    });
+  };
   const off = (p: CabinetPlan) => p.overlaps.length + p.spaces.filter((sp) => sp.net_l < sp.vb_l - Math.max(0.3, 0.01 * sp.vb_l)).length + (swallowed(p) ? 10 : 0);
-  return tries.reduce((best, p) => {
+  const unboxed = (p: CabinetPlan) => p.spaces.filter((sp) => sp.noBox).length;
+  const better = (best: CabinetPlan, p: CabinetPlan): CabinetPlan => {
     if (off(p) !== off(best)) return off(p) < off(best) ? p : best;
+    // Then the one that builds every box inside the user picks as one (#1969): the depth Checks names holds when it is typed.
+    if (unboxed(p) !== unboxed(best)) return unboxed(p) < unboxed(best) ? p : best;
+    // Then the one whose drivers clear their own boxes, when it makes the cabinet no bigger (a much bigger one would be a poor trade for a few mm).
+    // Only against a plan with a box that stops on the one below: those few litres less are what let a cut-through plan win. Anywhere else it would
+    // turn cabinets round that people have saved; the cut itself is #2011's.
+    if (cutThrough(p) !== cutThrough(best)) {
+      const whole = cutThrough(p) ? best : p, cut = whole === p ? best : p;
+      if (cut.spaces.some((sp) => sp.stops) && side(whole) <= side(cut) + 1) return whole;
+    }
     const a = waste(p), b = waste(best);
     if (a !== b) return a < b ? p : best;
     if (Math.abs(side(p) - side(best)) > 1) return side(p) < side(best) ? p : best;
     return p.spaces[0]!.way === fallback ? p : best;
-  });
+  };
+  const best = tries.reduce(better);
+  // A board two boxes share shut its main space in two: worked out again (#1231), either box a section, with each way as the main space again.
+  // Only while that is no worse otherwise, and the side worked out stays within 5 cm: opening that air could make a cabinet four times as tall.
+  if (!sealed(best)) return best;
+  const open = tries.flatMap((p) => (sealed(p) ? (["upper", "lower"] as const).map((one) => planAt(s, ins, p.spaces[0]!.way, one)) : [p]));
+  const clear = open.filter((p) => !sealed(p) && off(p) <= off(best) && Math.abs(side(p) - side(best)) <= 5);
+  return clear.length ? clear.reduce(better) : best;
 }
 
-function planWith(s: AppState, ins: WayIn[], main: number): CabinetPlan {
+const sealed = (p: CabinetPlan) => p.spaces.some((sp) => shutsOff(sp, p.spaces[0]!.inside.w, p.spaces[0]!.inside.d));
+
+/** The plan with way `main` as the main space. */
+function planAt(s: AppState, ins: WayIn[], main: number, unseal: Unseal): CabinetPlan {
   const v = s.volume;
   const t = v.wall_mm;
   const solved: Solve = s.speaker.cabinet?.solve ?? "depth";
@@ -1063,7 +1163,21 @@ function planWith(s: AppState, ins: WayIn[], main: number): CabinetPlan {
   for (const w of ins) if (w.kind === "boxed" && w.portFloor) floors.push({ mm: w.portFloor + 2 * t, why: `the ${wayName(s, w.i).toLowerCase()}'s port` });
   let floor: CabinetPlan["floor"] = floors.reduce((a, b) => (b.mm > a.mm ? b : a), { mm: 2 * t + 10, why: "the walls" });
   const least = floor.mm;
-  const run = (d: number, h: number, spare = 0) => layout(s, ins, main, h === H ? places : placesFor(h), W, h, d, belowMm, spare);
+  const run = (d: number, h: number, spare = 0) => layout(s, ins, main, h === H ? places : placesFor(h), W, h, d, belowMm, spare, unseal);
+  // The ways the user builds as a box inside, that came out as a section across the cabinet (#1969).
+  const notBoxes = (l: Layout) => l.spaces.filter((sp) => sp.shape === "section" && ins[sp.way]!.shape === "box");
+  // The least depth from d on where each of them has a back of its own, with no box in another's way for it.
+  const boxDepth = (d: number, h: number, l: Layout): number | null => {
+    const ok = (x: number) => {
+      const at = run(x, h);
+      return notBoxes(at).length === 0 && at.overlaps.length <= l.overlaps.length;
+    };
+    let hi = d;
+    while (!ok(hi)) if ((hi += 10) > MAX_MM) return null;
+    let x = hi;
+    while (x - 1 > d && ok(x - 1)) x--;
+    return x;
+  };
   let lay: Layout;
   let spare = 0;
   if (solved === "depth") {
@@ -1074,11 +1188,20 @@ function planWith(s: AppState, ins: WayIn[], main: number): CabinetPlan {
     const net = (d: number) => (reach ? short(run(d, H)) : run(d, H).mainNet - target);
     D = Math.ceil(bisect(net, 0, least, MAX_MM));
     lay = run(D, H);
+    // A box inside is kept as one (#1969): the cabinet as deep as that needs, not a section without a word.
+    const asked = notBoxes(lay)[0];
+    const deeper = asked ? boxDepth(D, H, lay) : null;
+    if (deeper !== null) {
+      D = deeper;
+      lay = run(D, H);
+    }
     const boxFloor = Math.max(0, ...lay.spaces.filter((sp) => sp.shape === "box" && !sp.open.back).map((sp) => sp.outer.d + 2 * t));
     if (boxFloor > D) {
       floor = { mm: boxFloor, why: `the ${wayName(s, lay.spaces.find((sp) => sp.outer.d + 2 * t === boxFloor)?.way ?? 0).toLowerCase()}'s box` };
       D = boxFloor;
       lay = run(D, H);
+    } else if (asked && deeper !== null) {
+      floor = { mm: D, why: `the ${wayName(s, asked.way).toLowerCase()}'s box` };
     } else if (D > least + 0.5) {
       // Held deeper than the main space needs by a section's volume (#1190).
       const sec = reach && lay.mainNet - target > Math.max(0.3, 0.01 * target) ? lay.spaces.filter((sp) => sp.shape === "section").sort((x, y) => x.net_l - x.vb_l - (y.net_l - y.vb_l))[0] : undefined;
@@ -1086,9 +1209,21 @@ function planWith(s: AppState, ins: WayIn[], main: number): CabinetPlan {
     }
   } else if (solved === "height") {
     const net = (h: number) => run(D, h).mainNet;
-    const front = (run(D, H).frontNeed || 0) + 2 * t + belowMm;
-    H = Math.ceil(bisect(net, target, Math.max(front, 2 * t + 10), MAX_MM));
-    places = placesFor(H);
+    const needAt = () => (run(D, H).frontNeed || 0) + 2 * t + belowMm;
+    let front = needAt();
+    const solveH = () => {
+      H = Math.ceil(bisect(net, target, Math.max(front, 2 * t + 10), MAX_MM));
+      places = placesFor(H);
+    };
+    solveH();
+    // What the drivers need was read at the cabinet's old height: at the new one it can be less (#1231), and the
+    // cabinet shrank again at the next edit. Down until it stays.
+    for (let n = 0; n < 8 && H <= Math.ceil(front) + 0.5; n++) {
+      const now = needAt();
+      if (now > front - 0.5) break;
+      front = now;
+      solveH();
+    }
     lay = run(D, H);
     floor = H <= Math.ceil(front) + 0.5 ? { mm: Math.ceil(front), why: "the drivers on the front" } : null;
   } else {
@@ -1102,6 +1237,18 @@ function planWith(s: AppState, ins: WayIn[], main: number): CabinetPlan {
     const room = H - t - (belowMm > 0 ? belowMm + t : 0) - lay.low;
     spare = Math.max(0, Math.min(excess / (Wi * Di) - t, room - t));
     spare = Math.floor(spare);
+    // A box inside the user picks stays one (#1969): the divider at a height that leaves it a back of its own (found by halving, so not always the highest).
+    const boxes = notBoxes(lay).length;
+    const keeps = (mm: number) => notBoxes(run(D, H, mm)).length <= boxes;
+    if (spare >= 5 && !keeps(spare)) {
+      let hi = spare;
+      spare = 0;
+      while (hi - spare > 1) {
+        const mid = Math.floor((spare + hi) / 2);
+        if (keeps(mid)) spare = mid;
+        else hi = mid;
+      }
+    }
     if (spare >= 5) lay = run(D, H, spare);
     else spare = 0;
   }
@@ -1110,7 +1257,11 @@ function planWith(s: AppState, ins: WayIn[], main: number): CabinetPlan {
   // More than a millimetre of the worked-out side holds (half as much again) is such a jump too (#1246: 1.5 L over 125.7 L, where a millimetre is 0.5 L).
   const perMm = ((W - 2 * t) * (solved === "depth" ? H - 2 * t : D - 2 * t)) / 1e6;
   const over = mainSpace.net_l - target;
-  if (solved !== "none" && !floor && (over > Math.max(0.5, 0.02 * target) || over > Math.max(0.3, 1.5 * perMm))) floor = { mm: solved === "depth" ? D : H, why: "the boxes inside it" };
+  // Less than that over is a jump too when a millimetre less leaves the main space far short (#1889: 36.9 L at 364 mm, 50.6 at 365).
+  const jump = () => (solved === "depth" ? run(D - 1, H) : run(D, H - 1)).mainNet < target - 1.5 * perMm;
+  if (solved !== "none" && !floor && (over > Math.max(0.5, 0.02 * target) || over > Math.max(0.3, 1.5 * perMm) || (over > 0.3 && jump()))) floor = { mm: solved === "depth" ? D : H, why: "the boxes inside it" };
+  for (const sp of notBoxes(lay)) sp.noBox = { depth_mm: solved === "depth" ? null : boxDepth(Math.ceil(D), H, lay) };
+  markNecks(lay.spaces, m.sd, t);
   const finalPlaces = solved === "height" ? placesFor(H) : places;
   for (const sp of lay.spaces) if (sp.way !== 0) sp.vents = ventsOf(s, sp, t, { spaces: lay.spaces, places: finalPlaces });
   return {

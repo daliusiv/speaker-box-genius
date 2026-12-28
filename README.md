@@ -28,7 +28,7 @@ Lines and horns are built from tapered sections, with stuffing and the driver an
 
 ## Add the crossover
 
-Add a tweeter, a midrange or a subwoofer. Each way keeps its own box simulation, and that box drives the passive crossover: the woofer's excursion, port speed and impedance follow through its network. Start from a Butterworth, Linkwitz-Riley or Bessel starting point, match the levels, then tune the parts with off-axis curves, polar maps and the CTA-2034 spinorama. Each way can use its simulated response, the response traced from its datasheet, or your own `.frd`/`.zma` measurements, joined at a splice point. The parts list rounds to E12 or E24 values and rates each part for your amplifier.
+Add a tweeter, a midrange or a subwoofer. Each way keeps its own box simulation, and that box drives the passive crossover: the woofer's excursion, port speed and impedance follow through its network. Pick a goal (balanced, flattest on axis, a wide sweet spot, even off axis or easy on the amplifier) and the app builds a Butterworth, Linkwitz-Riley or Bessel crossover and tunes its parts, polarity and levels for it, or tunes the parts you already have around the ones you lock. Save variants and compare them. Refine it with off-axis curves, polar maps and the CTA-2034 spinorama. Each way can use its simulated response, the response traced from its datasheet, or your own `.frd`/`.zma` measurements, joined at a splice point. The parts list snaps to E12, E24 or E48 values and rates each part for your amplifier.
 
 ![The System view of a 2-way: the crossover controls, both ways' networks drawn as a schematic, and the summed response of the woofer and tweeter](docs/img/crossover.png)
 
@@ -59,7 +59,7 @@ Every case and every difference is on the [validation page](https://speakerboxge
 
 ## The driver database
 
-The database lives in this repo, in [`drivers/`](drivers) and [`passive-radiators/`](passive-radiators): about 2,270 drivers and 63 passive radiators. Sources and credits are in [`docs/data-sources.md`](docs/data-sources.md). Every driver with enough parameters also gets a page on the site with suggested sealed, ported and passive radiator boxes: [speakerboxgenius.com/drivers](https://speakerboxgenius.com/drivers/). The page also shows how the driver compares with others of its size and type, its dimensions, the boxes to scale, its useful range and how deep it goes at each box size. It isn't affiliated with or endorsed by any manufacturer. Spotted a mistake? [Ask for a correction or removal](../../issues/new?template=data-correction.yml).
+The database lives in this repo, in [`drivers/`](drivers) and [`passive-radiators/`](passive-radiators): about 2,350 drivers and 63 passive radiators. Sources and credits are in [`docs/data-sources.md`](docs/data-sources.md). Every driver with enough parameters also gets a page on the site with suggested sealed, ported and passive radiator boxes: [speakerboxgenius.com/drivers](https://speakerboxgenius.com/drivers/). The page also shows how the driver compares with others of its size and type, its dimensions, the boxes to scale, its useful range and how deep it goes at each box size. It isn't affiliated with or endorsed by any manufacturer. Spotted a mistake? [Ask for a correction or removal](../../issues/new?template=data-correction.yml).
 
 ## Contributing
 

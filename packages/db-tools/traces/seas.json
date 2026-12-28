@@ -2259,7 +2259,7 @@
   },
   "l16rnx-h1488-08": {
    "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1488-08_l16rnx_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 85,
    "ref": "2.83V/1m",
@@ -2574,7 +2574,7 @@
   },
   "l22rn4x-p": {
    "url": "https://www.seas.no/images/stories/prestige/pdfdatasheet/h1208_l22rn4x_p_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 86.5,
    "ref": "2.83V/1m",
@@ -2778,7 +2778,7 @@
   },
   "l22roy2-xm011-04": {
    "url": "https://www.seas.no/images/stories/extreme/pdf_datasheet/L22ROY2_XM011-04_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -3123,7 +3123,7 @@
   },
   "l26roy3": {
    "url": "https://www.seas.no/images/L26ROY3_XM007-04_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -3928,7 +3928,7 @@
   },
   "w12cy004": {
    "url": "https://www.seas.no/images/E0070-08_W12CY004_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -3998,7 +3998,7 @@
   },
   "w12cy006": {
    "url": "https://www.seas.no/images/E0091-08_W12CY006_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -4548,7 +4548,7 @@
   },
   "w16nx005": {
    "url": "https://www.seas.no/images/E0115-08_W16NX005_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -4964,7 +4964,7 @@
   },
   "w18nx003": {
    "url": "https://www.seas.no/images/E0096-08_W18NX003_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -5116,7 +5116,7 @@
   },
   "w22nx001": {
    "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/E0077-08_W22NX001_EN_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "measured_on": "test-box",
    "page": 1,
@@ -5186,7 +5186,7 @@
   },
   "w22ny001": {
    "url": "https://www.seas.no/images/stories/excel/pdfdatasheet/e0045_w22ny001_datasheet.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 90,
    "ref": "2.83V/1m",
@@ -5223,7 +5223,35 @@
      544,
      782
     ]
-   }
+   },
+   "off": [
+    {
+     "deg": 30,
+     "plane": "hor",
+     "rgb": [
+      4,
+      5,
+      4
+     ],
+     "seed": [
+      438,
+      782
+     ]
+    },
+    {
+     "deg": 60,
+     "plane": "hor",
+     "rgb": [
+      4,
+      5,
+      4
+     ],
+     "seed": [
+      438,
+      782
+     ]
+    }
+   ]
   },
   "w22ny003": {
    "url": "https://www.seas.no/images/E0097-08_W22NY003_datasheet_v3.pdf",

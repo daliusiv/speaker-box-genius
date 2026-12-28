@@ -1,4 +1,4 @@
-import { DEFAULT_STATE, type AppState } from "./state.ts";
+import { DEFAULT_STATE, savedOnly, type AppState } from "./state.ts";
 import { decodeSharedAny, USES, type AssistantUse, type SharedResults } from "./assistant.ts";
 
 /** The marker a new tab is opened with to start a fresh project in the design assistant. */
@@ -57,4 +57,4 @@ try {
 }
 
 /** Still the example project the app opens with (nothing changed): the assistant can start here. */
-export const untouched = (s: AppState) => JSON.stringify(s) === JSON.stringify(DEFAULT_STATE);
+export const untouched = (s: AppState) => JSON.stringify(s, savedOnly) === JSON.stringify(DEFAULT_STATE);

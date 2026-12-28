@@ -5,6 +5,7 @@
  * Ids: `<kind>:<way id>:<group>` (a port row is group 0).
  */
 import type { Issue, IssueGroup } from "./checks.ts";
+import { cabinetFront } from "./chamber.ts";
 import { boxCutOf, cabinetSpotsOf } from "./preview3d.ts";
 import { linkedDesign } from "./sim.ts";
 import { canonical, speakerDesign, viewOf, wayName } from "./speaker.ts";
@@ -68,11 +69,19 @@ function lowestWayIssues(s: AppState): Issue[] {
   const cut = boxCutOf(s);
   const spots = cabinetSpotsOf(s);
   if (!cut || !spots) return [];
+  // A cabinet carrying other ways cuts them in the front or the back (#1884, as Build › Views and the cut list have it since #1818): the box alone's move to another wall isn't what is built.
+  let shared = false;
+  try {
+    const f = cabinetFront(s);
+    shared = f.holes.length > 0 || f.chambers.length > 0;
+  } catch {
+    // No front to lay out: the box's own cut list says.
+  }
   // Moved: one row per group the cut list put elsewhere.
-  for (const m of cut.moved ?? []) {
+  for (const m of shared ? [] : (cut.moved ?? [])) {
     const g = d.kind === "pr" ? Math.max(0, cut.holes.find((h) => /^passive/i.test(h.name) && h.wall && (m.placed === "sides" ? h.wall === "left" : h.wall === m.placed))?.group ?? 0) : 0;
     const name = m.count > 1 ? `${m.count} ${m.what === "prs" ? "passive radiators" : "ports"} don't` : `The ${m.what === "prs" ? "passive radiator" : "port"} doesn't`;
-    const wall = m.placed === "sides" ? "both sides" : `the ${m.placed}`;
+    const wall = m.placed === "sides" ? (m.count > 1 ? "both sides" : "the left side") : `the ${m.placed}`;
     out.push({
       id: `vent_moved:${way}:${g}`,
       kind: "vent_moved",

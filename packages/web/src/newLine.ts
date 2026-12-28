@@ -1,3 +1,4 @@
+import { lineWidthFor } from "./lineopt.ts";
 import { lineFoldOf, lineVolume } from "./sim.ts";
 import { newDesign, type AppState, type DesignKind, type DesignState, type LineDesign } from "./state.ts";
 
@@ -26,11 +27,11 @@ function holdDrivers(d: LineDesign, s: AppState): LineDesign {
   const taken = Math.max(0, s.volume.driverDisp_l) * s.drivers * (s.isobaric ? 2 : 1);
   let out = d;
   if (air > 0 && taken > air / 2) out = grown(d, (2 * taken) / air);
-  // The cutout as the line's own fit check takes it: about 1.12 × the cone's diameter.
+  // The driver's own cutout when it is wider than the estimate, about 1.12 × the cone's diameter (#1964).
   const sd = s.ts.sd_cm2;
-  const cutout_cm = sd && sd > 0 ? 1.12 * 2 * Math.sqrt(sd / Math.PI) : 0;
+  const cutout_cm = Math.max(sd && sd > 0 ? 1.12 * 2 * Math.sqrt(sd / Math.PI) : 0, s.volume.driverCutout_mm / 10);
   if (!(cutout_cm > d.fold.width_cm)) return out;
-  out = { ...out, fold: { ...d.fold, width_cm: Math.ceil(cutout_cm + 3) } };
+  out = { ...out, fold: { ...d.fold, width_cm: lineWidthFor(sd ?? 0, s.volume.driverCutout_mm) } };
   const depth = lineFoldOf(out, s.volume.wall_mm).runs[0]?.depth ?? 0;
   return depth > 0 && depth < MIN_RUN_MM ? grown(out, MIN_RUN_MM / depth) : out;
 }

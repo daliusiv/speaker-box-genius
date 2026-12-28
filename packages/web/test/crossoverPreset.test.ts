@@ -68,6 +68,10 @@ test("#1047: an added part goes before the L-pad, and the pad is still found aft
   const added = withPart(withZob, notch);
   assert.deepEqual(added.map((p) => p.kind), ["L", "C", "RLCp", "R", "R", "RC"]);
   assert.ok(Math.abs(padLevel(added, 8) - padLevel(padded, 8)) < 1e-9);
+  // A way whose impedance isn't known yet (no driver data): its pad can't be read and counts as none, not −∞ (#1237).
+  assert.equal(padLevel(padded, 0), 0);
+  assert.equal(padLevel(padded, NaN), 0);
+  assert.deepEqual(keptLevel({ network: padded, level_db: 0 }, lp, 0), { network: lp, level_db: 0 });
   // A Zobel goes last.
   assert.equal(withPart(padded, zob).at(-1)!.kind, "RC");
   // A project saved with the notch after the pad: the pad still counts, and a new level replaces it.
@@ -77,6 +81,19 @@ test("#1047: an added part goes before the L-pad, and the pad is still found aft
   assert.equal(relevel.filter((p) => p.kind === "R").length, 2, "one pad, not two");
   // A coil or capacitor after the resistors means they aren't the driver's pad.
   assert.equal(padAt([{ pos: "series", kind: "R", R: 2 }, { pos: "shunt", kind: "R", R: 10 }, { pos: "shunt", kind: "C", C: 10 }]), -1);
+});
+
+test("a locked resistor is never part of an L-pad: a new level puts its pad beside it (#1947)", () => {
+  const locked = { pos: "series" as const, kind: "R" as const, R: 3.3, lock: true };
+  const across = { pos: "shunt" as const, kind: "R" as const, R: 12 };
+  const net = [...lowPass("LR2", 2000, 8), locked, across];
+  assert.equal(padAt(net), -1);
+  assert.equal(padAt([...net.slice(0, -2), { ...locked, lock: false }, across]), net.length - 2, "unlocked, the two are the pad");
+  assert.equal(padAt([...net.slice(0, -2), { ...locked, lock: false }, { ...across, lock: true }]), -1);
+  const quieter = withLevel(net, -4, 8).network;
+  assert.deepEqual(quieter.slice(0, net.length), net);
+  assert.equal(padAt(quieter), net.length);
+  assert.deepEqual(withLevel(quieter, 0, 8).network, net);
 });
 
 test("E-series rounding", () => {
@@ -140,7 +157,7 @@ test("a new starting point keeps a level set by hand, not a band-pass's own gain
   assert.deepEqual(keptLevel({ network: lr4, level_db: 2 }, lr2, z), { network: lr2, level_db: 2 });
 });
 
-test("a way with no parts yet takes a band-pass's own gain fix as it is (#1571: the first Apply took it off)", () => {
+test("a way with no parts yet takes a band-pass's own gain fix as it is (#1571: the first Build crossover took it off)", () => {
   const z = 8;
   const mid = startingNetworks("LR4", [300, 1300], () => z, [])[1]!;
   assert.ok(padAt(mid) >= 0, "the band-pass carries its own pad");
@@ -161,7 +178,7 @@ test("still the starting point (#1124): level pads aside, any part changed by ha
   assert.ok(!isStartingPoint([made[0]!, withPart(made[1]!, { pos: "shunt", kind: "R", R: 10 })], made));
   assert.ok(!isStartingPoint([made[0]!, made[1]!.slice(1)], made));
   assert.ok(!isStartingPoint([made[0]!, made[1]!.map((p, k) => (k === 0 ? { ...p, off: true } : p))], made));
-  // Another point or filter type, or no parts yet (before any Apply): not.
+  // Another point or filter type, or no parts yet (before any Build crossover): not.
   assert.ok(!isStartingPoint(startingNetworks("LR4", [2500], () => 8), made));
   assert.ok(!isStartingPoint(startingNetworks("BW2", [2200], () => 8), made));
   assert.ok(!isStartingPoint([[], []], made));

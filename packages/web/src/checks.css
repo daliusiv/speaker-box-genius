@@ -64,6 +64,17 @@
   margin-inline-start: calc(-1 * (var(--size-icon) + var(--space-1)));
 }
 
+/* With a second value in Peak cone the last column was cut by 4 px (#1864): the columns sit as close as the markers let them.
+   Only that note has a title: Peak port's "at the flares" moves nothing. */
+.summary-scroll table:has(td .deep-note[title]) :is(th, td):not(:first-child) {
+  padding-left: calc(var(--size-icon) + var(--space-1));
+}
+
+/* The markers' containing block: they scroll and clip with the table, and don't widen the page. */
+.summary-scroll {
+  position: relative;
+}
+
 /* Summary › Peak cone: the below-the-floor line, its marker before it. */
 .summary .below-line {
   display: block;
@@ -465,6 +476,15 @@
 }
 
 .ck-cmp td {
+  white-space: nowrap;
+}
+
+/* "(amplifier)" may go under its figure when the table is tight. */
+.ck-cmp-amp {
+  white-space: normal;
+}
+
+.ck-cmp-amp span {
   white-space: nowrap;
 }
 

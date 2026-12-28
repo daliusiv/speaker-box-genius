@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { IssueLine, IssueMark, useBoxIssueId, useHasIssue } from "./Checks.tsx";
 import { Sparkle } from "./Logo.tsx";
-import { bentLegs, insideOf, type PortWall } from "./bentPort.ts";
+import { bentLegs, insideOf, type BentLegs, type PortWall } from "./bentPort.ts";
 import { SubmitPrContext } from "./submitContext.ts";
 import {
   openBaffleFrequencies,
@@ -831,6 +831,7 @@ interface PortContext {
   inside_cm?: { w: number; h: number; d: number } | null;
   portWall?: PortWall;
   bentStart_cm?: { width?: number; height?: number };
+  legs?: BentLegs | null;
 }
 
 /** Warnings and suggestions about the port itself: does it fit, will it chuff, where does it resonate. */
@@ -840,7 +841,7 @@ function PortChecks(props: {
   vb_l: number;
   air: Air;
   ec: number;
-  ctx: Pick<PortContext, "portVelocity" | "internalMax_cm" | "boxMode_hz" | "portVelocityAt" | "portCompression" | "drive" | "portLimit" | "fold" | "own_cm" | "rms" | "portTakes_l" | "inside_cm" | "portWall" | "bentStart_cm">;
+  ctx: Pick<PortContext, "portVelocity" | "internalMax_cm" | "boxMode_hz" | "portVelocityAt" | "portCompression" | "drive" | "portLimit" | "fold" | "own_cm" | "rms" | "portTakes_l" | "inside_cm" | "portWall" | "bentStart_cm" | "legs">;
   /** The highest tuning this port reaches, while the Fb field shows a typed tuning above it. */
   reach?: number | null;
   /** The box's "Port air too fast" issue: while Checks has it, its marker stands for the chuffing chip (#1345 items 32, 36). */
@@ -879,7 +880,7 @@ function PortChecks(props: {
   const cube = Math.cbrt(vb_l * 1000);
   const room = portRoom_cm(vb_l, clearance, ctx.internalMax_cm);
   // A round port bent once (#1113): its legs in this cabinet (or a cube of this volume), null when it doesn't fit even so.
-  const bent = v.shape === "round" && v.bend === 1 ? bentLegs(ctx.inside_cm ?? insideOf(null, vb_l), ctx.portWall ?? "front", v.diameter_cm, v.length_cm, ctx.bentStart_cm) : null;
+  const bent = v.shape === "round" && v.bend === 1 ? (ctx.legs ?? bentLegs(ctx.inside_cm ?? insideOf(null, vb_l), ctx.portWall ?? "front", v.diameter_cm, v.length_cm, ctx.bentStart_cm)) : null;
   if (v.length_cm > room && ctx.fold) {
     const how = ctx.fold.kind === "U" ? "as a U" : "as an L";
     notes.push({
@@ -2040,6 +2041,7 @@ export function DesignCard(props: {
   onImportDriver?: (x: ImportedDriver) => void;
   /** Transmission lines: all the drivers' displacement (L) and the wall thickness (mm). */
   driverDisp_l?: number;
+  driverCutout_mm?: number;
   wall_mm?: number;
   /** The volume calculator's outside depth when it's linked to this design (box or wedge), for a port on the back. */
   backDepth_cm?: number | null;
@@ -2105,6 +2107,7 @@ export function DesignCard(props: {
             rms={props.portCtx.rms ?? false}
             compression={props.portCtx.portCompression ?? null}
             driverDisp_l={props.driverDisp_l ?? 0}
+            driverCutout_mm={props.driverCutout_mm ?? 0}
             wall_mm={props.wall_mm ?? 18}
             onImportDriver={props.onImportDriver}
           />

@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cabinetDirectivity, polarKey } from "@sbg/engine";
 import { newWayFields } from "../src/newWayFields.ts";
-import { addWay, canonical } from "../src/speaker.ts";
-import { DEFAULT_STATE } from "../src/state.ts";
+import { addWay, canonical, setWayXo } from "../src/speaker.ts";
+import { DEFAULT_STATE, newDesign } from "../src/state.ts";
 import { simulateSpeaker } from "../src/speakerSim.ts";
-import { cabinetDepthCm, directivityFrom, fieldJob, beamwidth } from "../src/speakerDirectivity.ts";
+import { cabinetDepthCm, directivityFrom, fieldJob, jobKey, beamwidth } from "../src/speakerDirectivity.ts";
 import { fieldsFor, mergeParts, workerRanges } from "../src/directivityRun.ts";
 import type { LoadedDriver } from "../src/library.ts";
 
@@ -45,6 +45,84 @@ test("directivity of a 2-way: on axis is the speaker sum; every direction and th
   assert.ok(beamwidth(d, "hor", 1000) >= beamwidth(d, "hor", 15000));
   const k = d.f.findIndex((f) => f >= 10000);
   assert.ok(d.curves[polarKey("hor", 180)]![k]! < d.curves[polarKey("hor", 0)]![k]! - 6);
+});
+
+test("#1978: an open baffle is worked out on its own board, each driver where Build cuts it, in a depth the diffraction can take", () => {
+  const board = (patch: object) => {
+    const s = twoWay();
+    const ob = { ...newDesign("ob", []), id: "board", w_cm: 45, h_cm: 100, x_cm: 20, y_cm: 60, ...patch };
+    const open = canonical(setWayXo({ ...s, designs: [ob] } as typeof s, 0, { inSpeaker: "board" }));
+    return fieldJob(open, simulateSpeaker(open, { file: () => null }))!;
+  };
+  const flat = board({ frame: "flat" });
+  assert.deepEqual(flat.cab, { w: 0.45, h: 1, d: 0.15 });
+  assert.ok(Math.abs(flat.srcs[0]!.x - 0.2) < 1e-9 && Math.abs(flat.srcs[0]!.y - 0.6) < 1e-9, "the woofer at the board's own place, from the bottom");
+  assert.ok(flat.srcs[1]!.y > flat.srcs[0]!.y && flat.srcs[1]!.y < 1 && Math.abs(flat.srcs[1]!.x - 0.225) < 1e-9, "the tweeter above it, centred");
+  assert.equal(board({ frame: "h", depth_cm: 34 }).cab.d, 0.34, "a frame has its own depth");
+  const box = canonical(twoWay());
+  assert.notEqual(fieldJob(box, simulateSpeaker(box, { file: () => null }))!.cab.h, 1);
+});
+
+test("#1978: on an open baffle's board 0° is the System response, and up and down the drivers' distance is the board's", () => {
+  const s0 = twoWay();
+  const ob = { ...newDesign("ob", []), id: "board", w_cm: 45, h_cm: 100, x_cm: 22.5, y_cm: 40 };
+  const s = canonical(setWayXo({ ...s0, designs: [ob] } as typeof s0, 0, { inSpeaker: "board" }));
+  const r = simulateSpeaker(s, { file: () => null });
+  // Two equal sources a long way off, with no diffraction: the sum is the drivers' distance alone.
+  const flat = r.f.map(() => ({ re: 1, im: 0 }));
+  const far = { ...r, listening: { ...r.listening, distance_m: 1000 }, inputs: r.inputs.map((x) => ({ ...x, input: { ...x.input, h: flat, includesTiming: true, drivers: x.input.drivers.map((d) => ({ ...d, offset_mm: 0 })) } })) };
+  const job = fieldJob(s, far)!;
+  const none = job.srcs.map(() => job.dirs.map(() => job.freqs.map(() => ({ re: 1, im: 0 }))));
+  const d = directivityFrom(far, job, none);
+  assert.ok(d.curves[polarKey("hor", 0)]!.every((v) => Math.abs(v - 20 * Math.log10(2)) < 1e-3));
+  const apart = job.srcs[1]!.y - job.srcs[0]!.y;
+  assert.ok(apart > 0.4, `${apart} m apart on the board`);
+  const deg = 30;
+  d.f.forEach((f, k) => {
+    const want = Math.abs(2 * Math.cos((Math.PI * f * apart * Math.sin((deg * Math.PI) / 180)) / 343.2));
+    if (f < 2000 && want > 0.2) assert.ok(Math.abs(10 ** (d.curves[polarKey("ver", deg)]![k]! / 20) - want) < 0.05, `${f} Hz`);
+  });
+  // The real one: 0° is the System response, paths and all.
+  const real = fieldJob(s, r)!;
+  const at0 = directivityFrom(r, real, none).curves[polarKey("hor", 0)]!;
+  const k0 = r.f.findIndex((f) => f >= 20);
+  at0.forEach((v, k) => assert.ok(Math.abs(v - 20 * Math.log10(Math.hypot(r.sum![k0 + k]!.re, r.sum![k0 + k]!.im))) < 1e-6));
+});
+
+test("#1978: an open baffle's job is kept when the listening point moves, and the curves follow the new point; pairs and muted ways too", () => {
+  const s0 = twoWay();
+  const ob = { ...newDesign("ob", []), id: "board", w_cm: 45, h_cm: 120, x_cm: 22.5, y_cm: 50 };
+  const s = canonical(setWayXo({ ...s0, drivers: 2, designs: [ob] } as typeof s0, 0, { inSpeaker: "board" }));
+  const at = (distance_m: number, y_cm: number, silent = new Set<string>()) => {
+    const x = { ...s, speaker: { ...s.speaker, listening: { ...s.speaker.listening, distance_m, y_cm } } };
+    const r = simulateSpeaker(x, { file: () => null, silent });
+    return { r, job: fieldJob(x, r)! };
+  };
+  const a = at(2, 10);
+  const b = at(0.7, 30);
+  assert.equal(jobKey(a.job), jobKey(b.job), "nothing to work out again");
+  const none = a.job.srcs.map(() => a.job.dirs.map(() => a.job.freqs.map(() => ({ re: 1, im: 0 }))));
+  assert.equal(a.job.srcs.length, 3, "two woofers and a tweeter");
+  // The largest difference, not deepEqual: naming what differs in two full sets of curves can run out of memory.
+  const [kept, fresh] = [a.job, b.job].map((job) => directivityFrom(b.r, job, none).curves);
+  assert.deepEqual(Object.keys(kept!), Object.keys(fresh!));
+  const most = Math.max(...Object.entries(fresh!).map(([key, y]) => (kept![key]!.length === y.length ? y.reduce((m, v, k) => Math.max(m, Object.is(v, kept![key]![k]) ? 0 : Math.abs(v - kept![key]![k]!)), 0) : Infinity)));
+  assert.equal(most, 0, `the curves differ by up to ${most} dB`);
+  const muted = at(2, 10, new Set([s.speaker.ways[0]!.id]));
+  for (const { r, job } of [a, muted]) {
+    const k0 = r.f.findIndex((f) => f >= 20);
+    directivityFrom(r, job, none).curves[polarKey("hor", 0)]!.forEach((v, k) => assert.ok(Math.abs(v - 20 * Math.log10(Math.hypot(r.sum![k0 + k]!.re, r.sum![k0 + k]!.im) + 1e-12)) < 1e-6));
+  }
+});
+
+test("#1894: a tweeter known only by its files is a 1-inch dome in the charts, as in the tuner; a woofer and a tweeter with a cone area keep theirs", async () => {
+  const { builtSpeaker } = await import("./tuneSpeakers.ts");
+  const sp = await builtSpeaker("gf3-real-2way-sphere");
+  const r = simulateSpeaker(sp.state, { file: sp.file });
+  const area = (a: number) => Math.round(Math.PI * (a * 100) ** 2 * 10) / 10;
+  assert.deepEqual(fieldJob(sp.state, r)!.srcs.map((x) => area(x.a)), [50, 7]);
+  const s = canonical(twoWay());
+  assert.equal(area(fieldJob(s, simulateSpeaker(s, { file: () => null }))!.srcs[1]!.a), 6.2);
 });
 
 test("a polar set: names read, planes asked where missing, duplicates block loading", async () => {

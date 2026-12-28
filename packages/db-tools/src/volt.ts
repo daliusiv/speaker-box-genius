@@ -152,7 +152,7 @@ async function main() {
   const { rows, skipped } = rowsOf(pages);
   const out = "tmp-import";
   const report = "volt-import-report.md";
-  const status = importRows(rows, ["--brand", "Volt", "--note", NOTE, "--website", SITE, "--country", "GB"], { out, slug: "volt", args: [...args, "--report", report] });
+  const status = importRows(rows, ["--brand", "Volt", "--note", NOTE, "--website", SITE, "--country", "GB"], { out, slug: "volt", args: [...args, "--report", report], skipped });
   appendReport(report, "Not read from the website", skipped);
   process.exit(status);
 }

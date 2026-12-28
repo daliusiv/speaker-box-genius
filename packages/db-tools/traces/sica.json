@@ -74,7 +74,7 @@
   },
   "10-cx-3-pl-p": {
    "url": "https://sica.it/wp-content/uploads/2024/12/Z005839P-88.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -307,7 +307,7 @@
   },
   "10-k-4-pl": {
    "url": "https://sica.it/wp-content/uploads/2024/12/Z006950.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -505,7 +505,7 @@
   },
   "12-c-2-5-cp": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z007857.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -540,7 +540,7 @@
   },
   "12-c-2-cp": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z007852.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -707,7 +707,7 @@
   },
   "15-f-4-cp": {
    "url": "https://sica.it/wp-content/uploads/2025/07/Z008321.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2039,7 +2039,7 @@
   },
   "10-s-3-pl": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z006015.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2144,7 +2144,7 @@
   },
   "12-pfs-4": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z007954.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2284,7 +2284,7 @@
   },
   "12-sr-3-cp": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z007942.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2319,7 +2319,7 @@
   },
   "12-sr-3-pl": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z007948.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2354,7 +2354,7 @@
   },
   "12-sr-4-cp": {
    "url": "https://sica.it/wp-content/uploads/2026/03/Z007956.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2634,7 +2634,7 @@
   },
   "21-s-4-pl": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z008424.pdf",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,
@@ -2670,6 +2670,41 @@
   "8-s-2-5-cp": {
    "url": "https://sica.it/wp-content/uploads/2021/02/Z005205-1.pdf",
    "retrieved": "2026-12-08",
+   "dpi": 150,
+   "eraseGrid": true,
+   "page": 1,
+   "spl": {
+    "box": [
+     683,
+     866,
+     1145,
+     1086
+    ],
+    "x": {
+     "p1": 679.5,
+     "v1": 20.4759,
+     "p2": 1147.5,
+     "v2": 20175.6374,
+     "log": true
+    },
+    "y": {
+     "p1": 862.5,
+     "v1": 110.0148,
+     "p2": 1089,
+     "v2": 59.9952,
+     "log": false
+    },
+    "rgb": [
+     0,
+     0,
+     0
+    ],
+    "heavier": true
+   }
+  },
+  "15-pfs-4": {
+   "url": "https://sica.it/wp-content/uploads/2021/02/Z008318.pdf",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "eraseGrid": true,
    "page": 1,

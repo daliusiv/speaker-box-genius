@@ -1,0 +1,137 @@
+{
+ "two-way": {
+  "balanced": [
+   "sL L3.3 rL0.93 · sC C43 · sL L0.6 rL0.33 · sC C18 | 0 dB",
+   "sC C22 · sL L0.5 rL0.29 · sC C30 · sL L1.5 rL0.57 · sR R1.8 · sR R3.3 | -0.1 dB inverted"
+  ],
+  "flat": [
+   "sL L3.9 rL1.02 · sC C43 · sL L0.6 rL0.33 · sC C18 | 0 dB",
+   "sC C24 · sL L0.5 rL0.29 · sC C43 · sL L2.7 rL0.82 · sR R2.2 · sR R2.4 | 0.2 dB inverted"
+  ],
+  "wide": [
+   "sL L2.7 rL0.82 · sC C24 · sL L0.6 rL0.33 · sC C11 | 0 dB",
+   "sC C20 · sL L0.4 rL0.26 · sC C33 · sL L5.6 rL1.26 · sR R2 · sR R3 | -0.1 dB inverted"
+  ],
+  "even": [
+   "sL L3.3 rL0.93 · sC C24 · sL L0.6 rL0.33 · sC C15 | 0 dB",
+   "sC C24 · sL L0.5 rL0.29 · sC C43 · sL L3.3 rL0.92 · sR R2.2 · sR R2.4 | 0.1 dB inverted"
+  ],
+  "amp": [
+   "sL L2.2 rL0.73 · sC C24 · sL L0.9 rL0.42 · sC C16 | 0 dB",
+   "sC C18 · sL L0.4 rL0.26 · sC C30 · sL L4.7 rL1.14 · sR R1.8 · sR R3.3 | 0.2 dB inverted"
+  ]
+ },
+ "3-way": {
+  "balanced": [
+   "sL L4.7 rL1.14 · sC C120 · sL L3.9 rL1.01 · sC C33 · sR R2.4 · sR R27 | 0.1 dB",
+   "sC C82 · sL L1.2 rL0.5 · sC C75 · sL L8.2 rL1.59 · sL L0.7 rL0.36 · sC C20 · sL L0.4 rL0.26 · sC C15 · sR R0.36 · sR R30 | 0 dB",
+   "sC C13 · sL L0.27 rL0.21 · sC C33 · sL L1.5 rL0.57 | 0 dB"
+  ],
+  "flat": [
+   "sL L4.7 rL1.14 · sC C120 · sL L3.3 rL0.92 · sC C47 · sR R2.2 · sR R33 | 0 dB",
+   "sC C100 · sL L1.2 rL0.5 · sC C75 · sL L8.2 rL1.59 · sL L0.8 rL0.39 · sC C20 · sL L0.22 rL0.18 · sC C6.2 · sR R0.51 · sR R20 | 0 dB",
+   "sC C13 · sL L0.22 rL0.18 · sC C24 · sL L2.2 rL0.72 | 0 dB"
+  ],
+  "wide": [
+   "sL L4.7 rL1.14 · sC C130 · sL L3.9 rL1.01 · sC C47 · sR R2.4 · sR R27 | 0.1 dB",
+   "sC C110 · sL L1.2 rL0.5 · sC C82 · sL L8.2 rL1.59 · sL L1 rL0.44 · sC C30 · sL L0.4 rL0.26 · sC C3.9 · sR R0.62 · sR R15 | -0.1 dB",
+   "sC C16 · sL L0.27 rL0.21 · sC C20 · sL L2.2 rL0.72 | 0 dB"
+  ],
+  "even": [
+   "sL L5.6 rL1.26 · sC C75 · sL L3.9 rL1.01 · sC C15 · sR R1.6 · sR R51 | 0.2 dB",
+   "sC C100 · sL L1.2 rL0.5 · sC C75 · sL L10 rL1.79 · sL L1.2 rL0.5 · sC C33 · sL L0.4 rL0.26 · sC C3.9 · sR R0.68 · sR R15 | 0 dB",
+   "sC C18 · sL L0.27 rL0.21 · sC C18 · sL L1.5 rL0.57 | 0 dB"
+  ],
+  "amp": [
+   "sL L4.7 rL1.14 · sC C120 · sL L3.9 rL1.01 · sC C15 · sR R2.7 · sR R27 | 0.3 dB",
+   "sC C82 · sL L1.2 rL0.5 · sC C75 · sL L8.2 rL1.59 · sL L0.7 rL0.36 · sC C20 · sL L0.3 rL0.22 · sC C12 · sR R0.27 · sR R39 | 0 dB",
+   "sC C13 · sL L0.22 rL0.18 · sC C24 · sL L2.2 rL0.72 | 0 dB"
+  ]
+ },
+ "5-way (#1249)": {
+  "balanced": [
+   "sL L8.2 rL1.59 · sC C270 · sL L5.6 rL1.26 · sC C68 | -0.2 dB",
+   "sC C180 · sL L2.7 rL0.82 · sC C91 · sL L22 rL2.87 · sL L3.9 rL1.02 · sC C47 · sL L2.2 rL0.73 · sC C6.2 | 0 dB",
+   "sC C62 · sL L0.7 rL0.36 · sC C51 · sL L5.6 rL1.27 · sL L0.8 rL0.39 · sC C20 · sL L0.3 rL0.21 · sC C3.3 · sR R0.51 · sR R22 | 0.1 dB",
+   "sC C20 · sL L0.27 rL0.21 · sC C20 · sL L1.8 rL0.65 · sL L0.22 rL0.19 · sC C6.8 · sL L0.1 rL0.12 · sC C1.2 · sR R0.75 · sR R13 | 0.1 dB",
+   "sC C5.1 · sL L0.056 rL0.08 · sC C5.1 · sL L0.18 rL0.16 · sR R2.4 · sR R3.6 | 0.1 dB"
+  ],
+  "flat": [
+   "sL L6.8 rL1.42 · sC C240 · sL L10 rL1.78 · sC C75 · sR R4.3 · sR R120 | -0.1 dB",
+   "sC C200 · sL L2.2 rL0.72 · sC C91 · sL L27 rL3.24 · sL L3.3 rL0.92 · sC C47 · sL L1.8 rL0.64 · sC C20 | 0 dB",
+   "sC C75 · sL L0.6 rL0.32 · sC C62 · sL L5.6 rL1.27 · sL L0.7 rL0.36 · sC C24 · sL L0.22 rL0.18 · sC C3.3 · sR R0.68 · sR R15 | 0.1 dB inverted",
+   "sC C24 · sL L0.18 rL0.16 · sC C18 · sL L1.8 rL0.65 · sL L0.22 rL0.19 · sC C9.1 · sL L0.1 rL0.12 · sC C3.3 · sR R0.82 · sR R12 | -0.1 dB inverted",
+   "sC C4.7 · sL L0.068 rL0.09 · sC C6.2 · sL L0.5 rL0.3 · sR R2.7 · sR R3.3 | 1.3 dB inverted"
+  ],
+  "wide": [
+   "sL L10 rL1.79 · sC C240 · sL L10 rL1.78 · sC C51 | 0 dB",
+   "sC C240 · sL L2.2 rL0.72 · sC C91 · sL L22 rL2.87 · sL L3.9 rL1.02 · sC C51 · sL L2.2 rL0.73 · sC C22 · sR R0.39 · sR R82 | 0 dB",
+   "sC C82 · sL L0.7 rL0.36 · sC C51 · sL L5.6 rL1.27 · sL L0.8 rL0.39 · sC C22 · sL L0.3 rL0.21 · sC C3.3 · sR R0.75 · sR R13 | 0.2 dB inverted",
+   "sC C27 · sL L0.18 rL0.16 · sC C20 · sL L1.8 rL0.65 · sL L0.22 rL0.19 · sC C8.2 · sL L0.1 rL0.12 · sC C1.3 · sR R1.2 · sR R6.8 | 0 dB inverted",
+   "sC C5.1 · sL L0.056 rL0.08 · sC C4.7 · sL L0.4 rL0.26 · sR R2.7 · sR R3 | 0.9 dB inverted"
+  ],
+  "even": [
+   "sL L12 rL2 · sC C180 · sL L8.2 rL1.58 · sC C43 | 0 dB",
+   "sC C200 · sL L2.2 rL0.72 · sC C130 · sL L18 rL2.54 · sL L3.3 rL0.92 · sC C62 · sL L1.5 rL0.58 · sC C10 · sR R0.62 · sR R51 | 0 dB",
+   "sC C91 · sL L0.6 rL0.32 · sC C75 · sL L3.9 rL1.02 · sL L0.6 rL0.33 · sC C27 · sL L0.27 rL0.2 · sC C5.6 · sR R0.91 · sR R10 | 0.1 dB",
+   "sC C39 · sL L0.15 rL0.14 · sC C36 · sL L1.2 rL0.51 · sL L0.18 rL0.17 · sC C11 · sL L0.1 rL0.12 · sC C2.7 · sR R1.6 · sR R4.7 | 0 dB",
+   "sC C5.1 · sL L0.068 rL0.09 · sC C6.8 · sL L0.4 rL0.26 · sR R3 · sR R2.4 | 2.3 dB"
+  ],
+  "amp": [
+   "sL L8.2 rL1.59 · sC C270 · sL L4.7 rL1.13 · sC C68 | -0.1 dB",
+   "sC C180 · sL L2.7 rL0.82 · sC C110 · sL L18 rL2.54 · sL L3.3 rL0.92 · sC C51 · sL L1.8 rL0.64 · sC C6.2 | 0 dB",
+   "sC C62 · sL L0.7 rL0.36 · sC C51 · sL L5.6 rL1.27 · sL L0.8 rL0.39 · sC C20 · sL L0.27 rL0.2 · sC C4.3 · sR R0.47 · sR R22 | 0.2 dB",
+   "sC C20 · sL L0.22 rL0.18 · sC C22 · sL L1.8 rL0.65 · sL L0.15 rL0.15 · sC C6.2 · sL L0.12 rL0.13 · sC C2.2 · sR R0.82 · sR R13 | 0 dB",
+   "sC C4.3 · sL L0.068 rL0.09 · sC C11 · sL L0.22 rL0.18 · sR R2.4 · sR R3.6 | 0.5 dB"
+  ]
+ },
+ "built 2-way in a sphere": {
+  "balanced": [
+   "sL L0.8 rL0.4 · sC C9.1 · sL L0.3 rL0.22 · sC C3 | 0 dB",
+   "sC C6.8 · sL L0.15 rL0.15 · sC C11 · sL L0.9 rL0.42 · sR R1.8 · sR R3 | 0.7 dB inverted"
+  ],
+  "flat": [
+   "sL L0.8 rL0.4 · sC C10 · sL L0.3 rL0.22 · sC C2.7 | 0 dB",
+   "sC C7.5 · sL L0.15 rL0.15 · sC C11 · sL L0.7 rL0.36 · sR R2 · sR R3 | 0.6 dB inverted"
+  ],
+  "wide": [
+   "sL L1 rL0.45 · sC C9.1 · sL L0.4 rL0.26 · sC C2 | 0 dB",
+   "sC C5.6 · sL L0.18 rL0.16 · sC C11 · sL L0.9 rL0.42 · sR R1.8 · sR R3.6 | 0.5 dB inverted"
+  ],
+  "even": [
+   "sL L0.7 rL0.37 · sC C6.8 · sL L0.3 rL0.22 · sC C2.7 | 0 dB",
+   "sC C6.8 · sL L0.15 rL0.15 · sC C8.2 · sL L0.3 rL0.22 · sR R1.8 · sR R3.3 | 0.4 dB inverted"
+  ],
+  "amp": [
+   "sL L0.7 rL0.37 · sC C9.1 · sL L0.3 rL0.22 · sC C3.3 | 0 dB",
+   "sC C6.8 · sL L0.15 rL0.15 · sC C10 · sL L1 rL0.45 · sR R1.8 · sR R3.3 | 0.5 dB inverted"
+  ]
+ },
+ "built 3-way": {
+  "balanced": [
+   "sL L5.6 rL1.27 · sC C110 · sL L2.7 rL0.81 · sC C27 | 0 dB",
+   "sC C27 · sL L1.5 rL0.57 · sC C20 · sL L5.6 rL1.27 · sL L0.9 rL0.43 · sC C9.1 · sL L0.7 rL0.36 · sC C3.6 · sR R2.2 · sR R24 | 0 dB",
+   "sC C5.1 · sL L0.18 rL0.16 · sC C8.2 · sL L0.3 rL0.22 · sR R2.2 · sR R2.7 | 0.2 dB inverted"
+  ],
+  "flat": [
+   "sL L5.6 rL1.27 · sC C110 · sL L2.7 rL0.81 · sC C27 | 0 dB",
+   "sC C39 · sL L1.2 rL0.5 · sC C22 · sL L4.7 rL1.14 · sL L1.2 rL0.51 · sC C10 · sL L0.7 rL0.36 · sC C3.6 · sR R3.3 · sR R13 | 0 dB",
+   "sC C4.7 · sL L0.18 rL0.16 · sC C8.2 · sL L0.27 rL0.2 · sR R2.2 · sR R2.7 | 0.6 dB inverted"
+  ],
+  "wide": [
+   "sL L5.6 rL1.27 · sC C110 · sL L2.7 rL0.81 · sC C27 | 0 dB",
+   "sC C47 · sL L1 rL0.45 · sC C30 · sL L3.9 rL1.02 · sL L0.9 rL0.43 · sC C9.1 · sL L0.22 rL0.18 · sC C1.2 · sR R3.6 · sR R10 | -0.1 dB",
+   "sC C4.3 · sL L0.18 rL0.16 · sC C10 · sL L0.27 rL0.2 · sR R2.2 · sR R3 | 0.3 dB"
+  ],
+  "even": [
+   "sL L5.6 rL1.27 · sC C110 · sL L2.7 rL0.81 · sC C27 | 0 dB",
+   "sC C39 · sL L1.2 rL0.5 · sC C24 · sL L5.6 rL1.27 · sL L0.9 rL0.43 · sC C4.7 · sL L0.3 rL0.22 · sC C3.6 · sR R3.3 · sR R12 | 0.1 dB",
+   "sC C4.3 · sL L0.15 rL0.15 · sC C10 · sL L0.27 rL0.2 · sR R2.2 · sR R2.7 | 0.6 dB"
+  ],
+  "amp": [
+   "sL L5.6 rL1.27 · sC C100 · sL L3.3 rL0.92 · sC C27 | 0 dB",
+   "sC C24 · sL L1.8 rL0.64 · sC C20 · sL L6.8 rL1.43 · sL L1 rL0.46 · sC C9.1 · sL L0.7 rL0.36 · sC C3.6 · sR R1.8 · sR R30 | 0 dB",
+   "sC C5.1 · sL L0.18 rL0.16 · sC C8.2 · sL L0.8 rL0.39 · sR R2.2 · sR R2.7 | 0.3 dB inverted"
+  ]
+ }
+}

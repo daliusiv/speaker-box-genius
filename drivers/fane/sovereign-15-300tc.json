@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Sovereign 15-300TC",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 15,
+  "ts": {
+    "fs": 48,
+    "qms": 9.892,
+    "qes": 0.753,
+    "vas_l": 203,
+    "re": 5.2,
+    "sd_cm2": 855,
+    "qts": 0.7,
+    "le_mh": 0.165,
+    "bl": 11,
+    "mms_g": 56,
+    "xmax_mm": 3.5,
+    "pe_w": 300
+  },
+  "physical": {
+    "cutout_mm": 351.79,
+    "depth_mm": 161.8,
+    "cutout_rear_mm": 351.8,
+    "frame_od_mm": 381,
+    "flange_mm": 8.9,
+    "bolt_circle_mm": 369.2,
+    "bolt_holes": 8,
+    "bolt_hole_mm": 6.5,
+    "vc_mm": 50.8,
+    "weight_kg": 5,
+    "materials": {
+      "cone": "paper",
+      "surround": "cloth",
+      "frame": "stamped"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/SOVEREIGN-15-300TC",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

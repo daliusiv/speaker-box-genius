@@ -1,10 +1,9 @@
 /** What Build builds for the speaker (#874): the calculator's box, or the woofer's folded line. */
 import { obCutList, type CutList, type Fold, type ObBuild } from "@sbg/engine";
-import { placements } from "./placement.ts";
-import { cutoutFromSd } from "./placement.ts";
+import { cutoutFromSd, placements, wayFrameCm } from "./placement.ts";
 import { lineFoldOf } from "./sim.ts";
 import { allWays, canonical, speakerDesign, wayName } from "./speaker.ts";
-import type { AppState, IbDesign, LineDesign, ObDesign } from "./state.ts";
+import { DEFAULT_STATE, type AppState, type IbDesign, type LineDesign, type ObDesign } from "./state.ts";
 
 /** What Build builds: the woofer way's box kind (sealed, ported, PR and bandpass are all boxes). */
 export function buildKind(project: AppState): { kind: "box" } | { kind: "line"; line: LineDesign } | { kind: "ob"; ob: ObDesign } | { kind: "ib"; ib: IbDesign } {
@@ -33,7 +32,7 @@ export function foldOf(project: AppState, line: LineDesign): Fold | null {
 export function builtSizeText(project: AppState): string | null {
   const k = buildKind(project);
   if (k.kind === "ob") return `${k.ob.frame === "flat" ? "Board" : k.ob.frame === "h" ? "H-frame" : "U-frame"} ${Math.round(k.ob.w_cm)} × ${Math.round(k.ob.h_cm)}${k.ob.frame === "flat" ? "" : ` × ${Math.round(k.ob.depth_cm)}`} cm`;
-  if (k.kind === "ib") return `Mounting board ${Math.round(c0(project).baffle.width_cm)} × ${Math.round(c0(project).baffle.height_cm)} cm`;
+  if (k.kind === "ib") return `Mounting board ${Math.round(boardOf(project).width_cm)} × ${Math.round(boardOf(project).height_cm)} cm`;
   if (k.kind !== "line") return null;
   const o = tlCabinet(project, k.line)?.outside;
   const r = (mm: number) => Math.round(mm / 10);
@@ -144,26 +143,56 @@ export function obCutOf(project: AppState): CutList | null {
   }
 }
 
-const c0 = (p: AppState) => canonical(p);
+/** Wood round the drivers' frames on a mounting board nobody has sized (cm), as between frames in the default stack. */
+const BOARD_EDGE_CM = 2;
+
+/**
+ * An infinite baffle's mounting board (cm): Layout's baffle size once someone has set it, else that
+ * size or what the drivers' frames need, whichever is bigger (#1968: a 12″ needs more than 25 cm).
+ * Where a driver was dragged to doesn't count, so the board keeps its size under the drag.
+ */
+export function boardOf(project: AppState): { width_cm: number; height_cm: number } {
+  const c = canonical(project);
+  const { width_cm, height_cm } = c.baffle;
+  if (width_cm !== DEFAULT_STATE.baffle.width_cm || height_cm !== DEFAULT_STATE.baffle.height_cm) return { width_cm, height_cm: Math.round(height_cm * 100) / 100 };
+  const free = { ...c, speaker: { ...c.speaker, ways: c.speaker.ways.map((w) => ({ ...w, x_cm: null, y_cm: null })) } };
+  const views = allWays(free);
+  const sd = views.map((w) => w.ts.sd_cm2 ?? 50);
+  const frames = views.map((w, i) => (w.volume.driverFrame_mm ? w.volume.driverFrame_mm / 10 : wayFrameCm(c.speaker.ways[i]?.role, w.volume.driverCutout_mm, sd[i]!)));
+  const low = placements(free, sd, { width_cm, height_cm: Infinity }).map((p, i) => p.y_cm + (views[i]!.drivers > 1 ? p.spacing_cm / 2 : 0) + frames[i]! / 2);
+  if (Math.max(...frames) <= width_cm && Math.max(...low) <= height_cm) return { width_cm, height_cm };
+  return { width_cm: Math.max(width_cm, Math.ceil(Math.max(...frames) + 2 * BOARD_EDGE_CM)), height_cm: Math.max(height_cm, Math.ceil(Math.max(...low) + BOARD_EDGE_CM)) };
+}
 
 /** Where each way's driver sits on an infinite baffle's mounting board (cm from the left and top): where Layout puts it on the board. */
 export function ibPlaces(project: AppState): { x: number; y: number }[] {
   const c = canonical(project);
   const views = allWays(c);
-  const places = placements(c, views.map((w) => w.ts.sd_cm2 ?? 50), { width_cm: c.baffle.width_cm, height_cm: c.baffle.height_cm });
+  const places = placements(c, views.map((w) => w.ts.sd_cm2 ?? 50), boardOf(c));
   return views.map((_, i) => ({ x: places[i]!.x_cm, y: places[i]!.y_cm }));
+}
+
+/**
+ * The board with a side typed: from then on it is as set. A board typed at just the size nobody has
+ * set is kept a hair taller, so it isn't taken for one (shown and cut to 0.1 mm).
+ */
+export function boardTyped(project: AppState, side: { width_cm?: number; height_cm?: number }): { width_cm: number; height_cm: number } {
+  const b = { ...boardOf(project), ...side };
+  const unset = b.width_cm === DEFAULT_STATE.baffle.width_cm && b.height_cm === DEFAULT_STATE.baffle.height_cm;
+  return unset ? { ...b, height_cm: b.height_cm + 0.001 } : b;
 }
 
 /** An infinite baffle's mounting board as built (#874 D2): Layout's baffle size, the wall thickness, every way's cutout. A flat board for the engine (mm). */
 export function ibBuildOf(project: AppState): ObBuild {
   const c = canonical(project);
   const views = allWays(c);
-  const front = boardFront(c, ibPlaces(c), c.baffle.width_cm, c.baffle.height_cm);
+  const board = boardOf(c);
+  const front = boardFront(c, ibPlaces(c), board.width_cm, board.height_cm);
   const t = Math.max(1, c.volume.wall_mm);
   return {
     frame: "flat",
-    width: c.baffle.width_cm * 10,
-    height: c.baffle.height_cm * 10,
+    width: board.width_cm * 10,
+    height: board.height_cm * 10,
     depth: t,
     thickness: t,
     holes: views.flatMap((v, i) => {
@@ -203,8 +232,7 @@ export function builtFront(project: AppState): { W: number; H: number; at: { x: 
     H = k.ob.h_cm;
     fixed.set(0, { x: k.ob.x_cm, y: k.ob.h_cm - k.ob.y_cm });
   } else if (k.kind === "ib") {
-    W = c.baffle.width_cm;
-    H = c.baffle.height_cm;
+    ({ width_cm: W, height_cm: H } = boardOf(c));
   } else {
     const cab = tlCabinet(c, k.line);
     if (!cab) return null;

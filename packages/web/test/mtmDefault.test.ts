@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { driverFromRecord } from "../src/library.ts";
 import { newWayFields } from "../src/newWayFields.ts";
-import { frontMinimum, placements, wayFrameCm } from "../src/placement.ts";
+import { frontMinimum, placements } from "../src/placement.ts";
 import { addWay, setWayXo } from "../src/speaker.ts";
 import { DEFAULT_STATE, type AppState } from "../src/state.ts";
 
@@ -24,8 +24,9 @@ test("#1278: two woofers sit either side of the tweeter, frames 1.5 cm apart, in
   const min = frontMinimum(s)!;
   const [w, t] = placements(s, sdOf(s), { width_cm: min.width_cm, height_cm: min.height_cm });
   assert.equal(w!.y_cm, t!.y_cm, "the pair is centred on the tweeter");
-  const fw = wayFrameCm("woofer", s.volume.driverCutout_mm, sdOf(s)[0]!);
-  const ft = wayFrameCm("tweeter", 0, 4.5);
+  // The datasheets' frames (#1975): 171 and 100 mm.
+  const fw = 17.1;
+  const ft = 10;
   assert.ok(Math.abs(w!.spacing_cm - (fw + ft + 3)) < 1e-9, `spacing ${w!.spacing_cm}`);
   // Top woofer 2 cm from the top, bottom woofer at least 2 cm from the bottom.
   assert.ok(Math.abs(w!.y_cm - w!.spacing_cm / 2 - fw / 2 - 2) < 1e-9);

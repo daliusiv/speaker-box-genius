@@ -5,7 +5,7 @@ import { buildCutOf, cutForSpeakers, cutListIssues, defaultBuildWhat, driverHard
 import { freecadMacro, layoutSheets, piecesOf, type CutList, type Layout } from "@sbg/engine";
 import { Choose, Num, REPO } from "./components.tsx";
 import { Icon } from "./Icon.tsx";
-import { Card, FieldRow, Hint, InlineFields, InlineSep, Menu, MenuSelect, Notice, Split, SPLIT_ASIDE_PX, SPLIT_AT, Stack, Subheading, type MenuItem } from "./ui/index.ts";
+import { Card, FieldRow, Hint, InlineFields, InlineSep, Menu, MenuSelect, Notice, Split, DRAWING_MAX_PX, SPLIT_ASIDE_PX, SPLIT_AT, Stack, Subheading, type MenuItem } from "./ui/index.ts";
 import { cutoutCells } from "./cutoutCells.ts";
 import { prMountOf } from "./prMounting.ts";
 import { isLayoutWarning } from "./layoutWarnings.ts";
@@ -25,6 +25,7 @@ import { designProgram, headroomCell } from "./chartProps.ts";
 import { fmtCrest, signalLabel, type SideHeadroom } from "./programSignal.ts";
 import { useNotify } from "./notify.ts";
 import { projectName } from "./formats/project.ts";
+import { onlyInUse } from "./variants.ts";
 
 const KIND: Record<DesignState["kind"], string> = { sealed: "Sealed", vented: "Ported", pr: "Passive radiator", bandpass: "Bandpass", line: "Transmission line", ib: "Infinite baffle", ob: "Open baffle" };
 
@@ -148,8 +149,8 @@ export function BuildSheet(props: {
     flushSync(() => setPaperPx(null));
     // The printed copy: one column, without the settings fields (the sizes are in its lines and tables).
     root.querySelectorAll(".ui-field, .ui-inline-fields-wrap, .build-hole-fields, .bd-actions").forEach((e) => e.remove());
-    // A QR code to this exact design, so the printout leads back to the live simulation.
-    const url = location.origin + location.pathname + "#" + (await encodeStateShort(s));
+    // A QR code to this exact design, so the printout leads back to the live simulation; other crossover variants stay out, as in a shared link (#587).
+    const url = location.origin + location.pathname + "#" + (await encodeStateShort(onlyInUse(s)));
     const slot = root.querySelector(".build-qr");
     if (pages) root.querySelectorAll(".build-qr").forEach((q, k) => k > 0 && q.remove());
     if (slot) {
@@ -229,7 +230,7 @@ export function BuildSheet(props: {
   const all = cutForSpeakers(c, n);
   const viewOfWay = (i: number) => viewOf(s, i);
   // Checks gets these from App (#900): the same cut list, worked out whether or not this card is on the page.
-  const cutIssues = cutListIssues(cut);
+  const cutIssues = cutListIssues(cut, s);
   const layout: Layout = layoutSheets(piecesOf(all), v.sheetW_mm, v.sheetH_mm, v.kerf_mm);
   const vol = volumeFor(s, d);
   const sim = line ? props.designs.find((x) => x.design.id === line.id) : d ? props.designs.find((x) => x.design.id === d.id) : undefined;
@@ -250,7 +251,7 @@ export function BuildSheet(props: {
       ...all.panels.map((p) => `| ${p.name}${p.note ? ` (${p.note})` : ""} | ${p.qty} | ${len(p.a)} × ${len(p.b)} |`),
       ...all.holes.map((h) => `- ${h.qty} × ${holeName(h).toLowerCase()}: ${holeSize(h)} (${holeWhere(h)})`),
       ...(port && port.length > 0 ? [c.fold ? `- ${portWay(0)}${n} × slot, ${len(c.fold.path)} ${u} along its centre line, folded: ${c.fold.text}` : `- ${portWay(0)}${port.count * n} × port ${port.slot ? "channel" : "tube"}, ${len(port.length)} ${u} long`] : []),
-      ...morePorts.map((p) => `- ${portWay(p.way)}${p.port.count * n} × port ${p.port.slot ? "channel" : "tube"}, ${len(p.port.length)} ${u} long`),
+      ...morePorts.filter((p) => p.port.length > 0).map((p) => `- ${portWay(p.way)}${p.port.count * n} × port ${p.port.slot ? "channel" : "tube"}, ${len(p.port.length)} ${u} long`),
     ];
     void navigator.clipboard?.writeText(lines.join("\n")).then(
       () => notify("Cut list copied as a Markdown table."),
@@ -324,8 +325,8 @@ export function BuildSheet(props: {
     <>
       {p.bent ? (
         <>
-          {p.count} × port tube in two lengths, <b>{len(p.bent.leg1)}{lenUnit}</b> and <b>{len(p.bent.leg2)}{lenUnit}</b> centre-line, joined by{" "}
-          <b>{p.count} × 90° elbow</b>
+          {p.count * n} × port tube in two lengths, <b>{len(p.bent.leg1)}{lenUnit}</b> and <b>{len(p.bent.leg2)}{lenUnit}</b> centre-line, joined by{" "}
+          <b>{p.count * n} × 90° elbow</b>
           {vd ? ` for ⌀ ${len(vd.diameter_cm * 10)}${lenUnit} tube` : ""}
         </>
       ) : (
@@ -352,7 +353,7 @@ export function BuildSheet(props: {
           </li>,
         ]
       : []),
-    ...morePorts.map((p) => (
+    ...morePorts.filter((p) => p.port.length > 0).map((p) => (
       <li key={`port${p.way}`}>
         {portWay(p.way)}
         {portText(p.port, p.d)}
@@ -672,26 +673,32 @@ const SHEET_LABEL_PX = 12;
 /**
  * The drawing width the PDF's part names are sized for: the sheets' column, and beside the table
  * its least width. A wide screen draws the sheet bigger, which would print the names too small.
+ * Not on the page (Save & Export with Build closed, #1803): that least width too, so the names are there.
  */
 function paperWidth(sheet: HTMLElement): number {
   const column = sheet.querySelector(".build-sheets")?.clientWidth ?? 0;
   const beside = (sheet.querySelector(".ui-split")?.clientWidth ?? 0) >= SPLIT_AT.aside;
-  return beside ? SPLIT_ASIDE_PX : column;
+  return beside || column === 0 ? SPLIT_ASIDE_PX : column;
 }
 
 /**
  * One sheet of the layout. The drawing scales with the panel, so each label's size is worked out in
- * screen pixels: 12 px, or left out when the name doesn't fit its piece at that size. `labelsFor`
- * sizes them for a drawing that many pixels wide instead (the PDF's copy).
+ * screen pixels: 12 px, or left out when the name doesn't fit its piece at that size. A drawing at
+ * its height limit (a tall sheet) makes such a name smaller instead, so every part has one (#1804).
+ * `labelsFor` sizes them for a drawing that many pixels wide instead (the PDF's copy).
  */
 function SheetDrawing(props: { index: number; sheet: Layout["sheets"][number]; w: number; h: number; labelsFor: number | null }) {
   const ref = useRef<SVGSVGElement>(null);
   const [onScreen, setOnScreen] = useState(0);
+  const [atLimit, setAtLimit] = useState(false);
   const scale = props.labelsFor !== null ? props.labelsFor / (props.w + 20) : onScreen;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setOnScreen(el.clientWidth / (props.w + 20));
+    const measure = () => {
+      setOnScreen(el.clientWidth / (props.w + 20));
+      setAtLimit(el.clientHeight >= DRAWING_MAX_PX - 1);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -707,8 +714,8 @@ function SheetDrawing(props: { index: number; sheet: Layout["sheets"][number]; w
           <g key={p.name}>
             <title>{p.name}</title>
             <rect x={p.x} y={p.y} width={p.w} height={p.h} className="sheet-piece" />
-            {scale > 0 && fits >= least && (
-              <text x={p.x + p.w / 2} y={p.y + p.h / 2} className="sheet-label" textAnchor="middle" dominantBaseline="middle" fontSize={least}>
+            {scale > 0 && (fits >= least || (atLimit && props.labelsFor === null)) && (
+              <text x={p.x + p.w / 2} y={p.y + p.h / 2} className="sheet-label" textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(least, fits)}>
                 {p.name}
               </text>
             )}

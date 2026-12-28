@@ -18,7 +18,7 @@ You've simulated a woofer in its box and it looks right. The next question is th
 
 - **Start from the box you already have.** **Add a way… → Tweeter** on the Speaker bar (on a phone: the switcher in the bottom bar) keeps the woofer's box and adds the tweeter as a second way; **System** shows both ways and their sum at the listening point.
 - **A box model is only good to about ka = 1.** Above that (about 850 Hz for a 6.5″ cone) a real cone beams and then breaks up, which no T/S model knows. So each way also uses the maker's response curve: many drivers in the database bring theirs, traced from the datasheet, and you can load the maker's files (.frd, .zma) or your own. The app joins it to the simulation at the splice point.
-- **Start with a textbook network, then change it.** **Apply starting point** puts a 4th-order Linkwitz-Riley crossover (or another preset) at the suggested frequency, here {{fig:two-way-sum/xo}} Hz, sized to each driver's impedance there. **Match levels** brings the tweeter down to the woofer's level. The sum is within {{fig:two-way-sum/spread}} dB from 300 Hz to 10 kHz on the box models alone.
+- **Start with a textbook network, then tune it.** **Build crossover** with the goal on **Textbook only** puts a 4th-order Linkwitz-Riley crossover (or another filter type) at the suggested frequency, here {{fig:two-way-sum/xo}} Hz, sized to each driver's impedance there. **Match levels** brings the tweeter down to the woofer's level. The sum is within {{fig:two-way-sum/spread}} dB from 300 Hz to 10 kHz on the box models alone. With any other goal, **Build crossover** also tunes the parts, polarity and levels for it.
 - **Check the offsets with a reverse null.** The drivers' acoustic centres are estimated. Flip the tweeter's polarity on the real speaker and in the app: the measured dip at the crossover should match the simulated one. Move the offset until it does.
 - **Buy parts for the power you'll play.** **System → Parts** lists every part with what it goes through at your amplifier's power with music, and a rating to buy. A tweeter with no capacitor in line gets a warning.
 
@@ -49,7 +49,33 @@ The presets are the textbook alignments: Butterworth (1st to 4th order), Linkwit
 
 ![The two-way through its LR4 starting point: woofer ({{fig:two-way-sum/woofer}}), tweeter ({{fig:two-way-sum/tweeter}}) and the speaker's sum (white), as built and with the tweeter's polarity flipped. The flipped sum dips {{fig:two-way-sum/notchDb}} dB at {{fig:two-way-sum/notchHz}} Hz.](figure:two-way-sum)
 
-A textbook network on real drivers is a starting point, not a design: the drivers' own roll-offs, their impedance and the baffle all add to the filter's slope. Change parts on the **Ways** tab and watch the sum; **Targets** draws the ideal slopes to aim for, and a dip near the crossover (more than 10 dB under the louder way, or 6 dB under the sum either side) gets a notice pointing at polarity or offsets. Applying another starting point keeps the levels you set and sets each way's polarity: the preset's, or the other one where that sums flatter through the crossover. In a three-way the mid gets the high-pass and low-pass as one band-pass network, sized together so its shape is the textbook one, with an L-pad for the level the coils and capacitors add. Two sections sized on their own would load each other and peak near the upper point. The **Baffle step** switch puts its coil on the way whose band holds the step that **Listening** shows.
+A textbook network on real drivers is a starting point, not a design: the drivers' own roll-offs, their impedance and the baffle all add to the filter's slope. Change parts on the **Ways** tab and watch the sum; **Targets** draws the ideal slopes to aim for, and a dip near the crossover (more than 10 dB under the louder way, or 6 dB under the sum either side) gets a notice pointing at polarity or offsets. Building with another filter type keeps the levels you set and sets each way's polarity: the preset's, or the other one where that sums flatter through the crossover. In a three-way the mid gets the high-pass and low-pass as one band-pass network, sized together so its shape is the textbook one, with an L-pad for the level the coils and capacitors add. Two sections sized on their own would load each other and peak near the upper point. The **Baffle step** switch puts its coil on the way whose band holds the step that **Listening** shows.
+
+## Tuning for a goal
+
+With a **Goal** other than **Textbook only**, **Build crossover** makes the textbook network and then changes the coils' and capacitors' values, each way's polarity and the levels until the speaker meets the goal better. It runs in your browser for up to 10 seconds, usually much less; **Stop** keeps the best found so far.
+
+- **Balanced**: even on the listening axis and across the seats, with an easy load.
+- **Flattest on axis**: the flattest response at the listening point.
+- **Wide sweet spot**: the listening window, the average of nine directions within 10° up and down and 30° to the sides.
+- **Even off axis**: a directivity that changes smoothly with frequency.
+- **Easy on the amplifier**: no hard spots in the impedance and its phase.
+
+What it keeps to: which parts there are stays the filter type's own, on values you can buy (E24 for capacitors unless **Snap values** has another series, the usual coil sizes), between about half and twice the textbook's. Zobels and a baffle step part stay as they were made. A crossover point you typed holds, a suggested one may move by 15 %; where the drivers' own roll-offs already make the ways cross elsewhere, it goes no further than that. The impedance stays above **Lowest impedance** (3.2 Ω unless you type another) where the drivers allow it: a tune that ends under it goes on as **Tune parts** does (below), which may change the Zobels and the baffle step part too, and the line says so when the limit still isn't met. No goal may make the response, or any one direction in the listening window, clearly worse: if nothing better turns up, the textbook parts stay and the card says so. The levels are the ones **Match levels** gives, with an L-pad unless you switch **L-pad** off: then a cut is a trim, which isn't in the parts.
+
+The line under the button says what changed: "±" is half the distance from the highest to the lowest point, from twice the lowest way's Fs (at least 100 Hz) to 15 kHz, or over the band you typed under **Target**; with a tilt it's measured from the tilted line. One **Undo** takes the whole build back. A setting changed after a tune waits for the next **Build crossover**.
+
+### The parts you already have
+
+**Tune parts** starts from the parts that are there: ones you changed, an imported XSim crossover, or a kit's. It tunes every coil, capacitor and resistor for the **Goal**, a trap's or a Zobel's too, and sets the levels and polarity with them. No value goes under half or over twice what it is now, or outside 0.1–220 µF, 0.05–15 mH and 0.1–100 Ω. It keeps the points where the ways really cross, and changes nothing unless the result is better than what you had. The lock beside a part leaves it as it is, for one you've already bought. An L-pad's resistors have no lock: they follow the levels.
+
+### A target of your own
+
+**Target**, last in the **Crossover** card, is what both buttons aim for. **Tilt** is a slope in dB an octave: blank is flat, −1 falls gently towards the treble. **Judged from** and **Judged to** set the band that counts, at least an octave of it. **Targets** on the Response chart draws the line. The parts only bend the response so far, so a steep tilt may be met in part. **Match levels** puts the ways level again, which takes a tilt out.
+
+To try another crossover without losing the one you have, pick **Save as new variant** in the card's ⋯ menu: the parts are kept under a name (Variant 1, 2, up to four of them) and what you change next goes to the new one. **Variant**, at the top of the card, switches between them. A build or a tune that replaces your parts keeps the old ones too, as **Before tune**. On **Response** and **Impedance**, **Compare** draws one of the others dashed over the crossover in use.
+
+What it can't know: off axis it takes each driver as a flat piston, unless the way has off-axis files, and it trusts the estimated acoustic offsets. So check the offsets (next section) before you tune, and look at the directivity charts and each way's excursion after.
 
 ## Checking the offsets with a reverse null
 
@@ -85,7 +111,7 @@ How close it is: the cabinet's sound against a boundary-element model of three c
 
 **System → Ways** draws every way's network as a schematic, first among the charts: click a part to go to its value on the way's card, and the part you're editing is lit up in the drawing. **System → Parts** lists every way's parts, under each way's name, with:
 
-- **E12 / E24 values**, the values parts are sold in, with **Use the E12 values** to try them in the simulation.
+- **Snap values**: Off, or E12, E24 or E48, the values parts are sold in. With a series picked, a value you type and the values **Build crossover**, **Tune parts** and **Match levels** write land on it (coils on the usual coil sizes); a typed one says where it went, with Undo. What was there already stays until you press **Snap all**. An imported crossover keeps its own values.
 - **What each part goes through** with your amplifier at its rated power into 8 Ω, playing music (pink noise, as IEC 60268-1 uses for loudspeaker power [6]): a resistor's average power, a capacitor's peak voltage and a coil's peak current, each at its worst frequency.
 - **A rating to buy**: twice a resistor's music power, half as much again as a capacitor's peak voltage, and for an iron-core coil its peak current (air-core coils don't saturate). Type the rating of the part you bought and it turns red if it's too small.
 
@@ -117,24 +143,24 @@ Every way with a box is built in the one cabinet, each in a space sized for its 
 
 ## Sharing the design
 
-The live link carries every way, its network and its loaded files (packed to about 1/96 octave, so a three-way link stays a few thousand characters). **Share** says whether the link fits a Discord message (2,000 characters) or a forum post. When the packing moves the sum by more than 0.5 dB, **Share** says by how much; the project file (**Save & Export → Project file**) keeps the originals. **Save & Export → Crossover tools → Speaker response** writes the system's response and impedance, and each way's response before the crossover, as .frd and .zma for VituixCAD or XSim.
+The live link carries every way, its network (the variant in use; a switch in **Share** adds the others) and its loaded files (packed to about 1/96 octave, so a three-way link stays a few thousand characters). **Share** says whether the link fits a Discord message (2,000 characters) or a forum post. When the packing moves the sum by more than 0.5 dB, **Share** says by how much; the project file (**Save & Export → Project file**) keeps the originals. **Save & Export → Crossover tools → Speaker response** writes the system's response and impedance, and each way's response before the crossover, as .frd and .zma for VituixCAD or XSim.
 
 ## What it doesn't do (yet)
 
-- **Optimising** the network to a target: you change parts and watch.
+- **Adding or removing parts**: a tune changes the values of the parts there are. Its target is a straight line, flat or tilted, not a curve you draw.
 - **A 2.5-way** (a second woofer rolled off lower): each woofer acts in its share of the box, but their coupling above the ".5" woofer's low-pass isn't modelled.
 
 ## Doing it in the app
 
 - Add a way: **Add a way…** on the Speaker bar (on a phone: the switcher in the bottom bar).
 - Each way's curve: **System → Ways → <way> → Response** (Simulated, Datasheet or Measured; **Measured on**, **Splice**, **Phase**).
-- Starting point: **System → Ways → Crossover → Starting point**, **Points**, **Apply starting point**, **Match levels**.
+- Crossover: **System → Ways → Crossover → Goal**, **Filter type**, **Crossover point**, **Lowest impedance**, **Build crossover**, **Tune parts**, **Match levels**, **L-pad**, **Target**.
 - Positions: **Build → Views** (turn on **Move drivers** and drag) or **Build → Ways** (**From left**, **From top**). Offsets: **System → Ways** → each way's **Acoustic offset**, **Polarity**; **Listening → Listening point → Distance**, **Height on the baffle**, **Vertical angles**.
 - Reverse null: **System → Ways → Listening → Check with a reverse null**.
 - Off-axis: **System**'s Power & DI, Directivity horizontal and vertical, and Off-axis curves (each chart's title picks it); each way's **Response → Off-axis data**; the cabinet's depth on the speaker's **Build**.
 - One cabinet: **Add a way → In the cabinet**; the speaker's **Build → Ways → Built as** and **Build → Box → Worked out**.
 - XSim design: **Open / Import** → a `.dxo` file → **Open as a new speaker**.
-- Parts: **System → Parts → Values**, **Your amplifier**, **Export .csv**.
+- Parts: **System → Parts → Snap values**, **Your amplifier**, **Export .csv**.
 - Files out: **Save & Export → Crossover tools → Speaker response**.
 
 ## Sources

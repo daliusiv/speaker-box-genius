@@ -223,7 +223,7 @@ function boxHoles(s: AppState): { holes: GroupHole[]; notes: string[]; decided: 
   const cab = frontLayout(
     s,
     drivers[0]?.diameter ?? 0,
-    placed.map((h) => ({ kind: h.kind === "pr" ? ("pr" as const) : ("port" as const), diameter: h.diameter, ...(h.slot ? { slot: h.slot } : {}), ...(toBack(h) ? { on: "back" as const } : {}) })),
+    placed.map((h) => ({ kind: h.kind === "pr" ? ("pr" as const) : ("port" as const), diameter: h.diameter, ...(h.slot ? { slot: h.slot } : {}), ...(toBack(h) ? { on: "back" as const } : {}), row: h.group ?? 0, rowY: frontRowAt(d, h.kind === "pr" ? (h.group ?? 0) : 0, W, "back")?.y })),
   );
   if (cab) {
     notes.push(...cab.notes);
@@ -256,7 +256,7 @@ function boxHoles(s: AppState): { holes: GroupHole[]; notes: string[]; decided: 
 
 /**
  * The passive radiators and ports cut in the box's front or back, for Build's Front and Side
- * views (#831 follow-up): cm from the outside left (seen from the front) and top, diameter cm.
+ * views (#831 follow-up), none of those in the sides, the top or the bottom (#2014): cm from the outside left (seen from the front) and top, diameter cm.
  */
 export function faceHolesOf(s: AppState): { kind: "pr" | "port"; on: "front" | "back"; x_cm: number; y_cm: number; d_cm: number; slot?: { w_cm: number; h_cm: number }; way: number; group: number }[] {
   if (s.volume.shape !== "box" || bandpassBuildOf(s)) return [];
@@ -267,7 +267,7 @@ export function faceHolesOf(s: AppState): { kind: "pr" | "port"; on: "front" | "
     .flatMap((sp) => sp.vents.map((v) => ({ kind: v.kind, on: v.on, x_cm: v.x / 10, y_cm: v.y / 10, d_cm: v.diameter / 10, ...(v.slot ? { slot: { w_cm: v.slot.width / 10, h_cm: v.slot.height / 10 } } : {}), way: sp.way, group: 0 })));
   try {
     return [...higher, ...boxHoles(s)
-      .holes.filter((h) => h.way === undefined && (h.kind === "pr" || h.kind === "port") && (h.on ?? "baffle") !== "left" && h.on !== "right")
+      .holes.filter((h) => h.way === undefined && (h.kind === "pr" || h.kind === "port") && ["baffle", "back"].includes(h.on ?? "baffle"))
       .map((h) => ({
         kind: h.kind as "pr" | "port",
         on: h.on === "back" ? ("back" as const) : ("front" as const),

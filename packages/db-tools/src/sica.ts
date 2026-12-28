@@ -15,14 +15,16 @@
  * drivers, tweeters and horns are left out, and so are the Jensen guitar speakers sold
  * on the same site (Jensen isn't covered by the permission).
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import https from "node:https";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateDriver, type Driver } from "../../schema/src/index.ts";
 import { checkConsistency } from "../../engine/src/ts.ts";
 import { CONSISTENCY_ERROR, REPO_ROOT } from "./load.ts";
 import { dropImplausible, firstNumber, keepExisting, reconcile, slugOf } from "./dayton.ts";
 import { disallowed } from "./seas.ts";
+import { plainGetText } from "./http.ts";
+import { failIfNoneRead } from "./none-read.ts";
+import { writeReport } from "./report.ts";
 
 export const SITE = "https://sica.it";
 export const PERMISSION_NOTE = "Sica catalogue values (sica.it), used with Sica's permission (16 Nov 2026) under CC BY-NC-SA 4.0, credited to Sica.";
@@ -241,27 +243,7 @@ export function parseProduct(p: StoreProduct, retrieved: string): Parsed {
 const UA = "SpeakerBoxGenius-importer/1.0 (+https://github.com/daliusiv/speaker-box-genius; with Sica's permission)";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function get(url: string): Promise<{ status: number; body: string; location?: string }> {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { "User-Agent": UA, Accept: "application/json,text/plain;q=0.9,*/*;q=0.8" }, timeout: 40000 }, (res) => {
-      const chunks: Buffer[] = [];
-      res.on("data", (c: Buffer) => chunks.push(c));
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8"), ...(res.headers.location ? { location: res.headers.location } : {}) }));
-    });
-    req.on("timeout", () => req.destroy(new Error(`timeout ${url}`)));
-    req.on("error", reject);
-  });
-}
-
-async function fetchText(url: string): Promise<string> {
-  for (let attempt = 1; ; attempt++) {
-    let r = await get(url);
-    for (let hops = 0; r.status >= 300 && r.status < 400 && r.location && hops < 5; hops++) r = await get(new URL(r.location, url).toString());
-    if (r.status >= 200 && r.status < 300) return r.body;
-    if (attempt >= 3 || r.status === 404 || r.status === 403) throw new Error(`${r.status} ${url}`);
-    await sleep(5000 * attempt);
-  }
-}
+const fetchText = (url: string) => plainGetText(url, { headers: { "User-Agent": UA, Accept: "application/json,text/plain;q=0.9,*/*;q=0.8" } });
 
 /** Notes every entry of a kind gets: kept on the entry, left out of the "check these" list. */
 const ROUTINE = [/^Coaxial:/];
@@ -345,9 +327,9 @@ async function main() {
     ...(notImported.size ? [...notImported].map(([why, n]) => `- ${why}: ${n}`) : ["- none"]),
     "",
   ].join("\n");
-  writeFileSync(join(REPO_ROOT, "sica-import-report.md"), report);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+  writeReport("sica", report);
   console.log(report);
+  failIfNoneRead("Sica", written.length);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

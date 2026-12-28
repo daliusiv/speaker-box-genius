@@ -25,6 +25,9 @@ export function NumberField(props: {
   inputMode?: "decimal" | "numeric";
   /** Told when the typed text turns invalid or valid again (an action that uses the value can wait for it). */
   onValidity?: (ok: boolean) => void;
+  /** The value ↑ (1) or ↓ (−1) goes to from `v`, where the field's values aren't a plain scale (part values on a series). */
+  step?: (v: number, dir: 1 | -1) => number;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState(props.value === undefined ? "" : String(props.value));
   const [invalid, setInvalidNow] = useState(false);
@@ -57,6 +60,7 @@ export function NumberField(props: {
       <input
         {...selectOnFocus}
         id={props.id}
+        disabled={props.disabled}
         inputMode={props.inputMode ?? "decimal"}
         value={text}
         placeholder={props.placeholder ?? "–"}
@@ -67,8 +71,9 @@ export function NumberField(props: {
           // ↑/↓ nudge a valid number; an empty or invalid box stays put.
           const cur = Number(text.replace(",", "."));
           if (text.trim() === "" || invalid || !Number.isFinite(cur)) return;
-          const n = nudgeKey(e, cur, { min: props.min, max: props.max });
-          if (n === null) return;
+          const nudged = nudgeKey(e, cur, { min: props.min, max: props.max });
+          if (nudged === null) return;
+          const n = props.step ? props.step(cur, e.key === "ArrowUp" ? 1 : -1) : nudged;
           e.preventDefault();
           if (n !== cur && (!props.positive || n > 0)) commit(String(n));
         }}

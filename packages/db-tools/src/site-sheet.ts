@@ -127,8 +127,15 @@ export function toCsv(rows: SheetRow[]): string {
 /**
  * Write the rows to a CSV and import them with db:import-sheet. `sheetArgs` are its
  * options (--brand, --note, --website …); --file, --date and --report are filled in.
+ * No rows at all is a site that changed, not a brand with no drivers: that fails the run, with
+ * the reasons the pages were `skipped` in the log (there is no report to list them in).
  */
-export function importRows(rows: SheetRow[], sheetArgs: string[], opts: { out: string; slug: string; args: string[] }): number {
+export function importRows(rows: SheetRow[], sheetArgs: string[], opts: { out: string; slug: string; args: string[]; skipped?: string[] }): number {
+  if (!rows.length) {
+    console.error(`::error::${opts.slug}: no drivers found on the pages read (has the site's layout changed?). Nothing was imported.`);
+    for (const l of opts.skipped ?? []) console.error(`- ${l}`);
+    return 1;
+  }
   mkdirSync(opts.out, { recursive: true });
   const csv = join(opts.out, `${opts.slug}.csv`);
   writeFileSync(csv, toCsv(rows));

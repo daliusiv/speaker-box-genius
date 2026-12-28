@@ -30,6 +30,8 @@ export interface Part {
   rL?: number;
   /** Left out of the network (switched off on the parts list). */
   off?: boolean;
+  /** Its values stay as they are when the crossover is tuned (xoTune.ts); the solver ignores it. */
+  lock?: boolean;
   /** The rating the builder typed for the part they bought (W for resistors, V for capacitors, A for coils); the solver ignores it. */
   rating?: number;
 }

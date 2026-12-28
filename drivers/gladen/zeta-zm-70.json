@@ -1,0 +1,38 @@
+{
+  "brand": "GLADEN",
+  "model": "ZETA ZM 70",
+  "type": "car-audio",
+  "nominal_ohms": 4,
+  "size_in": 2.5,
+  "ts": {
+    "fs": 114,
+    "qms": 8.4,
+    "qes": 0.63,
+    "vas_l": 0.59,
+    "re": 3.6,
+    "sd_cm2": 21,
+    "qts": 0.58,
+    "bl": 2.9,
+    "mms_g": 2,
+    "pe_w": 80
+  },
+  "physical": {
+    "cutout_mm": 61.5,
+    "depth_mm": 39,
+    "frame_od_mm": 80,
+    "vc_mm": 22,
+    "materials": {
+      "cone": "aluminium",
+      "frame": "plastic"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.gladen.com/de/gladen/gladen-lautsprecher/gladen-zeta-lautsprecher/gladen-zeta-zm-70",
+      "retrieved": "2026-12-24",
+      "note": "Values from the product pages on gladen.com, used with Gladen Europe's permission (24 Nov 2026); the link is the product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Gladen's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

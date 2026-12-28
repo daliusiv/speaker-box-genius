@@ -89,6 +89,11 @@ let draw: number | null = null;
 export const drawFor = (seed: number) => {
   draw = seed;
 };
+/** Drivers named by a test, by role, in place of the draw: a draw changes with every driver added to the database. */
+let pinned: Partial<Record<WayRole, string>> = {};
+export const pinDrivers = (ids: Partial<Record<WayRole, string>>) => {
+  pinned = ids;
+};
 
 /** FNV-1a, for the draw. */
 const hash = (text: string) => {
@@ -99,6 +104,8 @@ const hash = (text: string) => {
 
 /** Variant v of a role's driver (wraps round its list); in a whole-database run, the case's draw for that role. */
 export const driverFor = (role: WayRole, v: number): { id: string; driver: LoadedDriver } => {
+  const pin = pinned[role];
+  if (pin) return { id: pin, driver: driverById(pin) };
   if (ALL_DRIVERS && draw !== null) {
     const pool = poolOf(role);
     const id = pool[hash(`${draw}.${role}.${v}`) % pool.length]!;

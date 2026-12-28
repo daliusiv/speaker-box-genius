@@ -1,0 +1,47 @@
+{
+  "brand": "Fane",
+  "model": "Studio 5FRK",
+  "type": "full-range",
+  "nominal_ohms": 8,
+  "size_in": 5,
+  "ts": {
+    "fs": 58,
+    "qms": 7.5,
+    "qes": 0.38,
+    "vas_l": 10.9,
+    "re": 6.2,
+    "sd_cm2": 89.74,
+    "qts": 0.36,
+    "le_mh": 0.882,
+    "bl": 6.85,
+    "mms_g": 7.9,
+    "xmax_mm": 2.41,
+    "pe_w": 50
+  },
+  "physical": {
+    "cutout_mm": 117.6,
+    "depth_mm": 66.8,
+    "cutout_rear_mm": 114.3,
+    "frame_od_mm": 152.4,
+    "flange_mm": 6.9,
+    "bolt_circle_mm": 138.8,
+    "bolt_holes": 4,
+    "bolt_hole_mm": 5.5,
+    "vc_mm": 25.4,
+    "weight_kg": 1.37,
+    "materials": {
+      "cone": "aramid",
+      "surround": "rubber",
+      "frame": "cast"
+    }
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.fane-international.com/view-product/STUDIO-5FRK",
+      "retrieved": "2026-12-21",
+      "note": "Values from Fane's own product data spreadsheet (Sep 2026), used with Fane's permission (21 Dec 2026); the link is its product page. Not covered by CC BY-NC-SA 4.0: do not reuse outside Speaker Box Genius without Fane's permission. See LICENSE-DATA."
+    }
+  ],
+  "status": "community"
+}

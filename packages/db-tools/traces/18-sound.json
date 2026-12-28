@@ -1761,7 +1761,7 @@
   },
   "12nda520": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/12-0/8/12NDA520",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 100.5,
    "ref": "1W/1m",
@@ -1959,7 +1959,7 @@
   },
   "12nw530": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/12-0/8/12NW530",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 96,
    "ref": "1W/1m",
@@ -2721,7 +2721,7 @@
   },
   "15ncx910": {
    "url": "https://www.eighteensound.it/en/products/coaxial/15-0/8/15ncx910",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "ref": "1W/1m",
    "raster": true,
@@ -2918,7 +2918,7 @@
   },
   "15nd930-16ohm": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/15-0/16/15nd930",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",
@@ -2956,7 +2956,7 @@
   },
   "15nd930-8ohm": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/15-0/8/15ND930",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 98,
    "ref": "1W/1m",
@@ -8571,7 +8571,7 @@
   },
   "12ncx750h": {
    "url": "https://www.eighteensound.it/en/products/coaxial/12-0/8/12NCX750H",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "ref": "1W/1m",
    "raster": true,
@@ -10742,7 +10742,7 @@
   },
   "15nlw4500-4ohm": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/15-0/4/15nlw4500-4",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "ref": "1W/1m",
    "raster": true,
@@ -11334,7 +11334,7 @@
   },
   "18id200": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/18-0/2/18ID200",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 95,
    "ref": "1W/1m",
@@ -11400,7 +11400,7 @@
   },
   "18idsds": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/18-0/2/18idSDS",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 95,
    "ref": "1W/1m",
@@ -12451,7 +12451,7 @@
   },
   "21nlw4100-8ohm": {
    "url": "https://www.eighteensound.it/en/products/lf-driver/21-0/8/21nlw4100--2",
-   "retrieved": "2026-12-14",
+   "retrieved": "2026-12-21",
    "dpi": 150,
    "sensitivity_db": 97,
    "ref": "1W/1m",

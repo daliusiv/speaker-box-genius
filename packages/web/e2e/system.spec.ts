@@ -21,7 +21,21 @@ test("System at one way: Input, the way's card and Listening; no Crossover card"
   await expect(hp.locator(".ui-section-value")).toHaveText("Off");
   await hp.locator("summary").click();
   await choose(hp, "Filter", "Butterworth");
-  await expect(hp.locator(".ui-section-value")).toContainText("Butterworth");
+  // The frequency first: at the panel's width "Butterworth 24 dB/oct · …" cut it off (#1719 item 4).
+  const value = hp.locator(".ui-section-value");
+  await expect(value).toHaveText(/^\d+ Hz · 12 dB\/oct$/);
+  await hp.locator("summary").click();
+  expect(await value.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+});
+
+test("System, a subwoofer-only speaker: the folded Low-pass row starts with its frequency (#1719 item 7)", async ({ page }) => {
+  const { DEFAULT_STATE, encodeState } = await import("../src/state.ts");
+  const sub = { ...DEFAULT_STATE, lowPass: { ...DEFAULT_STATE.lowPass, on: true }, speaker: { ...DEFAULT_STATE.speaker, ways: DEFAULT_STATE.speaker.ways.map((w) => ({ ...w, role: "subwoofer" as const })) } };
+  await start(page, "/app/#" + encodeState(sub));
+  await openSystem(page);
+  const value = row(page, "Low-pass").locator(".ui-section-value");
+  await expect(value).toHaveText("80 Hz · 24 dB/oct");
+  expect(await value.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
 });
 
 test("System: + Filter adds an EQ filter that shows its values, On first", async ({ page }) => {
@@ -288,22 +302,27 @@ test("#1725 item 9: System's first card is 15 px under the tabs, as on a way's t
   }
 });
 
-test("#1725 item 10: 12 px above and below the Crossover card's buttons; stacked, they are equally wide", async ({ page }) => {
+test("#1725 item 10: 12 px above and below the Crossover card's buttons; Match levels is as wide as the two over it (#1935), stacked they are equally wide", async ({ page }) => {
   await twoWay(page, "Ways");
   const row = page.locator(".xo-start");
   const boxes = async () => {
     const at = async (name: string) => (await row.getByRole("button", { name }).boundingBox())!;
-    return { a: await at("Apply starting point"), m: await at("Match levels") };
+    return { a: await at("Build crossover"), t: await at("Tune parts"), m: await at("Match levels") };
   };
   const below = async () => (await page.locator(".ui-field", { hasText: "Zobels" }).first().boundingBox())!.y;
-  // A card wide enough for both, then one that isn't (a desktop panel with a scrollbar).
+  // A card wide enough for two in a row, then one that isn't.
   await row.evaluate((r) => (r.parentElement!.style.width = "374px"));
   const wide = await boxes();
-  expect(wide.m.y).toBeCloseTo(wide.a.y, 0);
+  expect(wide.t.y).toBeCloseTo(wide.a.y, 0);
+  expect(wide.m.y).toBeGreaterThan(wide.a.y);
+  expect(wide.m.x).toBeCloseTo(wide.a.x, 0);
+  expect(wide.m.width).toBeCloseTo(wide.t.x + wide.t.width - wide.a.x, 0);
   expect((await below()) - wide.m.y - wide.m.height).toBeCloseTo(12, 0);
-  await row.evaluate((r) => (r.parentElement!.style.width = "280px"));
+  await row.evaluate((r) => (r.parentElement!.style.width = "220px"));
   const tight = await boxes();
-  expect(tight.m.y).toBeGreaterThan(tight.a.y);
+  expect(tight.t.y).toBeGreaterThan(tight.a.y);
+  expect(tight.m.y).toBeGreaterThan(tight.t.y);
+  expect(tight.t.width).toBeCloseTo(tight.a.width, 0);
   expect(tight.m.width).toBeCloseTo(tight.a.width, 0);
   expect((await below()) - tight.m.y - tight.m.height).toBeCloseTo(12, 0);
 });
@@ -316,11 +335,23 @@ test("#1725 item 24: a value the app works out is bold in Build as in Boxes; a l
   expect(await weight("Built for")).toBe("400");
 });
 
-test("#1710: Parts › Values is a dropdown; a rounded part shows its exact value (#1719 item 6)", async ({ page }) => {
+test("#1710: Parts › Snap values is a dropdown; a rounded part shows its exact value (#1719 item 6)", async ({ page }) => {
   await twoWay(page, "Ways");
-  await page.getByRole("button", { name: "Apply starting point" }).click();
+  await page.getByRole("button", { name: "Build crossover" }).click();
   await openSystem(page, "Parts");
-  await choose(page.locator(".system-panel").filter({ hasText: "Parts list" }), "Values", "E12");
-  await expect(page.getByRole("button", { name: "Use the E12 values" })).toBeVisible();
+  await choose(page.locator(".system-panel").filter({ hasText: "Parts list" }), "Snap values", "E12");
+  await expect(page.getByRole("button", { name: "Snap all to E12" })).toBeVisible();
   await expect(page.locator(".parts-value small").first()).toHaveText(/^\s*\(exact [\d.]+\s(mH|µF)\)$/);
+});
+
+test("System › Settings › Voice coil, Heated by the drive with two ways: each way's line wraps, so neither the panel nor the page scrolls sideways (#1862)", async ({ page }) => {
+  const { encodeState, decodeStateAny } = await import("../src/state.ts");
+  const s = (await decodeStateAny(TWO_WAY.slice(1)))!;
+  await start(page, "/app/#" + encodeState({ ...s, settings: { ...s.settings, coilMode: "heated" } }));
+  await openSystem(page, "Settings");
+  const table = page.locator("table.per-way-coil").first();
+  await expect(table.locator("td").first()).toContainText("heated by its share of the drive");
+  const body = table.locator("xpath=..");
+  expect(await body.evaluate((b) => b.scrollWidth <= b.clientWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

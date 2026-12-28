@@ -18,6 +18,7 @@
  */
 import type { PostHog } from "posthog-js";
 import { isLocalHost } from "./errorScrub.ts";
+import { pageLeft } from "./pageLeft.ts";
 import { browserSaysNo, cleanEvent, internalBrowser, type Context, type UsageEvent, type UsageProps, pushCapped } from "./telemetrySchema.ts";
 
 const TOKEN: string | undefined = import.meta.env.VITE_POSTHOG_TOKEN;
@@ -58,6 +59,9 @@ const pending: (() => void)[] = [];
 const onError = (e: ErrorEvent) => pushCapped(early, e.error ?? e.message, 50);
 const onRejection = (e: PromiseRejectionEvent) => pushCapped(early, e.reason, 50);
 
+/** Runs `fn` as the page is left, before PostHog sends its queue: made before PostHog starts. */
+export const onLeft = pageLeft(window, document);
+
 if (enabled) {
   addEventListener("error", onError);
   addEventListener("unhandledrejection", onRejection);
@@ -76,6 +80,13 @@ function whenReady(fn: () => void) {
 export function track<E extends UsageEvent>(name: E, props: UsageProps<E> = {} as UsageProps<E>): void {
   if (!usage) return;
   whenReady(() => ph!.capture(name, props as Record<string, unknown>));
+  after.get(name)?.();
+}
+
+const after = new Map<UsageEvent, () => void>();
+/** Runs `fn` after each of these events (an event that waits for one of them, tuneUsage.ts). */
+export function onTracked(names: readonly UsageEvent[], fn: () => void): void {
+  for (const n of names) after.set(n, fn);
 }
 
 /** Like track, but once per key per page load (a field typed into, a warning that stays on screen). */

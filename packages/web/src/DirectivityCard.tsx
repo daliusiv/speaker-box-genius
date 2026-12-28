@@ -35,6 +35,8 @@ export function DirectivityCard(props: {
   busy: boolean;
   depth_cm: number;
   baffle: { width_cm: number; height_cm: number };
+  /** An open baffle's board or frame with its size ("Board 45 × 100 cm"), named instead of the cabinet. */
+  board?: string | null;
   /** dB over the 2.83 V curves (System's level, #791) and its caption ("500 W"); default 2.83 V. */
   levelDb?: number;
   levelText?: string;
@@ -52,7 +54,7 @@ export function DirectivityCard(props: {
   const head = titleMenu ? titleMenu(chartId, viewTitle) : <span className="chart-title">{viewTitle}</span>;
   const note = (
     <p className="hint directivity-note">
-      Cabinet {props.baffle.width_cm} × {props.baffle.height_cm} × {props.depth_cm} cm. Sound power from the horizontal and vertical planes, as VituixCAD. Each driver: a piston the size of its cone on the cabinet.
+      {props.board ?? `Cabinet ${props.baffle.width_cm} × ${props.baffle.height_cm} × ${props.depth_cm} cm`}. Sound power from the horizontal and vertical planes, as VituixCAD. Each driver: a piston the size of its cone on the {props.board ? "board. The open baffle's back wave isn't in these charts yet" : "cabinet"}.
       {props.busy && " Working out…"}
     </p>
   );
