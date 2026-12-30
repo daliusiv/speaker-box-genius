@@ -1,0 +1,26 @@
+{
+  "brand": "AD Audio Development",
+  "model": "MM6",
+  "type": "other",
+  "nominal_ohms": 3,
+  "ts": {
+    "fs": 62.6,
+    "qms": 4.38,
+    "qes": 0.4,
+    "vas_l": 6.94,
+    "re": 3,
+    "le_mh": 1.2,
+    "sd_cm2": 136,
+    "xmax_mm": 20,
+    "pe_w": 150
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.rgsound.it/documents/products/50/50958/n-20241113125913-n-20161121114930-mm6-ita-sm.pdf",
+      "retrieved": "2026-12-30",
+      "note": "Submitted on the website form by Nunzio."
+    }
+  ],
+  "status": "community"
+}
