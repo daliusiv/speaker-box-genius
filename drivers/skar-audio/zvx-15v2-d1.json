@@ -1,0 +1,29 @@
+{
+  "brand": "Skar Audio",
+  "model": "ZVX-15v2 D1",
+  "type": "car-audio",
+  "nominal_ohms": 2,
+  "size_in": 15,
+  "voice_coils": 2,
+  "ts_wiring": "series",
+  "ts": {
+    "fs": 36,
+    "qms": 7.832,
+    "qes": 0.578,
+    "qts": 0.539,
+    "vas_l": 39.49,
+    "re": 1.5,
+    "bl": 15.12,
+    "sd_cm2": 747,
+    "pe_w": 1500
+  },
+  "sources": [
+    {
+      "kind": "datasheet",
+      "url": "https://www.manualslib.com/manual/3808623/Skar-Audio-Zvx-Series.html",
+      "retrieved": "2026-12-31",
+      "note": "Submitted on the website form by kiddulu. Values from Skar's ZVX Series user manual, page 2. Sd isn't printed: worked out from Fs, Vas, Qes, Bl and Re, which agree with the coils in series."
+    }
+  ],
+  "status": "community"
+}
