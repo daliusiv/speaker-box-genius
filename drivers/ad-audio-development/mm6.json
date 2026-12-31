@@ -12,7 +12,6 @@
     "re": 3,
     "le_mh": 0.92,
     "sd_cm2": 136,
-    "xmax_mm": 20,
     "pe_w": 150,
     "qts": 0.59,
     "bl": 6.69
@@ -22,7 +21,7 @@
       "kind": "datasheet",
       "url": "https://www.rgsound.it/documents/products/50/50958/n-20241113125913-n-20161121114930-mm6-ita-sm.pdf",
       "retrieved": "2026-12-30",
-      "note": "Submitted on the website form by Nunzio. Qes worked out from the datasheet's Qms and Qts."
+      "note": "Submitted on the website form by Nunzio. Qes worked out from the datasheet's Qms and Qts. Xmax left out: the datasheet prints 20 mm without saying one-way or peak-to-peak."
     }
   ],
   "status": "community"
